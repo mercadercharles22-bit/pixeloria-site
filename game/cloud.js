@@ -60,7 +60,11 @@
   // x1 or x10, rolled on the server: { roll } · { pending: [...] } an earlier one to hand out first · { poor: true }
   const summon = n => call('summon', { p_n: n });
 
-  // developer wallets only: the top players review
+  // { players, earned: [{pos, w, v, me}], stage, mints, me: {earned: {pos, v}, ...} } (supabase/beta.sql)
+  const leaderboard = () => call('leaderboard');
+
+  // developer wallets only: the testers panel (/admin/) and the top players review
+  const testers = () => call('testers');
   const topPlayers = () => call('top_players');
   const review = (wallet, action) => call('review_player', { p_wallet: wallet, p_action: action });
   const playerCount = () => call('player_count');
@@ -74,5 +78,5 @@
     return data === true;
   }
 
-  window.PXCloud = { ready, hasSession, user, signIn, signOut, load, save, summon, topPlayers, review, playerCount, isDev };
+  window.PXCloud = { ready, hasSession, user, signIn, signOut, load, save, summon, leaderboard, testers, topPlayers, review, playerCount, isDev };
 })();

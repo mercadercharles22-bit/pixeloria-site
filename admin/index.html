@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Pixeloria · Testers</title>
+<link rel="icon" type="image/png" href="../assets/favicon.png?v=3">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Poppins:wght@400;600;800&display=swap" rel="stylesheet">
+<!-- The owner's panel for watching beta testers. This page holds no data: everything comes from testers() in
+     supabase/beta.sql, which only answers wallets on the developer list. -->
+<style>
+:root{color-scheme:dark;--bg:#120c24;--panel:#1d1539;--ink:#f4ecff;--mute:#b5a9da;--gold:#ffc93c;--line:#3a2f6b;--ok:#7dff8a;--warn:#ff9a3d;--bad:#ff5a78;--sky:#7fd8ff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Poppins,system-ui,sans-serif}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding:18px 24px;border-bottom:2px solid var(--line)}
+h1{margin:0;font:15px 'Press Start 2P',monospace;color:var(--gold)}
+#state{color:var(--mute);margin-left:auto}
+main{padding:20px 24px 60px}
+button,input{font:600 14px Poppins,system-ui,sans-serif;color:var(--ink);background:#2a2054;border:2px solid var(--line);padding:8px 14px;min-height:40px}
+button{cursor:pointer}button:hover{border-color:var(--gold)}button.on{background:var(--gold);color:#140a12;border-color:var(--gold)}
+:is(button,input,tr):focus-visible{outline:3px solid #fff;outline-offset:1px}
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:1px;background:var(--line);border:2px solid var(--line);margin-bottom:20px}
+.nums div{background:var(--panel);padding:12px 16px;color:var(--mute)}.nums b{display:block;font-size:26px;line-height:1.2;color:var(--ink);font-variant-numeric:tabular-nums}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.bar input{flex:1 1 220px}
+.tw{overflow-x:auto;border:2px solid var(--line)}
+table{border-collapse:collapse;width:100%;min-width:1080px}
+th,td{padding:9px 12px;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+th:first-child,td:first-child{text-align:left}th:last-child,td:last-child{text-align:left}
+th{background:var(--panel);color:var(--mute);font-weight:600;cursor:pointer;user-select:none}th:hover,th.on{color:var(--gold)}
+tbody tr.r{border-top:1px solid var(--line);cursor:pointer}tbody tr.r:hover{background:#1a1236}
+tr.hid{opacity:.5}
+.dot{display:inline-block;width:10px;height:10px;margin-right:8px;background:#544a7c}.dot.on{background:var(--ok)}
+.flag{color:var(--warn)}.fine{color:var(--ok)}.tag{color:var(--sky);margin-left:8px}
+td.det{white-space:normal;text-align:left;background:var(--panel);padding:14px 18px}
+.det p{margin:0 0 8px;overflow-wrap:anywhere}.det .bar{margin:10px 0 0}
+#gate{max-width:520px;margin:12vh auto;text-align:center}#gate .bar{justify-content:center;margin-top:20px}
+@media (max-width:600px){header,main{padding-left:14px;padding-right:14px}#state{margin-left:0}}
+</style>
+</head>
+<body>
+<header><h1>PIXELORIA TESTERS</h1><button id="again" hidden>Refresh</button><span id="state"></span></header>
+<main>
+  <div id="gate"><p id="gateT">Checking your wallet...</p><div class="bar" id="gateB"></div></div>
+  <div id="app" hidden>
+    <div class="nums" id="nums"></div>
+    <div class="bar"><input id="q" type="search" placeholder="Search a wallet" aria-label="Search a wallet"><span id="chips" class="bar" style="margin:0"></span><button id="csv">Download CSV</button></div>
+    <div class="tw"><table><thead><tr id="head"></tr></thead><tbody id="rows"></tbody></table></div>
+  </div>
+</main>
+<script src="../game/cloud.js"></script>
+<script>
+const $=id=>document.getElementById(id),el=(t,x,c)=>{const e=document.createElement(t);if(x!==undefined)e.textContent=x;if(c)e.className=c;return e;};
+const fmt=n=>{n=Math.floor(n||0);return Math.abs(n)>=1e6?(n/1e6).toFixed(2)+'M':n.toLocaleString('en-US');};
+const stage=w=>{const s=Math.ceil(w/5);return Math.ceil(s/10)+'-'+((s-1)%10+1);};
+const dur=s=>s<60?Math.round(s)+'s':s<3600?Math.round(s/60)+'m':s<172800?(s/3600).toFixed(1)+'h':Math.round(s/86400)+'d';
+let D=null,sort='seen',desc=true,filter='All',open=null,timer=0;
+const ago=t=>Math.max(0,(Date.parse(D.now)-Date.parse(t))/1000);
+const online=p=>ago(p.seen)<150;   // a game that is open saves at least every couple of minutes
+const flags=p=>{const f=[];if(p.rejects)f.push(p.rejects+' refused: '+p.reason);if(p.lucky>3e5)f.push('lucky gains '+fmt(p.lucky));if(p.twin)f.push('same save as another wallet');return f;};
+const FILTERS={All:()=>true,'Online now':online,Flagged:p=>flags(p).length>0,'Away 24h+':p=>ago(p.seen)>86400,Hidden:p=>p.status==='hidden'};
+const COLS=[['wallet','Wallet',p=>p.wallet],['seen','Last seen',p=>Date.parse(p.seen)],['joined','Joined',p=>Date.parse(p.joined)],['played','Time played',p=>p.played],['best','Best stage',p=>p.best],
+  ['earned','Earned',p=>p.earned],['mints','Mints',p=>p.mints],['balance','Tokens now',p=>p.balance],['worth','Account worth',p=>p.worth],['heroes','Heroes',p=>Object.keys(p.owned).length],['flags','Flags',p=>flags(p).length]];
+function view(){const q=$('q').value.trim().toLowerCase(),get=COLS.find(c=>c[0]===sort)[2];
+  return D.players.filter(p=>FILTERS[filter](p)&&p.wallet.toLowerCase().includes(q)).sort((a,b)=>{const x=get(a),y=get(b);return (x<y?-1:x>y?1:0)*(desc?-1:1);});}
+function draw(){
+  const P=D.players.filter(p=>!p.dev),sum=f=>P.reduce((a,p)=>a+f(p),0);
+  $('nums').replaceChildren(...[['Testers',P.length],['Online now',P.filter(online).length],['Active in 24h',P.filter(p=>ago(p.seen)<86400).length],['New in 24h',P.filter(p=>ago(p.joined)<86400).length],
+    ['Tokens earned',fmt(sum(p=>p.earned))],['Mints',fmt(sum(p=>p.mints))],['Flagged',P.filter(p=>flags(p).length).length]].map(([l,v])=>{const d=el('div');d.append(el('b',v),l);return d;}));
+  $('chips').replaceChildren(...Object.keys(FILTERS).map(k=>{const b=el('button',k,k===filter?'on':'');b.onclick=()=>{filter=k;draw();};return b;}));
+  $('head').replaceChildren(...COLS.map(([k,l])=>{const h=el('th',l+(k===sort?(desc?' ▼':' ▲'):''),k===sort?'on':'');h.onclick=()=>{if(sort===k)desc=!desc;else{sort=k;desc=k!=='wallet';}draw();};return h;}));
+  const list=view(),out=[];
+  for(const p of list){const r=el('tr',undefined,'r'+(p.status==='hidden'?' hid':'')),f=flags(p),w=el('td');r.tabIndex=0;
+    w.append(el('span','','dot'+(online(p)?' on':'')),p.wallet.slice(0,6)+'...'+p.wallet.slice(-4));if(p.dev)w.append(el('span','DEV','tag'));if(p.status==='hidden')w.append(el('span','HIDDEN','tag'));
+    r.append(w,el('td',online(p)?'now':dur(ago(p.seen))+' ago'),el('td',dur(ago(p.joined))+' ago'),el('td',dur(p.played)),el('td',stage(p.best)+' (wave '+p.best+')'),el('td',fmt(p.earned)),el('td',fmt(p.mints)),el('td',fmt(p.balance)),el('td',fmt(p.worth)),el('td',Object.keys(p.owned).length),el('td',f.length?f.length+(f.length>1?' flags':' flag'):'none',f.length?'flag':'fine'));
+    r.onclick=()=>{open=open===p.wallet?null:p.wallet;draw();};r.onkeydown=e=>{if(e.key==='Enter')r.onclick();};out.push(r);
+    if(open===p.wallet)out.push(detail(p,f));}
+  if(!list.length){const r=el('tr'),c=el('td','No testers match.','det');c.colSpan=COLS.length;r.append(c);out.push(r);}
+  $('rows').replaceChildren(...out);}
+function detail(p,f){const r=el('tr'),c=el('td',undefined,'det');c.colSpan=COLS.length;r.append(c);
+  c.append(el('p','Wallet: '+p.wallet),el('p','Heroes: '+(Object.entries(p.owned).map(([k,l])=>k.toUpperCase()+' LV '+l+(p.stars[k]?' ★'+p.stars[k]:'')).join(', ')||'none')),
+    el('p','Now on stage '+stage(p.wave)+' (wave '+p.wave+') · '+fmt(p.shards)+' Shards · '+fmt(p.saves)+' saves · 1M starter: '+(p.starter?'given':'not yet')+' · joined '+new Date(p.joined).toLocaleString()),
+    el('p',f.length?'⚠ '+f.join(' · ')+(p.rejected_at?' (last refused '+dur(ago(p.rejected_at))+' ago)':''):'No flags.',f.length?'flag':'fine'));
+  if(!p.dev){const b=el('div',undefined,'bar');const A=p.status==='hidden'?[['Show on leaderboards again','clear']]:[['Hide from leaderboards','hide']];
+    if(f.length&&p.status!=='hidden')A.unshift(['Clear flags','clear']);if(p.rejects)A.push(['Accept refused save','accept','Replace this player\'s cloud save with the one the server refused?']);
+    for(const [t,a,ask] of A){const x=el('button',t);x.onclick=async()=>{if(ask&&!confirm(ask))return;x.disabled=true;try{const m=await PXCloud.review(p.wallet,a);await load();$('state').textContent=p.wallet.slice(0,6)+': '+m;}catch(e){x.disabled=false;$('state').textContent='Failed: '+(e.message||e);}};b.append(x);}
+    c.append(b);}
+  return r;}
+async function load(){clearTimeout(timer);
+  try{D=await PXCloud.testers();$('gate').hidden=true;$('app').hidden=false;$('again').hidden=false;draw();$('state').textContent='Updated '+new Date().toLocaleTimeString()+' · refreshes every 30 s';}
+  catch(e){if(!D)throw e;$('state').textContent='Could not refresh: '+(e.message||e);}
+  timer=setTimeout(()=>document.hidden?(timer=setTimeout(load,30000)):load(),30000);}
+$('again').onclick=load;$('q').oninput=()=>draw();
+$('csv').onclick=()=>{const s=v=>'"'+String(v).replace(/"/g,'""')+'"',L=[['wallet','status','joined','last_seen','minutes_played','best_wave','best_stage','earned','mints','tokens_now','shards','worth','heroes','saves','flags']];
+  for(const p of view())L.push([p.wallet,p.dev?'dev':p.status,p.joined,p.seen,Math.round(p.played/60),p.best,stage(p.best),Math.floor(p.earned),p.mints,Math.floor(p.balance),p.shards,Math.floor(p.worth),Object.entries(p.owned).map(x=>x.join(' ')).join('; '),p.saves,flags(p).join('; ')]);
+  const a=el('a');a.href=URL.createObjectURL(new Blob([L.map(r=>r.map(s).join(',')).join('\r\n')],{type:'text/csv'}));a.download='pixeloria-testers.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);};
+function gate(msg,signIn){$('gateT').textContent=msg;$('gateB').replaceChildren();if(!signIn)return;
+  const W=[['Phantom',window.phantom&&window.phantom.solana],['Solflare',window.solflare],['Backpack',window.backpack]].filter(w=>w[1]);
+  if(!W.length)$('gateT').textContent=msg+' No wallet extension was found in this browser.';
+  for(const [n,pr] of W){const b=el('button','Sign in with '+n);b.onclick=async()=>{b.disabled=true;try{const {address}=await PXCloud.signIn(pr);localStorage.setItem('pixeloria.wallet',address);start();} // the game in this browser now belongs to this wallet too
+    catch(e){b.disabled=false;$('gateT').textContent='Sign-in did not finish: '+(e.message||e);}};$('gateB').append(b);}}
+async function start(){try{
+    if(!PXCloud.hasSession()||!await PXCloud.user())return gate('This page is for the developer wallet. Sign in to continue.',true);
+    if(!await PXCloud.isDev())return gate('This wallet is not on the developer list. Sign in with another one.',true);
+    await load();
+  }catch(e){gate('Could not load: '+(e.message||e)+'. Reload the page to try again.');}}
+setTimeout(start,300);   // wallet extensions need a moment to show up
+</script>
+</body>
+</html>

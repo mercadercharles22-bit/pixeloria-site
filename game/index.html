@@ -69,6 +69,7 @@ b{font-weight:700}
 #curP .gap{flex:1}
 #wallet{left:648px;top:58px;width:132px;height:44px;background:#7b5cff}
 #wallet.on{background:#2f9e4a;letter-spacing:-1px;padding:0 2px}#wallet.on .is{margin:0 1px 0 0}
+#rankB{left:648px;top:106px;width:132px;height:44px;background:#b8700e;padding:0 4px}#rankB .ii{width:24px;height:24px;margin:-4px 4px -4px 0;vertical-align:middle}
 #soraB{left:784px;top:58px;width:164px;height:44px;background:#3d86e8}
 #soraB{padding:0 4px;display:flex;align-items:center;justify-content:center}#soraB .ii{width:24px;height:24px;margin:-4px 2px -4px 0}
 #today{position:absolute;right:12px;top:110px;color:#cfc8ff}
@@ -245,6 +246,14 @@ b{font-weight:700}
 #mHero .mbox{width:924px}
 #mSum .mbox{width:680px}
 #mStage .mbox{width:800px}
+#mRank .mbox{width:700px;height:516px;display:flex;flex-direction:column}
+.rkTabs{display:flex;gap:8px;margin:4px 0 8px}.rkTabs .btn{position:relative;flex:1;height:44px;background:#3a3480}.rkTabs .btn.on{background:#b8700e}
+.rkSub{color:#cfc8ff;margin-bottom:6px}
+#rkL{flex:1;overflow-y:auto;text-align:left;padding:4px 8px}
+.rkR{display:flex;align-items:center;gap:12px;height:32px;padding:0 8px;border-bottom:2px solid #2a2350}
+.rkR b{width:52px}.rkR span{flex:1}.rkR i{font-style:normal;color:#ffd84a}
+.rkR.p1 b{color:#ffd84a}.rkR.p2 b{color:#d7e3ff}.rkR.p3 b{color:#ff9a5a}.rkR.me{background:#2f5a3a}
+#rkMe{margin-top:8px;height:36px;line-height:28px;color:#7dff8a}
 .hl{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
 .hc{position:relative;cursor:pointer;padding:4px 2px}
 .hc canvas{width:60px;height:60px;display:block;margin:0 auto 2px}
@@ -421,6 +430,7 @@ b{font-weight:700}
 
   <div id="curP" class="inset ol"><img class="it" src="sprites/token/magicfire-icon.png" alt="MAGIC FIRE"><b id="gems" class="px">0</b><span class="gap"></span><img class="is" src="sprites/ui/s-shard.png" alt="shard"><b id="shard" class="px">0</b></div>
   <button id="wallet" class="btn ol"></button>
+  <button id="rankB" class="btn ol"><img class="ii" src="sprites/ui/i-crown.png" alt="">RANKS</button>
   <button id="soraB" class="btn ol"><img class="ii" src="sprites/ui/i-bank.png" alt="">REWARD POOL</button>
   <div id="today" class="ol">TODAY +<span id="gold">0</span></div>
 
@@ -464,6 +474,19 @@ b{font-weight:700}
     <button class="btn x ol" data-close>✕</button>
     <div class="mt ol">⚔ STAGE MAP ⚔</div><div class="sub ol">Clear 5 waves to climb · a loss drops you one stage</div>
     <div id="stl"></div>
+  </div></div>
+
+  <div id="mRank" class="modal"><div class="mbox pnl">
+    <button class="btn x ol" data-close>✕</button>
+    <div class="mt ol">LEADERBOARDS</div>
+    <div class="rkTabs" id="rkTabs"></div><div class="rkSub ol" id="rkSub"></div>
+    <div id="rkL" class="inset ol"></div><div id="rkMe" class="inset ol"></div>
+  </div></div>
+
+  <div id="mStart" class="modal"><div class="mbox pnl" style="width:560px;min-height:0">
+    <div class="mt ol">WELCOME, BETA TESTER!</div>
+    <div class="ol" style="line-height:26px;margin:8px 0 14px"><img src="sprites/token/magicfire-icon.png" alt="" style="width:48px;height:48px;image-rendering:pixelated"><br><b style="color:#ffd84a">+1,000,000 MAGIC FIRE</b><br>Your starting gift, once per wallet.<br>Enough for 5 summons, or save some for level ups.</div>
+    <button class="btn sbtn ol" data-close style="background:#3fbf5a">LET'S GO</button>
   </div></div>
 
   <div id="mEco" class="modal"><div class="mbox pnl" style="width:780px">
@@ -833,7 +856,8 @@ let hiddenAt=0; // when the tab went to the background: the game stops there, so
 function saveGame(){
   if(S.noSave)return; // test runs
   try{if(WALLET&&localStorage.getItem('pixeloria.saveOwner')!==WALLET)return;}catch(e){} // another wallet signed in from another tab: this save is not theirs
-  try{const data={v:2,at:(document.hidden&&hiddenAt)||Date.now()};for(const k of SAVE_FIELDS)data[k]=S[k];
+  try{const data={v:2,cap:1,at:(document.hidden&&hiddenAt)||Date.now()}; // cap: what this version can take from the server (1 = the beta starter)
+    for(const k of SAVE_FIELDS)data[k]=S[k];
     localStorage.setItem(SAVE_KEY,JSON.stringify(data));}catch(e){console.warn('save failed',e);}
   cloudPush(false);}
 function loadGame(){
@@ -1584,6 +1608,22 @@ function lockedPass(k){toast('🔒 '+PASS[k].n+' needs a day pass (⚡'+fmtT(PAS
 $('speed').onclick=()=>{if(!passOn('speed')&&!DEV.speed)return lockedPass('speed');DEV.speed=false;S.speed=S.speed===2?1:2;hudLabels();saveGame();};
 $('auto').onclick=()=>{if(!passOn('auto'))return lockedPass('auto');S.auto=!S.auto;hudLabels();saveGame();toast(S.auto?'AUTO SKILL: ON':'AUTO OFF — click a card to use its skill');};
 $('soraB').onclick=openEco;
+// the leaderboards: the server counts and ranks (supabase/beta.sql)
+const RK={tab:'earned',d:null,T:{earned:['TOP EARNERS','Most MAGIC FIRE earned by playing. Gifts and market sales do not count',v=>fmtT(v)+' ⚡'],
+  stage:['TOP STAGE','Highest stage reached',v=>'STAGE '+worldOf(v)+'-'+((stageOf(v)-1)%10+1)+' · WAVE '+((v-1)%5+1)],mints:['TOP MINTS','Most heroes summoned',v=>fmtT(v)]}};
+function rankRender(){const T=RK.T[RK.tab],L=$('rkL');$('rkTabs').innerHTML='';
+  for(const k in RK.T){const b=document.createElement('button');b.className='btn ol'+(k===RK.tab?' on':'');b.textContent=RK.T[k][0];b.onclick=()=>{RK.tab=k;rankRender();};$('rkTabs').appendChild(b);}
+  $('rkSub').textContent=T[1];L.innerHTML='';$('rkMe').textContent='';
+  if(!RK.d||RK.d.err){L.textContent=RK.d?RK.d.err:'Loading...';return;}
+  const rows=RK.d[RK.tab];if(!rows.length)L.textContent='Nobody here yet. Be the first!';
+  rows.forEach(r=>{const e=document.createElement('div');e.className='rkR p'+r.pos+(r.me?' me':'');
+    for(const [t,x] of [['b','#'+r.pos],['span',r.w+(r.me?' (YOU)':'')],['i']]){const c=document.createElement(t);if(x)c.textContent=x;else c.innerHTML=ic(T[2](r.v));e.appendChild(c);}L.appendChild(e);});
+  const m=RK.d.me[RK.tab];$('rkMe').innerHTML=m?ic('YOU: #'+m.pos+' OF '+RK.d.players+' · '+T[2](m.v)):'You are not on this list yet';}
+async function openRanks(){RK.d=null;rankRender();$('mRank').classList.add('show');
+  if(!window.PXCloud||!PXCloud.hasSession()){RK.d={err:'Sign in with your wallet to see the leaderboards.'};rankRender();return;}
+  try{if(CLOUD.on)await cloudPush(true);RK.d=await PXCloud.leaderboard();}catch(e){console.warn('leaderboard',e);RK.d={err:'The leaderboards are not reachable right now. Try again in a moment.'};}
+  rankRender();}
+$('rankB').onclick=openRanks;
 const walletLabel=()=>{$('wallet').innerHTML=S.wallet?'<img class="is" src="sprites/ui/s-dot.png" alt="">'+S.wallet:'<img class="ii" src="sprites/ui/i-wallet.png" alt="">WALLET';};walletLabel();
 let outAt=0;
 $('wallet').onclick=async()=>{
@@ -1631,7 +1671,10 @@ function takeHeroes(list){const got=[];
   refreshStats();buildCards();saveGame();return got;} // the pull is saved before the film plays, so closing the tab mid-film loses nothing
 // one summon from the server: pay for it and take the heroes, once (sid remembers the last one)
 function takeRoll(q){if(q.id<=(S.sid||0))return [];
-  S.sid=q.id;ecoTake(q.cost);S.eco.T.bal+=q.cost;S.eco.T.sink+=q.cost;S.eco.backT+=q.cost;S.pity={m:q.pity.m,l:q.pity.l};return takeHeroes(q.got);}
+  S.sid=q.id;
+  if(!q.n){const v=-q.cost;S.eco.game+=v;S.eco.T.bal-=v;saveGame();starterShow();return [];} // not a summon: the beta starter, 1,000,000 once per wallet
+  ecoTake(q.cost);S.eco.T.bal+=q.cost;S.eco.T.sink+=q.cost;S.eco.backT+=q.cost;S.pity={m:q.pity.m,l:q.pity.l};return takeHeroes(q.got);}
+function starterShow(){if(TV.on){setTimeout(starterShow,500);return;}$('mStart').classList.add('show');sfx('star');} // after the tutorial
 // summons the server rolled but this game never got (the connection dropped in between)
 function takeRolls(list){const got=list.flatMap(takeRoll);if(got.length)toast('✨ From your last summon: '+got.map(g=>HEROES[g.k].name).join(', '));cloudPush(true);return got;}
 let sumBusy=false;
