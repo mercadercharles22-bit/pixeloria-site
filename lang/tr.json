@@ -23,7 +23,7 @@
   "beta.s3h": "Çağır",
   "beta.s3p": "Savaşta kazandığın MAGIC FIRE ile Nadir'den Mitik'e kahramanlar çağır. Kopyalar kahramanı güçlendirir.",
   "beta.s4h": "Takas Et",
-  "beta.s4p": "Pazarda MAGIC FIRE ile kahraman ve Shard alıp sat. Beta boyunca diğer tüccarlar bottur.",
+  "beta.s4p": "Pazarda MAGIC FIRE ile kahraman ve Shard alıp sat. Yakında: resmî lansmanda açılıyor.",
   "beta.s5h": "Bildir",
   "beta.s5p": "Neyin bozulduğunu, neyin yavaş kaldığını ve neyin eğlenceli olduğunu bize anlat. Bildirimlerin çıkış listesini belirler.",
   "heroes.h": "Kahraman Vitrini",
@@ -47,6 +47,7 @@
   "nav.trailer": "Fragman",
   "nav.bestiary": "Canavarlar",
   "nav.maps": "Haritalar",
+  "nav.dev": "Geliştiriciler",
   "r.R": "Nadir",
   "r.E": "Epik",
   "r.L": "Efsanevi",
@@ -97,5 +98,9 @@
   "aria.close": "Kapat",
   "w.pd": "Şimdilik bir demo: devam etmek için herhangi bir cüzdanı seç. Cüzdan uygulaması gerekmez; hiçbir şey imzalanmaz veya gönderilmez.",
   "w.waitd": "{w} bağlanıyor…",
-  "w.okd": "Bağlandı (demo): {a}"
+  "w.okd": "Bağlandı (demo): {a}",
+  "dev.h": "Geliştiriciler",
+  "dev.lede": "Pixeloria'yı yapanlarla tanışın. Bir merhaba deyin!",
+  "dev.r1": "Geliştirici",
+  "dev.r2": "Kıdemsiz Geliştirici"
 }

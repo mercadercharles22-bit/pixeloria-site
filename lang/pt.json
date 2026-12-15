@@ -23,7 +23,7 @@
   "beta.s3h": "Invoque",
   "beta.s3p": "Use o MAGIC FIRE que você ganha nas batalhas para invocar heróis, de Raro a Mítico. Duplicatas deixam o herói mais forte.",
   "beta.s4h": "Negocie",
-  "beta.s4p": "Compre e venda heróis e Shards por MAGIC FIRE no mercado. Durante o beta, os outros negociantes são bots.",
+  "beta.s4p": "Compre e venda heróis e Shards por MAGIC FIRE no mercado. Em breve: ele abre no lançamento oficial.",
   "beta.s5h": "Relate",
   "beta.s5p": "Conte o que quebrou, o que ficou lento e o que foi divertido. Seus relatos definem a lista para o lançamento.",
   "heroes.h": "Vitrine de heróis",
@@ -47,6 +47,7 @@
   "nav.trailer": "Trailer",
   "nav.bestiary": "Bestiário",
   "nav.maps": "Mapas",
+  "nav.dev": "Desenvolvedores",
   "r.R": "Raro",
   "r.E": "Épico",
   "r.L": "Lendário",
@@ -97,5 +98,9 @@
   "aria.close": "Fechar",
   "w.pd": "Por enquanto é uma demo: escolha qualquer carteira para continuar. Não é preciso nenhum app de carteira, e nada é assinado nem enviado.",
   "w.waitd": "Conectando {w}…",
-  "w.okd": "Conectado (demo): {a}"
+  "w.okd": "Conectado (demo): {a}",
+  "dev.h": "Desenvolvedores",
+  "dev.lede": "Conheça quem faz Pixeloria. Dê um oi!",
+  "dev.r1": "Desenvolvedor",
+  "dev.r2": "Desenvolvedor Júnior"
 }

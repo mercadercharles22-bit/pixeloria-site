@@ -47,6 +47,7 @@
   "nav.trailer": "Trailer",
   "nav.bestiary": "Bestiary",
   "nav.maps": "Mga Mapa",
+  "nav.dev": "Mga Developer",
   "r.R": "Rare",
   "r.E": "Epic",
   "r.L": "Legendary",
@@ -97,5 +98,9 @@
   "aria.close": "Isara",
   "w.pd": "Demo muna ito: pumili ng kahit anong wallet para tumuloy. Hindi kailangan ng wallet app, at walang pinipirmahan o ipinapadala.",
   "w.waitd": "Kumokonekta sa {w}…",
-  "w.okd": "Naka-connect (demo): {a}"
+  "w.okd": "Naka-connect (demo): {a}",
+  "dev.h": "Mga Developer",
+  "dev.lede": "Kilalanin ang mga gumagawa ng Pixeloria. Mag-hi kayo!",
+  "dev.r1": "Developer",
+  "dev.r2": "Junior Developer"
 }

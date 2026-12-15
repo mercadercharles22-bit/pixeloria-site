@@ -23,7 +23,7 @@
   "beta.s3h": "Summon",
   "beta.s3p": "Pakai MAGIC FIRE yang kamu dapat dari pertempuran untuk summon hero, dari Rare sampai Mythic. Duplikat membuat hero lebih kuat.",
   "beta.s4h": "Trade",
-  "beta.s4p": "Beli dan jual hero serta Shard dengan MAGIC FIRE di market. Selama beta, trader lainnya adalah bot.",
+  "beta.s4p": "Beli dan jual hero serta Shard dengan MAGIC FIRE di market. Segera hadir: dibuka saat peluncuran resmi.",
   "beta.s5h": "Lapor",
   "beta.s5p": "Beri tahu kami apa yang rusak, apa yang terasa lambat, dan apa yang seru. Laporanmu menentukan daftar untuk peluncuran.",
   "heroes.h": "Etalase Hero",
@@ -47,6 +47,7 @@
   "nav.trailer": "Trailer",
   "nav.bestiary": "Bestiari",
   "nav.maps": "Peta",
+  "nav.dev": "Pengembang",
   "r.R": "Rare",
   "r.E": "Epic",
   "r.L": "Legendary",
@@ -97,5 +98,9 @@
   "aria.close": "Tutup",
   "w.pd": "Untuk sekarang ini demo: pilih dompet mana saja untuk lanjut. Tidak perlu aplikasi dompet, dan tidak ada yang ditandatangani atau dikirim.",
   "w.waitd": "Menghubungkan {w}…",
-  "w.okd": "Terhubung (demo): {a}"
+  "w.okd": "Terhubung (demo): {a}",
+  "dev.h": "Pengembang",
+  "dev.lede": "Kenali orang-orang di balik Pixeloria. Sapa mereka!",
+  "dev.r1": "Pengembang",
+  "dev.r2": "Pengembang Junior"
 }
