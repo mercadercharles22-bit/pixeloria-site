@@ -221,7 +221,12 @@ body.noscroll{overflow:hidden}
 .play{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:16px;background:rgba(8,4,18,.82)}
 .play[hidden],.intro[hidden]{display:none}
 .wbox{position:relative;width:min(470px,100%);text-align:center}
-.wbox .wic{width:48px;height:48px}
+.wbox .wic{width:56px;height:44px;margin-top:2px}
+/* w-*.svg: the wallets' own logos (from Solana's wallet-adapter) and the Solana mark, kept as they are */
+.wbox .wic,.wrow .wl{image-rendering:auto}
+.wrow .wn{display:flex;align-items:center;gap:14px}
+.wrow .wl{flex:none;width:32px;height:32px;border-radius:8px}
+.wrow:hover .wl{box-shadow:0 0 0 2px var(--out)}
 .wbox h2{font-size:16px;line-height:1.5;color:var(--gold);margin:8px 0 12px}
 .wbox p{font-size:14px;line-height:1.55;color:var(--mute);margin:0 0 18px}
 .wx{position:absolute;top:-14px;right:-14px;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;background:none;cursor:pointer}
@@ -358,7 +363,7 @@ body.noscroll{overflow:hidden}
 <div class="play" id="play" hidden role="dialog" aria-modal="true" aria-labelledby="playH">
   <div class="panel wbox">
     <button type="button" class="wx" id="playX" data-ta="aria.close" aria-label="Close"><img src="assets/ui/i-close.png" alt=""></button>
-    <img class="wic" src="assets/ui/i-wallet.png" alt="">
+    <img class="wic" src="assets/ui/w-solana.svg" alt="Solana">
     <h2 class="px" id="playH" data-t="w.h">Connect your wallet</h2>
     <p id="wp" data-t="w.p">Sign in with a Solana wallet to play the open beta and keep your progress on any device. Your wallet only signs a short message to prove it is yours: no transaction, no fee.</p>
     <div class="wlist" id="wlist"></div>
@@ -562,10 +567,11 @@ let REF='';try{const c=(new URLSearchParams(location.search).get('ref')||'').tri
 const play=$('play'),wlist=$('wlist'),wmsg=$('wmsg'),introV=$('introV');
 let playFrom=null,busy=false;
 /* a wallet in this browser: Connect. None, on a phone: open this page inside the wallet's app. Else: Install */
+const lab=(id,name)=>`<span class="wn"><img class="wl" src="assets/ui/w-${id}.svg" alt="">${name}</span>`;
 function wallets(){const here=location.origin+location.pathname+(REF?'?ref='+encodeURIComponent(REF):'')+'#play',phone=matchMedia('(pointer:coarse)').matches;
-  wlist.innerHTML=WALLETS.map(([id,name,get,dl,deep])=>WALLET_DEMO||get()?`<button type="button" class="wrow" data-w="${id}"><span>${name}</span><b>${up(t('w.connect'))}</b></button>`
-    :phone&&deep?`<a class="wrow" href="${deep(here)}"><span>${name}</span><b>${up(t('w.open'))}</b></a>`
-    :`<a class="wrow off" href="${dl}" target="_blank" rel="noopener"><span>${name}</span><b>${up(t('w.get'))}</b></a>`).join('');}
+  wlist.innerHTML=WALLETS.map(([id,name,get,dl,deep])=>WALLET_DEMO||get()?`<button type="button" class="wrow" data-w="${id}">${lab(id,name)}<b>${up(t('w.connect'))}</b></button>`
+    :phone&&deep?`<a class="wrow" href="${deep(here)}">${lab(id,name)}<b>${up(t('w.open'))}</b></a>`
+    :`<a class="wrow off" href="${dl}" target="_blank" rel="noopener">${lab(id,name)}<b>${up(t('w.get'))}</b></a>`).join('');}
 function say(s,cls){wmsg.textContent=s;wmsg.className='wmsg'+(cls?' '+cls:'');}
 function openPlay(){if(busy)return;playFrom=document.activeElement;say('');wallets();introV.preload='auto';
   play.hidden=false;document.body.classList.add('noscroll');(wlist.querySelector('.wrow')||$('playX')).focus();}
