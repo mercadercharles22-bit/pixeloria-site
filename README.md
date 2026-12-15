@@ -27,7 +27,7 @@ const TRAILER_POSTER='assets/trailer-poster.png';
 | Pixelorama project | Exported to | What it is |
 |---|---|---|
 | `art/logo.pxo` | `assets/logo.png`, `assets/logo-anim.png` | The PIXELORIA logo, 136 × 46, 24 frames at 12 fps (tag `shine`): a thick block font (every stroke 5 px, all letters the same size; the glyphs are in `BLOCK` in `art/make_art.py`) in soft gold with a 2 px indigo extrusion and a navy outline, and a small gold crown with pearls and a lilac gem sitting tilted on the P (drawn in `CROWN_ART`, tilted by `LOGO_TILT`). A glint sweeps across the word and the crown in frames 1–10, then three small sparkles twinkle. Layers: `word`, `crown`, `shine`, `sparkles`. The footer uses frame 1; the big logo plays the sheet. |
-| `art/favicon.pxo` | `assets/favicon.png` | The tab icon, 36 × 36 shown at 4x (144 × 144): the crowned P from the logo on a dark plum tile. Layers: `tile`, `crowned P`. Made by `node tools/favicon-art.mjs` in the game folder; after editing it in Pixelorama run `node tools/favicon-art.mjs --from-pxo`. (`make_art.py` still has the old 16 × 16 favicon: skip it there.) |
+| `art/icon.png` | `assets/favicon.png`, `assets/icon-180.png`, `favicon.ico` | The icon of the website, the game and the wiki: the crowned P on a night sky, 400 × 400. Tabs get a closer crop, phones the whole picture. After replacing it run `node tools/favicon-art.mjs` in the game folder. (`make_art.py` still has an old favicon: skip it there.) |
 | `art/keyart.pxo` | `assets/keyart.png` | The homepage background, 480 × 270, 8 frames (tag `petals`): the Sakura District with drifting sakura petals and no characters, so nothing hides behind the buttons. Layers: `bg`, `petals`. To bring the battle back, change `keyart(G)` to `keyart(G, characters=True)` in `art/make_art.py` and rerun it for `keyart`. |
 | `art/beta.pxo` | `assets/beta.png` | A BETA ribbon, 72 × 28. Not shown on the page at the moment. Layers: `ribbon`, `text`. |
 | `art/sign.pxo` | `assets/sign.png` | A SOON signboard, 72 × 64. Not shown on the page at the moment. Layers: `post`, `board`, `text`. |
@@ -50,9 +50,9 @@ After editing a `.pxo` in Pixelorama and saving it, export it again:
 & "C:\Users\Kenny\Apps\Pixelorama\Pixelorama.exe" --headless --quit -- "$PWD\art\keyart.pxo" --spritesheet --output "$PWD\assets\keyart.png"
 ```
 
-The favicon, ribbon, sign, ground and social icons export the same way as the logo: swap `logo` for `favicon`, `beta`, `sign`, `ground`, `icon-x`, `icon-discord`, `icon-globe` or a flag such as `flag-fil` in the first command, and the output path to match the table.
+The ribbon, sign, ground and social icons export the same way as the logo: swap `logo` for `beta`, `sign`, `ground`, `icon-x`, `icon-discord`, `icon-globe` or a flag such as `flag-fil` in the first command, and the output path to match the table.
 
-Keep both sheets as a single row. The page reads the key art as 8 frames of 480 × 270 and the logo as 24 frames of 136 × 46. Rerunning the script for `logo` rebuilds the favicon too.
+Keep both sheets as a single row. The page reads the key art as 8 frames of 480 × 270 and the logo as 24 frames of 136 × 46.
 
 `py -3 art/make_art.py <game>\sprites` rebuilds all the projects from the game's sprites; add names (`logo keyart sign ground beta social flags`) to rebuild only those. **This overwrites your edits** to those `.pxo` files.
 
