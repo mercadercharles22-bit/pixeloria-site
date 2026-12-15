@@ -486,7 +486,7 @@ footer{text-align:center;font:14px 'Silkscreen',monospace;color:var(--mut);paddi
   <h3>Out of the pool</h3>
   <ul>
     <li><b>Drops:</b> every kill, every WAVE CLEAR and your OFFLINE FARM time pay MAGIC FIRE. There is <b>no daily earning limit</b>.</li>
-    <li><b>Keep-in-game bonus:</b> +10% on your open MAGIC FIRE when you press KEEP IN GAME.</li>
+    <li><b>Keep-in-game bonus:</b> +10% on everything you earned when you press KEEP IN GAME.</li>
   </ul>
   <h3>Back into the pool</h3>
   <ul>
@@ -505,31 +505,30 @@ footer{text-align:center;font:14px 'Silkscreen',monospace;color:var(--mut);paddi
   </ul>
   <div class="tbl"><table id="dropT"></table></div>
   <h3>Pool health</h3>
-  <p>The REWARD POOL screen shows what you earned today, what opens tomorrow and what the pool holds. During the beta it refills every day.</p>
+  <p>The REWARD POOL screen shows what you can use now, what you earned today and what the pool holds. During the beta it refills every day.</p>
   <div class="shot"><img src="wiki/pool.png" alt="The Reward Pool screen"><div class="cap">The REWARD POOL screen: your balances on the left, the pool on the right.</div></div>
 </section>
 
 <section class="pnl" id="balances">
   <h2><img src="sprites/ui/i-lock.png" alt="">YOUR BALANCES</h2>
-  <p>Your MAGIC FIRE sits in a few buckets. The HUD shows them all added up.</p>
+  <p><b>Everything you earn can be used in the game right away</b>, and all of it can be kept for +10%. Only a withdrawal is split: half now, half at the next daily reset. The HUD shows all you can use.</p>
   <div class="loop">
     <div class="st"><img src="sprites/ui/i-sword.png" alt=""><b>A DROP</b>1,000 MAGIC FIRE</div><div class="ar">&gt;</div>
-    <div class="st"><img src="sprites/ui/i-unlock.png" alt=""><b class="ok">500 NOW</b>OPEN</div><div class="ar">+</div>
-    <div class="st"><img src="sprites/ui/i-calendar.png" alt=""><b style="color:#ff9a3d">500 TOMORROW</b>OPENS AT THE DAILY RESET</div>
+    <div class="st"><img src="sprites/ui/i-unlock.png" alt=""><b class="ok">1,000 TO USE</b>RIGHT AWAY</div><div class="ar">&gt;</div>
+    <div class="st"><img src="sprites/ui/i-plus.png" alt=""><b class="E">1,100 KEPT</b>WITH KEEP IN GAME</div>
   </div>
   <div class="tbl"><table>
     <tr><th>Bucket</th><th>Where it comes from</th><th>Spend</th><th>Withdraw</th></tr>
-    <tr><td class="ok">OPEN NOW</td><td>half of every drop · yesterday's locked half · market sales after 24 h</td><td class="ok">yes</td><td>off in the beta</td></tr>
-    <tr><td style="color:#ff9a3d">OPENS TOMORROW</td><td>the other half of every drop</td><td class="ok">yes</td><td class="mut">after the reset</td></tr>
+    <tr><td class="ok">EARNED</td><td>every drop, in full · market sales after 24 h</td><td class="ok">yes</td><td>half now, half tomorrow (off in the beta)</td></tr>
     <tr><td class="E">GAME-ONLY</td><td>what you KEEP IN GAME (+10%)</td><td class="ok">yes</td><td class="bad">no</td></tr>
     <tr><td class="cy">MARKET SALES</td><td>90% of each sale, locked 24 h</td><td class="ok">yes</td><td class="mut">after 24 h</td></tr></table></div>
-  <p>When you spend, the game uses <b>game-only first</b>, then opens-tomorrow, then market money, and your <b>open MAGIC FIRE last</b>.</p>
+  <p>When you spend, the game uses <b>game-only first</b>, then market money, and <b>what you earned last</b>.</p>
   <h3>The daily reset</h3>
-  <p>At midnight (your local time) a new day starts: the locked half opens, your streak goes up by one day (or back to 0 if you withdrew), and "earned today" starts over.</p>
+  <p>At midnight (your local time) a new day starts: your streak goes up by one day (or back to 0 if you withdrew), and "earned today" starts over. The second half of a withdrawal is sent then too.</p>
   <h3>Keep in game: +10%</h3>
   <div class="cols">
-    <div class="box inset"><h4 class="mut">WITHDRAW</h4>Off during the beta. Nothing leaves the game.</div>
-    <div class="box inset"><h4 class="E">KEEP 500 IN GAME</h4>You get 550 game-only MAGIC FIRE to spend. Your streak keeps growing (+2% drops a day).</div>
+    <div class="box inset"><h4 class="mut">WITHDRAW 1,000</h4>Off during the beta. After it: 500 is sent now and 500 at the next daily reset, each with a 5% fee. Your streak goes back to 0.</div>
+    <div class="box inset"><h4 class="E">KEEP 1,000 IN GAME</h4>You get 1,100 game-only MAGIC FIRE to spend, right away. Your streak keeps growing (+2% drops a day).</div>
   </div>
 </section>
 
@@ -763,7 +762,7 @@ $('numT').innerHTML='<tr><th>Thing</th><th>Value</th></tr>'+[
  ['Offline Farm','200,000 / 1 day · 500,000 / 3 days · the only offline income · no time cap · boss every 15 min'],['Offline','nothing without OFFLINE FARM · report after 1+ minute away'],
  ['Premium','free in the beta · 7 days · speed + auto + blessing + 10% MAGIC FIRE'],['Token','MAGIC FIRE ($MAGIC) · 1B supply · 300M Reward Pool · 30M / day budget'],
  ['Drops','weight x 0.2 x pool scale x (1 + streak + premium) · +3% per wave · x0.8 per kill at x2 speed'],
- ['Unlock','50% now · 50% at the next daily reset'],['Withdrawing','off during the beta'],['Keep in game','+10% (game-only)'],
+ ['Earnings','100% usable in the game at once'],['Withdrawing','off during the beta · then 50% now, 50% at the next daily reset'],['Keep in game','+10% (game-only)'],
  ['Streak','+2% drops per day · max +20%'],['Spending','100% back to the Reward Pool'],
  ['Market','closed until the official launch · then: 10% fee to the pool · sale money 24 h lock · buys trade-locked 24 h · listings last 24 h']]
  .map(([a,b])=>`<tr><td class="g">${a}</td><td>${b}</td></tr>`).join('');

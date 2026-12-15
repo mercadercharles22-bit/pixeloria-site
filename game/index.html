@@ -854,10 +854,10 @@ const ECO_CFG={
   supply:1e9,             // pump.fun supply
   treasury0:300e6,        // tokens the team holds for rewards (locked, public wallet)
   schedule:[[Infinity,30e6]], // [until launch day N, pool per day]: 30M a day for the players (was 10M, then 5M, 2.5M, 1M)
-  unlockNow:.5,           // share of earnings that can be taken out at once; the rest opens at the next reset
+  unlockNow:.5,           // only a withdrawal is split: this share is sent at once, the rest at the next daily reset
   withdrawFee:.05,        // of every withdrawal, back to the treasury
   sinkBack:1,             // every in-game spend goes back to the treasury (nothing burned)
-  compound:.10,           // bonus for keeping takeable SORA in the game
+  compound:.10,           // bonus for keeping what you earned in the game (all of it, any time)
   streakPer:.02,streakMax:.20, // +2% drops per day without taking out, up to +20%
   baseAvg:30000,          // average daily SORA per player at which the numbers below are exact (scale 1)
   // no daily earning limit: drops stop only when the Game Bank is empty
@@ -910,6 +910,7 @@ function loadGame(){
       if(!e.converted){const C=ECO_CFG.convert,v=Math.floor((S.gold||0)*C.gold+(S.gems||0)*C.gems);
         if(!d.eco){S.eco.game=0;S.eco.T.bal=ECO_CFG.treasury0;S.eco.T.out=0;} // an old save gets its conversion instead of the starter
         S.eco.game+=v;S.eco.T.bal-=v;S.eco.T.out+=v;S.eco.converted=true;S.gold=0;S.gems=0;S.eco.convertedNote=v;}
+      if(BETA&&S.eco.locked>0){S.eco.free+=S.eco.locked;S.eco.locked=0;} // older versions locked half of what you earned until the next day
       if(BETA&&S.eco.wallet>0){S.eco.game+=S.eco.wallet;S.eco.wallet=0;} // withdrawing is off in the beta: what was taken out comes back to spend
       if(S.eco.today===undefined)S.eco.today=0;if(S.eco.backT===undefined)S.eco.backT=0;}
     // v1 saves counted summons in owned[k] and used it as the level: keep it as the level
@@ -2401,9 +2402,10 @@ const ecoScale=()=>1; // drops are the same for everyone, however many people pl
 const waveMul=w=>ECO_CFG.dropStart*Math.pow(ECO_CFG.dropGrow,Math.max(1,w)-1); // drops grow as you climb the stages
 const ecoPrice=days=>Math.max(1,Math.round(ECO_CFG.baseAvg*days)); // fixed: 0.3 day = 3,000
 const streakBonus=()=>Math.min(ECO_CFG.streakMax,S.eco.streak*ECO_CFG.streakPer);
-const ecoBal=()=>S.eco.game+S.eco.locked+S.eco.free+(S.eco.mkt||0);
-// take tokens out of the buckets: game-only, opens tomorrow, market sales (24 h lock, newest first), then takeable
-function ecoTake(cost){const E=S.eco;let r=cost;for(const k of ['game','locked','mkt','free']){const u=Math.min(E[k]||0,r);if(u<=0)continue;E[k]-=u;r-=u;
+// game: kept in the game (can't be withdrawn) · free: everything earned · mkt: market sales · locked: the second half of a withdrawal, on its way
+const ecoBal=()=>S.eco.game+S.eco.free+(S.eco.mkt||0);
+// take tokens out of the buckets: game-only, market sales (24 h lock, newest first), then what was earned
+function ecoTake(cost){const E=S.eco;let r=cost;for(const k of ['game','mkt','free']){const u=Math.min(E[k]||0,r);if(u<=0)continue;E[k]-=u;r-=u;
     if(k==='mkt'){let x=u;for(let i=E.mktQ.length-1;i>=0&&x>0;i--){const q=E.mktQ[i],t=Math.min(q.v,x);q.v-=t;x-=t;}E.mktQ=E.mktQ.filter(q=>q.v>=1);E.mkt=E.mktQ.reduce((a,q)=>a+q.v,0);}}}
 // market sale money opens for take-out 24 h after each sale
 function ecoMktOpen(){const E=S.eco,now=Date.now();if(!E.mktQ.length)return;let v=0;E.mktQ=E.mktQ.filter(q=>{if(q.until>now)return true;v+=q.v;return false;});
@@ -2412,16 +2414,16 @@ const ecoMktNext=()=>S.eco.mktQ.reduce((a,q)=>Math.min(a,q.until),Infinity);
 const summonPrice=i=>ECO_CFG.summon[i]; // fixed: 200,000 / 2,000,000
 function ecoMul(){return passOn('bless')?ECO_CFG.blessMul:1;}
 const premTok=()=>premOn()?ECO_CFG.prem.tok:0; // PREMIUM: +10% on every token earned
-// pay tokens for play (base = the old gold amount): out of the treasury, no daily limit; half can be taken out now
+// pay tokens for play (base = the old gold amount): out of the treasury, no daily limit; all of it can be used at once
 let capToast=-99;
 const spdMul=()=>S.speed>=2&&!DEV.speed?ECO_CFG.speedEarn:1; // battle drops only (not idle rewards)
 function ecoEarn(base){const E=S.eco,T=E.T,C=ECO_CFG;
   const give=Math.max(0,Math.min(base*C.drop*ecoScale()*(1+streakBonus()+premTok()),T.bal));
   if(give<=0){if(S.t-capToast>20||S.t<capToast){capToast=S.t;toast('🏦 The Reward Pool is empty — no more ⚡ MAGIC FIRE drops');}return 0;}
-  T.bal-=give;T.out+=give;E.today+=give;E.free+=give*C.unlockNow;E.locked+=give*(1-C.unlockNow);return give;}
-// daily reset: open yesterday's locked half, roll the streak
+  T.bal-=give;T.out+=give;E.today+=give;E.free+=give;return give;}
+// daily reset: send the second half of yesterday's withdrawal, roll the streak
 function ecoDay(){const E=S.eco,T=E.T,C=ECO_CFG;
-  E.free+=E.locked;E.locked=0;
+  if(E.locked>0){const fee=Math.round(E.locked*C.withdrawFee);E.wallet+=E.locked-fee;T.bal+=fee;T.fee+=fee;E.backT+=fee;E.locked=0;}
   if(BETA)T.bal=Math.max(T.bal,C.treasury0); // beta: the pool refills every day
   E.streak=E.wdToday?0:Math.min(Math.round(C.streakMax/C.streakPer),E.streak+1);
   E.last={day:E.day+1,me:E.today};
@@ -2430,17 +2432,17 @@ function ecoDay(){const E=S.eco,T=E.T,C=ECO_CFG;
 function ecoCheckDay(){const E=S.eco,today=new Date().toDateString();if(E.dayKey===today)return;
   const missed=Math.min(30,Math.max(1,Math.round((new Date(today)-new Date(E.dayKey))/864e5)));
   for(let i=0;i<missed;i++)ecoDay();E.dayKey=today;
-  toast('☀ New day! Your locked ⚡ MAGIC FIRE is open');saveGame();}
-// spend in the game: game-only first, then locked, then takeable; all of it goes back to the treasury
+  toast('☀ New day! Streak '+E.streak+' · +'+Math.round(streakBonus()*100)+'% ⚡ drops');saveGame();}
+// spend in the game: game-only first, then market sales, then what was earned; all of it goes back to the treasury
 function ecoSpend(cost){const E=S.eco,T=E.T;if(ecoBal()<cost){toast('Not enough ⚡ MAGIC FIRE ('+fmtT(cost)+')');sfx('no');return false;}
   ecoTake(cost);T.spent=(T.spent||0)+cost; // spent: whoever invited this player gets 2% of it (the server checks)
   const back=cost*ECO_CFG.sinkBack;T.bal+=back;T.sink+=back;T.burn+=cost-back;E.backT+=back;return true;}
 function ecoWithdraw(amt){if(BETA){toast('Withdrawing is off during the beta: $MAGIC is not on a blockchain');sfx('no');return false;}const E=S.eco,T=E.T;amt=Math.floor(Math.min(amt,E.free));
   if(!S.wallet){toast('Connect your wallet first');sfx('no');return false;}
   if(amt<=0){toast('No MAGIC FIRE ready to withdraw');sfx('no');return false;}
-  const fee=Math.round(amt*ECO_CFG.withdrawFee);E.free-=amt;E.wallet+=amt-fee;T.bal+=fee;T.fee+=fee;E.backT+=fee;
-  E.wdToday=true;E.streak=0;sfx('coin');toast('✔ '+fmtT(amt-fee)+' $MAGIC sent to your wallet · '+fmtT(fee)+' went back to the Reward Pool');saveGame();return true;}
-function ecoCompound(){const E=S.eco,T=E.T,amt=Math.floor(E.free);if(amt<=0){toast('No MAGIC FIRE ready to keep in the game');sfx('no');return false;}
+  const now=Math.ceil(amt*ECO_CFG.unlockNow),fee=Math.round(now*ECO_CFG.withdrawFee);E.free-=amt;E.locked+=amt-now;E.wallet+=now-fee;T.bal+=fee;T.fee+=fee;E.backT+=fee; // half now, half at the next reset (ecoDay)
+  E.wdToday=true;E.streak=0;sfx('coin');toast('✔ '+fmtT(now-fee)+' $MAGIC sent to your wallet · the other half follows tomorrow');saveGame();return true;}
+function ecoCompound(){const E=S.eco,T=E.T,amt=Math.floor(E.free);if(amt<=0){toast('Nothing new to keep yet: earn ⚡ MAGIC FIRE first');sfx('no');return false;}
   const bonus=Math.floor(Math.min(amt*ECO_CFG.compound,T.bal));T.bal-=bonus;T.out+=bonus;E.free-=amt;E.game+=amt+bonus;
   sfx('star');toast('⚡ KEPT IN GAME: '+fmtT(amt)+' → '+fmtT(amt+bonus)+' (+10%)');saveGame();return true;}
 function ecoBless(){if(!ecoSpend(ECO_CFG.blessPrice))return false;
@@ -2462,14 +2464,14 @@ function ecoRunway(){const E=S.eco,T=E.T,C=ECO_CFG,h=T.hist.slice(-7);
   return{days:Infinity,ratio};}
 let ecoGuide=false;
 function openEco(){ecoGuide=false;renderEco();$('mEco').classList.add('show');}
-function renderEco(){const E=S.eco,T=E.T,C=ECO_CFG,pool=poolFor(E.day),rw=ecoRunway(),fee=Math.round(E.free*C.withdrawFee);
+function renderEco(){const E=S.eco,T=E.T,C=ECO_CFG,pool=poolFor(E.day),rw=ecoRunway(),wNow=Math.ceil(Math.floor(E.free)*C.unlockNow);
   const bl=(premOn()?'<div style="color:#ffd84a"><span>👑 PREMIUM +10% ⚡</span><span>'+leftStr(E.premUntil-Date.now())+'</span></div>':'')+(passOn('bless')?'<div style="color:#ffb3d1"><span>🧧 BLESSED</span><span>'+leftStr(untilOf('bless')-Date.now())+'</span></div>':'');
   if(ecoGuide){ // the simple "how it works" page
     $('ecoBody').innerHTML=`<div class="ecgd inset ol">
      <div>🎮 <b>1. PLAY.</b> Enemies and waves drop ⚡ MAGIC FIRE. No daily limit.</div>
      <div>🛒 <b>2. SPEND.</b> It buys level ups, summons, shards and blessings.</div>
-     <div>🔓 <b>3. HALF NOW, HALF TOMORROW.</b> Half of what you earn opens at once, the rest tomorrow. You can spend all of it now.</div>
-     <div>⚡ <b>4. KEEP IT IN.</b> Press KEEP IN GAME and your open MAGIC FIRE grows by 10%.</div>
+     <div>🔓 <b>3. IT'S ALL YOURS.</b> Everything you earn can be used in the game right away.</div>
+     <div>⚡ <b>4. KEEP IT IN.</b> Press KEEP IN GAME and all you earned grows by 10%. Only withdrawals are split: half now, half tomorrow.</div>
      <div>🔥 <b>5. SPENDING HELPS.</b> Everything you spend goes back to the Reward Pool.</div>
      <div>📅 <b>6. STREAK.</b> Your drops grow +2% every day, up to +20%.</div>
      <div>🏦 <b>7. ALWAYS FULL.</b> During the beta the Reward Pool refills every day.</div>
@@ -2479,10 +2481,11 @@ function renderEco(){const E=S.eco,T=E.T,C=ECO_CFG,pool=poolFor(E.day),rw=ecoRun
   $('ecoBody').innerHTML=`
   <div class="ecg">
    <div class="ecb inset ol"><div class="eh">⚡ MY MAGIC FIRE</div>
-    <div>Open now <b style="color:#7dff8a">${fmtT(E.free)}</b></div>
-    <div>Opens tomorrow <b style="color:#ffd84a">${fmtT(E.locked)}</b></div>
+    <div>Ready to use <b style="color:#7dff8a">${fmtT(ecoBal())}</b></div>
+    <div>Earned · can be kept <b style="color:#ffd84a">${fmtT(E.free)}</b></div>
     ${E.mkt>=1?`<div>Market · in ${mkLeft(ecoMktNext()-Date.now())} <b style="color:#ffd84a">${fmtT(E.mkt)}</b></div>`:''}
     <div>Game-only MAGIC FIRE <b style="color:#c7a4ff">${fmtT(E.game)}</b></div>
+    ${E.locked>=1?`<div>To my wallet tomorrow <b style="color:#9fe7ff">${fmtT(E.locked)}</b></div>`:''}
     ${BETA?'':`<div>In my wallet <b style="color:#9fe7ff">${fmtT(E.wallet)} $MAGIC</b></div>`}
     <div class="sep">Earned today <b>${fmtT(E.today)}</b></div>
     <div>Streak <b>${E.streak}d · +${Math.round(streakBonus()*100)}%</b></div>
@@ -2499,7 +2502,7 @@ function renderEco(){const E=S.eco,T=E.T,C=ECO_CFG,pool=poolFor(E.day),rw=ecoRun
     <div>Pool lasts about <b style="color:${rw.days<60?'#ff6b6b':'#7dff8a'}">${rw.days===Infinity?'10+ years':rw.days+' days'}</b></div>`}</div>
   </div>
   <div class="ecr">
-   <button class="btn ol" style="background:${BETA?'#4a4568':'#3fbf5a'}" id="eWd">${BETA?'WITHDRAW<br><small>off during the beta</small>':`WITHDRAW ${fmtT(E.free)}<br><small>you get ${fmtT(E.free-fee)} · ${fmtT(fee)} to the pool</small>`}</button>
+   <button class="btn ol" style="background:${BETA?'#4a4568':'#3fbf5a'}" id="eWd">${BETA?'WITHDRAW<br><small>off during the beta</small>':`WITHDRAW ${fmtT(E.free)}<br><small>${fmtT(wNow)} now · ${fmtT(Math.floor(E.free)-wNow)} tomorrow · 5% fee</small>`}</button>
    <button class="btn ol" style="background:#9945ff" id="eCp">KEEP IN GAME +10%<br><small>${fmtT(E.free)} > ${fmtT(Math.floor(E.free*(1+C.compound)))}</small></button>
   </div>
   <div class="ecs"><div class="ecn ol">OPEN BETA: MAGIC FIRE is game points<br>with no money value.</div>
@@ -2727,13 +2730,13 @@ const TV_CH=[
       tvFx(s,{k:'coin',x:290+Math.random()*18,y:50,tx:to[0]+Math.random()*10-5,ty:to[1],dur:.7,arc:26});}}},
   draw:s=>{if(s.sleep){tg.fillStyle='rgba(8,10,40,.45)';tg.fillRect(0,0,480,176);tvI('moon',420,18,2);tvT('OFFLINE',436,58,'#bfe2ff');tvT('FARM',436,70,'#bfe2ff');tvF('zzz',Math.floor(TV.t*6)%6,24,24,82,44,2);}
     if(s.bank){tvI('bank',272,6,3);tvT('REWARD POOL',296,60,'#ffd84a');}
-    if(s.c1>=0){tvF('chest',s.c1<.3?1:2+Math.floor(TV.t*4)%2,32,28,226,100,2);tvT('NOW',258,168,'#7dff8a');}
+    if(s.c1>=0){tvF('chest',s.c1<.3?1:2+Math.floor(TV.t*4)%2,32,28,226,100,2);tvT(s.c2?'NOW':'ALL YOURS',258,168,'#7dff8a');}
     if(s.c2){tvF('chest',4,32,28,336,100,2);tvI('cal',360,74);tvT('TOMORROW',368,168,'#ffd84a');}
     if(s.bonus){tvT('+10%',258,92,'#7dff8a',8);tvT('STREAK',430,98,'#ffd84a');tvT('+2% / DAY',430,110,'#ffd84a');}},
   lines:[["I'm HIKARI. ⚡ MAGIC FIRE comes from the 🏦 REWARD POOL.",s=>{s.bank=1;s.rain=1;sfx('cash');}],
-   ["HALF of what you earn is OPEN right away...",s=>{s.c1=0;sfx('coin');}],
-   ["...the other HALF opens TOMORROW. You can still spend it in the game.",s=>{s.c2=1;sfx('no');}],
-   ["Press KEEP IN GAME for +10%. And every day your drops grow +2%!",s=>{s.bonus=1;tvFx(s,{k:'num',x:258,y:80,s:'+10%',col:'#7dff8a',size:16});sfx('up');}],
+   ["EVERYTHING you earn is yours to use in the game right away!",s=>{s.c1=0;sfx('coin');}],
+   ["Press KEEP IN GAME: all of it grows +10%. And your drops grow +2% a day!",s=>{s.bonus=1;tvFx(s,{k:'num',x:258,y:80,s:'+10%',col:'#7dff8a',size:16});sfx('up');}],
+   ["Only a WITHDRAWAL is split: half NOW, half TOMORROW. It is off in the beta.",s=>{s.c2=1;s.bonus=0;sfx('no');}],
    ["Away? Get ⏳ OFFLINE FARM in the shop and we keep fighting for you! 🌙",s=>{s.sleep=1;}]]},
  {title:'MARKET',ic:'🏪',who:'sora',bg:'market',
   init:s=>{s.A=[tvA('sora',66)];Object.assign(s,{deal:0,bought:0,merch:0,split:null});},
@@ -2971,7 +2974,7 @@ function devPanel(){
     ascMax:()=>{for(const k of Object.keys(S.owned))E().asc[k]=5;toast('DEV all heroes: ASCEND 5');},
     heroReset:()=>{for(const k of Object.keys(S.owned)){S.owned[k]=1;S.stars[k]=0;S.dupes[k]=0;E().asc[k]=0;}toast('DEV heroes back to LV1 ★0');},
     // economy
-    day:()=>{ecoDay();E().dayKey=new Date().toDateString();toast('DEV next day · locked opened');},
+    day:()=>{ecoDay();E().dayKey=new Date().toDateString();toast('DEV next day');},
     today0:()=>{E().today=0;toast('DEV earned-today counter reset');},
     bless:()=>{E().blessUntil=Date.now()<E().blessUntil?0:Date.now()+864e5;toast(E().blessUntil?'DEV blessing ON':'DEV blessing OFF');},
     // save
@@ -3032,7 +3035,7 @@ function devPanel(){
   function devInfo(){const el=$('devInfo');if(!el||!P.classList.contains('show'))return;const e=S.eco,alive=S.enemies.filter(x=>x.hp>0).length;
     el.textContent=`FPS ${fps}   WAVE ${S.wave} (best ${S.best})   ${S.phase.toUpperCase()}
 ENEMIES ${alive}   HEROES ${S.heroes.filter(h=>!h.ko).length}/${S.heroes.length}
-TOKENS ${fmtT(ecoBal())}  (game ${fmtT(e.game)} · locked ${fmtT(e.locked)} · market ${fmtT(e.mkt||0)} · free ${fmtT(e.free)})
+TOKENS ${fmtT(ecoBal())}  (game ${fmtT(e.game)} · leaving ${fmtT(e.locked)} · market ${fmtT(e.mkt||0)} · earned ${fmtT(e.free)})
 TODAY ${fmtT(e.today)}   SHARDS ${S.shard}
 DAY ${e.day+1}   DROP SCALE ${ecoScale().toFixed(2)}
 POOL ${fmtT(e.T.bal)}   STREAK ${e.streak}`;}
