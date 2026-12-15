@@ -307,13 +307,14 @@ body.noscroll{overflow:hidden}
     <button type="button" class="wx" id="playX" data-ta="aria.close" aria-label="Close"><img src="assets/ui/i-close.png" alt=""></button>
     <img class="wic" src="assets/ui/i-wallet.png" alt="">
     <h2 class="px" id="playH" data-t="w.h">Connect your wallet</h2>
-    <p id="wp" data-t="w.p">Connect a Solana wallet to play the open beta. Connecting only shares your wallet address. Nothing is signed or sent.</p>
+    <p id="wp" data-t="w.p">Sign in with a Solana wallet to play the open beta and keep your progress on any device. Your wallet only signs a short message to prove it is yours: no transaction, no fee.</p>
     <div class="wlist" id="wlist"></div>
     <p class="wmsg" id="wmsg" role="status" aria-live="polite"></p>
   </div>
 </div>
 <div class="intro" id="intro" hidden><video id="introV" src="assets/play-intro.mp4" muted playsinline preload="none"></video></div>
 
+<script src="game/cloud.js"></script>
 <script>
 {
 /* COMMUNITY LINKS: paste your X profile and Discord invite between the quotes,
@@ -328,7 +329,7 @@ const TRAILER_POSTER='';
 
 /* WALLET_DEMO: true = Connect Wallet is a demo for now: every wallet button "connects" a demo address,
    no wallet app needed. false = real Solana wallets (Phantom, Solflare, Backpack), see PLAY below. */
-const WALLET_DEMO=true;
+const WALLET_DEMO=false;   // real wallets: Play for Free signs in with Supabase (game/cloud.js)
 
 /* LANGUAGES: English is written in this page (the data-t / data-ta attributes above and EN below).
    The others load from lang/<code>.json, which use the same keys. Hero, foe, world and move names stay in English. */
@@ -349,7 +350,7 @@ const EN={
  'f.kappa':'Heals the foes around it.','f.tengu':'The fastest foe in the forest.','f.frog':'A hopping frog yokai.',
  'f.tlord':'Calls in two tengu at a time.','f.guard':'Its shield blocks half the damage.','f.bomber':'Rushes in and explodes.',
  'f.shogun':'Armoured, and enrages at half health.',
- 'w.connect':'Connect','w.get':'Install','w.open':'Open app','w.wait':'Approve the connection in {w}…',
+ 'w.connect':'Connect','w.get':'Install','w.open':'Open app','w.wait':'Approve the sign-in in {w}…',
  'w.ok':'Connected: {a}','w.no':'The connection was cancelled. Try again.',
  'w.pd':'Demo for now: pick any wallet to continue. No wallet app is needed, and nothing is signed or sent.',
  'w.waitd':'Connecting {w}…','w.okd':'Connected (demo): {a}',
@@ -527,9 +528,10 @@ wlist.addEventListener('click',async e=>{const b=e.target.closest('button[data-w
     setTimeout(()=>{connected(DEMO_ADDR,name+' (demo)',t('w.okd',{a:DEMO_ADDR.slice(0,4)+'…'+DEMO_ADDR.slice(-4)}));},800);return;}
   const p=get();if(!p){wallets();return;}
   busy=true;b.classList.add('wait');say(t('w.wait',{w:name}));
-  try{const r=await p.connect();const key=String((r&&r.publicKey)||p.publicKey||'');if(!key)throw new Error('no key');
+  try{if(!window.PXCloud)throw new Error('cloud.js did not load');
+    const {address}=await PXCloud.signIn(p);const key=address;if(!key)throw new Error('no key');
     connected(key,name,t('w.ok',{a:key.slice(0,4)+'…'+key.slice(-4)}));}
-  catch(err){busy=false;b.classList.remove('wait');say(t('w.no'),'bad');}});
+  catch(err){console.warn('sign-in failed',err);busy=false;b.classList.remove('wait');say(t('w.no'),'bad');}});
 /* the demo address reads 7XF3..9CQA, the game's own demo wallet */
 const DEMO_ADDR='7XF3demo9CQA';
 function connected(key,name,msg){

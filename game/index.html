@@ -6,6 +6,7 @@
 <title>PIXELORIA — Demo</title>
 <meta name="description" content="PIXELORIA: a pixel auto-battler. Summon heroes, clear waves of yokai, climb three worlds and earn MAGIC FIRE. Demo build.">
 <link rel="icon" type="image/png" href="sprites/favicon.png?v=3">
+<script src="cloud.js"></script>
 <meta property="og:type" content="website">
 <meta property="og:title" content="PIXELORIA — Play the demo">
 <meta property="og:description" content="Summon heroes, clear waves of yokai, climb three worlds and earn MAGIC FIRE. Demo build: test it and tell us what you think.">
@@ -830,7 +831,8 @@ let hiddenAt=0; // when the tab went to the background: the game stops there, so
 function saveGame(){
   if(S.noSave)return; // test runs
   try{const data={v:2,at:(document.hidden&&hiddenAt)||Date.now()};for(const k of SAVE_FIELDS)data[k]=S[k];
-    localStorage.setItem(SAVE_KEY,JSON.stringify(data));}catch(e){console.warn('save failed',e);}}
+    localStorage.setItem(SAVE_KEY,JSON.stringify(data));}catch(e){console.warn('save failed',e);}
+  cloudPush(false);}
 function loadGame(){
   try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return false;const d=JSON.parse(raw);
     lastAt=d.at||0;
@@ -848,9 +850,39 @@ function loadGame(){
     S.wave=Math.max(1,S.wave|0);S.best=Math.max(S.best|0,S.wave);
     if(d.v===1||d.tut===undefined)S.tut=true; // existing players skip the tutorial
     return true;}catch(e){console.warn('save unreadable, starting fresh',e);return false;}}
-function resetGame(){S.noSave=true;localStorage.removeItem(SAVE_KEY);location.reload();}
+function resetGame(){S.noSave=true;localStorage.removeItem(SAVE_KEY);try{localStorage.setItem('pixeloria.cloudFresh','1');}catch(e){}location.reload();} // the fresh game replaces the cloud save too
 addEventListener('beforeunload',()=>saveGame());
-document.addEventListener('visibilitychange',()=>{if(document.hidden){hiddenAt=Date.now();saveGame();return;}
+/* =================== CLOUD SAVE ===================
+   A player who signed in with their wallet on the website keeps their progress on Supabase (cloud.js).
+   On start the game compares the cloud save with this browser's save and keeps the one further along
+   (best stage, then current stage, then the newer one). While playing it saves to the cloud at most
+   every 30 s, and right away when the tab is hidden or closed. No sign-in = local saves only, as before. */
+var CLOUD={on:false,last:0,busy:false,again:false};   // var: saveGame may run before this line
+const saveRank=d=>d?[d.best||1,d.wave||1,d.at||0]:[0,0,0];
+function aheadOf(a,b){const x=saveRank(a),y=saveRank(b);for(let i=0;i<3;i++)if(x[i]!==y[i])return x[i]>y[i];return false;}
+async function cloudPush(force){
+  if(!CLOUD.on||S.noSave)return;
+  const now=Date.now();if(!force&&now-CLOUD.last<30000)return;
+  if(CLOUD.busy){CLOUD.again=true;return;}
+  CLOUD.busy=true;CLOUD.last=now;
+  try{const d=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');if(d)await PXCloud.save(d,WALLET||null);}
+  catch(e){console.warn('cloud save failed',e);}
+  CLOUD.busy=false;if(CLOUD.again){CLOUD.again=false;setTimeout(()=>cloudPush(true),1500);}}
+async function cloudSync(){
+  if(S.noSave||!window.PXCloud||!PXCloud.hasSession())return;
+  try{
+    if(!await PXCloud.user())return;
+    const row=await PXCloud.load();let local=null;
+    try{local=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');}catch(e){}
+    const fresh=localStorage.getItem('pixeloria.cloudFresh');
+    if(row&&row.data&&!fresh&&aheadOf(row.data,local)&&!sessionStorage.getItem('pixeloria.cloudLoaded')){
+      sessionStorage.setItem('pixeloria.cloudLoaded','1');            // once per tab, so a bad save can never loop
+      localStorage.setItem(SAVE_KEY,JSON.stringify(row.data));S.noSave=true;location.reload();return;}
+    localStorage.removeItem('pixeloria.cloudFresh');
+    CLOUD.on=true;saveGame();await cloudPush(true);
+    toast('☁️ Cloud save on · your progress is kept on your wallet');
+  }catch(e){console.warn('cloud sync failed',e);}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){hiddenAt=Date.now();saveGame();cloudPush(true);return;}
   // back from the background: OFFLINE FARM pays for the time it covered (without it there is nothing, and no pop-up)
   const t=hiddenAt;hiddenAt=0;if(t&&Date.now()-t>=60e3&&!mIdle.classList.contains('show')){lastAt=t;idleRewards(true);}});
 
@@ -2713,6 +2745,7 @@ buildTeam();spawnWave();loadSheets();loadBgs();
 toast(loaded?'💾 Progress loaded · STAGE '+worldOf(S.wave)+'-'+(((stageOf(S.wave)-1)%10)+1):'New game! Your free RARE hero: '+HEROES[S.team[0]].name);
 setInterval(()=>saveGame(),10000);
 ecoCheckDay();setInterval(ecoCheckDay,30000);
+cloudSync();
 if(S.eco.convertedNote){const v=S.eco.convertedNote;delete S.eco.convertedNote;setTimeout(()=>toast('🔄 Your old 🪙 gold and 💎 gems became '+fmtT(v)+' game-only ⚡ MAGIC FIRE'),2500);} // daily SORA pool at the local midnight reset
 if(loaded)idleRewards();
 mkTick();setInterval(mkTick,1000); // marketplace: sales while you were away, then every second
