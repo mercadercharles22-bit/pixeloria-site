@@ -218,7 +218,7 @@ footer{text-align:center;font:14px 'Silkscreen',monospace;color:var(--mut);paddi
     <li><b>Beta gift:</b> every wallet that signs in gets <b>1,000,000 MAGIC FIRE</b> once, enough for 5 summons.</li>
     <li><b>RANKS</b> shows the leaderboards: most MAGIC FIRE earned, highest stage and most heroes summoned (mints).</li>
     <li>Save up <b>200,000</b> for a summon to get more heroes. <b>World 2 needs 3 heroes</b> in your team and <b>World 3 needs 4</b>.</li>
-    <li>Your progress saves by itself (in this browser). While the game is closed your heroes <b>rest and earn nothing</b>, unless you have <b>OFFLINE FARM</b> from the shop.</li>
+    <li>Your progress saves by itself (in this browser). The battle goes on while the game is open, also in a background tab or a minimized window. While the game is <b>closed</b> your heroes <b>rest and earn nothing</b>, unless you have <b>OFFLINE FARM</b> from the shop.</li>
   </ul>
   <h3>Your first hour, step by step</h3>
   <ol>
@@ -419,7 +419,7 @@ footer{text-align:center;font:14px 'Silkscreen',monospace;color:var(--mut);paddi
   <h2><img src="sprites/ui/i-farm.png" alt="">OFFLINE FARM</h2>
   <div style="display:flex;gap:22px;align-items:center;flex-wrap:wrap">
     <div class="farmart" aria-label="OFFLINE FARM"></div>
-    <p class="lead" style="flex:1;min-width:260px"><b class="bad">No farm, no offline income.</b> When the game is closed or its tab is in the background, your heroes <b>rest and earn nothing</b>. To keep earning while you're away you need <b class="cy">⏳ OFFLINE FARM</b> from the shop.</p>
+    <p class="lead" style="flex:1;min-width:260px"><b class="bad">No farm, no offline income.</b> While the game is open your heroes keep fighting, also when you alt-tab, switch tabs or minimize the window. When the game is <b>closed</b> or your device <b>sleeps</b>, they <b>rest and earn nothing</b>. To keep earning while you're away you need <b class="cy">⏳ OFFLINE FARM</b> from the shop.</p>
   </div>
   <ul>
     <li><b>200,000</b> for 1 day or <b>500,000</b> for 3 days. Buying more adds to the time you have.</li>
@@ -427,7 +427,7 @@ footer{text-align:center;font:14px 'Silkscreen',monospace;color:var(--mut);paddi
     <li>A boss is beaten every <b>15 minutes</b>, and each one can drop a <b>Shard</b>.</li>
     <li>Each farmed minute pays <b>2 x (20 + 7.5 x wave) x drop growth</b> reward weight, turned into MAGIC FIRE like any drop.</li>
     <li>If the farm ran out while you were away, only the farmed part pays. The report shows the rest as <b>NOT FARMED</b>.</li>
-    <li>The <b>OFFLINE FARM REPORT</b> shows up when you come back after at least 1 minute: when you open the game, or go back to its tab.</li>
+    <li>The <b>OFFLINE FARM REPORT</b> shows up when you come back after at least 1 minute: when you open the game, or wake your device.</li>
   </ul>
   <div class="calc inset">
     <label>STAGE <select id="ofS"></select></label>
@@ -579,7 +579,9 @@ footer{text-align:center;font:14px 'Silkscreen',monospace;color:var(--mut);paddi
   <h3>Can I withdraw $MAGIC?</h3>
   <p>No. In the beta $MAGIC is game points with no money value. Press KEEP IN GAME for +10% and spend it on your heroes.</p>
   <h3>Do I earn while the game is closed?</h3>
-  <p>Only with OFFLINE FARM from the shop (200,000 for 1 day, 500,000 for 3 days). Without it your heroes rest and nothing is earned, also when the tab is in the background.</p>
+  <p>Only with OFFLINE FARM from the shop (200,000 for 1 day, 500,000 for 3 days). Without it your heroes rest and nothing is earned.</p>
+  <h3>Do I earn while the game is in the background?</h3>
+  <p>Yes. As long as the game is open, your team keeps fighting when you alt-tab, switch to another tab or minimize the window. Phones usually stop a game once the screen is locked or another app is open, and that counts as away.</p>
   <h3>Do drops get smaller over time?</h3>
   <p>No. During the beta, drops use a fixed rate. Climbing higher stages always pays more (+3% per wave).</p>
   <h3>Tips</h3>

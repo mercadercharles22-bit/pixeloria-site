@@ -852,11 +852,11 @@ try{for(const [o,n] of [['sorashards.save.v1',SAVE_KEY],['sorashards.devbackup',
 const DEV={god:false,ohk:false,shard100:false,speed:false}; // dev testing switches (see the DEV panel)
 const SAVE_FIELDS=['wave','best','gold','gems','shard','lvl','xp','xpNeed','speed','auto','owned','stars','dupes','pity','team','mute','tut','eco','mkt','sid'];
 let lastAt=0; // when the player was last here (for the OFFLINE FARM report)
-let hiddenAt=0; // when the tab went to the background: the game stops there, so that is when the player left
+let ranAt=Date.now(); // when the game last really ran: it keeps fighting in the background, so this only stops when the game is closed or the device sleeps
 function saveGame(){
   if(S.noSave)return; // test runs
   try{if(WALLET&&localStorage.getItem('pixeloria.saveOwner')!==WALLET)return;}catch(e){} // another wallet signed in from another tab: this save is not theirs
-  try{const data={v:2,cap:1,at:(document.hidden&&hiddenAt)||Date.now()}; // cap: what this version can take from the server (1 = the beta starter)
+  try{const data={v:2,cap:1,at:ranAt}; // cap: what this version can take from the server (1 = the beta starter)
     for(const k of SAVE_FIELDS)data[k]=S[k];
     localStorage.setItem(SAVE_KEY,JSON.stringify(data));}catch(e){console.warn('save failed',e);}
   cloudPush(false);}
@@ -879,7 +879,7 @@ function loadGame(){
     if(d.v===1||d.tut===undefined)S.tut=true; // existing players skip the tutorial
     return true;}catch(e){console.warn('save unreadable, starting fresh',e);return false;}}
 function resetGame(){S.noSave=true;localStorage.removeItem(SAVE_KEY);try{localStorage.setItem('pixeloria.cloudFresh','1');}catch(e){}location.reload();} // the fresh game replaces the cloud save too
-addEventListener('beforeunload',()=>saveGame());
+addEventListener('beforeunload',()=>{if($('mIdle').classList.contains('show'))$('idleOk').onclick?.();saveGame();}); // a farm report nobody claimed yet is paid before leaving
 /* =================== CLOUD SAVE ===================
    A player who signed in with their wallet on the website keeps their progress on Supabase (cloud.js).
    Every wallet has its own save in this browser: signing in with another wallet puts the old one aside.
@@ -945,9 +945,7 @@ async function cloudSync(tries=0){
   }catch(e){shown();console.warn('cloud sync failed',e);
     if(!tries)toast('☁️ Cloud save is not reachable · saving on this device, trying again');
     setTimeout(()=>cloudSync(tries+1),Math.min(120000,8000*2**tries));}}
-document.addEventListener('visibilitychange',()=>{if(document.hidden){hiddenAt=Date.now();saveGame();cloudPush(true);return;}
-  // back from the background: OFFLINE FARM pays for the time it covered (without it there is nothing, and no pop-up)
-  const t=hiddenAt;hiddenAt=0;if(t&&Date.now()-t>=60e3&&!mIdle.classList.contains('show')){lastAt=t;idleRewards(true);}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){saveGame();cloudPush(true);}});
 
 /* =================== HERO PROGRESSION =================== */
 // level with SORA (max 50 + 10 per star: level 100 at ★5), stars from duplicate summons (+20% stats each, up to 5)
@@ -1114,7 +1112,7 @@ function cast(h){
   const front=[...al].sort((a,b)=>a.x-b.x),top3=front.slice(0,3),hit=(list,q=true)=>list.forEach(e=>hitEnemy(e,dmg,sk.c,h.k,q));
   const cx=front.length?front.slice(0,4).reduce((s,e)=>s+e.x,0)/Math.min(4,front.length):320,cy=front.length?front[0].y:200;
   const V=(name,x,y,life)=>{if(!pfx(name,x,y,{life}))S.fx.push({t:'ring',x,y,life:.5,col:sk.c});}; // pixelfx, or a ring without it
-  const later=(ms,fn)=>setTimeout(fn,ms/S.speed);
+  const later=(ms,fn)=>LATER.push({t:ms/1000,fn}); // on the battle's own clock, so it also lands on time in the background
   // phase-2 heroes
   if(sk.fx==='tide'){V('water/wave-crash',h.x+80,h.y,2.4);const hitL=al.filter(e=>e.x-h.x<230);hit(hitL);
     hitL.forEach(e=>{if(e.hp>0&&!e.d.boss){e.x=Math.min(470,e.x+45);stunE(e,.6);}});return;}
@@ -1144,8 +1142,10 @@ function cast(h){
   if(sk.fx==='ice'){al.forEach(e=>{S.fx.push({t:'ice',x:e.x,y:e.y,life:1.4,col:'#aeefff'});hk(e,'#aeefff');e.stun=2.5;});}
   if(sk.fx==='reaper'){for(let i=0;i<3;i++)S.fx.push({t:'cres',x:h.x+40+i*60,y:h.y-24,life:.5+i*.12,col:'#c77dff',dir:1});al.forEach(e=>hk(e,'#c77dff'));}
 }
+const LATER=[]; // delayed skill hits
 function update(dt){
   S.t+=dt;pfxUpdate(dt);
+  for(let i=0;i<LATER.length;i++)if((LATER[i].t-=dt)<=0)LATER.splice(i--,1)[0].fn();
   // embers (fireflies in the bamboo forest)
   const EC=(WORLDS[S.world]||WORLDS[0]).ember;
   if(Math.random()<dt*14)S.embers.push({x:Math.random()*480,y:272,vy:-12-Math.random()*20,vx:(Math.random()-.5)*8,life:6,c:EC});
@@ -1419,7 +1419,7 @@ const SFX={
   lose:()=>[392,330,262].forEach((f,i)=>tone(f,.3,'triangle',.11,1,i*.2)),
 };
 const SFX_GAP={hit:.05,crit:.08,coin:.06};
-function sfx(n){if(!AU.ctx||S.mute||!SFX[n])return;const now=AU.ctx.currentTime;if(now-(AU.last[n]||-1)<(SFX_GAP[n]||.03))return;AU.last[n]=now;try{SFX[n]();}catch(e){}}
+function sfx(n){if(!AU.ctx||S.mute||document.hidden||!SFX[n])return;const now=AU.ctx.currentTime;if(now-(AU.last[n]||-1)<(SFX_GAP[n]||.03))return;AU.last[n]=now;try{SFX[n]();}catch(e){}}
 // BGM: "Sky Shard Overture", an original theme written for this game (no files, no samples).
 // D minor, 84 bpm, 40 bars: intro > A > A' > B (build) > climax (lifts to D major) > outro, then loops.
 // BGM_SYNTH is a small DSP synth (ocarina lead, harp, strings, choir, taiko, bells, hall reverb). It renders the
@@ -1904,9 +1904,9 @@ const SHOP=[
    art:'b-speed',bg:'radial-gradient(circle,#4cc8e866,#08182a 70%)',price:()=>ECO_CFG.speedPrice,buy:()=>buyPass('speed'),off:()=>premOn(),offLabel:'👑 IN PREMIUM',status:()=>passLeft('speed')},
   {cat:'BOOSTS',name:'AUTO SKILL · 1 DAY',desc:'Heroes cast their skills by themselves for 24 hours. Without it, tap a hero card to cast. Buying again adds another 24h.',
    art:'b-auto',bg:'radial-gradient(circle,#3fbf5a66,#0a2212 70%)',price:()=>ECO_CFG.autoPrice,buy:()=>buyPass('auto'),off:()=>premOn(),offLabel:'👑 IN PREMIUM',status:()=>passLeft('auto')},
-  {cat:'BOOSTS',name:'OFFLINE FARM · 1 DAY',desc:'Without it your heroes rest while you are away. With it they keep farming: ⚡ MAGIC FIRE and ✨ XP the whole time, and bosses can drop 🔷 Shards.',
+  {cat:'BOOSTS',name:'OFFLINE FARM · 1 DAY',desc:'Without it your heroes rest while the game is closed. With it they keep farming: ⚡ MAGIC FIRE and ✨ XP the whole time, and bosses can drop 🔷 Shards.',
    art:'b-farm',bg:'radial-gradient(circle,#5aa8ff66,#0a1236 70%)',price:()=>ECO_CFG.farm.d1,buy:()=>buyFarm(1),status:()=>farmLeft()},
-  {cat:'BOOSTS',name:'OFFLINE FARM · 3 DAYS',desc:'Three days of earning while you are away: ⚡ MAGIC FIRE and ✨ XP the whole time, bosses drop 🔷 Shards. Adds to the time you have.',
+  {cat:'BOOSTS',name:'OFFLINE FARM · 3 DAYS',desc:'Three days of earning while the game is closed: ⚡ MAGIC FIRE and ✨ XP the whole time, bosses drop 🔷 Shards. Adds to the time you have.',
    art:'b-farm',bg:'radial-gradient(circle at 50% 40%,#c4f6ff55,#2a5ad855 35%,#0a1236 72%)',badge:'SAVE 17%',price:()=>ECO_CFG.farm.d3,buy:()=>buyFarm(3),status:()=>farmLeft()},
   {cat:'TOKENS',name:'REWARD POOL',desc:'See the pool everyone earns from, and keep your MAGIC FIRE in the game for +10%.',
    art:'i-bank',bg:'radial-gradient(circle,#3d8bff66,#0a1236 70%)',label:'OPEN REWARD POOL',buy:()=>{$('mShop').classList.remove('show');openEco();return false;}},
@@ -2857,8 +2857,20 @@ mkTick();setInterval(mkTick,1000); // marketplace: sales while you were away, th
 premPromo();
 if(!S.tut)startTut();
 let last=performance.now();
-function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;try{tick(dt);}catch(e){console.error(e);}} // next frame booked first: one bad frame can't freeze the game
+function loop(now){requestAnimationFrame(loop);const dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;awayCheck();try{tick(dt);}catch(e){console.error(e);}} // next frame booked first: one bad frame can't freeze the game
 requestAnimationFrame(loop);
+/* IN THE BACKGROUND (another tab or window in front, minimized): browsers stop drawing frames there, but the battle goes on.
+   A worker's timer is not slowed down, so it keeps the same fight going, without drawing. A closed game has no worker,
+   and a sleeping device stops it: then awayCheck sees the gap and only OFFLINE FARM pays for it. */
+function awayCheck(){const t=ranAt,now=Date.now();ranAt=now;
+  if(now-t<60e3||Math.min(now,S.eco.farmUntil||0)-t<60e3)return;
+  if($('mIdle').classList.contains('show'))$('idleOk').onclick?.(); // the report before this one is still open: pay it first
+  lastAt=t;idleRewards(true);}
+function bgStep(){const now=performance.now(),gap=now-last;if(gap<(document.hidden?90:400))return; // frames are coming: nothing to do
+  last=now;awayCheck();if(S.paused)return;
+  try{for(let t=Math.min(5,gap/1000);t>.001;t-=.05){const dt=Math.min(.05,t);supUpdate(dt);update(dt*S.speed);}passCheck();}catch(e){console.error(e);}}
+try{const w=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),100)'],{type:'text/javascript'})));w.onmessage=bgStep;window.bgWorker=w;
+  navigator.locks?.request('pixeloria.running',{mode:'shared'},()=>new Promise(()=>{}));}catch(e){console.warn('no background play',e);} // the lock asks the browser not to put this tab to sleep
 
 /* =================== DEV TESTING PANEL (F2) =================== */
 // On localhost / 127.0.0.1, or in a test build (publish/build-game.ps1 sets DEV_BUILD to true). On the website it is
