@@ -812,13 +812,13 @@ const ECO_CFG={
   prem:{sol:.5,days:7,tok:.10}, // PREMIUM PASS: 0.5 SOL (web3 demo, nothing is charged) for 7 days of x2 SPEED + AUTO SKILL + SHRINE BLESSING and +10% token earnings // day passes: x2 battle speed / auto skills, 24 h each (without them: 1x, tap cards to cast)
 };
 function ecoDefault(){const st=ECO_CFG.starter;return{day:0,dayKey:new Date().toDateString(),today:0,backT:0,free:0,locked:0,game:st,wallet:0,
-  streak:0,wdToday:false,asc:{},mkt:0,mktQ:[],blessUntil:0,speedUntil:0,autoUntil:0,farmUntil:0,premUntil:0,merchant:false,solSpent:0,players:1000,otherWd:.6,last:null,converted:true,
+  streak:0,wdToday:false,asc:{},mkt:0,mktQ:[],blessUntil:0,speedUntil:0,autoUntil:0,farmUntil:0,premUntil:0,merchant:false,solSpent:0,last:null,converted:true,
   T:{bal:ECO_CFG.treasury0-st,out:st,fee:0,mfee:0,sink:0,burn:0,hist:[]}};}
 
 /* =================== STATE =================== */
 // wave = global wave number: stage = ceil(wave/5) (wave 5 of each stage is the boss), world = 10 stages each
 const S={wave:1,best:1,gold:0,gems:0,shard:0,lvl:1,xp:0,xpNeed:100,speed:1,paused:false,auto:true,
-  owned:{ren:1},stars:{},dupes:{},pity:{m:0,l:0},team:['ren'],mkt:{my:[],hist:[],locks:[],lockH:{},last:0,unseen:0},mute:false,tut:false,
+  owned:{ren:1},stars:{},dupes:{},pity:{m:0,l:0},team:['ren'],mkt:{my:[],hist:[],locks:[],lockH:{},last:0,unseen:0},mute:false,tut:false,sid:0, // sid: the last summon the server rolled for us
   heroes:[],enemies:[],projs:[],fx:[],texts:[],embers:[],shake:0,flash:0,banner:null,phase:'fight',timer:0,wallet:null,t:0,world:-1,noSave:false,eco:ecoDefault()};
 window.S=S;
 
@@ -827,7 +827,7 @@ const SAVE_KEY='pixeloria.save.v1';
 // the game was called Sora Shards: carry an old save (and DEV backup) over to the new keys once, then drop the old ones
 try{for(const [o,n] of [['sorashards.save.v1',SAVE_KEY],['sorashards.devbackup','pixeloria.devbackup']]){const v=localStorage.getItem(o);if(v!==null){if(localStorage.getItem(n)===null)localStorage.setItem(n,v);localStorage.removeItem(o);}}}catch(e){}
 const DEV={god:false,ohk:false,shard100:false,speed:false}; // dev testing switches (see the DEV panel)
-const SAVE_FIELDS=['wave','best','gold','gems','shard','lvl','xp','xpNeed','speed','auto','owned','stars','dupes','pity','team','mute','tut','eco','mkt'];
+const SAVE_FIELDS=['wave','best','gold','gems','shard','lvl','xp','xpNeed','speed','auto','owned','stars','dupes','pity','team','mute','tut','eco','mkt','sid'];
 let lastAt=0; // when the player was last here (for the OFFLINE FARM report)
 let hiddenAt=0; // when the tab went to the background: the game stops there, so that is when the player left
 function saveGame(){
@@ -862,7 +862,8 @@ addEventListener('beforeunload',()=>saveGame());
    On start the game compares the cloud save with this browser's save and keeps the one further along
    (best stage, then the newer one). While playing it saves to the cloud at most every 30 s, and right away
    when the tab is hidden or closed. A cloud write only goes through if nobody else wrote since our last one,
-   so a second device can't overwrite the first: the older game stops and offers the newer progress. */
+   so a second device can't overwrite the first: the older game stops and offers the newer progress.
+   The server checks every save (supabase/anticheat.sql) and rolls every summon. */
 try{const own=localStorage.getItem('pixeloria.saveOwner');
   if(WALLET&&own!==WALLET){
     if(own){const cur=localStorage.getItem(SAVE_KEY),mine=localStorage.getItem(SAVE_KEY+'.'+WALLET);
@@ -872,7 +873,7 @@ try{const own=localStorage.getItem('pixeloria.saveOwner');
     localStorage.setItem('pixeloria.saveOwner',WALLET);}}catch(e){console.warn('save owner',e);}
 const BOOT_SAVE=(()=>{try{return JSON.parse(localStorage.getItem(SAVE_KEY)||'null');}catch(e){return null;}})(); // as it was before this visit
 const ON_SITE=/\/game\/(index\.html)?$/.test(location.pathname);
-var CLOUD={on:false,last:0,busy:false,again:false,base:null,ats:[]};   // base: the cloud row's time after our last write · ats: saves we sent
+var CLOUD={on:false,last:0,busy:false,again:false,base:null,ats:[],told:false};   // base: the cloud row's time after our last write · ats: saves we sent
 const saveRank=d=>d?[d.best||1,d.at||0]:[0,0];
 function aheadOf(a,b){const x=saveRank(a),y=saveRank(b);for(let i=0;i<2;i++)if(x[i]!==y[i])return x[i]>y[i];return false;}
 async function cloudPush(force){
@@ -882,14 +883,17 @@ async function cloudPush(force){
   CLOUD.busy=true;CLOUD.last=now;
   try{const d=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');
     if(d&&localStorage.getItem('pixeloria.saveOwner')===(WALLET||null)){CLOUD.ats.push(d.at);if(CLOUD.ats.length>8)CLOUD.ats.shift();
-      const stamp=await PXCloud.save(d,WALLET||null,CLOUD.base);
-      if(stamp)CLOUD.base=stamp;
+      const r=await PXCloud.save(d,CLOUD.base);
+      if(r.updated_at){CLOUD.base=r.updated_at;CLOUD.told=false;if(r.pending.length)takeRolls(r.pending);}
+      else if(r.rejected){console.warn('save refused by the server:',r.rejected);   // the last good cloud save stays; we try again with the next one
+        if(!CLOUD.told){CLOUD.told=true;toast('⚠ The server could not confirm your latest progress ('+r.rejected+'). It is kept on this device only');}}
       else{const row=await PXCloud.load();           // someone wrote in between: was it us (an answer that got lost)?
         if(!row)CLOUD.base=null;
         else if(row.data&&CLOUD.ats.includes(row.data.at))CLOUD.base=row.updated_at;
         else cloudTaken(row);}}}
   catch(e){console.warn('cloud save failed',e);}
   CLOUD.busy=false;if(CLOUD.again){CLOUD.again=false;setTimeout(()=>cloudPush(true),1500);}}
+async function cloudSettle(){while(CLOUD.busy)await new Promise(r=>setTimeout(r,60));await cloudPush(true);} // the newest save is on the server when this returns
 // this wallet played somewhere else since: stop here and continue from that save
 function cloudTaken(row){CLOUD.on=false;S.noSave=true;S.paused=true;
   try{localStorage.setItem(SAVE_KEY,JSON.stringify(row.data));}catch(e){}
@@ -1619,13 +1623,32 @@ function renderPity(el){if(!el)return el;const m=S.pity.m,hot=m+1>PITY.soft,left
   el.querySelector('.lgt').innerHTML=ll===1?'<b>NEXT ONE</b> IS LEGEND+':'LEGEND+ IN <b>'+ll+'</b>';
   el.querySelector('.pc').innerHTML='<small>PITY IS SAVED</small>';
   el.querySelector('.pmoon').textContent=left;return el;}
-function doSummon(n,cost){if(SUMC.on||!ecoSpend(cost))return;$('res').innerHTML='';$('feat').style.display='none';
-  const got=[];
-  for(let i=0;i<n;i++){const [r,tag]=roll(),pool=Object.keys(HEROES).filter(k=>HEROES[k].rar===r),k=pool[Math.floor(Math.random()*pool.length)];
-    const isNew=!S.owned[k];if(isNew)S.owned[k]=1;else S.dupes[k]=(S.dupes[k]||0)+1;
+const rollHere=n=>{const got=[];for(let i=0;i<n;i++){const [r,tag]=roll(),pool=Object.keys(HEROES).filter(k=>HEROES[k].rar===r);got.push({k:pool[Math.floor(Math.random()*pool.length)],r,tag});}return got;};
+// hand out rolled heroes: the price is already paid
+function takeHeroes(list){const got=[];
+  for(const {k,r,tag} of list){const isNew=!S.owned[k];if(isNew)S.owned[k]=1;else S.dupes[k]=(S.dupes[k]||0)+1;
     got.push({k,r,tag,isNew,dupe:S.dupes[k]||0,need:starNeed(k)});}
-  refreshStats();buildCards();saveGame(); // the pull is saved before the film plays, so closing the tab mid-film loses nothing
-  sumPlay(got,()=>showRes(got));}
+  refreshStats();buildCards();saveGame();return got;} // the pull is saved before the film plays, so closing the tab mid-film loses nothing
+// one summon from the server: pay for it and take the heroes, once (sid remembers the last one)
+function takeRoll(q){if(q.id<=(S.sid||0))return [];
+  S.sid=q.id;ecoTake(q.cost);S.eco.T.bal+=q.cost;S.eco.T.sink+=q.cost;S.eco.backT+=q.cost;S.pity={m:q.pity.m,l:q.pity.l};return takeHeroes(q.got);}
+// summons the server rolled but this game never got (the connection dropped in between)
+function takeRolls(list){const got=list.flatMap(takeRoll);if(got.length)toast('✨ From your last summon: '+got.map(g=>HEROES[g.k].name).join(', '));cloudPush(true);return got;}
+let sumBusy=false;
+async function doSummon(n,cost){if(SUMC.on||sumBusy)return;
+  const show=got=>{$('res').innerHTML='';$('feat').style.display='none';sumPlay(got,()=>showRes(got));};
+  if(S.noSave||!WALLET||!ON_SITE){if(ecoSpend(cost))show(takeHeroes(rollHere(n)));return;} // test play without a wallet: rolled here, and never in a cloud save
+  if(ecoBal()<cost){toast('Not enough ⚡ MAGIC FIRE ('+fmtT(cost)+')');sfx('no');return;}
+  if(!CLOUD.on){toast('☁️ Summoning needs the server: sign in again, or wait for the connection');sfx('no');return;}
+  sumBusy=true;
+  try{saveGame();await cloudSettle(); // the server pays with what it knows we have
+    if(!CLOUD.on)return;
+    const r=await PXCloud.summon(n);
+    if(r.roll){const got=takeRoll(r.roll);if(got.length)show(got);cloudPush(true);}
+    else if(r.pending)takeRolls(r.pending);
+    else{toast('☁️ The server has not confirmed enough ⚡ MAGIC FIRE for this yet');sfx('no');}
+  }catch(e){console.warn('summon failed',e);toast('☁️ The summon did not go through, try again. If the server already rolled it, you get those heroes');sfx('no');}
+  finally{sumBusy=false;}}
 function showRes(got){const res=$('res');res.innerHTML='';renderPity($('pity'));
   if(got.some(g=>g.tag&&g.r==='M'))toast('🌙 PITY PAID OFF! A guaranteed MYTHIC');
   got.forEach(({k,r,tag,isNew,dupe,need},i)=>{const d=HEROES[k],c=document.createElement('div');c.className='rc rare';c.style.borderColor=RAR[r].c;c.style.animationDelay=(i*.05)+'s';
@@ -2284,8 +2307,7 @@ function idleRewards(quiet){if(!lastAt)return;const now=Date.now(),away=(now-las
 const fmtT=n=>{n=Math.floor(n);return Math.abs(n)>=1e6?(n/1e6).toFixed(2)+'M':n.toLocaleString();};
 const fmtS=n=>n<100?String(Math.floor(n*10)/10):fmtT(n); // small drops keep one decimal
 const poolFor=day=>{for(const [until,p] of ECO_CFG.schedule)if(day+1<=until)return p;return 0;};
-const ecoAvg=()=>poolFor(S.eco.day)/Math.max(1,S.eco.players); // an average player's SORA per day
-const ecoScale=()=>ecoAvg()/ECO_CFG.baseAvg;
+const ecoScale=()=>1; // drops are the same for everyone, however many people play
 const waveMul=w=>ECO_CFG.dropStart*Math.pow(ECO_CFG.dropGrow,Math.max(1,w)-1); // drops grow as you climb the stages
 const ecoPrice=days=>Math.max(1,Math.round(ECO_CFG.baseAvg*days)); // fixed: 0.3 day = 3,000
 const streakBonus=()=>Math.min(ECO_CFG.streakMax,S.eco.streak*ECO_CFG.streakPer);
@@ -2307,17 +2329,13 @@ function ecoEarn(base){const E=S.eco,T=E.T,C=ECO_CFG;
   const give=Math.max(0,Math.min(base*C.drop*ecoScale()*(1+streakBonus()+premTok()),T.bal));
   if(give<=0){if(S.t-capToast>20||S.t<capToast){capToast=S.t;toast('🏦 The Reward Pool is empty — no more ⚡ MAGIC FIRE drops');}return 0;}
   T.bal-=give;T.out+=give;E.today+=give;E.free+=give*C.unlockNow;E.locked+=give*(1-C.unlockNow);return give;}
-// daily reset: open yesterday's locked half, simulate the other players' day, roll the streak
+// daily reset: open yesterday's locked half, roll the streak
 function ecoDay(){const E=S.eco,T=E.T,C=ECO_CFG;
   E.free+=E.locked;E.locked=0;
-  const others=BETA?0:Math.min(T.bal,poolFor(E.day)*(E.players-1)/E.players); // beta: no made-up players draining the pool (it ran dry after ~17 days and all drops stopped)
-  T.bal-=others;T.out+=others;
-  const fee=others*E.otherWd*C.withdrawFee,spent=others*(1-E.otherWd),sink=spent*C.sinkBack;
-  if(BETA)T.bal=Math.max(T.bal,C.treasury0); // ...and it refills every day
-  T.bal+=fee+sink;T.fee+=fee;T.sink+=sink;T.burn+=spent-sink;
+  if(BETA)T.bal=Math.max(T.bal,C.treasury0); // beta: the pool refills every day
   E.streak=E.wdToday?0:Math.min(Math.round(C.streakMax/C.streakPer),E.streak+1);
   E.last={day:E.day+1,me:E.today};
-  T.hist.push({day:E.day+1,out:others+E.today,back:fee+sink+E.backT,me:E.today});if(T.hist.length>14)T.hist.shift();
+  T.hist.push({day:E.day+1,out:E.today,back:E.backT,me:E.today});if(T.hist.length>14)T.hist.shift();
   const got=E.today;E.today=0;E.backT=0;E.wdToday=false;E.day++;return got;}
 function ecoCheckDay(){const E=S.eco,today=new Date().toDateString();if(E.dayKey===today)return;
   const missed=Math.min(30,Math.max(1,Math.round((new Date(today)-new Date(E.dayKey))/864e5)));
@@ -2349,7 +2367,7 @@ function ascend(k){const a=S.eco.asc[k]||0; // each ascend also lifts the level 
 // how many days the treasury lasts at the current schedule and the last days' return ratio
 function ecoRunway(){const E=S.eco,T=E.T,C=ECO_CFG,h=T.hist.slice(-7);
   const out=h.reduce((s,x)=>s+x.out,0),back=h.reduce((s,x)=>s+x.back,0);
-  const ratio=out>0?back/out:E.otherWd*C.withdrawFee+(1-E.otherWd)*C.sinkBack;
+  const ratio=out>0?back/out:0;
   let bal=T.bal,d=E.day;for(let i=0;i<3650;i++,d++){bal-=poolFor(d)*(1-ratio);if(bal<=0)return{days:i,ratio};}
   return{days:Infinity,ratio};}
 let ecoGuide=false;
@@ -2841,7 +2859,6 @@ function devPanel(){
     // economy
     day:()=>{ecoDay();E().dayKey=new Date().toDateString();toast('DEV next day · locked opened');},
     today0:()=>{E().today=0;toast('DEV earned-today counter reset');},
-    players:n=>{E().players=Math.max(1,n|0);toast('DEV players = '+E().players);},
     bless:()=>{E().blessUntil=Date.now()<E().blessUntil?0:Date.now()+864e5;toast(E().blessUntil?'DEV blessing ON':'DEV blessing OFF');},
     // save
     backup:()=>{localStorage.setItem('pixeloria.devbackup',JSON.stringify(devSnap()));toast('DEV backup saved in this browser');},
@@ -2871,24 +2888,39 @@ function devPanel(){
       <div class="ds">🌊 WAVE / PLAYER</div><div class="dr">${b('WAVE -5','wave,'+(S.wave-5))}${b('WAVE +5','wave,'+(S.wave+5))}
         <input id="devW" type="number" min="1" value="${S.wave}">${b('GO','waveIn')}${b('IDLE 1H','idle,1')}${b('IDLE 8H','idle,8')}${b('IDLE 3D','idle,72')}${b('FARM 3D','farm3')}</div>
       <div class="ds">🧑‍🤝‍🧑 HEROES</div><div class="dr">${b('UNLOCK ALL','unlock')}${b('ALL STAR 5','stars5')}${b('LV 50','lv,50')}${b('LV 100','lv,100')}${b('+10 DUPES','dupes')}${b('ASCEND 5','ascMax')}${b('PITY: SOFT','pitySoft')}${b('PITY: 59','pity59')}${b('PITY 0','pity0','warn')}${b('BACK TO LV1','heroReset','warn')}</div>
-      <div class="ds">🏦 ECONOMY</div><div class="dr">${b('NEXT DAY','day')}${b('RESET TODAY COUNTER','today0')}${b('BLESSING ON/OFF','bless')}
-        PLAYERS <input id="devPl" type="number" min="1" value="${S.eco.players}">${b('SET','playersIn')}</div>
+      <div class="ds">🏦 ECONOMY</div><div class="dr">${b('NEXT DAY','day')}${b('RESET TODAY COUNTER','today0')}${b('BLESSING ON/OFF','bless')}</div>
+      <div class="ds">🏆 TOP PLAYERS (real players, from the server)</div><div class="dr"><button class="btn ol" id="devTop">LOAD / REFRESH</button></div><div id="devTopL" style="font-size:11px;line-height:17px"></div>
       <div class="ds">💾 SAVE</div><div class="dr">${b('BACKUP','backup')}${b('RESTORE BACKUP','restore')}${b('EXPORT FILE','exportSave')}${b('IMPORT FILE','importSave')}${b('RESET GAME','reset','warn')}</div>
       <div class="ds" style="color:#8f88c0;border:0">Keys: F2 or \` to open/close. ${DEV_BUILD?'Test build: everyone can use this panel. It only changes the save in this browser.':'Only shows on localhost and for developer wallets.'}</div>`);
     $('devSave').onclick=()=>{S.noSave=!S.noSave;if(!S.noSave)saveGame();devRender();};
+    $('devTop').onclick=devTop;
     B.querySelectorAll('[data-act]').forEach(el=>el.onclick=()=>{const [k,v]=el.dataset.act.split(',');
-      if(k==='waveIn')return devAct('wave',+$('devW').value||1);if(k==='playersIn')return devAct('players',+$('devPl').value||1);
+      if(k==='waveIn')return devAct('wave',+$('devW').value||1);
       devAct(k,v===undefined?undefined:+v);});
     B.querySelectorAll('[data-flag]').forEach(el=>el.onclick=()=>{DEV[el.dataset.flag]=!DEV[el.dataset.flag];ui();devRender();});
     B.querySelectorAll('[data-speed]').forEach(el=>el.onclick=()=>{S.speed=+el.dataset.speed;DEV.speed=S.speed!==1;hudLabels();devRender();});
     devInfo();}
+  // the review: best stage first. A flag is a reason to look, not proof
+  async function devTop(){const L=$('devTopL');if(!L)return;L.textContent='Loading...';
+    try{const [rows,n]=await Promise.all([PXCloud.topPlayers(),PXCloud.playerCount()]);L.textContent=n+' players with a cloud save';
+      rows.forEach((p,i)=>{const d=document.createElement('div');d.style.cssText='border-top:1px solid #3a3060;padding:5px 0;user-select:text;overflow-wrap:anywhere';
+        const flags=[];if(p.rejects)flags.push(p.rejects+' refused: '+p.reason);if(p.over_total>3e5)flags.push('lucky gains '+fmtT(p.over_total));if(p.twin)flags.push('same save as another wallet');
+        const a=document.createElement('div');a.textContent='#'+(i+1)+' '+p.wallet+(p.dev?' (DEV)':'')+(p.status!=='ok'?' ['+p.status.toUpperCase()+']':'');
+        const c=document.createElement('div');c.style.color='#9fe7ff';c.textContent='STAGE '+worldOf(p.best)+'-'+((stageOf(p.best)-1)%10+1)+' (wave '+p.best+') · worth '+fmtT(p.worth)+' · '+p.heroes+' heroes · '+(p.hours<48?p.hours.toFixed(1)+' h':(p.hours/24).toFixed(1)+' days')+' · '+p.saves+' saves';
+        const f=document.createElement('div');f.style.color=flags.length?'#ff9a3d':'#7dff8a';f.textContent=flags.length?'⚠ '+flags.join(' · '):'✔ no flags';d.append(a,c,f);
+        if(!p.dev){const r=document.createElement('div');r.className='dr';
+          for(const [t,k,q] of [['CLEAR FLAGS','clear'],['HIDE','hide'],...(p.rejects?[['ACCEPT REFUSED SAVE','accept','Replace this player\'s cloud save with the one the server refused?']]:[])]){
+            const x=document.createElement('button');x.className='btn ol';x.textContent=t;x.onclick=async()=>{if(q&&!confirm(q))return;try{toast('DEV '+await PXCloud.review(p.wallet,k));}catch(e){toast('DEV failed: '+e.message);}devTop();};r.appendChild(x);}
+          d.appendChild(r);}
+        L.appendChild(d);});
+    }catch(e){L.textContent='Could not load: '+(e.message||e)+'. Sign in with a developer wallet.';}}
   let fps=0,fr=0,t0=performance.now();(function loop(){fr++;const t=performance.now();if(t-t0>=500){fps=Math.round(fr*1000/(t-t0));fr=0;t0=t;}requestAnimationFrame(loop);})();
   function devInfo(){const el=$('devInfo');if(!el||!P.classList.contains('show'))return;const e=S.eco,alive=S.enemies.filter(x=>x.hp>0).length;
     el.textContent=`FPS ${fps}   WAVE ${S.wave} (best ${S.best})   ${S.phase.toUpperCase()}
 ENEMIES ${alive}   HEROES ${S.heroes.filter(h=>!h.ko).length}/${S.heroes.length}
 TOKENS ${fmtT(ecoBal())}  (game ${fmtT(e.game)} · locked ${fmtT(e.locked)} · market ${fmtT(e.mkt||0)} · free ${fmtT(e.free)})
 TODAY ${fmtT(e.today)}   SHARDS ${S.shard}
-DAY ${e.day+1}   PLAYERS ${e.players}   DROP SCALE ${ecoScale().toFixed(2)}
+DAY ${e.day+1}   DROP SCALE ${ecoScale().toFixed(2)}
 POOL ${fmtT(e.T.bal)}   STREAK ${e.streak}`;}
   setInterval(devInfo,250);
 }

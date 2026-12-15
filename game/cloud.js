@@ -1,7 +1,7 @@
 /* PIXELORIA cloud: Solana wallet sign-in and cloud saves on Supabase.
    Used by the website (Play for Free signs in) and by the game (loads and saves progress).
-   The project URL and publishable key are meant to be public: the saves table only lets a
-   signed-in player read and write their own row (row level security, see supabase/schema.sql).
+   The project URL and publishable key are meant to be public: a signed-in player can only read their own
+   save, and every write goes through save_game(), which checks it on the server (supabase/anticheat.sql).
    Signing in asks the wallet to sign a short message. It is not a transaction and costs nothing. */
 (() => {
   const URL = 'https://fyjflglhddscovyvonpc.supabase.co';
@@ -44,19 +44,26 @@
     return data;
   }
 
-  // write the whole save; the server fills in wallet, wave, best and the time
-  // base: the row's updated_at as we last saw it (null = no row yet). Returns the new updated_at, or null when
-  // the row changed since then (another device saved), in which case nothing is written.
-  async function save(saveData, wallet, base) {
-    const sb = await ready(), u = await user();
-    if (!u) throw new Error('signed out');
-    const row = { data: saveData, wallet: wallet || null }, t = sb.from('saves');
-    const { data, error } = base
-      ? await t.update(row).eq('user_id', u.id).eq('updated_at', base).select('updated_at').maybeSingle()
-      : await t.insert({ user_id: u.id, ...row }).select('updated_at').maybeSingle();
-    if (error) { if (error.code === '23505') return null; throw error; }
-    return data ? data.updated_at : null;
+  async function call(fn, args) {
+    const sb = await ready();
+    if (!await user()) throw new Error('signed out');
+    const { data, error } = await sb.rpc(fn, args);
+    if (error) throw error;
+    return data;
   }
+
+  // write the whole save. base: the row's updated_at as we last saw it (null = no row yet). Returns one of
+  // { updated_at, pending: [summons the game never received] } · { conflict: true } another device saved since,
+  // nothing written · { rejected: 'why' } the server does not believe it, nothing written
+  const save = (saveData, base) => call('save_game', { p_data: saveData, p_base: base || null });
+
+  // x1 or x10, rolled on the server: { roll } · { pending: [...] } an earlier one to hand out first · { poor: true }
+  const summon = n => call('summon', { p_n: n });
+
+  // developer wallets only: the top players review
+  const topPlayers = () => call('top_players');
+  const review = (wallet, action) => call('review_player', { p_wallet: wallet, p_action: action });
+  const playerCount = () => call('player_count');
 
   // is the signed-in wallet on the server's developer list? (supabase/dev-wallets.sql)
   async function isDev() {
@@ -67,5 +74,5 @@
     return data === true;
   }
 
-  window.PXCloud = { ready, hasSession, user, signIn, signOut, load, save, isDev };
+  window.PXCloud = { ready, hasSession, user, signIn, signOut, load, save, summon, topPlayers, review, playerCount, isDev };
 })();
