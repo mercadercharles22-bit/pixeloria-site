@@ -29,6 +29,27 @@ b{font-weight:700}
 .is{width:18px;height:18px;vertical-align:-3px;margin:0 2px 0 0}
 .it{width:24px;height:24px;vertical-align:-6px;margin:-4px 2px -2px 0}
 .ib{width:64px;height:64px}
+/* info dashboard: tap a fighter (art: tools/inspect-art.mjs) */
+#insp{position:absolute;left:104px;top:84px;width:540px;height:168px;z-index:4;display:none;background:url(sprites/ui/in-panel.png) 0 0/1620px 168px no-repeat;image-rendering:pixelated;white-space:nowrap}
+#insp.show{display:block;animation:inIn .16s steps(4)}
+#insp.enemy{background-position:-540px 0}#insp.boss{background-position:-1080px 0}
+@keyframes inIn{from{transform:translateY(-16px);opacity:0}}
+#insp>*{position:absolute}
+#inC{left:16px;top:16px;width:120px;height:116px}
+#inLv{left:22px;top:138px;width:108px;height:20px;line-height:19px;text-align:center;color:#ffd84a}
+#inNm{left:152px;top:10px;line-height:18px}
+#inTag{right:54px;top:10px;line-height:18px}
+#inTy{left:152px;top:27px;line-height:17px;font-size:16px}
+#inHp,#inEn{left:152px;width:372px;overflow:hidden}
+#inHp{top:46px;height:16px}#inEn{top:68px;height:6px}
+#inHp i,#inEn i{display:block;height:100%;width:0;box-shadow:inset 0 2px 0 rgba(255,255,255,.4),inset 0 -2px 0 rgba(0,0,0,.25)}
+#inHp b{position:absolute;inset:0;text-align:center;line-height:15px;font-weight:normal}
+.inS{top:82px;width:88px;height:24px;line-height:23px;box-sizing:border-box;padding-left:32px;text-align:center;cursor:pointer}
+.inS i{position:absolute;left:4px;top:1px;width:22px;height:22px;background:url(sprites/ui/in-icons.png) 0 0/154px 22px}
+#inSk{left:152px;top:109px;line-height:17px}#inDs{left:152px;top:125px;line-height:17px;color:#d6d2e8}
+#inEl{left:152px;top:145px;line-height:17px}
+#insp.show~#toast{top:256px}
+#insp .x{left:auto;right:8px;top:8px;width:32px;height:32px}
 /* frames (9-slice) */
 .pnl{position:absolute;box-sizing:border-box;border:12px solid transparent;border-image:url(sprites/ui/f-panel.png) 6 fill / 12px}
 .plate{position:absolute;box-sizing:border-box;border:12px solid transparent;border-image:url(sprites/ui/f-plate.png) 6 fill / 12px}
@@ -1423,6 +1444,7 @@ function render(){
       if(e.d.boss)outlineText(e.d.name,e.x,by-6,'#ff4d6d',8);
       else if(e.d.heal&&e.animT>0)outlineText('✚',e.x,by-4,'#7dff8a',8);}
   }
+  inspMark();
   for(const p of S.projs){
     if(p.arrow){ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.ang);ctx.fillStyle='#8b5a2b';ctx.fillRect(-7,-0.5,9,1);ctx.fillStyle='#ffffff';ctx.fillRect(2,-1,3,2);ctx.fillStyle=p.col;ctx.fillRect(-8,-1.5,2,3);ctx.restore();}
     else{ctx.fillStyle=p.col;ctx.globalAlpha=.4;ctx.fillRect(Math.round(p.x-9),Math.round(p.y-1),8,3);ctx.globalAlpha=1;ctx.fillRect(Math.round(p.x-3),Math.round(p.y-3),6,6);ctx.fillStyle='#fff';ctx.fillRect(Math.round(p.x-1),Math.round(p.y-1),2,2);}
@@ -1637,6 +1659,7 @@ function buildCards(){const w=$('cards');w.innerHTML='';
     w.appendChild(c);h.card=c;});}
 let pipKey='';
 function ui(){
+  inspUpdate();
   const st=stageOf(S.wave),wv=(S.wave-1)%5+1;
   $('waveT').textContent=st>STAGES?'ENDLESS '+(st-STAGES):'STAGE '+worldOf(S.wave)+'-'+(((st-1)%10)+1);
   $('gold').textContent=fmtT(S.eco.today);
@@ -1647,6 +1670,72 @@ function ui(){
     c.querySelector('.hp i').style.width=(h.hp/h.maxhp*100)+'%';c.querySelector('.hp b').textContent=fmtT(Math.ceil(h.hp));
     c.querySelector('.en i').style.width=h.energy+'%';c.classList.toggle('ready',h.energy>=100&&!h.ko);c.classList.toggle('ko',h.ko);}
 }
+
+/* =================== INFO DASHBOARD: tap a hero or an enemy in the battle =================== */
+const INSP={u:null,k:null,hero:false,gone:0,key:''};
+const IN_IMG={stage:new Image(),mark:new Image()};IN_IMG.stage.src='sprites/ui/in-stage.png';IN_IMG.mark.src='sprites/ui/in-mark.png';
+const IN_ICO=['atk','rate','range','skill','move','coin','shard'],IN_EL=['fire','water','wind','light','dark'];
+const IN_HELP={atk:'ATTACK: damage of one normal hit',rate:'ATTACK SPEED: hits per second',range:'RANGE: how far this hero can hit',skill:'SKILL DAMAGE: what the skill does to each enemy it hits',move:'MOVE SPEED: how fast it walks',coin:'DROP: MAGIC FIRE you get for this enemy',shard:'DROP: chance of a 🔷 Shard from this boss'};
+// what each skill does: keep in step with cast()
+const SK_INFO={slash:'Hits enemies in front',pillar:'Hits every enemy',wave:'Hits nearby foes, stuns all 1.6s',rain:'Hits every enemy',ice:'Hits all, freezes them for 2.5s',reaper:'Hits every enemy',
+  tide:'Hits and pushes back nearby foes',flame:'Burns the 3 closest enemies',tornado:'Hits all, pulls in, stuns 0.9s',bind:'Hits all, holds them for 2s',heal:'Heals team 35%, hits every enemy',meteor:'Hits every enemy'};
+const FOE_INFO={ninja:['NO SKILL','Fast and common'],brute:['NO SKILL','Slow, but it hits hard'],ghost:['NO SKILL','A floating ghost'],skull:['NO SKILL','Fast and strong, but low HP'],slime:['NO SKILL','Slow, with lots of HP'],
+  boss:['NO SKILL','Huge HP and heavy hits'],tengu:['NO SKILL','The fastest yokai'],frog:['NO SKILL','Steady all-rounder'],kappa:['HEALER','Heals nearby allies 12% every 4s'],tlord:['SUMMONER','Calls 2 TENGU every 7s'],
+  guard:['SHIELD','Shield takes 70% of each hit'],bomber:['BOMB','Explodes when it is defeated'],shogun:['SHIELD + RAGE','Below 50% HP: +50% ATK and speed']};
+const FOE_NAME={ninja:'NINJA',brute:'ONI BRUTE'},foeName=e=>e.d.name||FOE_NAME[e.k]||e.k.toUpperCase();
+(()=>{const p=document.createElement('div');p.id='insp';p.className='ol';
+  p.innerHTML='<canvas id="inC" width="60" height="58"></canvas><div id="inLv"></div><div id="inNm"></div><div id="inTag"></div><div id="inTy"></div><div id="inHp"><i></i><b></b></div><div id="inEn"><i></i></div>'+
+    [0,1,2,3].map(i=>'<div class="inS" style="left:'+(152+i*94)+'px"><i></i><span></span></div>').join('')+'<div id="inSk"></div><div id="inDs"></div><div id="inEl"></div><button class="btn x ol" title="Close">✕</button>';
+  $('cards').before(p);p.querySelector('.x').onclick=inspClose;
+  p.querySelectorAll('.inS').forEach(c=>c.onclick=()=>toast(IN_HELP[c.dataset.s]));})();
+function inspClose(){INSP.u=null;$('insp').classList.remove('show');}
+function inspOpen(u,hero){INSP.u=u;INSP.k=u.k;INSP.hero=hero;INSP.gone=0;INSP.key='';const el=$('insp');el.classList.remove('show','enemy','boss');
+  if(!hero)el.classList.add(u.d.boss?'boss':'enemy');void el.offsetWidth;el.classList.add('show');sfx('click');inspUpdate();}
+// the fighter under a point of the 480x270 scene: the one drawn in front wins
+function inspAt(x,y){let best=null,bs=1e9;const tryU=(u,hero,w,h)=>{const dx=Math.abs(x-u.x);if(dx>w||y<u.y-h||y>u.y+8)return;const s=dx-u.y*.5;if(s<bs){bs=s;best={u,hero};}};
+  for(const h of S.heroes)tryU(h,true,17,h.ko?24:66);
+  for(const e of S.enemies)if(e.hp>0&&e.x<490)tryU(e,false,Math.max(16,15*e.sc),Math.max(34,50*e.sc));
+  return best;}
+const inspXY=e=>{const r=$('c').getBoundingClientRect();return [(e.clientX-r.left)/r.width*480,(e.clientY-r.top)/r.height*270];};
+$('c').addEventListener('click',e=>{const t=inspAt(...inspXY(e));if(!t||t.u===INSP.u)return inspClose();inspOpen(t.u,t.hero);});
+$('c').addEventListener('pointermove',e=>{if(e.pointerType==='mouse')$('c').style.cursor=inspAt(...inspXY(e))?'pointer':'';});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&INSP.u)inspClose();});
+const inNum=n=>n>=1e6?fmtT(n):n>=1e5?Math.round(n/1e3)+'K':n>=1e4?(n/1e3).toFixed(1)+'K':fmtT(Math.round(n)); // short enough for a stat cell
+const inSet=(id,html,col)=>{const el=$(id);if(el.__h!==html){el.__h=html;el.innerHTML=ic(html);}if(col&&el.__c!==col){el.__c=col;el.style.color=col;}};
+function inspUpdate(){let u=INSP.u;if(!u)return;
+  // the team is rebuilt on every change: follow the hero by name. A beaten enemy stays for a moment, then the card closes
+  if(INSP.hero){u=S.heroes.find(h=>h.k===INSP.k);if(!u)return inspClose();INSP.u=u;}
+  else if(u.hp<=0||!S.enemies.includes(u)){if(!INSP.gone)INSP.gone=performance.now();if(performance.now()-INSP.gone>1400)return inspClose();}
+  const d=u.d,hero=INSP.hero,E=ELEM[d.elem],max=hero?u.maxhp:u.max,hp=Math.max(0,u.hp);
+  const el=(k)=>'<span style="color:'+ELEM[k].c+'">'+ELEM[k].i+ELEM[k].n+'</span>',weak=Object.keys(BEATS).find(k=>BEATS[k]===d.elem);
+  if(hero){const sr=S.stars[u.k]||0;
+    inSet('inLv','LV '+S.owned[u.k]+(sr?' ★'+sr:''));inSet('inNm',d.name,RAR[d.rar].c);
+    inSet('inTy',RAR[d.rar].n+' · '+el(d.elem)+' · '+(d.heal?'HEALER':d.melee?'MELEE':'RANGED'));
+    inSet('inSk','SKILL: '+d.skill.n,d.skill.c);inSet('inDs',SK_INFO[d.skill.fx]||'');
+    inSet('inEl','BEATS '+el(BEATS[d.elem])+' · WEAK TO '+el(weak));
+    inSet('inTag',u.ko?'K.O.':u.energy>=100?'SKILL READY':'',u.ko?'#ff5a5a':'#ffd84a');
+  }else{const F=FOE_INFO[u.k]||['NO SKILL',''];
+    inSet('inLv',d.boss?'BOSS':'YOKAI');inSet('inNm',foeName(u),d.boss?'#ff6b81':'#ffffff');
+    inSet('inTy',el(d.elem)+' · WORLD '+worldOf(S.wave)+' · WAVE '+S.wave);
+    inSet('inSk',(F[0]==='NO SKILL'?'':'SKILL: ')+F[0],F[0]==='NO SKILL'?'#8f8aa8':'#ffc46a');inSet('inDs',F[1]);
+    inSet('inEl','WEAK TO '+el(weak)+' · BEATS '+el(BEATS[d.elem]));
+    inSet('inTag',hp<=0||INSP.gone?'DEFEATED':u.stun>0?'STUNNED':u.enraged?'ENRAGED':u.shield>0?'SHIELDED':'',hp<=0||INSP.gone?'#ff5a5a':u.stun>0?'#9fe7ff':u.enraged?'#ff7a3d':'#9fe7ff');}
+  const bars=$('inHp');bars.firstChild.style.cssText='width:'+hp/max*100+'%;background:'+(hero?'#3fbf5a':'#e0354f');
+  const ht=fmtT(Math.ceil(hp))+' / '+fmtT(Math.ceil(max));if(bars.lastChild.textContent!==ht)bars.lastChild.textContent=ht;
+  $('inEn').firstChild.style.cssText=hero?'width:'+u.energy+'%;background:'+(u.energy>=100?'#ffd84a':'#3d86e8'):'width:'+(u.maxShield?u.shield/u.maxShield*100:0)+'%;background:#9fe7ff';
+  const st=hero?[['atk',inNum(u.atk)],['rate',(1/d.rate).toFixed(1)+'/s'],['range',d.melee?'MELEE':''+d.range],['skill',inNum(u.atk*d.skill.m)]]
+    :[['atk',inNum(u.atk)],['rate',(1/1.15).toFixed(1)+'/s'],['move',''+Math.round(u.spd)],d.boss?['shard',shardPct(S.wave)]:['coin',fmtS(u.gold*spdMul()*ECO_CFG.drop*(1+streakBonus()+premTok()))]];
+  const key=st.join();if(key!==INSP.key){INSP.key=key;document.querySelectorAll('.inS').forEach((c,i)=>{c.dataset.s=st[i][0];c.title=IN_HELP[st[i][0]].replace('🔷 ','');c.firstChild.style.backgroundPosition=-22*IN_ICO.indexOf(st[i][0])+'px 0';c.lastChild.textContent=st[i][1];});}
+  // the live portrait: the fighter's own animation over its element
+  const g=$('inC').getContext('2d'),im=IN_IMG.stage,f=Math.floor(performance.now()/160)%4;g.imageSmoothingEnabled=false;g.clearRect(0,0,60,58);
+  if(im.complete&&im.naturalWidth)g.drawImage(im,(IN_EL.indexOf(d.elem)*4+f)*60,0,60,58,0,0,60,58);
+  const down=hp<=0||u.ko;let spr=sprite(d.look,down?'idle2':poseOf(u));if(down)spr=tintOf(spr,'ko');else if(u.flash>0)spr=whiteOf(spr);
+  if(hero&&d.rar!=='R'&&!down){const o=rarOutline(sprite(d.look,poseOf(u)),RAR[d.rar].c);g.drawImage(o,30-AX,52-AY,SW,SH);}
+  g.drawImage(spr,30-AX,52-AY,SW,SH);}
+// the pointer bobbing over the chosen fighter in the scene
+function inspMark(){const u=INSP.u,im=IN_IMG.mark;if(!u||INSP.gone||!im.complete||!im.naturalWidth)return;
+  const f=Math.floor(S.paused?performance.now()/125:S.t*8)%4,top=INSP.hero?(u.ko?26:68):(u.d.h?u.d.h+10:50*u.sc+(u.d.boss?16:6));
+  ctx.drawImage(im,((INSP.hero?0:4)+f)*13,0,13,12,Math.round(u.x-6),Math.round(u.y-top-12),13,12);}
 $('pause').onclick=()=>{S.paused=!S.paused;$('pause').innerHTML='<img class="ii" src="sprites/ui/i-'+(S.paused?'play':'pause')+'.png" alt="">';};
 // x2 SPEED and AUTO SKILL are day passes from the shop (BOOSTS); without one the button shows a lock and opens the shop
 // PREMIUM PASS covers all three (speed, auto, bless) for its 7 days
