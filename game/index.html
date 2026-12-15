@@ -529,7 +529,7 @@ b{font-weight:700}
 
   <div id="mStart" class="modal"><div class="mbox pnl" style="width:560px;min-height:0">
     <div class="mt ol">WELCOME, BETA TESTER!</div>
-    <div class="ol" style="line-height:26px;margin:8px 0 14px"><img src="sprites/token/magicfire-icon.png" alt="" style="width:48px;height:48px;image-rendering:pixelated"><br><b style="color:#ffd84a">+1,000,000 MAGIC FIRE</b><br>Your starting gift, once per wallet.<br>Enough for 5 summons, or save some for level ups.</div>
+    <div class="ol" style="line-height:26px;margin:8px 0 14px"><img src="sprites/token/magicfire-icon.png" alt="" style="width:48px;height:48px;image-rendering:pixelated"><br><b style="color:#ffd84a" id="startN">+100,000,000 MAGIC FIRE</b><br>Your beta gift, once per wallet.<br>Summon, level up, ascend: try everything!</div>
     <button class="btn sbtn ol" data-close style="background:#3fbf5a">LET'S GO</button>
   </div></div>
 
@@ -1755,9 +1755,9 @@ function takeHeroes(list){const got=[];
 // one summon from the server: pay for it and take the heroes, once (sid remembers the last one)
 function takeRoll(q){if(q.id<=(S.sid||0))return [];
   S.sid=q.id;
-  if(!q.n){const v=-q.cost;S.eco.game+=v;S.eco.T.bal-=v;saveGame();if(q.pity&&q.pity.ref){toast('💌 +'+fmtT(v)+' ⚡ from your friends!');sfx('star');}else starterShow();return [];} // 2% from invited friends, or: // not a summon: the beta starter, 1,000,000 once per wallet
+  if(!q.n){const v=-q.cost;S.eco.game+=v;S.eco.T.bal-=v;saveGame();if(q.pity&&q.pity.ref){toast('💌 +'+fmtT(v)+' ⚡ from your friends!');sfx('star');}else starterShow(v);return [];} // 2% from invited friends, or: // not a summon: the tester gift, 100,000,000 once per wallet
   ecoTake(q.cost);S.eco.T.bal+=q.cost;S.eco.T.sink+=q.cost;S.eco.backT+=q.cost;S.pity={m:q.pity.m,l:q.pity.l};return takeHeroes(q.got);}
-function starterShow(){if(TV.on){setTimeout(starterShow,500);return;}$('mStart').classList.add('show');sfx('star');} // after the tutorial
+function starterShow(v){if(TV.on){setTimeout(starterShow,500,v);return;}$('startN').textContent='+'+Math.round(v).toLocaleString('en-US')+' MAGIC FIRE';$('mStart').classList.add('show');sfx('star');} // after the tutorial
 // summons the server rolled but this game never got (the connection dropped in between)
 function takeRolls(list){const got=list.flatMap(takeRoll);if(got.length)toast('✨ From your last summon: '+got.map(g=>HEROES[g.k].name).join(', '));cloudPush(true);return got;}
 let sumBusy=false;
