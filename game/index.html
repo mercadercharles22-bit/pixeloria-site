@@ -19,6 +19,7 @@ html,body{margin:0;height:100%;background:#0d0608;overflow:hidden}
 body{font-family:'Silkscreen',monospace;color:#fff;user-select:none}
 #game{position:fixed;left:0;top:0;width:960px;height:540px;transform-origin:0 0;font-size:16px;line-height:18px;image-rendering:pixelated}
 #c{position:absolute;inset:0;width:960px;height:540px}
+#side{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated}
 button{font-family:inherit}
 b{font-weight:700}
 .px{font-family:'Press Start 2P',monospace;font-weight:normal}
@@ -388,6 +389,7 @@ b{font-weight:700}
 .ecgd b{color:#ffd84a}
 .ecn{color:#8f88c0;line-height:18px;text-align:left}
 #helpB{left:272px;top:12px;width:48px;height:44px;background:#3a3480}
+#fullB{left:272px;top:60px;width:48px;height:44px;background:#3a3480;display:none}#fullB .ii{margin:0}
 /* HOW TO PLAY video tutorial (art: tools/tut-art.mjs) */
 #tv{position:absolute;inset:0;z-index:30;display:none;background:#0d0608;overflow:hidden}#tv.show{display:block}
 #tvC{position:absolute;left:0;top:0;width:960px;height:540px;image-rendering:pixelated;cursor:pointer}
@@ -437,6 +439,7 @@ b{font-weight:700}
 </style>
 </head>
 <body>
+<canvas id="side" aria-hidden="true"></canvas>
 <div id="game">
   <canvas id="c" width="480" height="270"></canvas>
 
@@ -446,6 +449,7 @@ b{font-weight:700}
   <div id="speedT" class="ptime ol"></div><div id="autoT" class="ptime ol"></div>
   <button id="snd" class="btn ol" title="Sound on/off"><img class="ii" src="sprites/ui/i-sound.png" alt="sound"></button>
 <button id="helpB" class="btn ol" title="How to play">❓</button>
+  <button id="fullB" class="btn ol" title="Full screen"><img class="ii" src="sprites/ui/i-full.png" alt="full screen"></button>
 
   <div id="waveP" class="plate"><div id="waveT" class="px ol">STAGE 1-1</div><div id="pips"></div></div>
 
@@ -577,13 +581,14 @@ const $=id=>document.getElementById(id);
 const game=$('game'),cv=$('c'),ctx=cv.getContext('2d');ctx.imageSmoothingEnabled=false;
 // On a phone held upright the game turns a quarter to the right, so a phone always plays it in landscape:
 // turn the phone sideways (or let it rotate) and it fills the screen.
-const PHONE=matchMedia('(pointer:coarse)');
+const PHONE=matchMedia('(pointer:coarse)'),SIDE={bg:null,x:0,y:0,k:1};
 function fit(){const d=devicePixelRatio||1,W=innerWidth,H=innerHeight,turn=PHONE.matches&&H>W&&W<600;
   const gw=turn?540:960,gh=turn?960:540;
-  let k=Math.min(W/gw,H/gh),kd=k*d;if(kd>=1){const f=Math.floor(kd*2)/2;if(!PHONE.matches||f/kd>.92)kd=f;}k=kd/d; // whole pixels, but a phone would rather fill its screen
+  let k=Math.min(W/gw,H/gh),kd=k*d;if(kd>=1){const f=Math.floor(kd*2)/2;if(f/kd>(PHONE.matches?.92:.985))kd=f;}k=kd/d; // whole pixels when that still fills the screen
   const x=Math.round((W-gw*k)/2*d)/d,y=Math.round((H-gh*k)/2*d)/d;
   game.style.transform=turn?`rotate(90deg) scale(${k})`:`scale(${k})`;
-  game.style.left=(turn?Math.round((x+540*k)*d)/d:x)+'px';game.style.top=y+'px';}
+  game.style.left=(turn?Math.round((x+540*k)*d)/d:x)+'px';game.style.top=y+'px';
+  SIDE.x=x;SIDE.y=y;SIDE.k=k;SIDE.bg=null;}
 addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,300));fit();
 
 /* =================== PIXEL SPRITE GENERATOR =================== */
@@ -2859,6 +2864,11 @@ $('tvNextB').onclick=()=>{sfx('tap');if(TV.ch<TV_CH.length-1)tvJump(TV.ch+1);};
 $('tvSkip').onclick=()=>{sfx('tap');tvClose();};
 $('tvGo').onclick=()=>{sfx('up');tvClose();};
 $('tvAgain').onclick=()=>{sfx('tap');tvJump(0);};
+// FULL SCREEN, on a PC
+const fullOn=()=>!!document.fullscreenElement;
+if(!PHONE.matches&&document.fullscreenEnabled){$('fullB').style.display='block';
+  $('fullB').onclick=()=>{sfx('tap');$('fullB').blur();(fullOn()?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(e=>console.warn('full screen',e));};
+  document.addEventListener('fullscreenchange',()=>{$('fullB').innerHTML='<img class="ii" src="sprites/ui/i-'+(fullOn()?'fullx':'full')+'.png" alt="">';$('fullB').title=fullOn()?'Leave full screen (Esc)':'Full screen';fit();});}
 $('helpB').onclick=()=>{audioInit();tvOpen(0);};
 addEventListener('keydown',e=>{if(!TV.on)return;const k=e.key;
   if(k===' '){e.preventDefault();TV.play=!TV.play;tvPlayIcon();}else if(k==='ArrowRight'){if(TV.ch<TV_CH.length-1)tvJump(TV.ch+1);}else if(k==='ArrowLeft')tvJump(TV.li<=0&&TV.ch>0?TV.ch-1:TV.ch);
@@ -2910,7 +2920,13 @@ window.exportSprites=async(opt={})=>{const out=[];
   return out;};
 
 /* =================== LOOP =================== */
-function tick(dt){if(!S.paused){supUpdate(dt);update(dt*S.speed*(SUP.cur&&SUP.cur.t<.06?.15:1));}render();ui();} // a super freezes the fight for a blink
+// PC: a window that is not 16:9 shows the street going on (mirrored and darker) beside the game instead of black
+function sideDraw(){if(PHONE.matches||!bg||SIDE.bg===bg)return;SIDE.bg=bg;
+  const c=$('side'),g=c.getContext('2d'),s=SIDE.k*2,ox=SIDE.x/s,oy=SIDE.y/s;c.width=Math.ceil(innerWidth/s);c.height=Math.ceil(innerHeight/s);if(ox<1&&oy<1)return;
+  c.style.width=c.width*s+'px';c.style.height=c.height*s+'px';g.imageSmoothingEnabled=false;
+  for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){if(!i&&!j)continue;g.save();g.translate(ox+(i<0?0:i>0?960:0),oy+(j<0?0:j>0?540:0));g.scale(i?-1:1,j?-1:1);g.drawImage(bg,0,0,480,270);g.restore();}
+  g.fillStyle='rgba(13,6,8,.5)';g.fillRect(0,0,c.width,c.height);}
+function tick(dt){sideDraw();if(!S.paused){supUpdate(dt);update(dt*S.speed*(SUP.cur&&SUP.cur.t<.06?.15:1));}render();ui();} // a super freezes the fight for a blink
 window.tick=tick;
 const loaded=loadGame();
 if(stageOf(S.wave)>STAGES)S.wave=LOOP_WAVE; // old saves past the last stage (the old ENDLESS mode)
