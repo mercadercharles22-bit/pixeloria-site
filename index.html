@@ -510,10 +510,12 @@ const WALLETS=[
   'https://phantom.com/download',u=>`https://phantom.app/ul/browse/${encodeURIComponent(u)}?ref=${encodeURIComponent(location.origin)}`],
  ['solflare','Solflare',()=>window.solflare?.isSolflare?window.solflare:null,
   'https://solflare.com/download',u=>`https://solflare.com/ul/v1/browse/${encodeURIComponent(u)}?ref=${encodeURIComponent(location.origin)}`]];
+/* an invite link, pixeloria.xyz/?ref=CODE: the game joins the inviter after signing in. A wallet's own browser starts empty, so its link carries the code */
+let REF='';try{const c=(new URLSearchParams(location.search).get('ref')||'').trim();if(/^[A-Za-z0-9]{4,12}$/.test(c))localStorage.setItem('pixeloria.ref',c);REF=localStorage.getItem('pixeloria.ref')||'';}catch(err){}
 const play=$('play'),wlist=$('wlist'),wmsg=$('wmsg'),introV=$('introV');
 let playFrom=null,busy=false;
 /* a wallet in this browser: Connect. None, on a phone: open this page inside the wallet's app. Else: Install */
-function wallets(){const here=location.origin+location.pathname+'#play',phone=matchMedia('(pointer:coarse)').matches;
+function wallets(){const here=location.origin+location.pathname+(REF?'?ref='+encodeURIComponent(REF):'')+'#play',phone=matchMedia('(pointer:coarse)').matches;
   wlist.innerHTML=WALLETS.map(([id,name,get,dl,deep])=>WALLET_DEMO||get()?`<button type="button" class="wrow" data-w="${id}"><span>${name}</span><b>${up(t('w.connect'))}</b></button>`
     :phone&&deep?`<a class="wrow" href="${deep(here)}"><span>${name}</span><b>${up(t('w.open'))}</b></a>`
     :`<a class="wrow off" href="${dl}" target="_blank" rel="noopener"><span>${name}</span><b>${up(t('w.get'))}</b></a>`).join('');}

@@ -72,7 +72,9 @@ b{font-weight:700}
 #rankB{left:648px;top:106px;width:132px;height:44px;background:#b8700e;padding:0 4px}#rankB .ii{width:24px;height:24px;margin:-4px 4px -4px 0;vertical-align:middle}
 #soraB{left:784px;top:58px;width:164px;height:44px;background:#3d86e8}
 #soraB{padding:0 4px;display:flex;align-items:center;justify-content:center}#soraB .ii{width:24px;height:24px;margin:-4px 2px -4px 0}
-#today{position:absolute;right:12px;top:110px;color:#cfc8ff}
+#inviteB{left:784px;top:106px;width:164px;height:44px;background:#c2347a;padding:0 4px}#inviteB .ii{width:32px;height:32px;margin:-8px 6px -8px 0;vertical-align:middle}
+#inviteB.ready{animation:plGlow 1s steps(2) infinite}@keyframes plGlow{50%{background:#e0a21a}}
+#today{position:absolute;right:12px;top:156px;color:#cfc8ff}
 #today span{color:#ffd84a}
 /* left menu */
 .mb{left:12px;width:84px;height:76px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
@@ -254,6 +256,25 @@ b{font-weight:700}
 .rkR b{width:52px}.rkR span{flex:1}.rkR i{font-style:normal;color:#ffd84a}
 .rkR.p1 b{color:#ffd84a}.rkR.p2 b{color:#d7e3ff}.rkR.p3 b{color:#ff9a5a}.rkR.me{background:#2f5a3a}
 #rkMe{margin-top:8px;height:36px;line-height:28px;color:#7dff8a}
+/* INVITE FRIENDS (art: tools/ref-art.mjs) */
+#mRef .mbox{width:900px;height:528px;padding:2px 4px;display:flex;flex-direction:column;gap:8px;text-align:left}
+#mRef .btn{position:relative}#mRef .btn.x{position:absolute;z-index:2}
+.rfBan{position:relative;flex:none;width:864px;height:136px;background:url(sprites/ui/ref-banner.png) 0 0/800% 100%;image-rendering:pixelated;animation:rfB 1s steps(8) infinite;box-shadow:0 0 0 2px #0e0716}
+@keyframes rfB{to{background-position-x:114.2857%}}
+.rfBan div{position:absolute;left:20px;top:24px;width:350px}.rfBan h3{margin:0 0 10px;font-size:24px;line-height:28px;font-weight:normal;color:#ffd84a}.rfBan p{margin:0;line-height:22px;color:#fff}.rfBan p b{color:#7dff8a}
+.rfTop{display:flex;gap:10px;flex:none}
+.rfTk{flex:1;height:124px;box-sizing:border-box;border:16px solid transparent;border-image:url(sprites/ui/f-ticket.png) 8 fill/16px;display:flex;align-items:center;gap:16px;padding:0 6px}
+.rfCode{flex:1;text-align:center;color:#cfc8ff;line-height:20px}.rfCode b{display:block;font-size:32px;line-height:44px;font-weight:normal;color:#ffd84a;letter-spacing:4px;user-select:text}
+.rfTk .bs{display:flex;flex-direction:column;gap:6px}.rfTk .bs .btn{width:172px;height:42px}
+.rfCh{width:372px;height:124px;box-sizing:border-box;display:flex;align-items:center;gap:8px;padding:0 10px}
+.rfCh .ch{flex:none;width:120px;height:110px;background:url(sprites/ui/ref-chest.png) 0 0/800% 100%;image-rendering:pixelated;animation:rfC 1.6s steps(4) infinite}
+@keyframes rfC{to{background-position-x:57.1429%}}.rfCh.on .ch{animation:rfO .7s steps(4) infinite}@keyframes rfO{from{background-position-x:57.1429%}to{background-position-x:114.2857%}}
+.rfCh .tx{flex:1;text-align:center;color:#cfc8ff;line-height:20px}.rfCh .tx b{display:block;font-size:24px;line-height:32px;font-weight:normal;color:#ffd84a}.rfCh .btn{width:200px;height:42px;margin-top:4px;background:#3fbf5a}
+.rfSt{display:flex;gap:10px;flex:none}.rfSt div{flex:1;height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 10px;color:#cfc8ff}.rfSt b{font-weight:normal;color:#fff}.rfSt .g b{color:#7dff8a}
+#rfL{flex:1;min-height:0;overflow-y:auto;padding:2px 8px}
+.rfR{display:flex;align-items:center;gap:10px;height:32px;border-bottom:2px solid #2a2350}.rfR span{width:170px}.rfR i{font-style:normal;flex:1;color:#cfc8ff}.rfR u{text-decoration:none;width:150px;text-align:right}.rfR b{width:150px;text-align:right;font-weight:normal;color:#7dff8a}.rfR.hd{color:#9a92c8}.rfR.hd *{color:#9a92c8}
+.rfHow{display:flex;height:100%;overflow:hidden;align-items:center;justify-content:space-around;text-align:center;line-height:18px}.rfHow .s{width:260px}.rfHow em{display:block;width:64px;height:64px;margin:0 auto 4px;background:url(sprites/ui/ref-steps.png) 0 0/300% 100%;image-rendering:pixelated}.rfHow .s b{font-weight:normal;color:#ffd84a}.rfHow img{width:32px;height:32px}
+#rfJ{flex:none;display:flex;align-items:center;justify-content:center;gap:10px;height:36px;color:#cfc8ff}#rfJ input{width:130px;height:32px;box-sizing:border-box;font:inherit;color:#ffd84a;text-align:center;text-transform:uppercase;background:#0d0919;border:2px solid #3b3477;outline:none}#rfJ input:focus{border-color:#ffd84a}#rfJ .btn{width:90px;height:34px;background:#3d86e8}
 .hl{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
 .hc{position:relative;cursor:pointer;padding:4px 2px}
 .hc canvas{width:60px;height:60px;display:block;margin:0 auto 2px}
@@ -432,6 +453,7 @@ b{font-weight:700}
   <button id="wallet" class="btn ol"></button>
   <button id="rankB" class="btn ol"><img class="ii" src="sprites/ui/i-crown.png" alt="">RANKS</button>
   <button id="soraB" class="btn ol"><img class="ii" src="sprites/ui/i-bank.png" alt="">REWARD POOL</button>
+  <button id="inviteB" class="btn ol"><img class="ii" src="sprites/ui/i-invite.png" alt="">INVITE</button>
   <div id="today" class="ol">TODAY +<span id="gold">0</span></div>
 
   <div id="menu"></div>
@@ -481,6 +503,18 @@ b{font-weight:700}
     <div class="mt ol">LEADERBOARDS</div>
     <div class="rkTabs" id="rkTabs"></div><div class="rkSub ol" id="rkSub"></div>
     <div id="rkL" class="inset ol"></div><div id="rkMe" class="inset ol"></div>
+  </div></div>
+
+  <div id="mRef" class="modal"><div class="mbox pnl ol">
+    <button class="btn x ol" data-close>✕</button>
+    <div class="rfBan"><div><h3 class="px">INVITE FRIENDS</h3><p>Get <b>2%</b> of every token they spend in the game. Market trades do not count.</p></div></div>
+    <div class="rfTop">
+      <div class="rfTk"><div class="rfCode">YOUR INVITE CODE<b class="px" id="rfCode">......</b><span id="rfBy"></span></div><div class="bs"><button class="btn ol" id="rfCopy" style="background:#7b5cff">COPY LINK</button><button class="btn ol" id="rfX" style="background:#3d86e8">SHARE ON X</button></div></div>
+      <div class="rfCh inset" id="rfCh"><div class="ch"></div><div class="tx">READY TO CLAIM<b id="rfReady">0</b><button class="btn ol" id="rfClaim">CLAIM</button></div></div>
+    </div>
+    <div class="rfSt"><div class="inset">FRIENDS<b id="rfN">0</b></div><div class="inset">THEY SPENT<b id="rfS">0</b></div><div class="inset g">YOU EARNED<b id="rfE">0</b></div></div>
+    <div id="rfL" class="inset"></div>
+    <div id="rfJ"></div>
   </div></div>
 
   <div id="mStart" class="modal"><div class="mbox pnl" style="width:560px;min-height:0">
@@ -941,7 +975,7 @@ async function cloudSync(tries=0){
       localStorage.setItem(SAVE_KEY,JSON.stringify(row.data));S.noSave=true;location.reload();return;}
     shown();localStorage.removeItem('pixeloria.cloudFresh');
     CLOUD.base=row?row.updated_at:null;CLOUD.on=true;saveGame();await cloudPush(true);
-    if(CLOUD.on)toast('☁️ Cloud save on · your progress is kept on your wallet');
+    if(CLOUD.on){toast('☁️ Cloud save on · your progress is kept on your wallet');refStart();}
   }catch(e){shown();console.warn('cloud sync failed',e);
     if(!tries)toast('☁️ Cloud save is not reachable · saving on this device, trying again');
     setTimeout(()=>cloudSync(tries+1),Math.min(120000,8000*2**tries));}}
@@ -1231,7 +1265,7 @@ function rarOutline(spr,col){const c=spr.__ol||(spr.__ol={});if(c[col])return c[
   for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(!A(x,y)&&(A(x-1,y)||A(x+1,y)||A(x,y-1)||A(x,y+1))){const i=(y*w+x)*4;im.data[i]=k[0];im.data[i+1]=k[1];im.data[i+2]=k[2];im.data[i+3]=255;}
   g.putImageData(im,0,0);return c[col]=o;}
 // every emoji in the UI becomes a pixel icon from sprites/ui (tools/ui-art.mjs)
-const UIP='sprites/ui/',EMO={'⚡':['it','../token/magicfire-icon'],'🔷':['is','s-shard'],'★':['is','s-star'],'⭐':['is','s-star'],'❤':['is','s-heart'],'⚔':['is','s-sword'],
+const UIP='sprites/ui/',EMO={'💌':['ii','i-invite'],'⚡':['it','../token/magicfire-icon'],'🔷':['is','s-shard'],'★':['is','s-star'],'⭐':['is','s-star'],'❤':['is','s-heart'],'⚔':['is','s-sword'],
   '🔒':['is','s-lock'],'🔓':['ii','i-unlock'],'✔':['is','s-check'],'🔥':['is','s-fire'],'💧':['is','s-water'],'🌪':['is','s-wind'],'✨':['is','s-light'],'🌑':['is','s-dark'],
   '✦':['is','s-sparkle'],'🟢':['is','s-dot'],'◀':['is','s-left'],'▶':['is','s-right'],'✕':['is','s-x'],'⚠':['is','s-warn'],'✚':['is','s-plus'],'💀':['is','s-skull'],
   '🏦':['ii','i-bank'],'🛒':['ii','i-shop'],'💎':['ii','i-gem'],'⛩️':['ii','i-shrine'],'⛩':['ii','i-shrine'],'🧧':['ii','i-bless'],'👑':['ii','i-crown'],'⏭':['ii','i-speed2'],'🔁':['ii','i-auto'],'⏳':['ii','i-farm'],'🌙':['ii','i-moon'],'🧑‍🤝‍🧑':['ii','i-heroes'],'🦊':['ii','i-wallet'],
@@ -1624,6 +1658,43 @@ async function openRanks(){RK.d=null;rankRender();$('mRank').classList.add('show
   try{if(CLOUD.on)await cloudPush(true);RK.d=await PXCloud.leaderboard();}catch(e){console.warn('leaderboard',e);RK.d={err:'The leaderboards are not reachable right now. Try again in a moment.'};}
   rankRender();}
 $('rankB').onclick=openRanks;
+/* =================== INVITE FRIENDS ===================
+   pixeloria.xyz/?ref=CODE keeps the code in this browser; the first cloud save after signing in joins the inviter.
+   The server counts what friends spend and hands out the 2% (supabase/referrals.sql). */
+const RF={d:null,err:'',busy:false,KEY:'pixeloria.ref'},refLink=()=>'https://pixeloria.xyz/?ref='+RF.d.code;
+try{const c=(new URLSearchParams(location.search).get('ref')||'').trim();if(/^[A-Za-z0-9]{4,12}$/.test(c))localStorage.setItem(RF.KEY,c);}catch(e){}
+function refRender(){const d=RF.d,v=d?d.claimable:0,ok=v>=100;
+  $('rfCode').textContent=d?d.code:'......';$('rfBy').textContent=d&&d.by?'Invited by '+d.by:'';
+  $('rfReady').innerHTML=ic(fmtT(v)+' ⚡');$('rfCh').classList.toggle('on',ok);$('rfClaim').disabled=!ok||RF.busy;$('rfClaim').textContent=RF.busy?'WAIT...':'CLAIM';
+  $('rfCopy').disabled=$('rfX').disabled=!d;$('inviteB').classList.toggle('ready',ok);
+  $('rfN').textContent=d?fmtT(d.friends):0;$('rfS').innerHTML=ic(fmtT(d?d.spent:0)+' ⚡');$('rfE').innerHTML=ic('+'+fmtT(d?d.earned:0)+' ⚡');
+  const L=$('rfL');L.innerHTML='';
+  if(RF.err)L.textContent=RF.err;
+  else if(!d)L.textContent='Loading...';
+  else if(!d.list.length)L.innerHTML='<div class="rfHow"><div class="s"><em></em><b>1. SHARE</b><br>Send them your link</div><img src="sprites/ui/i-right.png" alt=""><div class="s"><em style="background-position-x:50%"></em><b>2. THEY JOIN</b><br>They sign in and play</div><img src="sprites/ui/i-right.png" alt=""><div class="s"><em style="background-position-x:100%"></em><b>3. YOU EARN</b><br>2% of what they spend</div></div>';
+  else{const row=(a,c='')=>{const r=document.createElement('div');r.className='rfR '+c;['span','i','u','b'].forEach((t,i)=>{const e=document.createElement(t);if(i>1&&!c)e.innerHTML=ic(a[i]);else e.textContent=a[i];r.appendChild(e);});L.appendChild(r);};
+    row(['FRIEND','BEST STAGE','SPENT','YOUR 2%'],'hd');for(const f of d.list)row([f.w,worldOf(f.best)+'-'+((stageOf(f.best)-1)%10+1),fmtT(f.spent)+' ⚡','+'+fmtT(f.reward)+' ⚡']);}
+  const J=$('rfJ');if(!d||!d.can_join){J.innerHTML='';J.style.display='none';}
+  else if(!J.firstChild){J.style.display='';J.innerHTML='<span>GOT A CODE FROM A FRIEND?</span><input id="rfI" maxlength="12" aria-label="Invite code" autocomplete="off" spellcheck="false"><button class="btn ol" id="rfU">USE</button>';
+    $('rfI').onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')$('rfU').onclick();};
+    $('rfU').onclick=async()=>{const c=$('rfI').value.trim();if(!c)return;await refJoin(c,true);refLoad();};}}
+async function refLoad(){if(!window.PXCloud||!PXCloud.hasSession()){RF.err='Sign in with your wallet to get your invite link.';return refRender();}
+  try{RF.d=await PXCloud.referralInfo();RF.err='';}catch(e){console.warn('referrals',e);if(!RF.d)RF.err='The invite page is not reachable right now. Try again in a moment.';}
+  refRender();}
+async function refJoin(code,typed){try{const r=await PXCloud.useReferral(code);try{localStorage.removeItem(RF.KEY);}catch(e){}
+    if(r.ok){toast('💌 You joined through '+r.ok+"'s invite!");sfx('star');}else if(typed){toast(r.no);sfx('no');}}
+  catch(e){console.warn('invite',e);if(typed)toast('The server is not reachable right now. Try again');}}
+async function refStart(){let c=null;try{c=localStorage.getItem(RF.KEY);}catch(e){}if(c)await refJoin(c);await refLoad();} // once the cloud save is on
+setInterval(()=>{if(CLOUD.on&&!document.hidden)refLoad();},300000);
+$('inviteB').onclick=()=>{$('mRef').classList.add('show');refRender();refLoad();};
+async function copyText(s){try{await navigator.clipboard.writeText(s);return true;}catch(e){const t=document.createElement('textarea');t.value=s;document.body.appendChild(t);t.select();let ok=false;try{ok=document.execCommand('copy');}catch(e){}t.remove();return ok;}}
+$('rfCopy').onclick=async()=>{const ok=await copyText(refLink());sfx(ok?'tap':'no');toast(ok?'Invite link copied!':refLink());if(ok){$('rfCopy').textContent='COPIED!';setTimeout(()=>$('rfCopy').textContent='COPY LINK',1500);}};
+$('rfX').onclick=()=>open('https://x.com/intent/post?text='+encodeURIComponent('Join me in PIXELORIA, a pixel auto-battler! New beta testers start with 1,000,000 MAGIC FIRE. @pixeloriasol')+'&url='+encodeURIComponent(refLink()),'_blank','noopener');
+$('rfClaim').onclick=async()=>{if(RF.busy)return;if(!CLOUD.on){toast('☁️ Claiming needs the server: sign in again, or wait for the connection');return sfx('no');}
+  RF.busy=true;refRender();
+  try{saveGame();await cloudSettle();if(CLOUD.on){const r=await PXCloud.claimReferral();takeRolls(r.pending);}}
+  catch(e){console.warn('claim',e);toast('☁️ The claim did not go through, try again. Nothing is lost');sfx('no');}
+  RF.busy=false;await refLoad();};
 const walletLabel=()=>{$('wallet').innerHTML=S.wallet?'<img class="is" src="sprites/ui/s-dot.png" alt="">'+S.wallet:'<img class="ii" src="sprites/ui/i-wallet.png" alt="">WALLET';};walletLabel();
 let outAt=0;
 $('wallet').onclick=async()=>{
@@ -1672,7 +1743,7 @@ function takeHeroes(list){const got=[];
 // one summon from the server: pay for it and take the heroes, once (sid remembers the last one)
 function takeRoll(q){if(q.id<=(S.sid||0))return [];
   S.sid=q.id;
-  if(!q.n){const v=-q.cost;S.eco.game+=v;S.eco.T.bal-=v;saveGame();starterShow();return [];} // not a summon: the beta starter, 1,000,000 once per wallet
+  if(!q.n){const v=-q.cost;S.eco.game+=v;S.eco.T.bal-=v;saveGame();if(q.pity&&q.pity.ref){toast('💌 +'+fmtT(v)+' ⚡ from your friends!');sfx('star');}else starterShow();return [];} // 2% from invited friends, or: // not a summon: the beta starter, 1,000,000 once per wallet
   ecoTake(q.cost);S.eco.T.bal+=q.cost;S.eco.T.sink+=q.cost;S.eco.backT+=q.cost;S.pity={m:q.pity.m,l:q.pity.l};return takeHeroes(q.got);}
 function starterShow(){if(TV.on){setTimeout(starterShow,500);return;}$('mStart').classList.add('show');sfx('star');} // after the tutorial
 // summons the server rolled but this game never got (the connection dropped in between)
@@ -2386,7 +2457,7 @@ function ecoCheckDay(){const E=S.eco,today=new Date().toDateString();if(E.dayKey
   toast('☀ New day! Your locked ⚡ MAGIC FIRE is open');saveGame();}
 // spend in the game: game-only first, then locked, then takeable; all of it goes back to the treasury
 function ecoSpend(cost){const E=S.eco,T=E.T;if(ecoBal()<cost){toast('Not enough ⚡ MAGIC FIRE ('+fmtT(cost)+')');sfx('no');return false;}
-  ecoTake(cost);
+  ecoTake(cost);T.spent=(T.spent||0)+cost; // spent: whoever invited this player gets 2% of it (the server checks)
   const back=cost*ECO_CFG.sinkBack;T.bal+=back;T.sink+=back;T.burn+=cost-back;E.backT+=back;return true;}
 function ecoWithdraw(amt){if(BETA){toast('Withdrawing is off during the beta: $MAGIC is not on a blockchain');sfx('no');return false;}const E=S.eco,T=E.T;amt=Math.floor(Math.min(amt,E.free));
   if(!S.wallet){toast('Connect your wallet first');sfx('no');return false;}

@@ -63,6 +63,11 @@
   // { players, earned: [{pos, w, v, me}], stage, mints, me: {earned: {pos, v}, ...} } (supabase/beta.sql)
   const leaderboard = () => call('leaderboard');
 
+  // referrals (supabase/referrals.sql): { code, earned, claimable, friends, spent, list: [{w, at, best, spent, reward}], by, can_join }
+  const referralInfo = () => call('referral_info');
+  const useReferral = code => call('use_referral', { p_code: code });   // { ok: wallet } · { no: 'why' }
+  const claimReferral = () => call('claim_referral');                   // { pending: [...] } handed out like a summon
+
   // developer wallets only: the testers panel (/admin/) and the top players review
   const testers = () => call('testers');
   const topPlayers = () => call('top_players');
@@ -78,5 +83,5 @@
     return data === true;
   }
 
-  window.PXCloud = { ready, hasSession, user, signIn, signOut, load, save, summon, leaderboard, testers, topPlayers, review, playerCount, isDev };
+  window.PXCloud = { ready, hasSession, user, signIn, signOut, load, save, summon, leaderboard, referralInfo, useReferral, claimReferral, testers, topPlayers, review, playerCount, isDev };
 })();

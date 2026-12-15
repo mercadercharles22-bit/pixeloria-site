@@ -80,6 +80,7 @@ function draw(){
 function detail(p,f){const r=el('tr'),c=el('td',undefined,'det');c.colSpan=COLS.length;r.append(c);
   c.append(el('p','Wallet: '+p.wallet),el('p','Heroes: '+(Object.entries(p.owned).map(([k,l])=>k.toUpperCase()+' LV '+l+(p.stars[k]?' ★'+p.stars[k]:'')).join(', ')||'none')),
     el('p','Now on stage '+stage(p.wave)+' (wave '+p.wave+') · '+fmt(p.shards)+' Shards · '+fmt(p.saves)+' saves · 1M starter: '+(p.starter?'given':'not yet')+' · joined '+new Date(p.joined).toLocaleString()),
+    el('p','Invited by: '+(p.inviter||'nobody')+' · friends invited: '+fmt(p.invites||0)+' · earned from invites: '+fmt(p.ref||0)),
     el('p',f.length?'⚠ '+f.join(' · ')+(p.rejected_at?' (last refused '+dur(ago(p.rejected_at))+' ago)':''):'No flags.',f.length?'flag':'fine'));
   if(!p.dev){const b=el('div',undefined,'bar');const A=p.status==='hidden'?[['Show on leaderboards again','clear']]:[['Hide from leaderboards','hide']];
     if(f.length&&p.status!=='hidden')A.unshift(['Clear flags','clear']);if(p.rejects)A.push(['Accept refused save','accept','Replace this player\'s cloud save with the one the server refused?']);
@@ -91,8 +92,8 @@ async function load(){clearTimeout(timer);
   catch(e){if(!D)throw e;$('state').textContent='Could not refresh: '+(e.message||e);}
   timer=setTimeout(()=>document.hidden?(timer=setTimeout(load,30000)):load(),30000);}
 $('again').onclick=load;$('q').oninput=()=>draw();
-$('csv').onclick=()=>{const s=v=>'"'+String(v).replace(/"/g,'""')+'"',L=[['wallet','status','joined','last_seen','minutes_played','best_wave','best_stage','earned','mints','tokens_now','shards','worth','heroes','saves','flags']];
-  for(const p of view())L.push([p.wallet,p.dev?'dev':p.status,p.joined,p.seen,Math.round(p.played/60),p.best,stage(p.best),Math.floor(p.earned),p.mints,Math.floor(p.balance),p.shards,Math.floor(p.worth),Object.entries(p.owned).map(x=>x.join(' ')).join('; '),p.saves,flags(p).join('; ')]);
+$('csv').onclick=()=>{const s=v=>'"'+String(v).replace(/"/g,'""')+'"',L=[['wallet','status','joined','last_seen','minutes_played','best_wave','best_stage','earned','mints','tokens_now','shards','worth','heroes','saves','flags','invited_by','friends_invited','invite_earnings']];
+  for(const p of view())L.push([p.wallet,p.dev?'dev':p.status,p.joined,p.seen,Math.round(p.played/60),p.best,stage(p.best),Math.floor(p.earned),p.mints,Math.floor(p.balance),p.shards,Math.floor(p.worth),Object.entries(p.owned).map(x=>x.join(' ')).join('; '),p.saves,flags(p).join('; '),p.inviter||'',p.invites||0,Math.floor(p.ref||0)]);
   const a=el('a');a.href=URL.createObjectURL(new Blob([L.map(r=>r.map(s).join(',')).join('\r\n')],{type:'text/csv'}));a.download='pixeloria-testers.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);};
 function gate(msg,signIn){$('gateT').textContent=msg;$('gateB').replaceChildren();if(!signIn)return;
   const W=[['Phantom',window.phantom&&window.phantom.solana],['Solflare',window.solflare]].filter(w=>w[1]);
