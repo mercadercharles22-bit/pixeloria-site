@@ -390,6 +390,10 @@ b{font-weight:700}
 .ecgd .ii{margin:-8px 4px -8px 0}
 .ecgd b{color:#ffd84a}
 .ecn{color:#8f88c0;line-height:18px;text-align:left}
+.ecw{padding:16px 16px 18px;text-align:center;line-height:24px}
+.ecw .h{color:#ffb454;font-size:24px;line-height:32px}
+.ecw .n{font-size:24px;line-height:40px;color:#cfc8ff}.ecw .n b{color:#7dff8a}
+.ecw .w{margin-top:10px;padding:8px 12px;background:#4a1226;box-shadow:0 0 0 2px #0e0716,inset 0 0 0 2px #e0354f;color:#ffd0d8}
 #helpB{left:272px;top:12px;width:48px;height:44px;background:#3a3480}
 #fullB{left:272px;top:60px;width:48px;height:44px;background:#3a3480;display:none}#fullB .ii{margin:0}
 /* HOW TO PLAY video tutorial (art: tools/tut-art.mjs) */
@@ -2442,7 +2446,7 @@ function ecoWithdraw(amt){if(BETA){toast('Withdrawing is off during the beta: $M
   if(amt<=0){toast('No MAGIC FIRE ready to withdraw');sfx('no');return false;}
   const now=Math.ceil(amt*ECO_CFG.unlockNow),fee=Math.round(now*ECO_CFG.withdrawFee);E.free-=amt;E.locked+=amt-now;E.wallet+=now-fee;T.bal+=fee;T.fee+=fee;E.backT+=fee; // half now, half at the next reset (ecoDay)
   E.wdToday=true;E.streak=0;sfx('coin');toast('✔ '+fmtT(now-fee)+' $MAGIC sent to your wallet · the other half follows tomorrow');saveGame();return true;}
-function ecoCompound(){const E=S.eco,T=E.T,amt=Math.floor(E.free);if(amt<=0){toast('Nothing new to keep yet: earn ⚡ MAGIC FIRE first');sfx('no');return false;}
+function ecoCompound(max=Infinity){const E=S.eco,T=E.T,amt=Math.floor(Math.min(E.free,max));if(amt<=0){toast('Nothing new to keep yet: earn ⚡ MAGIC FIRE first');sfx('no');return false;}
   const bonus=Math.floor(Math.min(amt*ECO_CFG.compound,T.bal));T.bal-=bonus;T.out+=bonus;E.free-=amt;E.game+=amt+bonus;
   sfx('star');toast('⚡ KEPT IN GAME: '+fmtT(amt)+' → '+fmtT(amt+bonus)+' (+10%)');saveGame();return true;}
 function ecoBless(){if(!ecoSpend(ECO_CFG.blessPrice))return false;
@@ -2462,16 +2466,23 @@ function ecoRunway(){const E=S.eco,T=E.T,C=ECO_CFG,h=T.hist.slice(-7);
   const ratio=out>0?back/out:0;
   let bal=T.bal,d=E.day;for(let i=0;i<3650;i++,d++){bal-=poolFor(d)*(1-ratio);if(bal<=0)return{days:i,ratio};}
   return{days:Infinity,ratio};}
-let ecoGuide=false;
-function openEco(){ecoGuide=false;renderEco();$('mEco').classList.add('show');}
+let ecoGuide=false,ecoAsk=0; // ecoAsk: the amount the KEEP IN GAME warning is asking about
+function openEco(){ecoGuide=false;ecoAsk=0;renderEco();$('mEco').classList.add('show');}
 function renderEco(){const E=S.eco,T=E.T,C=ECO_CFG,pool=poolFor(E.day),rw=ecoRunway(),wNow=Math.ceil(Math.floor(E.free)*C.unlockNow);
   const bl=(premOn()?'<div style="color:#ffd84a"><span>👑 PREMIUM +10% ⚡</span><span>'+leftStr(E.premUntil-Date.now())+'</span></div>':'')+(passOn('bless')?'<div style="color:#ffb3d1"><span>🧧 BLESSED</span><span>'+leftStr(untilOf('bless')-Date.now())+'</span></div>':'');
+  if(ecoAsk){ // what is kept can never be withdrawn: say so and ask first. CANCEL sits where KEEP IN GAME was, so a double tap can't confirm
+    $('ecoBody').innerHTML=ic(`<div class="ecw inset ol"><div class="h">⚠ KEEP IT IN THE GAME?</div>
+     <div class="n"><span>${fmtT(ecoAsk)}</span> &gt; <b>${fmtT(ecoAsk+Math.floor(ecoAsk*C.compound))} ⚡</b></div>
+     <div>You get +10% and can spend it right away.</div>
+     <div class="w">What you keep can NEVER be withdrawn,<br>and this can't be undone.</div></div>
+     <div class="ecr"><button class="btn ol" style="background:#9945ff" id="eYes">YES, KEEP IT</button><button class="btn ol" style="background:#3d86e8" id="eNo">◀ CANCEL</button></div>`);
+    $('eNo').onclick=()=>{ecoAsk=0;sfx('tap');renderEco();};$('eYes').onclick=()=>{const n=ecoAsk;ecoAsk=0;ecoCompound(n);renderEco();};return;}
   if(ecoGuide){ // the simple "how it works" page
     $('ecoBody').innerHTML=`<div class="ecgd inset ol">
      <div>🎮 <b>1. PLAY.</b> Enemies and waves drop ⚡ MAGIC FIRE. No daily limit.</div>
      <div>🛒 <b>2. SPEND.</b> It buys level ups, summons, shards and blessings.</div>
      <div>🔓 <b>3. IT'S ALL YOURS.</b> Everything you earn can be used in the game right away.</div>
-     <div>⚡ <b>4. KEEP IT IN.</b> Press KEEP IN GAME and all you earned grows by 10%. Only withdrawals are split: half now, half tomorrow.</div>
+     <div>⚡ <b>4. KEEP IT IN.</b> KEEP IN GAME adds 10% to all you earned, but it can't be withdrawn. Withdrawals are split: half now, half tomorrow.</div>
      <div>🔥 <b>5. SPENDING HELPS.</b> Everything you spend goes back to the Reward Pool.</div>
      <div>📅 <b>6. STREAK.</b> Your drops grow +2% every day, up to +20%.</div>
      <div>🏦 <b>7. ALWAYS FULL.</b> During the beta the Reward Pool refills every day.</div>
@@ -2505,12 +2516,12 @@ function renderEco(){const E=S.eco,T=E.T,C=ECO_CFG,pool=poolFor(E.day),rw=ecoRun
    <button class="btn ol" style="background:${BETA?'#4a4568':'#3fbf5a'}" id="eWd">${BETA?'WITHDRAW<br><small>off during the beta</small>':`WITHDRAW ${fmtT(E.free)}<br><small>${fmtT(wNow)} now · ${fmtT(Math.floor(E.free)-wNow)} tomorrow · 5% fee</small>`}</button>
    <button class="btn ol" style="background:#9945ff" id="eCp">KEEP IN GAME +10%<br><small>${fmtT(E.free)} > ${fmtT(Math.floor(E.free*(1+C.compound)))}</small></button>
   </div>
-  <div class="ecs"><div class="ecn ol">OPEN BETA: MAGIC FIRE is game points<br>with no money value.</div>
+  <div class="ecs"><div class="ecn ol"><span style="color:#ffb454">⚠ KEPT MAGIC FIRE CAN'T BE WITHDRAWN.</span><br>OPEN BETA: game points, no money value.</div>
    <button class="btn ol" id="eHow" style="position:relative;background:#3d86e8;height:44px;width:220px">❓ HOW IT WORKS</button></div>`;
   $('ecoBody').innerHTML=ic($('ecoBody').innerHTML);
   $('eHow').onclick=()=>{ecoGuide=true;renderEco();};
   $('eWd').onclick=()=>{if(ecoWithdraw(E.free))renderEco();};
-  $('eCp').onclick=()=>{if(ecoCompound())renderEco();};
+  $('eCp').onclick=()=>{if(S.eco.free<1){ecoCompound();return;}ecoAsk=Math.floor(S.eco.free);sfx('tap');renderEco();};
 }
 
 /* =================== HOW TO PLAY · the video tutorial =================== */
