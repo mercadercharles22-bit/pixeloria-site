@@ -224,7 +224,7 @@ body.noscroll{overflow:hidden}
 .wbox .wic{width:56px;height:44px;margin-top:2px}
 /* w-*.svg: the wallets' own logos (from Solana's wallet-adapter) and the Solana mark, kept as they are */
 .wbox .wic,.wrow .wl{image-rendering:auto}
-.wrow .wn{display:flex;align-items:center;gap:14px}
+.wrow .wn{flex:none;display:flex;align-items:center;gap:14px}
 .wrow .wl{flex:none;width:32px;height:32px;border-radius:8px}
 .wrow:hover .wl{box-shadow:0 0 0 2px var(--out)}
 .wbox h2{font-size:16px;line-height:1.5;color:var(--gold);margin:8px 0 12px}
@@ -232,8 +232,8 @@ body.noscroll{overflow:hidden}
 .wx{position:absolute;top:-14px;right:-14px;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;background:none;cursor:pointer}
 .wx img{width:24px;height:24px}
 .wlist{display:grid;gap:10px}
-.wrow{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;padding:10px 16px;border:3px solid var(--gold);background:rgba(18,12,36,.65);color:var(--ink);text-decoration:none;font:12px 'Press Start 2P',monospace;cursor:pointer;text-align:left}
-.wrow b{font-weight:400;font-size:10px;color:var(--gold)}
+.wrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;min-height:52px;padding:10px 16px;border:3px solid var(--gold);background:rgba(18,12,36,.65);color:var(--ink);text-decoration:none;font:12px 'Press Start 2P',monospace;cursor:pointer;text-align:left}
+.wrow b{font-weight:400;font-size:10px;color:var(--gold);margin-left:auto;white-space:nowrap}
 .wrow:hover{background:var(--gold);color:var(--out)}
 .wrow:hover b{color:var(--out)}
 .wrow.off{border-color:var(--line)}
