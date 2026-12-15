@@ -1034,6 +1034,7 @@ function starUp(k){const need=starNeed(k);if((S.stars[k]||0)>=5){toast('MAX â˜…â
 // team formation centred on the screen (melee in front, ranged behind); the fight happens around x 240-290
 const HOME=[[218,198],[196,212],[160,192],[132,207]];
 const MELEE_STEP=70; // how far melee heroes may step forward from their spot to reach an enemy
+const MANA={hit:9.8,hurt:3.5}; // energy per attack and per hit taken; a skill needs 100 (was 14 and 5 until Dec 16, 2026: skills came too often)
 const HS=1.3; // hero sprite scale
 function buildTeam(){
   const order=[...S.team].sort((a,b)=>(HEROES[b].melee|0)-(HEROES[a].melee|0));
@@ -1170,7 +1171,7 @@ function killEnemy(e){
 }
 function hurtHero(h,a,e){
   a=DEV.god?0:Math.round(a*elemMul(e&&e.d.elem,h.d.elem)*(.9+Math.random()*.2));
-  h.hp-=a;h.flash=.08;h.energy=Math.min(100,h.energy+5);txt(h.x,h.y-62,''+a,'#ff5a5a',8);sparks(h.x,h.y-28,'#ff5a5a',4);
+  h.hp-=a;h.flash=.08;h.energy=Math.min(100,h.energy+MANA.hurt);txt(h.x,h.y-62,''+a,'#ff5a5a',8);sparks(h.x,h.y-28,'#ff5a5a',4);
   if(h.hp<=0){h.hp=0;h.ko=true;txt(h.x,h.y-70,'K.O.','#ff5a5a',8);sfx('ko');}}
 function healHero(h,a){if(h.ko)return;a=Math.round(Math.min(a,h.maxhp-h.hp));if(a<=0)return;h.hp+=a;txt(h.x,h.y-66,'+'+a,'#7dff8a',8);}
 function gainXp(v){} // the player level was removed; heroes level up with MAGIC FIRE
@@ -1237,7 +1238,7 @@ function update(dt){
         if(h.d.melee){hitEnemy(tgt,h.atk,h.d.skill.c,h.k);if(!PFX.ok)S.fx.push({t:'slash',x:tgt.x-4,y:tgt.y-20*tgt.sc,life:.16,col:h.k==='kuro'?'#c77dff':'#fff6d0'});}
         else S.projs.push({x:h.x+16,y:h.y-32,tgt,col:h.d.proj,arrow:h.d.arrow,dmg:h.atk,src:h.k});
         if(h.d.heal){let low=null;for(const o of heroesUp)if(o.hp<o.maxhp&&(!low||o.hp/o.maxhp<low.hp/low.maxhp))low=o;if(low)healHero(low,h.atk*.8);}
-        h.energy=Math.min(100,h.energy+14);}
+        h.energy=Math.min(100,h.energy+MANA.hit);}
       if(h.energy>=100&&S.auto&&passOn('auto'))cast(h);}
   }
   // enemies
