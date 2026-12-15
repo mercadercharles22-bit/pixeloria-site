@@ -2756,12 +2756,14 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/
 requestAnimationFrame(loop);
 
 /* =================== DEV TESTING PANEL (F2) =================== */
-// On localhost / 127.0.0.1, with ?dev in the URL, or in a test build: publish/build-game.ps1 sets DEV_BUILD to true
-// for the GitHub test build (run it with -NoDev to leave the panel off for a real launch).
-const DEV_BUILD=true;
-const DEV_ON=DEV_BUILD||/^(localhost|127\.0\.0\.1)$/.test(location.hostname)||/[?&]dev\b/.test(location.search);
-(function devPanel(){
-  if(!DEV_ON)return;
+// On localhost / 127.0.0.1, or in a test build (publish/build-game.ps1 sets DEV_BUILD to true). On the website it is
+// off for everyone except wallets on the server's dev list (supabase/dev-wallets.sql): the server checks the wallet
+// that signed in, so writing another address into this browser does not open it.
+const DEV_BUILD=false;
+let DEV_ON=DEV_BUILD||/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+if(DEV_ON)devPanel();
+else if(window.PXCloud&&PXCloud.hasSession())PXCloud.isDev().then(ok=>{if(ok){DEV_ON=true;devPanel();}}).catch(e=>console.warn('dev check failed',e));
+function devPanel(){
   const P=$('devP'),B=$('devBody');$('devB').style.display='block';
   const toggle=()=>{P.classList.toggle('show');if(P.classList.contains('show'))devRender();};
   $('devB').onclick=toggle;$('devX').onclick=toggle;
@@ -2828,7 +2830,7 @@ const DEV_ON=DEV_BUILD||/^(localhost|127\.0\.0\.1)$/.test(location.hostname)||/[
       <div class="ds">🏦 ECONOMY</div><div class="dr">${b('NEXT DAY','day')}${b('RESET TODAY COUNTER','today0')}${b('BLESSING ON/OFF','bless')}
         PLAYERS <input id="devPl" type="number" min="1" value="${S.eco.players}">${b('SET','playersIn')}</div>
       <div class="ds">💾 SAVE</div><div class="dr">${b('BACKUP','backup')}${b('RESTORE BACKUP','restore')}${b('EXPORT FILE','exportSave')}${b('IMPORT FILE','importSave')}${b('RESET GAME','reset','warn')}</div>
-      <div class="ds" style="color:#8f88c0;border:0">Keys: F2 or \` to open/close. ${DEV_BUILD?'Test build: everyone can use this panel. It only changes the save in this browser.':'Only shows on localhost.'}</div>`);
+      <div class="ds" style="color:#8f88c0;border:0">Keys: F2 or \` to open/close. ${DEV_BUILD?'Test build: everyone can use this panel. It only changes the save in this browser.':'Only shows on localhost and for developer wallets.'}</div>`);
     $('devSave').onclick=()=>{S.noSave=!S.noSave;if(!S.noSave)saveGame();devRender();};
     B.querySelectorAll('[data-act]').forEach(el=>el.onclick=()=>{const [k,v]=el.dataset.act.split(',');
       if(k==='waveIn')return devAct('wave',+$('devW').value||1);if(k==='playersIn')return devAct('players',+$('devPl').value||1);
@@ -2845,7 +2847,7 @@ TODAY ${fmtT(e.today)}   SHARDS ${S.shard}
 DAY ${e.day+1}   PLAYERS ${e.players}   DROP SCALE ${ecoScale().toFixed(2)}
 POOL ${fmtT(e.T.bal)}   STREAK ${e.streak}`;}
   setInterval(devInfo,250);
-})();
+}
 </script>
 </body>
 </html>

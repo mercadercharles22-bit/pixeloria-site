@@ -53,5 +53,14 @@
     return true;
   }
 
-  window.PXCloud = { ready, hasSession, user, signIn, signOut, load, save };
+  // is the signed-in wallet on the server's developer list? (supabase/dev-wallets.sql)
+  async function isDev() {
+    const sb = await ready();
+    if (!await user()) return false;
+    const { data, error } = await sb.rpc('is_dev');
+    if (error) throw error;
+    return data === true;
+  }
+
+  window.PXCloud = { ready, hasSession, user, signIn, signOut, load, save, isDev };
 })();
