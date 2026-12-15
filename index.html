@@ -218,7 +218,7 @@ footer .home img{width:136px;height:46px}
 @media (prefers-reduced-motion:reduce){.spr,.card:hover .spr,.hero .logo{animation:none!important}.dscene i{animation:none}html{scroll-behavior:auto}}
 /* Play for Free: Connect Wallet, then the intro, then the game */
 body.noscroll{overflow:hidden}
-.play{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:16px;background:rgba(8,4,18,.82)}
+.play{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:16px;background:rgba(8,4,18,.82);overflow-y:auto;overscroll-behavior:contain}
 .play[hidden],.intro[hidden]{display:none}
 .wbox{position:relative;width:min(470px,100%);text-align:center}
 .wbox .wic{width:56px;height:44px;margin-top:2px}
@@ -278,7 +278,7 @@ body.noscroll{overflow:hidden}
     <p class="lede" data-t="beta.lede">Pixeloria is in open beta. Everything in it is free: the game never asks for a payment or a transaction, so nothing you do costs real money.</p>
     <div class="loop">
       <div class="step"><img src="assets/ui/i-sword.png" alt=""><h3 data-t="beta.s1h">Play</h3><p data-t="beta.s1p">Play in your browser on a PC or phone. Your team fights on its own while you pick heroes, upgrades and stages.</p></div>
-      <div class="step"><img src="assets/ui/i-wallet.png" alt=""><h3 data-t="beta.s2h">Connect</h3><p data-t="beta.s2p">Sign in with a Solana wallet such as Phantom or Solflare. It only signs a message, and your progress follows your wallet to any device.</p></div>
+      <div class="step"><img src="assets/ui/i-wallet.png" alt=""><h3 data-t="beta.s2h">Connect</h3><p data-t="beta.s2p">Sign in with a Solana wallet such as Phantom, Solflare or MetaMask. It only signs a message, and your progress follows your wallet to any device.</p></div>
       <div class="step"><img src="assets/ui/i-token.png" alt=""><h3 data-t="beta.s3h">Summon</h3><p data-t="beta.s3p">Spend the MAGIC FIRE you earn in battle to summon heroes, from Rare to Mythic. Duplicates make a hero stronger.</p></div>
       <div class="step"><img src="assets/ui/i-market.png" alt=""><h3 data-t="beta.s4h">Trade</h3><p data-t="beta.s4p">Buy and sell heroes and Shards for MAGIC FIRE in the market. Coming soon: it opens at the official launch.</p></div>
       <div class="step"><img src="assets/ui/i-question.png" alt=""><h3 data-t="beta.s5h">Report</h3><p data-t="beta.s5p">Tell us what broke, what felt slow and what was fun. Your reports set the list for launch.</p></div>
@@ -386,7 +386,7 @@ const TRAILER='';   // trailer removed from the page for now
 const TRAILER_POSTER='';
 
 /* WALLET_DEMO: true = Connect Wallet is a demo for now: every wallet button "connects" a demo address,
-   no wallet app needed. false = real Solana wallets (Phantom, Solflare), see PLAY below. */
+   no wallet app needed. false = real Solana wallets (Phantom, Solflare, MetaMask), see PLAY below. */
 const WALLET_DEMO=false;   // real wallets: Play for Free signs in with Supabase (game/cloud.js)
 
 /* LANGUAGES: English is written in this page (the data-t / data-ta attributes above and EN below).
@@ -553,7 +553,7 @@ langList.addEventListener('click',e=>{const b=e.target.closest('[data-lang]');if
 document.addEventListener('click',e=>{if(!langList.hidden&&!e.target.closest('.lang'))openLang(false);});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!langList.hidden){openLang(false);langBtn.focus();}});
 
-/* PLAY: Play for Free asks for a Solana wallet first (Phantom or Solflare), then plays the intro
+/* PLAY: Play for Free asks for a Solana wallet first (Phantom, Solflare or MetaMask), then plays the intro
    (assets/play-intro.mp4, made in Pixelorama: trailer/pxo/play-intro.pxo) and opens the game. Signing in
    asks the wallet to sign a short message (game/cloud.js); no transaction is ever sent. The address stays in this browser as
    'pixeloria.wallet', and the game sends anyone without one back here (index.html#play opens this window). */
@@ -561,7 +561,10 @@ const WALLETS=[
  ['phantom','Phantom',()=>window.phantom?.solana?.isPhantom?window.phantom.solana:window.solana?.isPhantom?window.solana:null,
   'https://phantom.com/download',u=>`https://phantom.app/ul/browse/${encodeURIComponent(u)}?ref=${encodeURIComponent(location.origin)}`],
  ['solflare','Solflare',()=>window.solflare?.isSolflare?window.solflare:null,
-  'https://solflare.com/download',u=>`https://solflare.com/ul/v1/browse/${encodeURIComponent(u)}?ref=${encodeURIComponent(location.origin)}`]];
+  'https://solflare.com/download',u=>`https://solflare.com/ul/v1/browse/${encodeURIComponent(u)}?ref=${encodeURIComponent(location.origin)}`],
+ /* MetaMask's Solana side has no window object: cloud.js finds it through the Wallet Standard */
+ ['metamask','MetaMask',()=>window.PXCloud?.standardWallet?.('MetaMask')||null,
+  'https://metamask.io/download',u=>`https://link.metamask.io/dapp/${u.replace(/^https?:\/\//,'')}`]];
 /* an invite link, pixeloria.xyz/?ref=CODE: the game joins the inviter after signing in. A wallet's own browser starts empty, so its link carries the code */
 let REF='';try{const c=(new URLSearchParams(location.search).get('ref')||'').trim();if(/^[A-Za-z0-9]{4,12}$/.test(c))localStorage.setItem('pixeloria.ref',c);REF=localStorage.getItem('pixeloria.ref')||'';}catch(err){}
 const play=$('play'),wlist=$('wlist'),wmsg=$('wmsg'),introV=$('introV');
@@ -578,6 +581,7 @@ function openPlay(){if(busy)return;playFrom=document.activeElement;say('');walle
 function closePlay(){if(busy)return;play.hidden=true;document.body.classList.remove('noscroll');
   if(location.hash==='#play')history.replaceState(null,'',location.pathname+location.search);playFrom?.focus?.();}
 document.querySelectorAll('a[href="#play"]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();openPlay();}));
+window.addEventListener('pxwallets',()=>{if(!play.hidden&&!busy)wallets();});   // a wallet that shows up late
 $('playX').addEventListener('click',closePlay);
 play.addEventListener('click',e=>{if(e.target===play)closePlay();});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!play.hidden)closePlay();});

@@ -23,7 +23,35 @@
     return data.session ? data.session.user : null;
   }
 
-  // provider: window.phantom.solana or window.solflare
+  // Wallets that announce themselves with the Wallet Standard instead of a window object of their own (MetaMask does
+  // this for Solana). They answer 'app-ready', or register later with 'register-wallet'; either way the page hears 'pxwallets'.
+  const std = [];
+  const register = (...ws) => { for (const w of ws) if (w && w.features && !std.includes(w)) std.push(w); window.dispatchEvent(new Event('pxwallets')); return () => {}; };
+  window.addEventListener('wallet-standard:register-wallet', e => { try { e.detail({ register }); } catch (err) {} });
+  window.dispatchEvent(new CustomEvent('wallet-standard:app-ready', { detail: { register } }));
+
+  // one of those by name, as a provider signIn() below can use, or null. Made fresh each time, so it always asks for the current account
+  function standardWallet(name) {
+    const w = std.find(x => x.name === name && x.features['standard:connect'] && x.features['solana:signMessage'] && (x.chains || []).some(c => c.startsWith('solana:')));
+    if (!w) return null;
+    let account = null;
+    return {
+      publicKey: null,
+      async connect() {
+        const { accounts } = await w.features['standard:connect'].connect();
+        account = (accounts || []).find(a => (a.chains || []).some(c => c.startsWith('solana:')));
+        if (!account) throw new Error('no Solana account was shared');
+        const address = account.address;
+        this.publicKey = { toBase58: () => address, toString: () => address };
+      },
+      async signMessage(message) {
+        const [out] = await w.features['solana:signMessage'].signMessage({ account, message });
+        return Uint8Array.from(out.signature);
+      },
+    };
+  }
+
+  // provider: window.phantom.solana, window.solflare or standardWallet('MetaMask')
   async function signIn(provider) {
     const sb = await ready();
     if (!provider.publicKey) await provider.connect();
@@ -83,5 +111,5 @@
     return data === true;
   }
 
-  window.PXCloud = { ready, hasSession, user, signIn, signOut, load, save, summon, leaderboard, referralInfo, useReferral, claimReferral, testers, topPlayers, review, playerCount, isDev };
+  window.PXCloud = { ready, hasSession, user, standardWallet, signIn, signOut, load, save, summon, leaderboard, referralInfo, useReferral, claimReferral, testers, topPlayers, review, playerCount, isDev };
 })();
