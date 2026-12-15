@@ -6,7 +6,7 @@
 (() => {
   const URL = 'https://fyjflglhddscovyvonpc.supabase.co';
   const KEY = 'sb_publishable_nHhMX7fecVflbBw25AxnSQ_bqc5NAfJ';
-  const LIB = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+  const LIB = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm';
   const STATEMENT = 'Sign in to PIXELORIA. This only proves you own this wallet: no transaction, no fee.';
   const AUTH_KEY = 'sb-fyjflglhddscovyvonpc-auth-token';   // where supabase-js keeps the session
 
@@ -45,12 +45,17 @@
   }
 
   // write the whole save; the server fills in wallet, wave, best and the time
-  async function save(saveData, wallet) {
+  // base: the row's updated_at as we last saw it (null = no row yet). Returns the new updated_at, or null when
+  // the row changed since then (another device saved), in which case nothing is written.
+  async function save(saveData, wallet, base) {
     const sb = await ready(), u = await user();
-    if (!u) return false;
-    const { error } = await sb.from('saves').upsert({ user_id: u.id, data: saveData, wallet: wallet || null });
-    if (error) throw error;
-    return true;
+    if (!u) throw new Error('signed out');
+    const row = { data: saveData, wallet: wallet || null }, t = sb.from('saves');
+    const { data, error } = base
+      ? await t.update(row).eq('user_id', u.id).eq('updated_at', base).select('updated_at').maybeSingle()
+      : await t.insert({ user_id: u.id, ...row }).select('updated_at').maybeSingle();
+    if (error) { if (error.code === '23505') return null; throw error; }
+    return data ? data.updated_at : null;
   }
 
   // is the signed-in wallet on the server's developer list? (supabase/dev-wallets.sql)

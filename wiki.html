@@ -182,7 +182,7 @@ footer{text-align:center;font:14px 'Silkscreen',monospace;color:var(--mut);paddi
   <a href="#economy"><img src="sprites/ui/i-bank.png" alt="">How the economy works</a>
   <a href="#balances"><img src="sprites/ui/i-lock.png" alt="">Your balances</a>
   <a href="#market"><img src="sprites/ui/i-market.png" alt="">Marketplace</a>
-  <a href="#wallet"><img src="sprites/ui/i-wallet.png" alt="">Wallet &amp; withdraw</a>
+  <a href="#wallet"><img src="sprites/ui/i-wallet.png" alt="">Wallet &amp; saves</a>
   <div class="grp">MORE</div>
   <a href="#numbers"><img src="sprites/ui/i-chart.png" alt="">All the numbers</a>
   <a href="#faq"><img src="sprites/ui/i-question.png" alt="">FAQ &amp; tips</a>
@@ -193,7 +193,7 @@ footer{text-align:center;font:14px 'Silkscreen',monospace;color:var(--mut);paddi
 <section class="pnl" id="overview">
   <h2><img src="sprites/ui/i-star.png" alt="">OVERVIEW</h2>
   <p class="lead">PIXELORIA is a pixel <b>auto-battler</b> set in a moonlit Japan full of yokai. Your team of up to 4 heroes fights on its own; you build the team, power it up and climb through 3 worlds.</p>
-  <p>Every enemy you beat drops <b class="g">⚡ MAGIC FIRE</b> ($MAGIC), the one currency of the game. You spend it to level up and summon heroes, or take it out to your wallet. All of it comes from one shared <b>Reward Pool</b>, and everything players spend goes back into it.</p>
+  <p>Every enemy you beat drops <b class="g">⚡ MAGIC FIRE</b> ($MAGIC), the one currency of the game. You spend it to level up and summon heroes. It comes from your <b>Reward Pool</b>, which refills every day during the beta.</p>
   <h3>The core loop</h3>
   <div class="loop">
     <div class="st"><img src="sprites/ui/i-sword.png" alt=""><b>FIGHT</b>Your team clears waves of yokai by itself</div><div class="ar">&gt;</div>
@@ -204,9 +204,9 @@ footer{text-align:center;font:14px 'Silkscreen',monospace;color:var(--mut);paddi
   <div class="cols">
     <div class="box inset"><h4 class="g">12 HEROES</h4>4 rarities, 5 elements, each with a unique skill.</div>
     <div class="box inset"><h4 class="g">3 WORLDS</h4>30 stages, 150 waves, 3 bosses, 14 kinds of yokai.</div>
-    <div class="box inset"><h4 class="g">1 TOKEN</h4>MAGIC FIRE: earned in battle, spent in game, or withdrawn.</div>
+    <div class="box inset"><h4 class="g">1 TOKEN</h4>MAGIC FIRE: earned in battle, spent in game.</div>
   </div>
-  <div class="note demo"><b class="cy">THIS IS A DEMO.</b> The wallet, SOL payments and $MAGIC are simulated: no real money or crypto moves anywhere. Your progress is saved in your browser.</div>
+  <div class="note demo"><b class="cy">OPEN BETA.</b> Everything is free. $MAGIC is game points: it is not on a blockchain, has no money value and can't be withdrawn. You sign in with your Solana wallet, and your progress is saved to it.</div>
 </section>
 
 <section class="pnl" id="start">
@@ -241,8 +241,8 @@ footer{text-align:center;font:14px 'Silkscreen',monospace;color:var(--mut);paddi
     <div><b>5</b> How to play: replays the video tutorial</div>
     <div><b>6</b> Stage (world-stage) and its 5 waves, the last is the boss</div>
     <div><b>7</b> Your MAGIC FIRE and your Shards</div>
-    <div><b>8</b> WALLET: connect (demo) to withdraw</div>
-    <div><b>9</b> REWARD POOL: withdraw, keep in game, pool stats</div>
+    <div><b>8</b> WALLET: the wallet you signed in with (tap twice to sign out)</div>
+    <div><b>9</b> REWARD POOL: keep in game, pool stats</div>
     <div><b>10</b> MAGIC FIRE earned today</div>
     <div><b>11</b> Menu: PREMIUM, STAGE, HEROES, SHOP, MARKET</div>
     <div><b>12</b> Team cards: HP (green) and ENERGY (blue). Tap a full card to cast its skill</div>
@@ -380,7 +380,7 @@ footer{text-align:center;font:14px 'Silkscreen',monospace;color:var(--mut);paddi
     <li><b>SHRINE BLESSING</b> (or Premium): +25% on that chance for 24 h.</li>
     <li><b>OFFLINE FARM:</b> beats a boss every 15 minutes while you're away, each with the same chance.</li>
     <li><b>SHOP:</b> 100,000 each (1, 5 or 15).</li>
-    <li><b>MARKET:</b> other players sell them, usually around 90,000.</li>
+    <li><b>MARKET:</b> traders sell them, usually around 90,000.</li>
   </ul>
   <div class="tbl"><table id="shardT"></table></div>
 </section>
@@ -396,7 +396,7 @@ footer{text-align:center;font:14px 'Silkscreen',monospace;color:var(--mut);paddi
     <tr><td><img class="ico" src="sprites/ui/b-speed.png" alt=""> x2 SPEED</td><td class="n">500,000 / 24 h</td><td>Battles run twice as fast. Each kill pays 80%, so you earn <b>1.6x per hour</b></td></tr>
     <tr><td><img class="ico" src="sprites/ui/b-auto.png" alt=""> AUTO SKILL</td><td class="n">200,000 / 24 h</td><td>Heroes cast their skills by themselves</td></tr>
     <tr><td><img class="ico" src="sprites/ui/b-farm.png" alt=""> OFFLINE FARM</td><td class="n">200,000 / 1 day<br>500,000 / 3 days</td><td>The <b>only</b> way to earn while you're away: MAGIC FIRE and XP the whole time, a boss every 15 min (Shard chance)</td></tr>
-    <tr><td><img class="ico" src="sprites/ui/i-crown.png" alt=""> PREMIUM PASS</td><td class="n">0.5 SOL / 7 days</td><td>SPEED + AUTO + BLESSING + 10% more MAGIC FIRE</td></tr></table></div>
+    <tr><td><img class="ico" src="sprites/ui/i-crown.png" alt=""> PREMIUM PASS</td><td class="n">FREE in the beta / 7 days</td><td>SPEED + AUTO + BLESSING + 10% more MAGIC FIRE</td></tr></table></div>
   <p>Buying a boost again while it runs <b>adds another 24 h</b>. Every MAGIC FIRE you spend in the shop goes back into the Reward Pool.</p>
 </section>
 
@@ -409,8 +409,8 @@ footer{text-align:center;font:14px 'Silkscreen',monospace;color:var(--mut);paddi
     <div class="box inset"><h4 class="g">SHRINE BLESSING</h4>+25% boss Shard luck.</div>
     <div class="box inset"><h4 class="g">+10% MAGIC FIRE</h4>On every token you earn.</div>
   </div>
-  <p><b>0.5 SOL for 7 days</b>, paid in SOL from your wallet. While it runs, the separate day passes are not needed.</p>
-  <div class="note demo">Web3 demo: connecting the wallet is simulated and <b>no real SOL is sent</b>.</div>
+  <p><b>Free during the beta</b>, 7 days at a time. While it runs, the separate day passes are not needed.</p>
+  <div class="note demo">Open beta: <b>no SOL is charged</b>, and the game never sends a transaction.</div>
 </section>
 
 <section class="pnl" id="offline">
@@ -432,7 +432,7 @@ footer{text-align:center;font:14px 'Silkscreen',monospace;color:var(--mut);paddi
     <label>HOURS AWAY <input type="number" id="ofH" min="0" max="240" value="8"></label>
     <div class="out" id="ofOut"></div>
   </div>
-  <p class="mut">The calculator uses the demo's pool size (scale 1) and no streak or Premium bonus. Farming pays more the higher your stage, so it pays off best once you've climbed.</p>
+  <p class="mut">The calculator uses the beta's pool size (scale 1) and no streak or Premium bonus. Farming pays more the higher your stage, so it pays off best once you've climbed.</p>
 </section>
 
 <section class="pnl" id="token">
@@ -449,7 +449,7 @@ footer{text-align:center;font:14px 'Silkscreen',monospace;color:var(--mut);paddi
     <tr><td>Total supply</td><td class="n">1,000,000,000</td><td>launched on pump.fun</td></tr>
     <tr><td>Reward Pool (treasury)</td><td class="n">300,000,000</td><td>held by the team for player rewards, in a public wallet</td></tr>
     <tr><td>Daily budget</td><td class="n">30,000,000</td><td>what the pool aims to give all players in a day</td></tr>
-    <tr><td>Withdraw fee</td><td class="n">5%</td><td>back to the Reward Pool</td></tr>
+    <tr><td>Withdrawing</td><td class="n">off</td><td>not available during the beta</td></tr>
     <tr><td>In-game spending</td><td class="n">100%</td><td>back to the Reward Pool, nothing is burned</td></tr>
     <tr><td>Market fee</td><td class="n">10%</td><td>of every sale, to the Reward Pool</td></tr></table></div>
 </section>
@@ -481,12 +481,11 @@ footer{text-align:center;font:14px 'Silkscreen',monospace;color:var(--mut);paddi
   <h3>Out of the pool</h3>
   <ul>
     <li><b>Drops:</b> every kill, every WAVE CLEAR and your OFFLINE FARM time pay MAGIC FIRE. There is <b>no daily earning limit</b>.</li>
-    <li><b>Keep-in-game bonus:</b> +10% when you keep withdrawable MAGIC FIRE in the game.</li>
+    <li><b>Keep-in-game bonus:</b> +10% on your open MAGIC FIRE when you press KEEP IN GAME.</li>
   </ul>
   <h3>Back into the pool</h3>
   <ul>
     <li><b>100% of in-game spending:</b> level ups, summons, Shards, boosts. Nothing is burned.</li>
-    <li><b>5% of every withdrawal.</b></li>
     <li><b>10% of every market sale.</b> The other 90% goes from buyer to seller and never touches the pool.</li>
   </ul>
   <h3>How much a drop pays</h3>
@@ -494,14 +493,14 @@ footer{text-align:center;font:14px 'Silkscreen',monospace;color:var(--mut);paddi
   <ul>
     <li><b>Reward weight</b> = the enemy's reward x <b>drop growth</b>. Drop growth starts at 0.3 on wave 1 and grows <b>3% every wave</b>, so higher stages pay much more.</li>
     <li><b>WAVE CLEAR</b> bonus weight = (30 + 10 x wave) x drop growth x 0.3.</li>
-    <li><b>Pool scale</b> = (daily budget ÷ players) ÷ 30,000. When more players share the pool, every drop gets smaller, so the pool lasts. The demo counts 1,000 players (scale 1).</li>
-    <li><b>Streak:</b> +2% for every day in a row without a withdrawal, up to <b>+20%</b>. Withdrawing resets it.</li>
+    <li><b>Pool scale</b> = (daily budget ÷ players) ÷ 30,000. The beta uses a fixed 1,000 players (scale 1), so drops stay the same for everyone.</li>
+    <li><b>Streak:</b> +2% every day, up to <b>+20%</b>.</li>
     <li><b>Premium:</b> +10%. At <b>x2 speed</b> each kill and clear pays 80%.</li>
-    <li>If the pool is empty, drops stop until it fills again.</li>
+    <li>The pool refills every day during the beta, so drops never stop for long.</li>
   </ul>
   <div class="tbl"><table id="dropT"></table></div>
   <h3>Pool health</h3>
-  <p>The REWARD POOL screen shows <b>PART THAT COMES BACK</b> (spending + fees ÷ what went out, over the last days) and <b>POOL LASTS ABOUT</b> (days left at that rate). The more players spend and keep in game, the longer the pool lasts.</p>
+  <p>The REWARD POOL screen shows what you earned today, what opens tomorrow and what the pool holds. During the beta it refills every day.</p>
   <div class="shot"><img src="wiki/pool.png" alt="The Reward Pool screen"><div class="cap">The REWARD POOL screen: your balances on the left, the pool on the right.</div></div>
 </section>
 
@@ -510,21 +509,21 @@ footer{text-align:center;font:14px 'Silkscreen',monospace;color:var(--mut);paddi
   <p>Your MAGIC FIRE sits in a few buckets. The HUD shows them all added up.</p>
   <div class="loop">
     <div class="st"><img src="sprites/ui/i-sword.png" alt=""><b>A DROP</b>1,000 MAGIC FIRE</div><div class="ar">&gt;</div>
-    <div class="st"><img src="sprites/ui/i-unlock.png" alt=""><b class="ok">500 NOW</b>READY TO WITHDRAW</div><div class="ar">+</div>
+    <div class="st"><img src="sprites/ui/i-unlock.png" alt=""><b class="ok">500 NOW</b>OPEN</div><div class="ar">+</div>
     <div class="st"><img src="sprites/ui/i-calendar.png" alt=""><b style="color:#ff9a3d">500 TOMORROW</b>OPENS AT THE DAILY RESET</div>
   </div>
   <div class="tbl"><table>
     <tr><th>Bucket</th><th>Where it comes from</th><th>Spend</th><th>Withdraw</th></tr>
-    <tr><td class="ok">READY TO WITHDRAW</td><td>half of every drop · yesterday's locked half · market sales after 24 h</td><td class="ok">yes</td><td class="ok">yes (5% fee)</td></tr>
+    <tr><td class="ok">OPEN NOW</td><td>half of every drop · yesterday's locked half · market sales after 24 h</td><td class="ok">yes</td><td>off in the beta</td></tr>
     <tr><td style="color:#ff9a3d">OPENS TOMORROW</td><td>the other half of every drop</td><td class="ok">yes</td><td class="mut">after the reset</td></tr>
     <tr><td class="E">GAME-ONLY</td><td>what you KEEP IN GAME (+10%)</td><td class="ok">yes</td><td class="bad">no</td></tr>
     <tr><td class="cy">MARKET SALES</td><td>90% of each sale, locked 24 h</td><td class="ok">yes</td><td class="mut">after 24 h</td></tr></table></div>
-  <p>When you spend, the game uses <b>game-only first</b>, then opens-tomorrow, then market money, and your <b>withdrawable last</b>, so you keep as much takeable as possible.</p>
+  <p>When you spend, the game uses <b>game-only first</b>, then opens-tomorrow, then market money, and your <b>open MAGIC FIRE last</b>.</p>
   <h3>The daily reset</h3>
   <p>At midnight (your local time) a new day starts: the locked half opens, your streak goes up by one day (or back to 0 if you withdrew), and "earned today" starts over.</p>
-  <h3>Withdraw or keep in game?</h3>
+  <h3>Keep in game: +10%</h3>
   <div class="cols">
-    <div class="box inset"><h4 class="ok">WITHDRAW 500</h4>475 $MAGIC go to your wallet, 25 go back to the pool. Your streak resets to 0.</div>
+    <div class="box inset"><h4 class="mut">WITHDRAW</h4>Off during the beta. Nothing leaves the game.</div>
     <div class="box inset"><h4 class="E">KEEP 500 IN GAME</h4>You get 550 game-only MAGIC FIRE to spend. Your streak keeps growing (+2% drops a day).</div>
   </div>
 </section>
@@ -541,25 +540,25 @@ footer{text-align:center;font:14px 'Silkscreen',monospace;color:var(--mut);paddi
   </ul>
   <h3>Selling</h3>
   <ul>
-    <li>To sell you become a <b>MERCHANT</b> once, for <b>0.1 SOL</b> (wallet needed; demo, nothing is charged).</li>
+    <li>To sell you become a <b>MERCHANT</b> once. It is <b>free during the beta</b>.</li>
     <li>A listing stays up for <b>24 h</b>. If it doesn't sell it comes back to you.</li>
-    <li>When it sells you get <b>90%</b>; <b>10% goes to the Reward Pool</b>. Your money is locked <b>24 h</b>, then becomes withdrawable.</li>
+    <li>When it sells you get <b>90%</b>; <b>10% goes to the Reward Pool</b>. Your money can be spent at once and counts as open after <b>24 h</b>.</li>
     <li>Price near the market value and it sells fast (about 90 s at 85% of value). Every 10% above that makes it about <b>2x slower</b>. The sell screen shows an estimate.</li>
   </ul>
   <h3>Market value</h3>
   <p>Base value at LV 1, ★0: <b class="R">RARE 60K</b> · <b class="E">EPIC 150K</b> · <b class="L">LEGEND 420K</b> · <b class="M">MYTHIC 1.4M</b>. Stars add the value of their duplicates, levels add 60% of the MAGIC FIRE spent, and ascends add 80% of their Shards. One Shard trades at about <b>90K</b>. Base values sit well below what it costs on average to summon that rarity, so summoning just to sell loses MAGIC FIRE.</p>
-  <div class="note demo">In the demo, the other traders are bots with made-up names. In the real game they are other players.</div>
+  <div class="note demo">During the beta, the other traders are bots with made-up names.</div>
 </section>
 
 <section class="pnl" id="wallet">
-  <h2><img src="sprites/ui/i-wallet.png" alt="">WALLET &amp; WITHDRAW</h2>
+  <h2><img src="sprites/ui/i-wallet.png" alt="">WALLET &amp; SAVES</h2>
   <ol>
-    <li>Tap <b>WALLET</b> on the HUD to connect (demo wallet, no real connection).</li>
-    <li>Open the <b>REWARD POOL</b> and press <b>WITHDRAW</b>: all of your READY TO WITHDRAW goes out at once.</li>
-    <li>You receive 95% as $MAGIC in your wallet; 5% goes back to the pool. Your streak resets.</li>
+    <li>On pixeloria.xyz, press <b>PLAY FOR FREE</b> and sign in with Phantom, Solflare or Backpack. The wallet signs a short message: no transaction, no fee.</li>
+    <li>Your progress is saved to your wallet while you play. Sign in with the same wallet on another device to continue there.</li>
+    <li>Play on one device at a time. To sign out, tap your wallet on the HUD twice.</li>
   </ol>
   <p>Or press <b>KEEP IN GAME +10%</b> to turn it into game-only MAGIC FIRE with a 10% bonus.</p>
-  <div class="note demo">The wallet and $MAGIC in this build are a simulation. Nothing is sent on a blockchain.</div>
+  <div class="note demo">PIXELORIA never asks for your seed phrase, a payment or a transaction. If something does, it is not us.</div>
 </section>
 
 <section class="pnl" id="numbers">
@@ -575,12 +574,12 @@ footer{text-align:center;font:14px 'Silkscreen',monospace;color:var(--mut);paddi
   <p>World 2 needs 3 heroes in your team and World 3 needs 4. Summon or buy heroes, add them in HEROES.</p>
   <h3>My hero won't level past 20 / 40 / 60 / 80.</h3>
   <p>That's the level cap. ASCEND with Shards to open 20 more levels.</p>
-  <h3>Is it better to withdraw or keep in game?</h3>
-  <p>Keeping gives +10% now and keeps your streak growing (up to +20% drops). Withdrawing costs 5% and resets the streak. If you plan to spend it anyway, keep it.</p>
+  <h3>Can I withdraw $MAGIC?</h3>
+  <p>No. In the beta $MAGIC is game points with no money value. Press KEEP IN GAME for +10% and spend it on your heroes.</p>
   <h3>Do I earn while the game is closed?</h3>
   <p>Only with OFFLINE FARM from the shop (200,000 for 1 day, 500,000 for 3 days). Without it your heroes rest and nothing is earned, also when the tab is in the background.</p>
   <h3>Do drops get smaller over time?</h3>
-  <p>They follow the pool: if many more players join, each drop is smaller so the pool lasts. Climbing higher stages always pays more (+3% per wave).</p>
+  <p>No. During the beta, drops use a fixed rate. Climbing higher stages always pays more (+3% per wave).</p>
   <h3>Tips</h3>
   <ul>
     <li>Mix elements: a team with FIRE, WATER and WIND always has someone strong against the enemy.</li>
@@ -593,7 +592,7 @@ footer{text-align:center;font:14px 'Silkscreen',monospace;color:var(--mut);paddi
 
 </main>
 </div>
-<footer>PIXELORIA Wiki · all art made in Pixelorama for this game · Web3 features are a demo</footer>
+<footer>PIXELORIA Wiki · all art made in Pixelorama for this game · open beta</footer>
 <button class="toTop" id="toTop" title="Back to top">^</button>
 
 <script>
@@ -722,7 +721,7 @@ function ofCalc(){const st=+$('ofS').value,h=Math.max(0,+$('ofH').value||0),w=(s
   ['BATTLES · WAVES','OFFLINE FARM','i-sword',20,40,'out','DROPS',[250,126],[362,196]],
   ['KEEP IN GAME','+10% BONUS','i-plus',650,40,'out','+10%',[538,196],[650,126]],
   ['LEVEL UP · SUMMON','100% BACK','i-heroes',10,222,'in','SPENDING',[240,265],[360,265]],
-  ['WITHDRAW','95% TO YOUR WALLET','i-wallet',660,222,'in','5% FEE',[660,265],[540,265]],
+  ['WITHDRAW','OFF IN THE BETA','i-wallet',660,222,'in','BETA',[660,265],[540,265]],
   ['SHARDS · BOOSTS','100% BACK','i-shop',20,390,'in','SPENDING',[250,404],[362,336]],
   ['MARKET SALES','90% TO THE SELLER','i-market',650,390,'in','10% FEE',[650,404],[538,336]]];
   let f='',n='';for(const [a,b,ic,x,y,dir,lab,p0,p1] of N){const out=dir==='out',col=out?'#ffd84a':'#5ad8ff',[s,e]=out?[p0,p1]:[p0,p1],path=`M${s[0]},${s[1]} L${e[0]},${e[1]}`;
@@ -743,11 +742,11 @@ $('numT').innerHTML='<tr><th>Thing</th><th>Value</th></tr>'+[
  ['Summon','200,000 x1 · 2,000,000 x10 · R 62% · E 27% · L 9% · M 2%'],['Pity','LEGEND+ by 20 · MYTHIC soft pity from 46 (+6%/summon) · MYTHIC at 60'],
  ['Shard','shop 100,000 · market ~90,000 · boss 0.6%-2.77%'],['Boosts (24 h)','x2 SPEED 500,000 · AUTO SKILL 200,000 · BLESSING 200,000 (+25% Shard luck)'],
  ['Offline Farm','200,000 / 1 day · 500,000 / 3 days · the only offline income · no time cap · boss every 15 min'],['Offline','nothing without OFFLINE FARM · report after 1+ minute away'],
- ['Premium','0.5 SOL / 7 days · speed + auto + blessing + 10% MAGIC FIRE'],['Token','MAGIC FIRE ($MAGIC) · 1B supply · 300M Reward Pool · 30M / day budget'],
+ ['Premium','free in the beta · 7 days · speed + auto + blessing + 10% MAGIC FIRE'],['Token','MAGIC FIRE ($MAGIC) · 1B supply · 300M Reward Pool · 30M / day budget'],
  ['Drops','weight x 0.2 x pool scale x (1 + streak + premium) · +3% per wave · x0.8 per kill at x2 speed'],
- ['Unlock','50% now · 50% at the next daily reset'],['Withdraw fee','5% back to the pool · resets the streak'],['Keep in game','+10% (game-only)'],
- ['Streak','+2% drops per day without withdrawing · max +20%'],['Spending','100% back to the Reward Pool'],
- ['Market','merchant 0.1 SOL once · 10% fee to the pool · sale money 24 h lock · buys trade-locked 24 h · listings last 24 h']]
+ ['Unlock','50% now · 50% at the next daily reset'],['Withdrawing','off during the beta'],['Keep in game','+10% (game-only)'],
+ ['Streak','+2% drops per day · max +20%'],['Spending','100% back to the Reward Pool'],
+ ['Market','merchant free in the beta · 10% fee to the pool · sale money 24 h lock · buys trade-locked 24 h · listings last 24 h']]
  .map(([a,b])=>`<tr><td class="g">${a}</td><td>${b}</td></tr>`).join('');
 
 // search: hide sections that don't match
