@@ -538,7 +538,7 @@ function connected(key,name,msg){
   try{localStorage.setItem('pixeloria.wallet',key);localStorage.setItem('pixeloria.walletName',name);}catch(err){}
   say(msg,'ok');setTimeout(intro,700);}
 /* the intro, then the game; a video that will not play never keeps anyone from the game */
-function intro(){const box=$('intro');let gone=false;const go=()=>{if(gone)return;gone=true;location.href='game/index.html';};
+function intro(){const box=$('intro');let gone=false;const go=()=>{if(gone)return;gone=true;location.href='game/';};
   play.hidden=true;box.hidden=false;introV.onended=go;introV.onerror=go;introV.currentTime=0;
   introV.play().catch(go);setTimeout(go,9000);}
 if(WALLET_DEMO)$('wp').dataset.t='w.pd';

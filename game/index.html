@@ -501,7 +501,7 @@ b{font-weight:700}
 // address in this browser ('pixeloria.wallet'). Without one, go back to the site's Connect Wallet window (index.html#play).
 // Played on its own (localhost, the GitHub test build) there is no site to go back to, so it just uses the demo address.
 const WALLET=(()=>{try{return localStorage.getItem('pixeloria.wallet')||'';}catch(e){return '';}})();
-if(!WALLET&&/^https?:$/.test(location.protocol)&&/\/game\/(index\.html)?$/.test(location.pathname))location.replace('../index.html#play');
+if(!WALLET&&/^https?:$/.test(location.protocol)&&/\/game\/(index\.html)?$/.test(location.pathname))location.replace('../#play');
 const W_ADDR=WALLET?WALLET.slice(0,4)+'..'+WALLET.slice(-4):'7XF3..9CQA';   // shown on the wallet button
 // Opened straight from disk (file://)? Effects can't load there and the save lives under a different origin,
 // so jump to the local server if it's running; otherwise show how to start it.
