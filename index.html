@@ -254,7 +254,7 @@ body.noscroll{overflow:hidden}
     <p class="lede" data-t="beta.lede">Pixeloria is in open beta. Everything in it is free: the game never asks for a payment or a transaction, so nothing you do costs real money.</p>
     <div class="loop">
       <div class="step"><img src="assets/ui/i-sword.png" alt=""><h3 data-t="beta.s1h">Play</h3><p data-t="beta.s1p">Play in your browser on a PC or phone. Your team fights on its own while you pick heroes, upgrades and stages.</p></div>
-      <div class="step"><img src="assets/ui/i-wallet.png" alt=""><h3 data-t="beta.s2h">Connect</h3><p data-t="beta.s2p">Sign in with a Solana wallet such as Phantom, Solflare or Backpack. It only signs a message, and your progress follows your wallet to any device.</p></div>
+      <div class="step"><img src="assets/ui/i-wallet.png" alt=""><h3 data-t="beta.s2h">Connect</h3><p data-t="beta.s2p">Sign in with a Solana wallet such as Phantom or Solflare. It only signs a message, and your progress follows your wallet to any device.</p></div>
       <div class="step"><img src="assets/ui/i-token.png" alt=""><h3 data-t="beta.s3h">Summon</h3><p data-t="beta.s3p">Spend the MAGIC FIRE you earn in battle to summon heroes, from Rare to Mythic. Duplicates make a hero stronger.</p></div>
       <div class="step"><img src="assets/ui/i-market.png" alt=""><h3 data-t="beta.s4h">Trade</h3><p data-t="beta.s4p">Buy and sell heroes and Shards for MAGIC FIRE in the market. During the beta the other traders are bots.</p></div>
       <div class="step"><img src="assets/ui/i-question.png" alt=""><h3 data-t="beta.s5h">Report</h3><p data-t="beta.s5p">Tell us what broke, what felt slow and what was fun. Your reports set the list for launch.</p></div>
@@ -325,7 +325,7 @@ body.noscroll{overflow:hidden}
 {
 /* COMMUNITY LINKS: paste your X profile and Discord invite between the quotes,
    e.g. x:'https://x.com/yourname', discord:'https://discord.gg/yourcode'. Empty = shown as "Coming soon". */
-const SOCIAL={x:'',discord:''};
+const SOCIAL={x:'https://x.com/pixeloriasol',discord:'https://discord.com/invite/39CkzbxaQW'};
 
 /* TRAILER: put the trailer between the quotes, either a video file in this folder (e.g. 'assets/trailer.mp4')
    or a YouTube link. Empty = an empty video frame marked "Coming soon".
@@ -334,7 +334,7 @@ const TRAILER='';   // trailer removed from the page for now
 const TRAILER_POSTER='';
 
 /* WALLET_DEMO: true = Connect Wallet is a demo for now: every wallet button "connects" a demo address,
-   no wallet app needed. false = real Solana wallets (Phantom, Solflare, Backpack), see PLAY below. */
+   no wallet app needed. false = real Solana wallets (Phantom, Solflare), see PLAY below. */
 const WALLET_DEMO=false;   // real wallets: Play for Free signs in with Supabase (game/cloud.js)
 
 /* LANGUAGES: English is written in this page (the data-t / data-ta attributes above and EN below).
@@ -501,7 +501,7 @@ langList.addEventListener('click',e=>{const b=e.target.closest('[data-lang]');if
 document.addEventListener('click',e=>{if(!langList.hidden&&!e.target.closest('.lang'))openLang(false);});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!langList.hidden){openLang(false);langBtn.focus();}});
 
-/* PLAY: Play for Free asks for a Solana wallet first (Phantom, Solflare or Backpack), then plays the intro
+/* PLAY: Play for Free asks for a Solana wallet first (Phantom or Solflare), then plays the intro
    (assets/play-intro.mp4, made in Pixelorama: trailer/pxo/play-intro.pxo) and opens the game. Signing in
    asks the wallet to sign a short message (game/cloud.js); no transaction is ever sent. The address stays in this browser as
    'pixeloria.wallet', and the game sends anyone without one back here (index.html#play opens this window). */
@@ -509,8 +509,7 @@ const WALLETS=[
  ['phantom','Phantom',()=>window.phantom?.solana?.isPhantom?window.phantom.solana:window.solana?.isPhantom?window.solana:null,
   'https://phantom.com/download',u=>`https://phantom.app/ul/browse/${encodeURIComponent(u)}?ref=${encodeURIComponent(location.origin)}`],
  ['solflare','Solflare',()=>window.solflare?.isSolflare?window.solflare:null,
-  'https://solflare.com/download',u=>`https://solflare.com/ul/v1/browse/${encodeURIComponent(u)}?ref=${encodeURIComponent(location.origin)}`],
- ['backpack','Backpack',()=>window.backpack?.isBackpack?window.backpack:null,'https://backpack.app/downloads',null]];
+  'https://solflare.com/download',u=>`https://solflare.com/ul/v1/browse/${encodeURIComponent(u)}?ref=${encodeURIComponent(location.origin)}`]];
 const play=$('play'),wlist=$('wlist'),wmsg=$('wmsg'),introV=$('introV');
 let playFrom=null,busy=false;
 /* a wallet in this browser: Connect. None, on a phone: open this page inside the wallet's app. Else: Install */

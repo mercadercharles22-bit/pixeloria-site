@@ -95,7 +95,7 @@ $('csv').onclick=()=>{const s=v=>'"'+String(v).replace(/"/g,'""')+'"',L=[['walle
   for(const p of view())L.push([p.wallet,p.dev?'dev':p.status,p.joined,p.seen,Math.round(p.played/60),p.best,stage(p.best),Math.floor(p.earned),p.mints,Math.floor(p.balance),p.shards,Math.floor(p.worth),Object.entries(p.owned).map(x=>x.join(' ')).join('; '),p.saves,flags(p).join('; ')]);
   const a=el('a');a.href=URL.createObjectURL(new Blob([L.map(r=>r.map(s).join(',')).join('\r\n')],{type:'text/csv'}));a.download='pixeloria-testers.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);};
 function gate(msg,signIn){$('gateT').textContent=msg;$('gateB').replaceChildren();if(!signIn)return;
-  const W=[['Phantom',window.phantom&&window.phantom.solana],['Solflare',window.solflare],['Backpack',window.backpack]].filter(w=>w[1]);
+  const W=[['Phantom',window.phantom&&window.phantom.solana],['Solflare',window.solflare]].filter(w=>w[1]);
   if(!W.length)$('gateT').textContent=msg+' No wallet extension was found in this browser.';
   for(const [n,pr] of W){const b=el('button','Sign in with '+n);b.onclick=async()=>{b.disabled=true;try{const {address}=await PXCloud.signIn(pr);localStorage.setItem('pixeloria.wallet',address);start();} // the game in this browser now belongs to this wallet too
     catch(e){b.disabled=false;$('gateT').textContent='Sign-in did not finish: '+(e.message||e);}};$('gateB').append(b);}}

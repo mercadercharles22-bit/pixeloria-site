@@ -23,7 +23,7 @@
     return data.session ? data.session.user : null;
   }
 
-  // provider: window.phantom.solana, window.solflare or window.backpack
+  // provider: window.phantom.solana or window.solflare
   async function signIn(provider) {
     const sb = await ready();
     if (!provider.publicKey) await provider.connect();
