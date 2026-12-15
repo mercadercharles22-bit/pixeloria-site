@@ -69,7 +69,7 @@ b{font-weight:700}
 #curP b{margin-left:4px}
 #curP .gap{flex:1}
 #wallet{left:648px;top:58px;width:132px;height:44px;background:#7b5cff}
-#wallet.on{background:#2f9e4a;letter-spacing:-1px;padding:0 2px}#wallet.on .is{margin:0 1px 0 0}
+#wallet.on{background:#2f9e4a;letter-spacing:-1px;padding:0 4px;white-space:nowrap}#wallet.on .is{margin:0 1px 0 0}
 #rankB{left:648px;top:106px;width:132px;height:44px;background:#b8700e;padding:0 4px}#rankB .ii{width:24px;height:24px;margin:-4px 4px -4px 0;vertical-align:middle}
 #soraB{left:784px;top:58px;width:164px;height:44px;background:#3d86e8}
 #soraB{padding:0 4px;display:flex;align-items:center;justify-content:center}#soraB .ii{width:24px;height:24px;margin:-4px 2px -4px 0}
@@ -246,6 +246,7 @@ b{font-weight:700}
 .fup .btn{position:relative;left:auto;top:auto;display:block;margin:8px auto 0;padding:6px 16px;height:auto;background:#3d86e8}
 #mIdle .mt{margin-bottom:2px}
 #sumC{position:absolute;inset:0;width:960px;height:540px;z-index:9;display:none;cursor:pointer}
+#mName .mbox{width:560px;min-height:0;padding-bottom:14px}#mName .nmT{line-height:24px}#mName input{display:block;width:340px;height:52px;margin:14px auto 8px;box-sizing:border-box;font:inherit;font-size:24px;color:#ffd84a;text-align:center;background:#0d0919;border:3px solid #3b3477;outline:none}#mName input:focus{border-color:#ffd84a}#mName .nmE{min-height:24px;margin-bottom:10px;color:#cfc8ff}#mName .nmE.bad{color:#ff8a9a}#mName .nmO{display:block;margin:12px auto 0;padding:6px 12px;font:inherit;color:#9a92c8;background:none;border:0;cursor:pointer;text-decoration:underline}
 .sbtn{position:relative;display:inline-block;margin:0 6px;width:200px;height:56px;vertical-align:top}
 /* heroes */
 #mHero .mbox{width:924px}
@@ -974,6 +975,27 @@ function cloudTaken(row){CLOUD.on=false;S.noSave=true;S.paused=true;
 function cloudWait(){if(BOOT_SAVE||!WALLET||!window.PXCloud||!PXCloud.hasSession())return()=>{};
   const m=document.createElement('div');m.className='modal show ol';m.style.cssText='z-index:30;background:#0d0608';m.textContent='LOADING YOUR PROGRESS...';game.appendChild(m);
   const end=()=>m.remove();setTimeout(end,10000);return end;}
+/* the username window (supabase/usernames.sql): opens once, after the first sign-in, and can't be closed without one. The
+   game and the story film wait behind it */
+function askName(){return new Promise(done=>{
+  const was=S.paused,film=TV.on&&TV.play;S.paused=true;if(TV.on)TV.play=false;
+  const m=document.createElement('div');m.className='modal show';m.id='mName';m.style.zIndex=60;
+  m.innerHTML='<div class="mbox pnl"><div class="mt ol">CHOOSE YOUR USERNAME</div><div class="ol nmT">Other players see it on the leaderboards.<br>Pick well: you can not change it later.</div><input id="nmI" maxlength="12" aria-label="Username" autocomplete="off" autocapitalize="off" spellcheck="false"><div class="ol nmE" id="nmE" role="status">3 to 12 letters, numbers or _</div><button class="btn sbtn ol" id="nmB" style="background:#3fbf5a">PLAY</button><button class="nmO" id="nmO">Wrong wallet? Sign out</button></div>';
+  game.appendChild(m);const I=$('nmI'),E=$('nmE'),B=$('nmB');let busy=false;
+  const say=(s,bad)=>{E.textContent=s;E.classList.toggle('bad',!!bad);};
+  const go=async()=>{if(busy)return;const n=I.value.trim();
+    if(!/^[A-Za-z0-9_]{3,12}$/.test(n)){say(n.length<3?'At least 3 letters or numbers':'Only letters, numbers and _',1);sfx('no');return I.focus();}
+    busy=true;B.disabled=true;say('Checking...');
+    try{const r=await PXCloud.setUsername(n);
+      if(r.ok){m.remove();if(TV.on){if(film)TV.play=true;}else S.paused=was;sfx('star');toast('Welcome, '+r.ok+'!');return done(r.ok);}
+      say(r.no,1);sfx('no');}
+    catch(e){console.warn('username',e);say('The server is not reachable right now. Try again',1);}
+    busy=false;B.disabled=false;I.focus();};
+  B.onclick=go;I.oninput=()=>say('3 to 12 letters, numbers or _');
+  m.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter'&&e.target===I){e.preventDefault();go();}};   // the film listens for keys too
+  $('nmO').onclick=async()=>{if(busy)return;busy=true;say('Signing out...');S.noSave=true;try{await PXCloud.signOut();}catch(e){console.warn('sign out',e);}
+    try{localStorage.removeItem('pixeloria.wallet');}catch(e){}location.href=ON_SITE?'../':location.pathname;};
+  I.focus();});}
 async function cloudSync(tries=0){
   if(S.noSave||!window.PXCloud)return;
   const shown=tries?()=>{}:cloudWait();
@@ -986,6 +1008,7 @@ async function cloudSync(tries=0){
       sessionStorage.setItem('pixeloria.cloudLoaded',row.updated_at); // once per cloud save, so a bad one can never loop
       localStorage.setItem(SAVE_KEY,JSON.stringify(row.data));S.noSave=true;location.reload();return;}
     shown();localStorage.removeItem('pixeloria.cloudFresh');
+    S.uname=await PXCloud.username()||await askName();walletLabel();   // everyone picks a username before playing
     CLOUD.base=row?row.updated_at:null;CLOUD.on=true;saveGame();await cloudPush(true);
     if(CLOUD.on){toast('☁️ Cloud save on · your progress is kept on your wallet');refStart();}
   }catch(e){shown();console.warn('cloud sync failed',e);
@@ -1701,17 +1724,18 @@ setInterval(()=>{if(CLOUD.on&&!document.hidden)refLoad();},300000);
 $('inviteB').onclick=()=>{$('mRef').classList.add('show');refRender();refLoad();};
 async function copyText(s){try{await navigator.clipboard.writeText(s);return true;}catch(e){const t=document.createElement('textarea');t.value=s;document.body.appendChild(t);t.select();let ok=false;try{ok=document.execCommand('copy');}catch(e){}t.remove();return ok;}}
 $('rfCopy').onclick=async()=>{const ok=await copyText(refLink());sfx(ok?'tap':'no');toast(ok?'Invite link copied!':refLink());if(ok){$('rfCopy').textContent='COPIED!';setTimeout(()=>$('rfCopy').textContent='COPY LINK',1500);}};
-$('rfX').onclick=()=>open('https://x.com/intent/post?text='+encodeURIComponent('Join me in PIXELORIA, a pixel auto-battler! New beta testers start with 1,000,000 MAGIC FIRE. @pixeloriasol')+'&url='+encodeURIComponent(refLink()),'_blank','noopener');
+$('rfX').onclick=()=>open('https://x.com/intent/post?text='+encodeURIComponent('Join me in PIXELORIA, a pixel auto-battler! New beta testers start with 100,000,000 MAGIC FIRE. @pixeloriasol')+'&url='+encodeURIComponent(refLink()),'_blank','noopener');
 $('rfClaim').onclick=async()=>{if(RF.busy)return;if(!CLOUD.on){toast('☁️ Claiming needs the server: sign in again, or wait for the connection');return sfx('no');}
   RF.busy=true;refRender();
   try{saveGame();await cloudSettle();if(CLOUD.on){const r=await PXCloud.claimReferral();takeRolls(r.pending);}}
   catch(e){console.warn('claim',e);toast('☁️ The claim did not go through, try again. Nothing is lost');sfx('no');}
   RF.busy=false;await refLoad();};
-const walletLabel=()=>{$('wallet').innerHTML=S.wallet?'<img class="is" src="sprites/ui/s-dot.png" alt="">'+S.wallet:'<img class="ii" src="sprites/ui/i-wallet.png" alt="">WALLET';};walletLabel();
+const walletLabel=()=>{$('wallet').innerHTML=S.wallet?'<img class="is" src="sprites/ui/s-dot.png" alt="">'+(S.uname||S.wallet):'<img class="ii" src="sprites/ui/i-wallet.png" alt="">WALLET';
+  const w=$('wallet');w.style.fontSize='';for(let f=parseInt(getComputedStyle(w).fontSize);f>9&&w.scrollWidth>w.clientWidth;)w.style.fontSize=--f+'px';};walletLabel(); // a long username gets smaller letters
 let outAt=0;
 $('wallet').onclick=async()=>{
   if(WALLET){ // a real wallet, signed in on the website: the button signs out (two taps)
-    if(Date.now()-outAt>4000){outAt=Date.now();toast('Signed in as '+W_ADDR+' · tap again to SIGN OUT');return;}
+    if(Date.now()-outAt>4000){outAt=Date.now();toast('Signed in as '+(S.uname?S.uname+' ('+W_ADDR+')':W_ADDR)+' · tap again to SIGN OUT');return;}
     outAt=0;toast('Saving and signing out...');saveGame();
     try{await cloudPush(true);if(window.PXCloud&&PXCloud.hasSession())await PXCloud.signOut();}catch(e){console.warn('sign out',e);}
     try{localStorage.removeItem('pixeloria.wallet');}catch(e){}
@@ -3030,10 +3054,10 @@ function devPanel(){
     devInfo();}
   // the review: best stage first. A flag is a reason to look, not proof
   async function devTop(){const L=$('devTopL');if(!L)return;L.textContent='Loading...';
-    try{const [rows,n]=await Promise.all([PXCloud.topPlayers(),PXCloud.playerCount()]);L.textContent=n+' players with a cloud save';
+    try{const [rows,n,T]=await Promise.all([PXCloud.topPlayers(),PXCloud.playerCount(),PXCloud.testers()]),nm=Object.fromEntries(T.players.map(p=>[p.wallet,p.name]));L.textContent=n+' players with a cloud save';
       rows.forEach((p,i)=>{const d=document.createElement('div');d.style.cssText='border-top:1px solid #3a3060;padding:5px 0;user-select:text;overflow-wrap:anywhere';
         const flags=[];if(p.rejects)flags.push(p.rejects+' refused: '+p.reason);if(p.over_total>3e5)flags.push('lucky gains '+fmtT(p.over_total));if(p.twin)flags.push('same save as another wallet');
-        const a=document.createElement('div');a.textContent='#'+(i+1)+' '+p.wallet+(p.dev?' (DEV)':'')+(p.status!=='ok'?' ['+p.status.toUpperCase()+']':'');
+        const a=document.createElement('div');a.textContent='#'+(i+1)+' '+(nm[p.wallet]?nm[p.wallet]+' · ':'')+p.wallet+(p.dev?' (DEV)':'')+(p.status!=='ok'?' ['+p.status.toUpperCase()+']':'');
         const c=document.createElement('div');c.style.color='#9fe7ff';c.textContent='STAGE '+worldOf(p.best)+'-'+((stageOf(p.best)-1)%10+1)+' (wave '+p.best+') · worth '+fmtT(p.worth)+' · '+p.heroes+' heroes · '+(p.hours<48?p.hours.toFixed(1)+' h':(p.hours/24).toFixed(1)+' days')+' · '+p.saves+' saves';
         const f=document.createElement('div');f.style.color=flags.length?'#ff9a3d':'#7dff8a';f.textContent=flags.length?'⚠ '+flags.join(' · '):'✔ no flags';d.append(a,c,f);
         if(!p.dev){const r=document.createElement('div');r.className='dr';

@@ -88,6 +88,10 @@
   // x1 or x10, rolled on the server: { roll } · { pending: [...] } an earlier one to hand out first · { poor: true }
   const summon = n => call('summon', { p_n: n });
 
+  // usernames (supabase/usernames.sql): the player's own or null · pick one: { ok: name } or { no: 'why' }
+  const username = () => call('my_username');
+  const setUsername = name => call('set_username', { p_name: name });
+
   // { players, earned: [{pos, w, v, me}], stage, mints, me: {earned: {pos, v}, ...} } (supabase/beta.sql)
   const leaderboard = () => call('leaderboard');
 
@@ -100,6 +104,7 @@
   const testers = () => call('testers');
   const topPlayers = () => call('top_players');
   const review = (wallet, action) => call('review_player', { p_wallet: wallet, p_action: action });
+  const resetUsername = wallet => call('reset_username', { p_wallet: wallet });
   const playerCount = () => call('player_count');
 
   // is the signed-in wallet on the server's developer list? (supabase/dev-wallets.sql)
@@ -111,5 +116,5 @@
     return data === true;
   }
 
-  window.PXCloud = { ready, hasSession, user, standardWallet, signIn, signOut, load, save, summon, leaderboard, referralInfo, useReferral, claimReferral, testers, topPlayers, review, playerCount, isDev };
+  window.PXCloud = { ready, hasSession, user, standardWallet, signIn, signOut, load, save, summon, username, setUsername, resetUsername, leaderboard, referralInfo, useReferral, claimReferral, testers, topPlayers, review, playerCount, isDev };
 })();
