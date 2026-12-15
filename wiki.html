@@ -214,7 +214,7 @@ footer{text-align:center;font:14px 'Silkscreen',monospace;color:var(--mut);paddi
   <h2><img src="sprites/ui/i-play.png" alt="">GETTING STARTED</h2>
   <ul>
     <li>A new game gives you <b>one free RARE hero</b>, picked at random, and no MAGIC FIRE.</li>
-    <li>A short <b>video tutorial</b> plays the first time: 9 chapters, each taught by a hero. Watch it again any time with the <img class="ico" src="sprites/ui/i-question.png" alt=""> button.</li>
+    <li>A short <b>video tutorial</b> plays the first time: 8 chapters, each taught by a hero. Watch it again any time with the <img class="ico" src="sprites/ui/i-question.png" alt=""> button.</li>
     <li>Your hero starts fighting right away. Let it farm MAGIC FIRE, then spend it in <b>HEROES</b> to level up.</li>
     <li><b>Beta gift:</b> every wallet that signs in gets <b>1,000,000 MAGIC FIRE</b> once, enough for 5 summons.</li>
     <li><b>FULL SCREEN</b> (on a PC, the four arrows under <img class="ico" src="sprites/ui/i-question.png" alt="help">) fills your whole monitor. Press it again, or <b>Esc</b>, to leave.</li>
@@ -249,7 +249,7 @@ footer{text-align:center;font:14px 'Silkscreen',monospace;color:var(--mut);paddi
     <div><b>8</b> WALLET: the wallet you signed in with (tap twice to sign out)</div>
     <div><b>9</b> REWARD POOL: keep in game, pool stats</div>
     <div><b>10</b> MAGIC FIRE earned today</div>
-    <div><b>11</b> Menu: PREMIUM, STAGE, HEROES, SHOP, MARKET</div>
+    <div><b>11</b> Menu: PREMIUM, STAGE, HEROES, SHOP, MARKET (opens at launch)</div>
     <div><b>12</b> Team cards: HP (green) and ENERGY (blue). Tap a full card to cast its skill</div>
     <div><b>13</b> Boss name and HP bar</div>
   </div>
@@ -385,7 +385,7 @@ footer{text-align:center;font:14px 'Silkscreen',monospace;color:var(--mut);paddi
     <li><b>SHRINE BLESSING</b> (or Premium): +25% on that chance for 24 h.</li>
     <li><b>OFFLINE FARM:</b> beats a boss every 15 minutes while you're away, each with the same chance.</li>
     <li><b>SHOP:</b> 100,000 each (1, 5 or 15).</li>
-    <li><b>MARKET:</b> traders sell them, usually around 90,000.</li>
+    <li><b>MARKET:</b> from other players, once it opens at the official launch.</li>
   </ul>
   <div class="tbl"><table id="shardT"></table></div>
 </section>
@@ -491,7 +491,7 @@ footer{text-align:center;font:14px 'Silkscreen',monospace;color:var(--mut);paddi
   <h3>Back into the pool</h3>
   <ul>
     <li><b>100% of in-game spending:</b> level ups, summons, Shards, boosts. Nothing is burned.</li>
-    <li><b>10% of every market sale.</b> The other 90% goes from buyer to seller and never touches the pool.</li>
+    <li><b>10% of every market sale</b>, once the market opens. The other 90% goes from buyer to seller and never touches the pool.</li>
   </ul>
   <h3>How much a drop pays</h3>
   <p class="big" style="font-size:14px;line-height:28px">DROP = REWARD WEIGHT x 0.2 x POOL SCALE x (1 + STREAK + PREMIUM)</p>
@@ -535,7 +535,7 @@ footer{text-align:center;font:14px 'Silkscreen',monospace;color:var(--mut);paddi
 
 <section class="pnl" id="market">
   <h2><img src="sprites/ui/i-market.png" alt="">MARKETPLACE</h2>
-  <div class="shot"><img src="wiki/market.png" alt="The marketplace"><div class="cap">The MARKETPLACE: hot deals, heroes, Shards, selling and your sales.</div></div>
+  <div class="note demo">The MARKETPLACE is <b>closed during the beta</b>. It opens at the official launch, with real players on both sides. Heroes and Shards you had on sale came back to you by themselves. Below is how it will work; details may still change.</div>
   <p>Players trade <b>heroes</b> and <b>Shards</b> for MAGIC FIRE. A good place to find the hero you're missing, or Shards a bit cheaper than the shop.</p>
   <h3>Buying</h3>
   <ul>
@@ -545,14 +545,13 @@ footer{text-align:center;font:14px 'Silkscreen',monospace;color:var(--mut);paddi
   </ul>
   <h3>Selling</h3>
   <ul>
-    <li>To sell you become a <b>MERCHANT</b> once. It is <b>free during the beta</b>.</li>
+    <li>To sell you become a <b>MERCHANT</b> once.</li>
     <li>A listing stays up for <b>24 h</b>. If it doesn't sell it comes back to you.</li>
     <li>When it sells you get <b>90%</b>; <b>10% goes to the Reward Pool</b>. Your money can be spent at once and counts as open after <b>24 h</b>.</li>
-    <li>Price near the market value and it sells fast (about 90 s at 85% of value). Every 10% above that makes it about <b>2x slower</b>. The sell screen shows an estimate.</li>
+    <li>You pick the price. The sell screen shows the market value next to it.</li>
   </ul>
   <h3>Market value</h3>
   <p>Base value at LV 1, ★0: <b class="R">RARE 60K</b> · <b class="E">EPIC 150K</b> · <b class="L">LEGEND 420K</b> · <b class="M">MYTHIC 1.4M</b>. Stars add the value of their duplicates, levels add 60% of the MAGIC FIRE spent, and ascends add 80% of their Shards. One Shard trades at about <b>90K</b>. Base values sit well below what it costs on average to summon that rarity, so summoning just to sell loses MAGIC FIRE.</p>
-  <div class="note demo">During the beta, the other traders are bots with made-up names.</div>
 </section>
 
 <section class="pnl" id="invite">
@@ -760,13 +759,13 @@ $('numT').innerHTML='<tr><th>Thing</th><th>Value</th></tr>'+[
  ['Level','LV 1-100 · +8% stats per level · cost 500 x 1.059^(LV-1)'],['Level cap','LV 20, +20 per ASCEND (LV 100 at ASC 4)'],
  ['Star up','dupes 1/2/3/4/5 · +20% stats per ★'],['Ascend','Shards 1/2/3/4/5 · +10% stats per ASC'],
  ['Summon','200,000 x1 · 2,000,000 x10 · R 62% · E 27% · L 9% · M 2%'],['Pity','LEGEND+ by 20 · MYTHIC soft pity from 46 (+6%/summon) · MYTHIC at 60'],
- ['Shard','shop 100,000 · market ~90,000 · boss 0.6%-2.77%'],['Boosts (24 h)','x2 SPEED 500,000 · AUTO SKILL 200,000 · BLESSING 200,000 (+25% Shard luck)'],
+ ['Shard','shop 100,000 · boss 0.6%-2.77%'],['Boosts (24 h)','x2 SPEED 500,000 · AUTO SKILL 200,000 · BLESSING 200,000 (+25% Shard luck)'],
  ['Offline Farm','200,000 / 1 day · 500,000 / 3 days · the only offline income · no time cap · boss every 15 min'],['Offline','nothing without OFFLINE FARM · report after 1+ minute away'],
  ['Premium','free in the beta · 7 days · speed + auto + blessing + 10% MAGIC FIRE'],['Token','MAGIC FIRE ($MAGIC) · 1B supply · 300M Reward Pool · 30M / day budget'],
  ['Drops','weight x 0.2 x pool scale x (1 + streak + premium) · +3% per wave · x0.8 per kill at x2 speed'],
  ['Unlock','50% now · 50% at the next daily reset'],['Withdrawing','off during the beta'],['Keep in game','+10% (game-only)'],
  ['Streak','+2% drops per day · max +20%'],['Spending','100% back to the Reward Pool'],
- ['Market','merchant free in the beta · 10% fee to the pool · sale money 24 h lock · buys trade-locked 24 h · listings last 24 h']]
+ ['Market','closed until the official launch · then: 10% fee to the pool · sale money 24 h lock · buys trade-locked 24 h · listings last 24 h']]
  .map(([a,b])=>`<tr><td class="g">${a}</td><td>${b}</td></tr>`).join('');
 
 // search: hide sections that don't match

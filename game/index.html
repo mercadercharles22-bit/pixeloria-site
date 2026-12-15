@@ -228,6 +228,8 @@ b{font-weight:700}
 .mkHist .g{color:#7dff8a}.mkHist .r{color:#ff9a8a}
 .mb .mkBdg{position:absolute;right:2px;top:0;padding:0 4px;background:#e0354f;color:#fff;box-shadow:0 0 0 2px #0e0716;animation:ppb .6s steps(2) infinite;font-size:16px}
 .mb .mkBdg.hot{background:#e0a21a}
+.mb .mkBdg.soon{right:8px;top:-6px;background:#3a3480;color:#ffe36e;animation:none}
+#mktB.shut{background:#3d4658!important}#mktB.shut .ii{filter:grayscale(1) brightness(.75)}
 /* MERCHANT unlock panel (SELL tab) */
 .mkMer{display:flex;align-items:center;gap:12px;padding:10px 12px;margin:6px 2px 8px;background:linear-gradient(90deg,#4a3410,#1a1238 70%);box-shadow:0 0 0 2px #0e0716,inset 0 0 0 2px #ffc93c;line-height:20px;animation:mcm 1.6s steps(2) infinite}
 .mkMer>img{width:64px;height:64px;image-rendering:pixelated;flex:none}.mkMer .mt2{flex:1;color:#e8e2ff}.mkMer b{color:#ffd84a;font-weight:normal;font-family:'Press Start 2P',monospace;font-size:16px}.mkMer small{color:#9a92c8;font-size:inherit}
@@ -846,7 +848,7 @@ const SHARD_CFG={asc:[1,2,3,4,5], // shards for ASCEND 1, 2, 3, 4, 5 (15 in all)
 // Every SORA paid out comes from the treasury, so each player has a daily earning limit sized from the day's
 // pool. The treasury gets back the 5% withdraw fee and everything players spend in the game.
 // Prices and drops follow the pool ("scale"): when the pool shrinks, both shrink together, so play feels the same.
-// BETA: nothing is on a blockchain. Premium and Merchant are free, withdrawing is off, the market's traders are bots.
+// BETA: nothing is on a blockchain. Premium and Merchant are free, withdrawing is off, the market is closed until launch.
 const BETA=true;
 const ECO_CFG={
   supply:1e9,             // pump.fun supply
@@ -1988,21 +1990,16 @@ const SHOP=[
    art:'i-bank',bg:'radial-gradient(circle,#3d8bff66,#0a1236 70%)',label:'OPEN REWARD POOL',buy:()=>{$('mShop').classList.remove('show');openEco();return false;}},
 ];
 /* =================== MARKETPLACE (art: tools/market-art.mjs) =================== */
-// Heroes and 🔷 Shards trade for ⚡ MAGIC FIRE. DEMO: the other traders are bots with made-up names (in the real game
-// they are other players). Money between players never comes out of the Game Bank: only the 10% fee goes to it.
-// What you buy here is TRADE LOCKED for 24 h, so bot deals can't be flipped straight back for a profit.
-const MKT={merchantSol:.1, // one-time 0.1 SOL (web3 demo, nothing is charged) to become a MERCHANT: only merchants can sell
+// Heroes and 🔷 Shards trade for ⚡ MAGIC FIRE between players. CLOSED until the official launch (MKT.open): there are no
+// other traders yet, so MK.board is empty. Before opening it, the server has to keep the listings and the sales.
+// Money between players never comes out of the Game Bank: only the 10% fee goes to it. What you buy is TRADE LOCKED for 24 h.
+const MKT={open:false,merchantSol:.1, // one-time 0.1 SOL (web3 demo, nothing is charged) to become a MERCHANT: only merchants can sell
   fee:.10,lock:864e5,life:864e5,saleLock:864e5, // fee: 10% of every sale goes straight to the treasury (Game Bank) · saleLock: sale money can be taken out 24 h after the sale
   base:{R:60000,E:150000,L:420000,M:1400000}, // LV1 ★0 value, about 1/5 of the summons it takes to pull that rarity: summon then sell always loses
   shard:90000,        // what one 🔷 Shard goes for (the shop sells them at 100,000)
-  buyRef:.85,         // bots buy fast at 85% of the market value
-  sellSec:90,sellK:7, // a listing at that price sells in ~90 s on average; every +10% over it is about 2x slower
-  pool:40};           // bot listings on the board
-const MK_WHO=['tanuki.dao','KAZU_88','mochi.sol','RONIN_X','sakura777','oni.wallet','KitsuneKing','ramen_lord','hoshi_ni','tsuki_moon','daruma99','komorebi',
-  'Senpai_Sol','pixelpanda','gachaGOD','yuzu.sol','BAKU','nekomata','shiro_bit','ume_chan','KOI_FISH','matcha.sol','zenzen','HANABI','kappa_kid','inari.sol'];
-const MK={bots:[],tab:'HOT',rar:'ALL',sort:'DEAL',ssort:'DEAL',list:[],mode0:'buy',shown:0,gridEl:null,tick:[],fresh:0,t:0,anim:null,sel:null,smode:'',q:1,pf:1,id:1};
-const mkR=(a,b)=>a+Math.random()*(b-a),mkI=(a,b)=>Math.floor(mkR(a,b+1)),mkPick=a=>a[Math.floor(Math.random()*a.length)];
-const mkW=o=>{let t=Math.random()*Object.values(o).reduce((a,b)=>a+b,0);for(const k in o){t-=o[k];if(t<0)return k;}return Object.keys(o)[0];};
+  };
+const MK={board:[],tab:'HOT',rar:'ALL',sort:'DEAL',ssort:'DEAL',list:[],mode0:'buy',shown:0,gridEl:null,tick:[],anim:null,sel:null,smode:'',q:1,pf:1,id:1};
+const mkR=(a,b)=>a+Math.random()*(b-a),mkI=(a,b)=>Math.floor(mkR(a,b+1));
 const mkNice=v=>{if(v<1000)return Math.max(1,Math.round(v));const p=Math.pow(10,Math.floor(Math.log10(v))-2);return Math.round(v/p)*p;}; // 3 digits
 const mkK=n=>{n=Math.floor(n);return n>=1e6?(n/1e6).toFixed(n>=1e7?1:2)+'M':n>=1e4?Math.round(n/1e3)+'K':n.toLocaleString();};
 const mkLeft=ms=>{const s=Math.max(0,Math.floor(ms/1000));return s>=3600?Math.floor(s/3600)+'h '+Math.floor(s%3600/60)+'m':s>=60?Math.floor(s/60)+':'+String(s%60).padStart(2,'0'):s+'s';};
@@ -2017,24 +2014,9 @@ const mkMine=k=>S.owned[k]?{t:'hero',k,lv:S.owned[k],st:S.stars[k]||0,asc:S.eco.
 const mkName=h=>h.t==='shard'?h.n+' SHARD'+(h.n>1?'S':''):HEROES[h.k].name+' LV '+h.lv+(h.st?' ★'+h.st:'');
 const mkLockedShards=()=>S.mkt.locks.reduce((a,x)=>a+(x.until>Date.now()?x.n:0),0);
 const mkFreeShards=()=>Math.max(0,S.shard-mkLockedShards());
-// chance per second that a bot buys one of your listings
-function mkRate(L){const p=L.price/(mkValue(L)*MKT.buyRef);return Math.min(1/6,Math.exp(-MKT.sellK*(p-1))/MKT.sellSec);}
-function mkEta(L){const s=1/mkRate(L);return s<60?'UNDER 1 MIN':s<3600?'~'+Math.round(s/60)+' MIN':s<6*3600?'~'+(s/3600).toFixed(1)+' H':'MAY NOT SELL IN 24H';}
-function mkBot(fresh){const now=Date.now(),L={id:'b'+(MK.id++),who:mkPick(MK_WHO),at:fresh?now:now-mkR(3e5,3*36e5),watch:mkI(0,14)};
-  if(Math.random()<.24){L.t='shard';L.n=mkPick([1,1,2,3,3,5,5,8,10,15]);}
-  else{const r=mkW({R:36,E:32,L:22,M:10}),pool=Object.keys(HEROES).filter(k=>HEROES[k].rar===r);
-    L.t='hero';L.k=mkPick(pool);L.asc=+mkW({0:36,1:26,2:16,3:11,4:8,5:3});const cap=Math.min(100,20*(1+L.asc));
-    L.lv=L.asc?mkI(Math.min(20*L.asc,cap-1),cap):mkI(1,20);L.st=+mkW({0:44,1:24,2:14,3:9,4:6,5:3});}
-  L.avg=mkValue(L);let f=Math.random()<.34?mkR(.6,.86):mkR(.92,1.3);
-  if(L.t==='shard'){if(L.n>=8)f*=.93;L.unit=mkNice(MKT.shard*f);L.price=L.unit*L.n;}else L.price=mkNice(L.avg*f); // bulk shards a bit cheaper
-  L.until=now+(Math.random()<.16?mkR(45e3,5*60e3):mkR(10*60e3,4*36e5));return L;}
-function mkBoard(){const now=Date.now();MK.bots=MK.bots.filter(L=>L.until>now&&!L.gone);
-  if(MK.bots.length>MKT.pool+8)MK.bots=MK.bots.sort((a,b)=>b.at-a.at).slice(0,MKT.pool+8);
-  while(MK.bots.length<MKT.pool)MK.bots.push(mkBot(false));}
 const mkTradeLine=(who,L)=>'<b>'+who+'</b> bought <em>'+mkName(L)+'</em> for ⚡'+mkK(L.price);
 function mkTickAdd(s){MK.tick.unshift(s);MK.tick.length=Math.min(MK.tick.length,18);}
-function mkTicker(){while(MK.tick.length<12)MK.tick.push(mkTradeLine(mkPick(MK_WHO),mkBot(false)));
-  $('mkTick').innerHTML=ic(MK.tick.join('&nbsp;&nbsp;&nbsp;✦&nbsp;&nbsp;&nbsp;'));}
+function mkTicker(){$('mkTick').innerHTML=ic(MK.tick.join('&nbsp;&nbsp;&nbsp;✦&nbsp;&nbsp;&nbsp;'));}
 // pay / get: player-to-player money skips the Game Bank; the 10% fee goes straight to it
 function mkPay(cost){const E=S.eco;ecoTake(cost);const fee=Math.round(cost*MKT.fee);E.T.bal+=fee;E.T.mfee+=fee;}
 function mkGive(h){const k=h.k,had=!!S.owned[k]; // a hero you already own: keep the better LV, ★ and ASCEND of the two, plus +1 duplicate
@@ -2063,26 +2045,16 @@ function mkList(h,price){const M=S.mkt,now=Date.now(),k=h.k;if(!S.eco.merchant){
 function mkReturn(L,ended){const M=S.mkt;M.my=M.my.filter(x=>x!==L);
   if(L.t==='shard')S.shard+=L.n;else mkGive(L);
   mkHist('back',mkName(L),0,'');if(ended)toast('⏳ Listing ended: '+mkName(L)+' is back with you');saveGame();}
-function mkSold(L){const M=S.mkt,got=Math.floor(L.price*(1-MKT.fee)),fee=L.price-got,who=mkPick(MK_WHO);M.my=M.my.filter(x=>x!==L);
-  S.eco.mkt+=got;S.eco.mktQ.push({v:got,until:Date.now()+MKT.saleLock});S.eco.T.bal+=fee;S.eco.T.mfee+=fee;M.unseen++; // spendable now, takeable in 24 h
-  mkHist('sold',mkName(L),got,who);mkTickAdd(mkTradeLine(who,L));return got;}
-function mkBadge(){const b=$('mktB');if(!b)return;let s=b.querySelector('.mkBdg');
-  if(S.mkt.unseen){if(!s){s=document.createElement('span');s.className='mkBdg ol';b.appendChild(s);}s.textContent='+'+S.mkt.unseen;}else if(s)s.remove();}
-// every second: bots buy your listings (also for the time you were away), ended listings come back, the open board lives
-function mkTick(){const now=Date.now(),M=S.mkt,dt=Math.min(7*864e5,Math.max(0,now-(M.last||now)))/1000,open=$('mMkt').classList.contains('show');M.last=now;
-  const sold=[];
-  for(const L of M.my.slice()){const live=Math.max(0,(Math.min(now,L.until)-(now-dt*1e3))/1e3);
-    if(live>0&&Math.random()<1-Math.exp(-mkRate(L)*live)){sold.push([L,mkSold(L)]);continue;}
-    if(L.until<=now)mkReturn(L,true);}
-  if(sold.length){sfx('cash');toast((sold.length>1?'💰 '+sold.length+' LISTINGS SOLD! +'+fmtT(sold.reduce((a,x)=>a+x[1],0))+' ⚡':'💰 SOLD! '+mkName(sold[0][0])+' · +'+fmtT(sold[0][1])+' ⚡')+' · 🔒 opens in 24h');saveGame();
-    if(open){mkBal();if(MK.tab==='MINE')mkRender(true);else mkNav();}}
+function mkBadge(){const b=$('mktB');if(!b)return;b.classList.toggle('shut',!MKT.open);let s=b.querySelector('.mkBdg');const t=!MKT.open?'SOON':S.mkt.unseen?'+'+S.mkt.unseen:'';
+  if(t){if(!s){s=document.createElement('span');s.className='mkBdg ol'+(MKT.open?'':' soon');b.appendChild(s);}if(s.textContent!==t)s.textContent=t;}else if(s)s.remove();}
+// every second: ended listings come back (all of them while the market is closed), locks and sale money run out
+function mkTick(){const now=Date.now(),M=S.mkt,open=$('mMkt').classList.contains('show');M.last=now;
+  if(!MKT.open){if(M.my.length){const n=M.my.map(mkName);for(const L of M.my.slice())mkReturn(L,false);
+      toast('🏪 The market is closed until launch: '+(n.length>1?'your '+n.length+' listings are':n[0]+' is')+' back with you');}
+    M.locks=[];M.lockH={};M.unseen=0;}
+  else for(const L of M.my.slice())if(L.until<=now)mkReturn(L,true);
   ecoMktOpen();M.locks=M.locks.filter(x=>x.until>now);for(const k in M.lockH)if(M.lockH[k]<=now)delete M.lockH[k];
-  if(open){MK.t++;
-    document.querySelectorAll('#mMkt .mcTime[data-u]').forEach(e=>{const u=+e.dataset.u-now;e.textContent=u>0?mkLeft(u):'ENDED';e.classList.toggle('low',u<3e5);
-      if(u<=0){const c=e.closest('.mc');if(c&&!c.classList.contains('gone')&&c.dataset.id&&c.dataset.id[0]==='b')c.classList.add('gone');}});
-    if(MK.t%7===3){const c=MK.bots.filter(L=>!L.gone&&L!==MK.sel&&L.until>now),d=c.filter(L=>L.price<L.avg); // someone else grabs a listing
-      const L=mkPick(d.length&&Math.random()<.7?d:c);if(L){L.gone=true;mkStamp(L);mkTickAdd(mkTradeLine(mkPick(MK_WHO),L));}}
-    if(MK.t%6===0&&['HOT','HEROES','SHARDS'].includes(MK.tab)){MK.bots.push(mkBot(true));MK.fresh++;const p=$('mkNew');if(p){p.style.display='';p.innerHTML=ic('✨ '+MK.fresh+' NEW · SHOW');}}}
+  if(open)document.querySelectorAll('#mMkt .mcTime[data-u]').forEach(e=>{const u=+e.dataset.u-now;e.textContent=u>0?mkLeft(u):'ENDED';e.classList.toggle('low',u<3e5);});
   const sh=$('mMkB').classList.contains('show')&&document.querySelector('#mkSheet .mkEnd');if(sh){const u=+sh.dataset.u-now;sh.textContent=u>0?mkLeft(u):'ENDED';}
   mkBadge();}
 function mkStamp(L){document.querySelectorAll('#mMkt .mc[data-id="'+L.id+'"]').forEach(c=>{if(!c.querySelector('.mcStamp'))c.insertAdjacentHTML('beforeend','<div class="mcStamp"></div>');c.classList.add('gone');});}
@@ -2116,7 +2088,7 @@ function mkCard(L,mode){const now=Date.now(),hero=L.t==='hero',d=hero?HEROES[L.k
     const last=hero&&Object.keys(S.owned).length<=1;
     btn=!S.eco.merchant?'<button class="btn ol mcBuy dim">🔒 MERCHANT ONLY</button>':last?'<button class="btn ol mcBuy dim">LAST HERO</button>':locked?'<button class="btn ol mcBuy dim">TRADE LOCKED</button>':hero||L.n>0?'<button class="btn ol mcBuy sl">🪙 SELL</button>':'<button class="btn ol mcBuy dim">NO SHARDS</button>';}
   else{tag='<div class="mcTag mine ol">ON SALE</div>';time='<div class="mcTime ol" data-u="'+L.until+'">'+mkLeft(L.until-now)+'</div>';
-    sub='Sells in: '+mkEta(L);
+    sub='On sale';
     price='<b><i class="coinA"></i>'+mkK(L.price)+'</b><span class="each">'+Math.round(L.price/L.avg*100)+'% of AVG</span>';
     btn='<button class="btn ol mcBuy cx">✕ CANCEL</button>';}
   art.insertAdjacentHTML('beforeend',ic(tag+time+'<div class="mcNft ol">'+(hero?ELEM[d.elem].i:'')+'</div>'));
@@ -2142,17 +2114,17 @@ function mkStrip(el,arr,mode){const s=document.createElement('div');s.className=
     if((e.deltaY<0&&s.scrollLeft<=0)||(e.deltaY>0&&s.scrollLeft>=max-1))return;s.scrollLeft=x;e.preventDefault();}; // the wheel scrolls the strip sideways
   el.appendChild(s);}
 function mkBal(){$('mkBal').innerHTML=ic('<span class="inset">⚡<b class="px">'+fmtT(ecoBal())+'</b></span><span class="inset">🔷<b class="px">'+S.shard+'</b></span>');}
-function mkLive(){const now=Date.now();return MK.bots.filter(L=>!L.gone&&L.until>now);}
+function mkLive(){const now=Date.now();return MK.board.filter(L=>!L.gone&&L.until>now);}
 function mkNav(){const M=S.mkt,live=mkLive(),nav=$('mkNav');
   const tabs=[['HOT','🔥 HOT DEALS',live.filter(L=>L.price<=L.avg*.9).length],['HEROES','⚔ HEROES',live.filter(L=>L.t==='hero').length],['SHARDS','🔷 SHARDS',live.filter(L=>L.t==='shard').length],
     ['SELL','🪙 SELL',S.eco.merchant?'':'🔒'],['MINE','📊 MY SALES',M.unseen?'+'+M.unseen:M.my.length||'']];
   nav.innerHTML='';tabs.forEach(([k,n,c])=>{const b=document.createElement('button');b.className='btn ol'+(MK.tab===k?' on':'');
     b.innerHTML=ic(n+'<span class="cnt'+(k==='MINE'&&M.unseen?' hot':'')+'">'+c+'</span>');b.onclick=()=>{MK.tab=k;sfx('tap');mkRender();};nav.appendChild(b);});
-  nav.insertAdjacentHTML('beforeend','<div class="mkNote ol">SALE FEE: 10%<br>SALE MONEY: 24H<br>BUYS: 24H LOCK<br><span style="color:#6a628f">BETA: BOTS</span></div>');}
+  nav.insertAdjacentHTML('beforeend','<div class="mkNote ol">SALE FEE: 10%<br>SALE MONEY: 24H<br>BUYS: 24H LOCK</div>');}
 const MK_SORT={DEAL:(a,b)=>a.price/a.avg-b.price/b.avg,CHEAP:(a,b)=>a.price-b.price,NEW:(a,b)=>b.at-a.at,POWER:(a,b)=>mkPow(b)-mkPow(a),
   UNIT:(a,b)=>a.unit-b.unit,BULK:(a,b)=>b.n-a.n||a.unit-b.unit};
 function mkRender(keep){const M=S.mkt,b=$('mkBody'),sc0=keep&&$('mkScroll')?$('mkScroll').scrollTop:0,want=keep?MK.shown:0;
-  mkBoard();mkBal();mkNav();MK.fresh=0;MK.gridEl=null;
+  mkBal();mkNav();MK.gridEl=null;
   if(MK.tab==='MINE'&&M.unseen){M.unseen=0;mkBadge();mkNav();}
   const live=mkLive(),btn=(k,v,on,lab,st)=>'<button class="btn ol'+(on?' on':'')+'" data-'+k+'="'+v+'"'+(st?' style="'+st+'"':'')+'>'+lab+'</button>';
   let bar='';
@@ -2160,7 +2132,7 @@ function mkRender(keep){const M=S.mkt,b=$('mkBody'),sc0=keep&&$('mkScroll')?$('m
   else if(MK.tab==='HEROES')bar=btn('rar','ALL',MK.rar==='ALL','ALL')+['R','E','L','M'].map(r=>btn('rar',r,MK.rar===r,RAR[r].n==='LEGENDARY'?'LEGEND':RAR[r].n,'color:'+RAR[r].c)).join('')
     +'<span class="gap"></span>'+btn('sort','next',0,'SORT: '+{DEAL:'BEST DEAL',CHEAP:'CHEAPEST',NEW:'NEWEST',POWER:'POWER'}[MK.sort]+' ▼','background:#3a3480');
   else if(MK.tab==='SHARDS')bar=ic('<span class="ol">SHOP PRICE ⚡'+fmtT(SHARD_CFG.price)+'</span>')+'<span class="gap"></span>'+[['DEAL','DEALS'],['UNIT','CHEAPEST'],['BULK','BULK']].map(([k,l])=>btn('ssort',k,MK.ssort===k,l)).join('');
-  else if(MK.tab==='SELL')bar=ic('<span class="ol">BOTS BUY FAST AT 85% OF THE AVG PRICE · ASK MORE, WAIT LONGER</span>');
+  else if(MK.tab==='SELL')bar=ic('<span class="ol">PICK A PRICE · OTHER PLAYERS CAN BUY IT</span>');
   else bar=ic('<span class="ol">LISTINGS STAY UP 24H · CANCEL ANY TIME, NO FEE</span>');
   b.innerHTML='<div class="mkBar">'+bar+'<span class="gap"></span><button class="btn ol mkNewB" id="mkNew" style="display:none"></button></div><div class="mkScroll" id="mkScroll"></div>';
   b.querySelectorAll('[data-rar]').forEach(x=>x.onclick=()=>{MK.rar=x.dataset.rar;sfx('tap');mkRender();});
@@ -2175,7 +2147,7 @@ function mkRender(keep){const M=S.mkt,b=$('mkBody'),sc0=keep&&$('mkScroll')?$('m
     mkSec(sc,'✨ JUST LISTED','');const g=document.createElement('div');g.className='mkGrid';sc.appendChild(g);mkGrid([...live].sort(MK_SORT.NEW),'buy',g);}
   else if(MK.tab==='HEROES'||MK.tab==='SHARDS'){const sh=MK.tab==='SHARDS',arr=live.filter(L=>sh?L.t==='shard':L.t==='hero'&&(MK.rar==='ALL'||HEROES[L.k].rar===MK.rar)).sort(MK_SORT[sh?MK.ssort:MK.sort]);
     const g=document.createElement('div');g.className='mkGrid';sc.appendChild(g);mkGrid(arr,'buy',g);}
-  else if(MK.tab==='SELL'){if(!S.eco.merchant){sc.insertAdjacentHTML('beforeend',ic('<div class="mkMer ol"><img src="sprites/ui/i-market.png" alt=""><div class="mt2"><b>BECOME A MERCHANT</b><br>Open your own stall and SELL heroes and 🔷 Shards on the market.<br><small>FREE during the beta · no SOL is charged · the traders are bots for now</small></div><button class="btn ol" id="mkMerB">'+(S.wallet?'CLAIM FREE':'🦊 CONNECT WALLET')+'</button></div>'));document.getElementById('mkMerB').onclick=mkMerchant;}
+  else if(MK.tab==='SELL'){if(!S.eco.merchant){sc.insertAdjacentHTML('beforeend',ic('<div class="mkMer ol"><img src="sprites/ui/i-market.png" alt=""><div class="mt2"><b>BECOME A MERCHANT</b><br>Open your own stall and SELL heroes and 🔷 Shards on the market.<br><small>FREE during the beta · no SOL is charged</small></div><button class="btn ol" id="mkMerB">'+(S.wallet?'CLAIM FREE':'🦊 CONNECT WALLET')+'</button></div>'));document.getElementById('mkMerB').onclick=mkMerchant;}
     mkSec(sc,'🔷 SELL SHARDS','you can sell '+mkFreeShards()+(mkLockedShards()?' · '+mkLockedShards()+' trade locked':''));
     const g1=document.createElement('div');g1.className='mkGrid';sc.appendChild(g1);const n=mkFreeShards();g1.appendChild(mkCard({t:'shard',n,avg:MKT.shard*Math.max(1,n),price:0},'sell'));
     mkSec(sc,'⚔ SELL A HERO','its duplicates stay with you');const g=document.createElement('div');g.className='mkGrid';sc.appendChild(g);
@@ -2190,7 +2162,7 @@ function mkRender(keep){const M=S.mkt,b=$('mkBody'),sc0=keep&&$('mkScroll')?$('m
 function mkMerchant(){if(!S.wallet){S.wallet=W_ADDR;document.getElementById('wallet').classList.add('on');walletLabel();toast('🦊 Wallet connected (demo, no real transactions)');mkRender(true);return;}
   S.eco.merchant=true;showBanner('MERCHANT UNLOCKED!','#7dff8a');sfx('star');sfx('cash');
   toast('🏪 You are a MERCHANT! You can now sell heroes and 🔷 Shards');saveGame();mkRender(true);}
-function openMkt(tab){if(tab)MK.tab=tab;mkBoard();
+function openMkt(tab){if(!MKT.open){toast('🏪 The MARKET opens at the official launch');sfx('no');return;}if(tab)MK.tab=tab;
   const t=$('mkTitle');if(supReady()&&!t.querySelector('canvas')){const w=sumWord('MARKETPLACE',RAR.L.c),c=document.createElement('canvas');c.width=w.width;c.height=20;c.getContext('2d').drawImage(w,0,0);c.style.width=(w.width*2)+'px';t.innerHTML='';t.appendChild(c);}
   mkTicker();mkRender();$('mMkt').classList.add('show');mkAnim();sfx('coin');}
 // the buy / sell sheet
@@ -2223,12 +2195,11 @@ function mkSheetDraw(){const L=MK.sel,mode=MK.smode,hero=L.t==='hero',d=hero?HER
     row('MARKET AVG','⚡'+fmtT(avg));
     if(!hero)ctl='<div class="mkStep ol">QUANTITY <button class="btn ol" data-q="-1">−</button><button class="btn ol q">'+n+'</button><button class="btn ol" data-q="1">+</button><button class="btn ol" data-q="max">ALL</button></div>';
     ctl+='<div class="mkStep ol">PRICE <button class="btn ol" data-pf="-.1">−10%</button><button class="btn ol" data-pf="-.01">−1%</button><button class="btn ol q" data-pf="avg">AVG</button><button class="btn ol" data-pf=".01">+1%</button><button class="btn ol" data-pf=".1">+10%</button> <span style="color:#cfc8ff">'+Math.round(MK.pf*100)+'% of AVG</span></div>';
-    const s=1/mkRate(probe),col=s<180?'#7dff8a':s<1800?'#ffd84a':'#ff6b81',got=Math.floor(price*(1-MKT.fee));
+    const got=Math.floor(price*(1-MKT.fee));
     money='<div class="mkPrice ol"><span>YOUR PRICE</span><b><i class="coinA"></i>'+fmtT(price)+'</b></div>'
       +'<div class="mkRow ol"><span>'+Math.round(MKT.fee*100)+'% FEE TO THE REWARD POOL</span><b class="r">−⚡'+fmtT(price-got)+'</b></div><div class="mkRow ol"><span>YOU GET · 🔒 OPENS AFTER 24H</span><b class="g">⚡'+fmtT(got)+'</b></div>';
-    extra=ic('<div class="mkSpeed ol" style="color:'+col+'">⏳ SELLS IN ABOUT: '+mkEta(probe).replace('~','')+(s<180?' · FAST':s<1800?'':' · SLOW')+'</div>');
     go='<button class="btn ol mkGo" data-act="list">🏪 LIST IT</button>';}
-  else{const got=Math.floor(L.price*(1-MKT.fee));row('LISTED FOR','⚡'+fmtT(L.price));row('YOU GET','⚡'+fmtT(got)+' · 🔒 24H','g');row('SELLS IN',mkEta(L).replace('~',''));row('ENDS IN','<span class="mkEnd" data-u="'+L.until+'">'+mkLeft(L.until-now)+'</span>');
+  else{const got=Math.floor(L.price*(1-MKT.fee));row('LISTED FOR','⚡'+fmtT(L.price));row('YOU GET','⚡'+fmtT(got)+' · 🔒 24H','g');row('ENDS IN','<span class="mkEnd" data-u="'+L.until+'">'+mkLeft(L.until-now)+'</span>');
     go='<button class="btn ol mkGo" style="background:#c2304e" data-act="cancel">✕ TAKE IT BACK</button>';}
   const title=hero?'<span style="color:'+RAR[r].c+'">'+ELEM[d.elem].i+' '+d.name+'</span>':'<span style="color:#e3a6ff">🔷 '+(mode==='buy'?L.n:MK.q)+' SHARD'+((mode==='buy'?L.n:MK.q)>1?'S':'')+'</span>';
   const sub=hero?d.title+' · '+RAR[r].n+' · '+ELEM[d.elem].n:'Used to ASCEND heroes · each ASCEND opens +20 LV';
@@ -2779,7 +2750,7 @@ const TV_CH=[
     if(s.split){const t=s.split.t;tg.fillStyle='rgba(8,4,16,.55)';tg.fillRect(150,0,330,176);tvI('bank',400,92,2);tvT('10%',416,136,'#ffd84a');tvF('chest',4,32,28,214,80,2);tvT('90%',246,144,'#7dff8a');tvT('OPENS IN 24 H',246,156,'#ffd84a');
       if(t<.5){tvI('mf',322,44,2);tvT('SALE',332,82,'#ffffff');}
       if(t>.5&&!s.split.f){s.split.f=1;tvFx(s,{k:'coin',x:330,y:52,tx:246,ty:104,dur:.6,arc:20});tvFx(s,{k:'coin',x:330,y:52,tx:414,ty:104,dur:.6,arc:20});sfx('coin');}}},
-  lines:[["SORA here! In the 🏪 MARKET you buy and sell heroes. In the beta the traders are bots!",null],
+  lines:[["SORA here! In the 🏪 MARKET you buy and sell heroes.",null],
    ["Buy heroes and 🔷 SHARDS. Look for DEALS: cheaper than usual!",s=>{s.deal=1;tvHand(s,[460,24],[316,92],()=>{s.bought=1;sfx('cash');tvBurst(s,316,90,'#ffd84a',16);});}],
    ["To SELL, become a MERCHANT once. It's FREE in the beta!",s=>{s.merch=1;sfx('up');}],
    ["A sale pays 10% to the Reward Pool. Your money opens after 24 h.",s=>{s.split={t:0};}]]},
@@ -2790,6 +2761,7 @@ const TV_CH=[
    ["Watch this again any time with the ❓ button at the top.",null,'mika'],
    ["Now go and become a legend, hero!",s=>{s.cheer=1;s.A.forEach((a,i)=>a.jd=.2+i*.1);},'ren']]},
 ];
+if(!MKT.open)TV_CH.splice(TV_CH.findIndex(c=>c.title==='MARKET'),1); // no lesson about a closed market
 const TV_NODE=i=>[40+22+i*12.6,22+92+Math.round(Math.sin(i*.62)*22-Math.sin(i*.21)*8)]; // same road as tools/tut-art.mjs (mapNode)
 const tvNode=TV_NODE;
 function tvSCard(fr,x,y,w){const im=TV.img.scard;if(!tvOk(im))return;tg.drawImage(im,fr*56,0,56,72,Math.round(x),y,w,72);}
