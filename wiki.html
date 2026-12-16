@@ -304,13 +304,13 @@ footer{text-align:center;font:14px 'Silkscreen',monospace;color:var(--mut);paddi
 <section class="pnl" id="arena">
   <h2><img src="sprites/ui/i-sword.png" alt="">THE ARENA (BETA)</h2>
   <p class="lead">A turn-based match: 4 of your heroes against the team of another player. Open it with <b>ARENA</b> in the menu on the left.</p>
-  <div class="shot"><img loading="lazy" width="960" height="540" src="wiki/arena.png" alt="An Arena match"><div class="cap">Your turn: the arrows mark who you can hit, with the exact damage. The faces at the top are the order of the next turns.</div></div>
+  <div class="shot"><img loading="lazy" width="960" height="540" src="wiki/arena.png" alt="An Arena match"><div class="cap">Your turn: the arrows mark who you can hit, with the damage it will do without a crit. The faces at the top are the order of the next turns.</div></div>
   <div class="note demo"><b class="cy">FREE TO PLAY.</b> Every match you finish pays <a href="#medals">Arena Medals</a> and gives 4 hours of <a href="#farmtime">farm time</a>. Your battle in the stages waits while you are inside.</div>
   <h3>Pick a team</h3>
   <ul>
     <li>The Arena opens when you own <b>4 different heroes</b>. Until then the ARENA button shows how many you have, like 2/4.</li>
     <li>You fight with the <b>heroes you own</b>. Locked heroes open when you summon them.</li>
-    <li><b>Rarity sets the base stats.</b> Heroes of the same rarity have the same total power, only built differently: a tough hero hits softer. Against a RARE, an EPIC has 6% more HP and ATK, a LEGEND 12% and a MYTHIC 20%.</li>
+    <li><b>Rarity sets the base stats.</b> Heroes of the same rarity have the same total power, only built differently: a tough hero hits softer, and one that crits often hits a bit softer in between. Against a RARE, an EPIC has 6% more HP and ATK, a LEGEND 12% and a MYTHIC 20%.</li>
     <li><b>Growth does the rest.</b> In the Arena each level adds 2% HP and ATK, each star 6% and each ascend 6%. A well-raised RARE can beat a fresh MYTHIC.</li>
     <li><b>You fight real players' teams.</b> You see their username, their heroes with their own levels, stars and ascends, and the frame, title and skins they wear. They don't have to be online: the game moves their heroes for them.</li>
     <li>The game looks for players about as strong as you. If a team is more than 12% stronger or weaker, its heroes get one level that makes the match even, and <b>EVENED</b> shows under the VS.</li>
@@ -329,7 +329,8 @@ footer{text-align:center;font:14px 'Silkscreen',monospace;color:var(--mut);paddi
   <ul>
     <li><b>Speed</b> sets who moves next. The faster the hero, the more often it gets a turn.</li>
     <li><b>Elements</b> work as in battle: +30% against an element you beat, -20% against one that beats you.</li>
-    <li>There is no luck: the damage shown is the damage dealt.</li>
+    <li><b>CRIT</b> is the chance that a hit is critical: <b>+50% damage</b>. KURO and KAI crit most often, 25% of their hits. A skill that hits many enemies rolls for each one. Burn and healing never crit.</li>
+    <li>Crits are the only luck. Without one, the damage shown is the damage dealt.</li>
     <li>Beat every enemy to win. After <b>15 rounds</b> the team with the most HP left wins; a tie goes to the enemy.</li>
     <li>Tap one of your heroes, or any face at the top, to see its <b>stats</b>. Press and hold an enemy to see theirs. The match waits while the card is open.</li>
     <li>When it ends: REMATCH, NEXT PLAYER, CHANGE TEAM or <b>EXIT ARENA</b>. The flag gives up: that match pays nothing.</li>
@@ -741,7 +742,7 @@ const H=[
  ['ryu','RYU','DRAGON SHOGUN','M','fire',1050,100,32,.85,'MELEE','DRAGON METEOR!',6.2,'A meteor crashes down on every enemy.']];
 const HERO_ART='game/look/art/a-';   // the game's hero sheets; publish/build-site.ps1 points this at game/look/art/
 // the Arena (same numbers as draft/arena-rules.js): hp, atk, speed, ranged, skill
-const AR={ren:[5500,875,108,0,'Cuts the whole front row'],mika:[5300,1102,100,1,'Hits all and takes 1 energy from each'],taro:[6700,844,92,0,'Hits the front row. Your target loses a turn'],kai:[4600,1009,112,1,'Arrows hit every enemy'],yuki:[5600,1213,96,1,'Hits all. Your target is frozen and loses a turn'],kuro:[6600,1070,106,0,'One enemy, front or back. +50% if it is below half HP'],goro:[6900,837,90,0,'Hits the front row. Your target goes to the end of the line'],aka:[5200,917,109,0,'One enemy burns: more damage at its next 2 turns'],sora:[5088,1073,107,1,'Hits all and delays their next turns a little'],rin:[4982,1066,110,1,"Hits all. Your target can't use its skill next turn"],hikari:[5936,1121,98,1,'Heals your whole team by 28% of max HP'],ryu:[7080,1090,97,0,'Hits every enemy hard']};
+const AR={ren:[5500,849,108,0,"Cuts the whole front row",20],mika:[5300,1121,100,1,"Hits all and takes 1 energy from each",10],taro:[6700,866,92,0,"Hits the front row. Your target loses a turn",8],kai:[4600,958,112,1,"Arrows hit every enemy",25],yuki:[5600,1233,96,1,"Hits all. Your target is frozen and loses a turn",10],kuro:[6600,1015,106,0,"One enemy, front or back. +50% if it is below half HP",25],goro:[6900,859,90,0,"Hits the front row. Your target goes to the end of the line",8],aka:[5200,898,109,0,"One enemy burns: more damage at its next 2 turns",18],sora:[5088,1081,107,1,"Hits all and delays their next turns a little",12],rin:[4982,1034,110,1,"Hits all. Your target can't use its skill next turn",20],hikari:[5936,1168,98,1,"Heals your whole team by 28% of max HP",5],ryu:[7080,1083,97,0,"Hits every enemy hard",15]};
 // enemies (same numbers as the game's ENEMY table)
 const EN=[
  ['ninja','SHADOW NINJA','dark',110,12,40,12,'1 · 2 · 3','Fast and common.'],
@@ -786,8 +787,8 @@ filt('heroFlt','heroCards',[['ALL','ALL 12'],['R','RARE 5'],['E','EPIC 3'],['L',
 $('heroT').innerHTML='<tr><th>Hero</th><th>Rarity</th><th>Element</th><th>Role</th><th class="n">HP</th><th class="n">ATK</th><th class="n">ATK / s</th><th class="n">Skill</th></tr>'+
   H.map(([k,n,t,r,e,hp,atk,rg,rt,role,sk,m])=>`<tr><td style="color:${RAR[r].c}">${n}</td><td style="color:${RAR[r].c}">${RAR[r].n}</td><td class="${e}">${ei(e)} ${EL[e]}</td><td>${role}</td><td class="n">${hp}</td><td class="n">${atk}</td><td class="n">${(atk/rt).toFixed(1)}</td><td class="n">x${m}</td></tr>`).join('');
 
-$('arenaT').innerHTML='<tr><th>Hero</th><th>Element</th><th>Reach</th><th class="n">HP</th><th class="n">ATK</th><th class="n">Speed</th><th>Skill</th></tr>'+
-  H.map(([k,n,,r,e])=>{const [hp,atk,sp,far,d]=AR[k];return `<tr><td style="color:${RAR[r].c}">${n}</td><td class="${e}">${ei(e)} ${EL[e]}</td><td>${far?'RANGED':'MELEE'}</td><td class="n">${fmt(hp)}</td><td class="n">${fmt(atk)}</td><td class="n">${sp}</td><td>${d}</td></tr>`;}).join('');
+$('arenaT').innerHTML='<tr><th>Hero</th><th>Element</th><th>Reach</th><th class="n">HP</th><th class="n">ATK</th><th class="n">Speed</th><th class="n">Crit</th><th>Skill</th></tr>'+
+  H.map(([k,n,,r,e])=>{const [hp,atk,sp,far,d,cr]=AR[k];return `<tr><td style="color:${RAR[r].c}">${n}</td><td class="${e}">${ei(e)} ${EL[e]}</td><td>${far?'RANGED':'MELEE'}</td><td class="n">${fmt(hp)}</td><td class="n">${fmt(atk)}</td><td class="n">${sp}</td><td class="n">${cr}%</td><td>${d}</td></tr>`;}).join('');
 
 // enemies
 $('enCards').innerHTML=EN.map(([k,n,e,hp,atk,sp,gold,w,ab,boss])=>`<div class="hc ec" data-r="${boss?'B':'N'}" style="--c:${boss?'#ff3d6e':'#5a4a8a'}">${boss?'<span class="tag">BOSS</span>':''}

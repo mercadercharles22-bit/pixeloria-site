@@ -9,8 +9,8 @@ const R = ArenaRules, K = Object.keys(R.HEROES), DIR = 'look/art/', SHOP = () =>
 const CW = 144, CH = 112, OX = 58, OY = 101; // one hero frame; the feet stand on (OX, OY)
 const CLIP = { idle: [0, 6, 8, 1], run: [6, 6, 15, 1], windup: [12, 2, 16], strike: [14, 3, 18], recover: [17, 1, 1], cast: [18, 2, 10], hold: [20, 2, 9, 1], release: [22, 1, 1], guard: [23, 1, 1], hurt: [24, 2, 8], ko: [26, 4, 9], win: [30, 4, 6, 1] }; // first frame, how many, per second, loops
 const ORDER = ['ren', 'mika', 'taro', 'kai', 'yuki', 'kuro', 'goro', 'aka', 'sora', 'rin', 'hikari', 'ryu'], ELS = ['fire', 'water', 'wind', 'light', 'dark'], RARS = ['R', 'E', 'L', 'M'];
-const MINI = { hp: 0, atk: 1, spd: 2, en: 3, dice: 4, swap: 5, ai: 6, flag: 7, x: 8, clock: 9, crown: 10, lock: 11 }, WEAP = { sword: 0, scythe: 1, fist: 2, bow: 3, staff: 4 };
-const SHEET = { skills: [32, 32, 12], acts: [32, 32, 6], faces: [32, 32, 12], heads: [24, 24, 12], elem: [13, 13, 5], mini: [13, 13, 12], status: [11, 11, 4], plate: [50, 16, 3], ring: [64, 24, 10], mark: [17, 16, 8], num: [8, 12, 60], queue: [250, 42, 1], cell: [28, 28, 2], round: [84, 33, 1], deck: [480, 60, 1], gem: [9, 11, 3],
+const MINI = { hp: 0, atk: 1, spd: 2, en: 3, dice: 4, swap: 5, ai: 6, flag: 7, x: 8, clock: 9, crown: 10, lock: 11, crit: 12 }, WEAP = { sword: 0, scythe: 1, fist: 2, bow: 3, staff: 4 };
+const SHEET = { skills: [32, 32, 12], acts: [32, 32, 6], faces: [32, 32, 12], heads: [24, 24, 12], elem: [13, 13, 5], mini: [13, 13, 13], status: [11, 11, 4], plate: [50, 16, 3], ring: [64, 24, 10], mark: [17, 16, 8], num: [8, 12, 72], queue: [250, 42, 1], cell: [28, 28, 2], round: [84, 33, 1], deck: [480, 60, 1], gem: [9, 11, 3],
   'card-a': [94, 44, 3], 'card-s': [160, 44, 3], 'card-g': [94, 44, 3], head: [480, 24, 1], roster: [244, 98, 1], detail: [228, 98, 1], frame: [38, 44, 6], stage: [76, 88, 5], result: [408, 186, 1], words: [256, 44, 7], cut: [480, 76, 5], vs: [300, 270, 2] };
 const IMG = {}; let ready = null;
 const load = () => (ready ??= Promise.all([...K.map((k) => 'a-' + k), ...['sky', 'cloud', 'stage', 'crowd', 'banner-a', 'banner-b', 'flame', 'petal'].map((n) => 'ar-' + n), ...Object.keys(SHEET).map((n) => 'u-' + n), ...['green', 'violet', 'blue', 'orange', 'grey', 'gold'].flatMap((n) => ['u-b-' + n, 'u-b-' + n + '-dn']), 'u-ribbon'].map((n) => { const i = IMG[n] = new Image(); i.src = DIR + n + '.png'; return i.decode().catch(() => console.warn('Arena picture missing: ' + n)); })));
@@ -141,7 +141,8 @@ function sheet(D, k, gw, q, top, foeSide) {
   label(176, 12, d.name, RAR[d.rar].c, 'p16', D); label(176, 34, ei(h.elem) + ELEM[h.elem].n + ' · ' + (h.far ? 'RANGED' : 'MELEE'), '#d6d2e8', '', D);
   const be = label(0, 10, 'BEATS' + ei(R.BEATS[h.elem]), '#7dff8a', '', D), wk = label(0, 34, 'WEAK' + ei(weak), '#ff8a8a', '', D); for (const e of [be, wk]) { e.style.left = 'auto'; e.style.right = '12px'; }
   label(18, 164, !foeSide && !S.owned[k] ? mi('lock') + 'LOCKED' : lvText(gw), foeSide ? '#ffb3b3' : '#ffd84a', '', D);
-  [['hp', q.hp, top('hp'), q.hp < top('hp') * .25 && q.low ? '#ffb13b' : '#5fe36a'], ['atk', q.atk, top('atk'), '#ff9a4a'], ['spd', h.spd - 70, 42, '#5ab8ff']].forEach(([n, v, m, c], i) => { const y = 56 + i * 18; label(178, y + 1, mi(n) + ['HP', 'ATK', 'SPD'][i], '#d6d2e8', '', D).style.lineHeight = '14px'; D.append(el(`<div class="bar" style="left:254px;top:${y + 2}px;width:${Math.max(4, Math.round(v / m * 62) * 2)}px;background:${c}"></div>`)); label(388, y + 1, (i === 2 ? h.spd : v >= 1e4 ? (Math.floor(v / 100) / 10).toFixed(1) + 'K' : v.toLocaleString()), '#fff', '', D).style.lineHeight = '14px'; });
+  [['hp', q.hp, top('hp'), q.hp < top('hp') * .25 && q.low ? '#ffb13b' : '#5fe36a'], ['atk', q.atk, top('atk'), '#ff9a4a']].forEach(([n, v, m, c], i) => { const y = 56 + i * 18; label(178, y + 1, mi(n) + ['HP', 'ATK'][i], '#d6d2e8', '', D).style.lineHeight = '14px'; D.append(el(`<div class="bar" style="left:254px;top:${y + 2}px;width:${Math.max(4, Math.round(v / m * 62) * 2)}px;background:${c}"></div>`)); label(388, y + 1, (v >= 1e4 ? (Math.floor(v / 100) / 10).toFixed(1) + 'K' : v.toLocaleString()), '#fff', '', D).style.lineHeight = '14px'; });
+  for (const [x, n, t, c] of [[178, 'spd', 'SPD', h.spd], [312, 'crit', 'CRIT', h.crit + '%']]) label(x, 93, mi(n) + t + ' <span style="color:#fff">' + c + '</span>', '#d6d2e8', '', D).style.lineHeight = '14px';
   D.append(el(pic('skills', ORDER.indexOf(k), 'position:absolute;left:180px;top:118px'))); label(256, 114, h.sk.n, d.skill.c, '', D); const t = label(256, 133, SAY[k], '#d6d2e8', '', D); t.style.cssText += 'white-space:normal;width:190px;line-height:17px';
 }
 function pick() {
@@ -161,7 +162,7 @@ function pick() {
   button(596, 480, 174, 54, mi('swap') + (rivals.list.length ? 'NEXT PLAYER' : 'NEW TEAM'), 'orange', () => { newFoe(); findPlayers(); sfx('tap'); pick(); }); button(776, 480, 176, 54, mi('atk') + (A.level ? 'NORMAL' : 'EASY'), A.level ? 'violet' : 'green', () => { A.level = 1 - A.level; keep(); sfx('tap'); pick(); SHOP()?.level(A.level); });
   // the rules, short
   const H = put('<div id="arHow"></div>'); H.onclick = () => H.classList.remove('show'); const P = el(`<div style="position:absolute;left:236px;top:150px;width:488px;height:196px;background:url(${DIR}u-roster.png) 0 0/488px 196px"></div>`); H.append(P); label(24, 18, 'HOW TO PLAY', '#ffd84a', 'p16', P);
-  [['FIGHT THE TEAMS OF REAL PLAYERS', '#ffd84a'], ['THE GAME MOVES THEIR HEROES FOR THEM', '#fff'], ['THE FRONT ROW BLOCKS MELEE ATTACKS', '#fff'], [mi('en') + 'ATTACK OR GUARD GIVES 1 ENERGY', '#9fe7ff'], [mi('en') + 'A SKILL COSTS 3 ENERGY', '#c9a6ff'], ['THE RIGHT ELEMENT DOES 30% MORE', '#ffb13b'], [mi('clock') + 'AFTER 15 ROUNDS, MOST HP WINS', '#7dff8a'], ['IN A FIGHT, TAP A FACE ON TOP FOR STATS', '#d6d2e8']].forEach(([s, c], i) => label(24, 42 + i * 18, s, c, '', P));
+  [['FIGHT THE TEAMS OF REAL PLAYERS', '#ffd84a'], ['THE GAME MOVES THEIR HEROES FOR THEM', '#fff'], ['THE FRONT ROW BLOCKS MELEE ATTACKS', '#fff'], [mi('en') + 'ATTACK OR GUARD GIVES 1 ENERGY', '#9fe7ff'], [mi('en') + 'A SKILL COSTS 3 ENERGY', '#c9a6ff'], ['RIGHT ELEMENT: +30% · CRIT: +50%', '#ffb13b'], [mi('clock') + 'AFTER 15 ROUNDS, MOST HP WINS', '#7dff8a'], ['IN A FIGHT, TAP A FACE ON TOP FOR STATS', '#d6d2e8']].forEach(([s, c], i) => label(24, 42 + i * 18, s, c, '', P));
 }
 function lineup(dt) {
   T0 += dt; stage(T0); g.fillStyle = 'rgba(12,6,32,.6)'; g.fillRect(0, 0, 480, 128); g.fillStyle = 'rgba(12,6,32,.18)'; g.fillRect(0, 128, 480, 142);
@@ -185,7 +186,7 @@ const FX = { ryu: ['fire/meteor', 'mid'], kuro: ['shadow/dark-explosion', 'each'
   ren: ['melee/sword-slash', 'each'], taro: ['impacts/ground-slam', 'mid'], kai: ['impacts/crit-hit', 'each'], goro: ['water/wave-crash', 'mid'], aka: ['fire/flame-pillar', 'each'] };
 const NOTE = { stun: ['FROZEN', '#9fe7ff'], bind: ['NO SKILL', '#c77dff'], last: ['SENT BACK', '#5ab8ff'], lit: ['BURNING', '#ff7a3d'], resist: ['RESISTED', '#d6d2e8'], drain: ['-1 ENERGY', '#ff7eb6'] };
 const W = { ren: 'sword', aka: 'sword', ryu: 'sword', kuro: 'scythe', taro: 'fist', goro: 'fist', kai: 'bow', rin: 'bow', mika: 'staff', hikari: 'staff', yuki: 'staff', sora: 'staff' }, HEAD = { sword: 49, scythe: 48, fist: 55, bow: 51, staff: 47 }, GAP = { sword: 46, scythe: 42, fist: 38, bow: 46, staff: 46 };
-const NROW = { hit: 0, strong: 1, weak: 2, heal: 3, burn: 4 };
+const NROW = { hit: 0, strong: 1, weak: 2, heal: 3, burn: 4, crit: 5 };
 let M;
 function fight() {
   keep(); A.auto = false; screen();
@@ -283,7 +284,7 @@ const sparks = (x, y, c, dir, n = 12) => { for (let i = 0; i < n; i++) { const a
 function fx(name, x, y, flip, opt) { if (!PFX.ok || !PFX.mods[name]) return; const f = PFX.lib.createFx(PFX.mods[name], { x: Math.round(x), y: Math.round(y), seed: Math.random() * 1e6 | 0, flip: !!flip, ...opt }); f.life = 2.2; M.fx.push(f); }
 function hurt(u, e, dir, col) {
   const v = M.vis[u.id], big = e.e > 1; v.flash = .1; v.hp = Math.max(0, v.hp - e.n); v.kx = dir * (e.g ? 3 : big ? 9 : 6); if (v.a !== 'guard') pose(v, 'hurt'); else fx('impacts/hit-spark', v.x - dir * 14, v.y - 10, dir < 0); v.back = M.c + .34;
-  count(u, e.n, big ? 'strong' : e.e < 1 ? 'weak' : 'hit'); if (e.g) note(u, 'GUARD', '#9cd0ff', 14); else if (big) note(u, 'STRONG!', '#ffb13b', 14); else if (e.e < 1) note(u, 'WEAK', '#b8b4c8', 14); sparks(v.x - dir * 6, v.y - 34, col, dir, big ? 18 : 11);
+  if (e.c) { v.kx *= 1.5; fx('impacts/crit-hit', v.x - dir * 8, v.y, dir < 0); } count(u, e.n, e.c ? 'crit' : big ? 'strong' : e.e < 1 ? 'weak' : 'hit'); if (e.g) note(u, 'GUARD', '#9cd0ff', 14); else if (e.c) note(u, 'CRITICAL!', '#ff7ab8', 20); else if (big) note(u, 'STRONG!', '#ffb13b', 14); else if (e.e < 1) note(u, 'WEAK', '#b8b4c8', 14); sparks(v.x - dir * 6, v.y - 34, col, dir, e.c ? 26 : big ? 18 : 11);
 }
 const fall = (u) => { const v = M.vis[u.id]; v.back = 0; pose(v, 'ko'); v.ko = .001; sfx('ko'); M.cheer = Math.max(M.cheer, 1.6); M.kos = (M.kos || []).concat({ x: v.x, y: v.y - 58, t: 0 }); if (M.s.over) M.slow = .8; };
 // plays the events of one move (x = who moved) or of the start of a turn (no x)
@@ -316,7 +317,7 @@ async function show(ev, x) {
     await wait(x.k === 'ryu' ? .6 : .2); if (!heal) { M.shake = .4; M.white = .09; sfx('boom'); }
   }
   for (const e of hits) { hurt(U(e.id), e, dir, col); if (skill && hits.length > 1) await wait(.05); }
-  if (hits.length) { const crit = hits.some((e) => e.e > 1); sfx(crit ? 'crit' : 'hit'); M.stop = skill ? .12 : crit ? .09 : .06; if (!skill) M.shake = Math.max(M.shake, crit ? .2 : .1); }
+  if (hits.length) { const hot = hits.some((e) => e.c), crit = hot || hits.some((e) => e.e > 1); if (hot) { M.white = Math.max(M.white || 0, .05); M.cheer = Math.max(M.cheer, 1); } sfx(crit ? 'crit' : 'hit'); M.stop = hot ? .14 : skill ? .12 : crit ? .09 : .06; if (!skill) M.shake = Math.max(M.shake, hot ? .3 : crit ? .2 : .1); }
   if (heal) { for (const e of ev) if (e.t === 'heal') { const q = M.vis[e.id]; q.hp = U(e.id).hp; count(U(e.id), '+' + e.n, 'heal'); for (let i = 0; i < 12; i++) bit(q.x + rnd(-16, 16), q.y - rnd(0, 40), 0, -rnd(20, 60), 0, rnd(.4, .9), i % 2 ? '#8dff8a' : '#ffffff', Math.random() < .4 ? 2 : 1); } sfx('star'); }
   await wait(.3); M.dimTo = 0;
   ev.filter((e) => NOTE[e.t]).forEach((e) => note(U(e.id), ...NOTE[e.t], 4)); const dead = ev.filter((e) => e.t === 'ko'); for (const e of dead) { fall(U(e.id)); await wait(.08); }
@@ -346,7 +347,7 @@ function forecast() {
   if (one) for (const t of T) for (const p of R.preview(s, x, M.act, t)) P[p.id] = p.dmg; else for (const p of R.preview(s, x, M.act, T[0])) P[p.id] = p.dmg;
   return P;
 }
-function digits(s, x, y, row, t = 9) { const w = s.length * 7 + 1, i = IMG['u-num']; x = Math.round(x - w / 2); for (let n = 0; n < s.length; n++) { const c = s[n] === '-' ? 10 : s[n] === '+' ? 11 : +s[n], q = t - n * .035, j = q < 0 ? 99 : q < .22 ? -Math.sin(q / .22 * 3.14) * 9 : 0; if (j < 99) g.drawImage(i, (row * 12 + c) * 8, 0, 8, 12, x + n * 7, Math.round(y + j), 8, 12); } }
+function digits(s, x, y, row, t = 9) { const z = row === NROW.crit ? 2 : 1, w = (s.length * 7 + 1) * z, i = IMG['u-num']; x = Math.round(x - w / 2); for (let n = 0; n < s.length; n++) { const c = s[n] === '-' ? 10 : s[n] === '+' ? 11 : +s[n], q = t - n * .035, j = q < 0 ? 99 : q < .22 ? -Math.sin(q / .22 * 3.14) * 9 : 0; if (j < 99) g.drawImage(i, (row * 12 + c) * 8, 0, 8, 12, x + n * 7 * z, Math.round(y + j - (z - 1) * 8), 8 * z, 12 * z); } }
 function body(u, T, P) {
   const v = M.vis[u.id], x = v.x + v.kx, y = v.y; if (v.ko >= 1) return; const turn = M.turn === u.id && !v.ko, aim = T.includes(u.id), q = v.ko ? Math.max(0, 1 - v.ko * 1.6) : 1;
   g.globalAlpha = q * .9; spr('ring', aim ? 6 + Math.floor(M.t * 8) % 4 : turn ? 2 + Math.floor(M.t * 8) % 4 : u.side, x - 32, y - 12); g.globalAlpha = q * .35; g.fillStyle = '#0e0716'; g.beginPath(); g.ellipse(Math.round(x), y, 17 - v.z * .3, 5 - v.z * .1, 0, 0, 7); g.fill();
