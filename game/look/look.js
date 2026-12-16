@@ -118,17 +118,17 @@ function word(g, s, x, y, col, size, align = 'center') { s = String(s); if (!s) 
 /* ---------- pieces of the menus ---------- */
 const MENU_N = ['PREMIUM', 'STAGE', 'HEROES', 'SHOP', 'MARKET', 'ARENA'];
 const arena = () => { if (window.ArenaDraft) { sfx('up'); ArenaDraft.open(); } else { toast('⚔ The ARENA opens soon'); sfx('no'); } };
-// the bars of a battle card, in whole art pixels: 47 wide, the first ones under the heart
-function cardHp(c, h) { const f = Math.max(0, h.hp / h.maxhp), n = f > 0 ? Math.max(5, Math.round(47 * f)) : 0, m = Math.round(47 * Math.min(100, h.energy) / 100), key = n + '|' + m; if (c.__k === key) return; c.__k = key;
+// the bars of a battle card, in whole art pixels: 47 wide (30 on the narrow cards), the first ones under the heart
+function cardHp(c, h) { const W = game.classList.contains("narrow") ? 30 : 47, f = Math.max(0, h.hp / h.maxhp), n = f > 0 ? Math.max(5, Math.round(W * f)) : 0, m = Math.round(W * Math.min(100, h.energy) / 100), key = W + "|" + n + "|" + m; if (c.__k === key) return; c.__k = key;
   for (const q of ['.hp i', '.hp u']) c.querySelector(q).style.width = n * 2 + 'px'; c.querySelector('.en i').style.width = (m < 2 ? 0 : m * 2) + 'px'; c.classList.toggle('mid', f <= .5 && f > .25); c.classList.toggle('low', f <= .25 && f > 0); }
 const menu = (n) => '<i class="lkM" style="background-position-x:' + -56 * MENU_N.indexOf(n) + 'px"></i><span class="n">' + n + '</span>';
 const el = (e) => '<i class="lkE ' + e + '"></i>';
 // the hero page: the hero on its element's stage, what it is, its skill
-function sheet(k, { own, st, d, E, B }) { const r = RAR[d.rar], row = (i, h, c = '') => '<div class="r" style="top:' + (6 + i * 22) + 'px;' + c + '">' + h + '</div>', weak = Object.keys(BEATS).find((e) => BEATS[e] === d.elem);
-  return ic('<div class="hdA inset ol"><div class="st" style="background-position-x:' + -152 * ELS.indexOf(d.elem) + 'px">' + live(k, 76, 98, 38, 88) + '</div><div class="tmw"></div>' +
+function sheet(k, { own, st, d, E, B }) { const P = own && window.PxItems, sk = d.skill.m * (1 + gearOf(k, 'skill')), r = RAR[d.rar], row = (i, h, c = '') => '<div class="r" style="top:' + (P ? 4 + Math.round(i * 20) : 6 + i * 22) + 'px;' + c + '">' + h + '</div>', weak = Object.keys(BEATS).find((e) => BEATS[e] === d.elem);
+  return ic('<div class="hdA inset ol' + (P ? ' gear' : '') + '"><div class="st" style="background-position-x:' + -152 * ELS.indexOf(d.elem) + 'px">' + live(k, 76, 98, 38, 88) + '</div><div class="tmw"></div>' +
     row(0, d.name, "font-family:'Press Start 2P',monospace;color:" + r.c) + row(1, d.title, 'color:#cfc8ff') + row(2, r.n, 'color:' + r.c) + row(3, el(d.elem) + E.n, 'color:' + E.c) + row(4, (d.melee ? 'MELEE' : 'RANGED') + (d.heal ? ' · HEALER' : '')) +
-    row(5.2, '❤<span style="color:#7dff8a">' + fmtT(st.hp) + '</span>') + row(6.2, '⚔<span style="color:#ffc46a">' + fmtT(Math.round(st.atk)) + '</span>') + row(7.4, 'BEATS ' + el(BEATS[d.elem]), 'color:#8fe0a0') + row(8.6, 'WEAK TO ' + el(weak), 'color:#ff9aa4') + '</div>' +
-    '<div class="hdS inset ol"><i class="k" style="background-position-x:' + -64 * ORDER.indexOf(k) + 'px"></i><div class="a">SKILL DAMAGE</div><div class="b" style="color:#ffe08a">x' + d.skill.m + ' ATK</div><div class="c">' + fmtT(Math.round(st.atk * d.skill.m)) + '</div><div class="n" style="color:' + d.skill.c + '">' + d.skill.n + '</div><div class="d">' + (SK_INFO[d.skill.fx] || '') + '</div><div class="w">+30% VS ' + el(BEATS[d.elem]) + '<span style="color:' + B.c + '">' + B.n + '</span></div></div>' +
+    row(5.2, '❤<span style="color:#7dff8a">' + fmtT(st.hp) + '</span>') + row(6.2, '⚔<span style="color:#ffc46a">' + fmtT(Math.round(st.atk)) + '</span>') + row(7.4, 'BEATS ' + el(BEATS[d.elem]), 'color:#8fe0a0') + row(8.6, 'WEAK TO ' + el(weak), 'color:#ff9aa4') + (P ? '<button class="btn ol gearB" data-k="' + k + '">' + P.sign('bag') + 'ITEMS ' + P.count(k) + '/6</button>' : '') + '</div>' +
+    '<div class="hdS inset ol"><i class="k" style="background-position-x:' + -64 * ORDER.indexOf(k) + 'px"></i><div class="a">SKILL DAMAGE</div><div class="b" style="color:#ffe08a">x' + d.skill.m + ' ATK</div><div class="c">' + fmtT(Math.round(st.atk * sk)) + '</div><div class="n" style="color:' + d.skill.c + '">' + d.skill.n + '</div><div class="d">' + (SK_INFO[d.skill.fx] || '') + '</div><div class="w">+30% VS ' + el(BEATS[d.elem]) + '<span style="color:' + B.c + '">' + B.n + '</span></div></div>' +
     (own ? '<div class="trks"></div>' : '<div class="lkNo inset ol">You do not have ' + d.name + ' yet.<br>Summon to find this hero.<br><button class="btn ol">SUMMON</button></div>')); }
 // one world on the stage map
 const CROP = [-250, -220, -230];

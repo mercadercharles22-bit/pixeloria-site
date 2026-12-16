@@ -24,7 +24,7 @@
 <title>PIXELORIA — Demo</title>
 <meta name="description" content="PIXELORIA: a pixel auto-battler. Summon heroes, clear waves of yokai, climb three worlds and earn MAGIC FIRE. Open beta, free to play.">
 <link rel="icon" type="image/png" href="sprites/favicon.png?v=4"><link rel="apple-touch-icon" href="sprites/icon-180.png?v=4">
-<script src="cloud.js?v=2ba6cdae"></script>
+<script src="cloud.js?v=8ec49fd0"></script>
 <meta property="og:type" content="website">
 <meta property="og:title" content="PIXELORIA — Open beta">
 <meta property="og:description" content="Summon heroes, clear waves of yokai, climb three worlds and earn MAGIC FIRE. Open beta, free to play in your browser.">
@@ -482,7 +482,7 @@ b{font-weight:700}
 #devP .is{width:9px;height:9px;vertical-align:-1px}
 #devP .ii{width:16px;height:16px;margin:-4px 1px -3px 0}
 </style>
-<link rel="stylesheet" href="look/look.css?v=8173e33c">
+<link rel="stylesheet" href="look/look.css?v=ad2b2067">
 </head>
 <body>
 <canvas id="side" aria-hidden="true"></canvas>
@@ -602,7 +602,7 @@ b{font-weight:700}
   </div>
 </div>
 
-<script src="look/look.js?v=419e3110"></script>
+<script src="look/look.js?v=7094b06b"></script>
 <script>
 // On the website (the game lives in its game/ folder) the game needs a wallet: Play for Free connects one and keeps its
 // address in this browser ('pixeloria.wallet'). Without one, go back to the site's Connect Wallet window (index.html#play).
@@ -652,7 +652,8 @@ function fit(){const d=devicePixelRatio||1,W=innerWidth,H=innerHeight,turn=PHONE
   LOOK.fit(k,d,turn,turn?Math.round((x+540*k)*d)/d:x,y);
   SIDE.x=x;SIDE.y=y;SIDE.k=k;SIDE.bg=null;
   const pc=!PHONE.matches,E=pc?Math.min(240,Math.max(0,Math.ceil((W/k/2-480)/2-.02))):0,F=pc?Math.min(45,Math.max(0,Math.ceil((H/k/2-270)/2-.02))):0,s=(n,v)=>game.style.setProperty(n,v+'px');
-  VIEW.set(E,F);s('--wx',E*2);s('--wy',F*2);s('--ex',pc?Math.min(E*2,2*Math.floor(x/k/2)):0);const ey=pc?Math.min(F*2,2*Math.floor(y/k/2)):0;s('--ey',ey);s('--es',2*Math.floor(ey/5));}
+  VIEW.set(E,F);s('--wx',E*2);s('--wy',F*2);s('--ex',pc?Math.min(E*2,2*Math.floor(x/k/2)):0);const ey=pc?Math.min(F*2,2*Math.floor(y/k/2)):0;s('--ey',ey);s('--es',2*Math.floor(ey/5));
+  game.classList.toggle('narrow',!(pc&&Math.min(E*2,2*Math.floor(x/k/2))>=66));} // no free space beside the four hero cards: they get narrower, so the INVENTORY fits next to them
 addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,300));fit();
 
 /* =================== PIXEL SPRITE GENERATOR =================== */
@@ -1078,7 +1079,9 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){saveGame()
 const maxLv=k=>Math.min(100,20*(1+((S.eco&&S.eco.asc&&S.eco.asc[k])||0))); // the level cap: LV 20, and every ASCEND opens 20 more (ASC 4 = LV 100)
 const lvCost=k=>Math.max(1,Math.round(Math.max(ECO_CFG.levelMin,ECO_CFG.levelBase*Math.pow(ECO_CFG.levelGrow,(S.owned[k]||1)-1))));  // fixed price, does not follow the bank
 const starNeed=k=>(S.stars[k]||0)+1;
-function heroStats(k){const d=HEROES[k],lv=S.owned[k]||1,m=Math.pow(1.08,lv-1)*(1+.2*(S.stars[k]||0))*(1+.1*(S.eco.asc[k]||0));return{hp:Math.round(d.hp*m),atk:d.atk*m};}
+// worn items (look/items.js): what hero k gets from them for one stat, and what the whole team gets. 0.12 = 12% more
+const gearOf=(k,s)=>window.PxItems?PxItems.of(k,s):0,teamGear=s=>window.PxItems?PxItems.team(s):0;
+function heroStats(k){const d=HEROES[k],lv=S.owned[k]||1,m=Math.pow(1.08,lv-1)*(1+.2*(S.stars[k]||0))*(1+.1*(S.eco.asc[k]||0));return{hp:Math.round(d.hp*m*(1+gearOf(k,'hp'))),atk:d.atk*m*(1+gearOf(k,'atk'))};}
 function refreshStats(){S.heroes.forEach(h=>{const st=heroStats(h.k),f=h.maxhp?h.hp/h.maxhp:1;h.maxhp=st.hp;h.hp=Math.round(st.hp*f);h.atk=st.atk;});}
 function levelUp(k){if(!S.owned[k])return false;const cap=maxLv(k);
   if(S.owned[k]>=cap){if(cap>=100)toast('MAX LEVEL 100');else{toast('🔒 LV '+cap+' cap: ASCEND with 🔷 Shards to unlock LV '+(cap+20));sfx('no');}return false;}
@@ -1236,13 +1239,13 @@ function killEnemy(e){
 }
 function hurtHero(h,a,e){
   a=DEV.god?0:Math.round(a*elemMul(e&&e.d.elem,h.d.elem)*(.9+Math.random()*.2));
-  h.hp-=a;h.flash=.08;h.energy=Math.min(100,h.energy+MANA.hurt);txt(h.x,h.y-62,''+a,'#ff5a5a',8);sparks(h.x,h.y-28,'#ff5a5a',4);
+  h.hp-=a;h.flash=.08;h.energy=Math.min(100,h.energy+MANA.hurt*(1+gearOf(h.k,'mana')));txt(h.x,h.y-62,''+a,'#ff5a5a',8);sparks(h.x,h.y-28,'#ff5a5a',4);
   if(h.hp<=0){h.hp=0;h.ko=true;txt(h.x,h.y-70,'K.O.','#ff5a5a',8);sfx('ko');}}
-function healHero(h,a){if(h.ko)return;a=Math.round(Math.min(a,h.maxhp-h.hp));if(a<=0)return;h.hp+=a;txt(h.x,h.y-66,'+'+a,'#7dff8a',8);}
+function healHero(h,a,by){if(h.ko)return;a*=1+gearOf(h.k,'heal')+(by&&by!==h?gearOf(by.k,'heal'):0);a=Math.round(Math.min(a,h.maxhp-h.hp));if(a<=0)return;h.hp+=a;txt(h.x,h.y-66,'+'+a,'#7dff8a',8);}
 function gainXp(v){} // the player level was removed; heroes level up with MAGIC FIRE
 function cast(h){
   if(h.ko||h.energy<100||S.phase!=='fight')return;h.energy=0;h.animT=.5;h.casting=.5;
-  const sk=h.d.skill,dmg=h.atk*sk.m,al=S.enemies.filter(e=>e.hp>0);
+  const sk=h.d.skill,dmg=h.atk*sk.m*(1+gearOf(h.k,'skill')),al=S.enemies.filter(e=>e.hp>0);
   showSuper(h);S.shake=.35;S.flash=.12;sfx('skill');
   const front=[...al].sort((a,b)=>a.x-b.x),top3=front.slice(0,3),hit=(list,q=true)=>list.forEach(e=>hitEnemy(e,dmg,sk.c,h.k,q));
   const cx=front.length?front.slice(0,4).reduce((s,e)=>s+e.x,0)/Math.min(4,front.length):320,cy=front.length?front[0].y:200;
@@ -1255,7 +1258,7 @@ function cast(h){
   if(sk.fx==='tornado'){V('nature/tornado',cx,cy+6,2.2);al.forEach(e=>{if(!e.d.boss)e.x+=(cx-e.x)*.5;});hit(al);al.forEach(e=>{if(e.hp>0)stunE(e,.9);});return;}
   if(sk.fx==='bind'){top3.slice(0,2).forEach(e=>V('shadow/shadow-tendrils',e.x,e.y,1.8));hit(al);al.forEach(e=>{if(e.hp>0)stunE(e,2);});return;}
   if(sk.fx==='heal'){V('holy/heal-aoe',180,205,2.6);
-    S.heroes.forEach(o=>healHero(o,o.maxhp*.35));hit(al);return;} // heals the living only: K.O. heroes stay down until the wave ends
+    S.heroes.forEach(o=>healHero(o,o.maxhp*.35,h));hit(al);return;} // heals the living only: K.O. heroes stay down until the wave ends
   if(sk.fx==='meteor'){V('fire/meteor',cx,cy,2.4);later(650,()=>{S.shake=.6;sfx('boom');hit(S.enemies.filter(e=>e.hp>0));});return;}
   if(PFX.ok){
     if(sk.fx==='slash'){pfx('melee/sword-slash',h.x+6,h.y,{life:.75});top3.forEach(e=>pfx('impacts/crit-hit',e.x-6,e.y,{life:.9}));hit(al.filter(e=>e.x>h.x-10&&e.x<h.x+280));}
@@ -1299,11 +1302,11 @@ function update(dt){
       if(dist>3){const sp=Math.min(dist,85*dt);h.x+=dx/dist*sp;h.y+=dy/dist*sp;h.moving=true;h.walk+=dt;}}
     h.cd-=dt;
     if(tgt&&S.phase==='fight'){const inR=h.d.melee?Math.abs(tgt.x-h.x)<=h.d.range+6+Math.min(back,20)&&Math.abs(tgt.y-h.y)<26:Math.abs(tgt.x-h.x)<=h.d.range+back;
-      if(inR&&h.cd<=0){h.cd=h.d.rate;h.animT=.28;
+      if(inR&&h.cd<=0){h.cd=h.d.rate/(1+gearOf(h.k,'speed'));h.animT=.28;
         if(h.d.melee){hitEnemy(tgt,h.atk,h.d.skill.c,h.k);if(!PFX.ok)S.fx.push({t:'slash',x:tgt.x-4,y:tgt.y-20*tgt.sc,life:.16,col:h.k==='kuro'?'#c77dff':'#fff6d0'});}
         else S.projs.push({x:h.x+16,y:h.y-32,tgt,col:h.d.proj,arrow:h.d.arrow,dmg:h.atk,src:h.k});
-        if(h.d.heal){let low=null;for(const o of heroesUp)if(o.hp<o.maxhp&&(!low||o.hp/o.maxhp<low.hp/low.maxhp))low=o;if(low)healHero(low,h.atk*.8);}
-        h.energy=Math.min(100,h.energy+MANA.hit);}
+        if(h.d.heal){let low=null;for(const o of heroesUp)if(o.hp<o.maxhp&&(!low||o.hp/o.maxhp<low.hp/low.maxhp))low=o;if(low)healHero(low,h.atk*.8,h);}
+        h.energy=Math.min(100,h.energy+MANA.hit*(1+gearOf(h.k,'mana')));}
       if(h.energy>=100&&S.auto&&passOn('auto'))cast(h);}
   }
   // enemies
@@ -1694,8 +1697,8 @@ function portrait(k,cnv,full){if(LOOK.portrait(k,cnv,full))return;const g=cnv.ge
 function stars(r){return '★'.repeat(RAR[r].st>5?5:RAR[r].st)+(RAR[r].st>5?'+':'');}
 const starStr=k=>{const s=S.stars[k]||0;return s?'<span style="color:#ffd84a">★'+s+'</span>':'';};
 function buildCards(){const w=$('cards');w.innerHTML='';
-  S.heroes.forEach((h,i)=>{const d=h.d,c=document.createElement('div');c.className='card c-'+d.rar;c.style.left=(104+i*212)+'px';c.style.borderColor=RAR[d.rar].c;c.title=d.title+' · '+RAR[d.rar].n;
-    c.innerHTML=ic(`<canvas width="60" height="60"></canvas>${LOOK.el(d.elem)}<div class="nm ol">${d.name}</div><div class="lv ol">LV ${S.owned[h.k]}${S.stars[h.k]?' ★'+S.stars[h.k]:''}</div>
+  S.heroes.forEach((h,i)=>{const d=h.d,c=document.createElement('div');c.className='card c-'+d.rar;c.style.left='calc(var(--c0,104px) + '+i+'*var(--cs,212px))';c.style.borderColor=RAR[d.rar].c;c.title=d.title+' · '+RAR[d.rar].n;
+    c.innerHTML=ic(`<canvas width="60" height="60"></canvas>${LOOK.el(d.elem)}<div class="nm ol">${d.name}</div><div class="lv ol"><span${S.owned[h.k]>9&&S.stars[h.k]?' class="lvw"':''}>LV </span>${S.owned[h.k]}${S.stars[h.k]?' ★'+S.stars[h.k]:''}</div>
       <div class="bar hp"><u></u><i></i><b class="ol"></b></div><div class="bar en"><i></i></div>`);
     portrait(h.k,c.querySelector('canvas'));c.onclick=()=>{if(h.energy>=100)cast(h);else toast('Energy is not full yet');};
     w.appendChild(c);h.card=c;});}
@@ -1709,7 +1712,7 @@ function ui(){
     p.push(i===5?`<i class="pip boss${done?' done':cur?' cur':''}"></i>`:`<i class="pip${done?' done':cur?' cur':''}"></i>`);}$('pips').innerHTML=p.join('');}
   $('gems').textContent=fmtT(ecoBal());$('shard').textContent=S.shard;passCheck();
   for(const h of S.heroes){if(!h.card)continue;const c=h.card;
-    LOOK.cardHp(c,h);c.querySelector('.hp b').textContent=fmtT(Math.ceil(h.hp));
+    LOOK.cardHp(c,h);const hp=Math.ceil(h.hp);c.querySelector('.hp b').textContent=!game.classList.contains('narrow')||hp<1e5||(hp>=1e6&&hp<1e7)?fmtT(hp):hp<1e6?Math.floor(hp/1e3)+'K':hp<1e8?(hp/1e6).toFixed(1)+'M':Math.floor(hp/1e6)+'M';
     c.classList.toggle('ready',h.energy>=100&&!h.ko);c.classList.toggle('ko',h.ko);}
 }
 
@@ -1765,8 +1768,8 @@ function inspUpdate(){let u=INSP.u;if(!u)return;
   const bars=$('inHp');bars.firstChild.style.cssText='width:'+hp/max*100+'%;background:'+(hero?'#3fbf5a':'#e0354f');
   const ht=fmtT(Math.ceil(hp))+' / '+fmtT(Math.ceil(max));if(bars.lastChild.textContent!==ht)bars.lastChild.textContent=ht;
   $('inEn').firstChild.style.cssText=hero?'width:'+u.energy+'%;background:'+(u.energy>=100?'#ffd84a':'#3d86e8'):'width:'+(u.maxShield?u.shield/u.maxShield*100:0)+'%;background:#9fe7ff';
-  const st=hero?[['atk',inNum(u.atk)],['rate',(1/d.rate).toFixed(1)+'/s'],['range',d.melee?'MELEE':''+d.range],['skill',inNum(u.atk*d.skill.m)]]
-    :[['atk',inNum(u.atk)],['rate',(1/1.15).toFixed(1)+'/s'],['move',''+Math.round(u.spd)],d.boss?['shard',shardPct(S.wave)]:['coin',fmtS(u.gold*spdMul()*ECO_CFG.drop*(1+streakBonus()+premTok()))]];
+  const st=hero?[['atk',inNum(u.atk)],['rate',((1+gearOf(u.k,'speed'))/d.rate).toFixed(1)+'/s'],['range',d.melee?'MELEE':''+d.range],['skill',inNum(u.atk*d.skill.m*(1+gearOf(u.k,'skill')))]]
+    :[['atk',inNum(u.atk)],['rate',(1/1.15).toFixed(1)+'/s'],['move',''+Math.round(u.spd)],d.boss?['shard',shardPct(S.wave)]:['coin',fmtS(u.gold*spdMul()*ECO_CFG.drop*(1+streakBonus()+premTok()+teamGear('token')))]];
   const key=st.join();if(key!==INSP.key){INSP.key=key;document.querySelectorAll('.inS').forEach((c,i)=>{c.dataset.s=st[i][0];c.title=IN_HELP[st[i][0]].replace('🔷 ','');c.firstChild.style.backgroundPosition=-22*IN_ICO.indexOf(st[i][0])+'px 0';c.lastChild.textContent=st[i][1];});}
   // the live portrait: the fighter's own animation over its element
   const g=$('inC').getContext('2d'),im=IN_IMG.stage,f=Math.floor(performance.now()/160)%4;g.imageSmoothingEnabled=false;g.clearRect(0,0,60,58);
@@ -1912,7 +1915,11 @@ function takeHeroes(list){const got=[];
 // one summon from the server: pay for it and take the heroes, once (sid remembers the last one)
 function takeRoll(q,quiet){if(q.id<=(S.sid||0))return [];
   S.sid=q.id;
-  if(!q.n&&q.got&&q.got.length){for(const g of q.got){if(g.s){S.shard+=g.s;if(!quiet)toast('🏪 From the Arena Shop: +'+g.s+' Shard');}if(g.x2){moreSpeed(g.x2);if(!quiet)toast('🏪 From the Arena Shop: x2 speed for '+g.x2+' hour');}}saveGame();return [];} // Arena supplies (supabase/arena.sql)
+  if(!q.n&&q.got&&q.got.length){for(const g of q.got){if(g.s){S.shard+=g.s;if(!quiet)toast((g.trash?'🔷 Found in the trash: +':'🏪 From the Arena Shop: +')+g.s+(g.s>1?' Shards':' Shard'));}if(g.x2){moreSpeed(g.x2);if(!quiet)toast('🏪 From the Arena Shop: x2 speed for '+g.x2+' hour');}
+    if(g.box){const T=S.eco.T;ecoTake(q.cost);T.bal+=q.cost;T.sink+=q.cost;S.eco.backT+=q.cost;if(!quiet){toast('🎁 From the Arena Chest: '+g.box.length+(g.box.length>1?' items':' item')+' for your bag');window.PxItems?.soon();}} // Arena Chests paid with MAGIC FIRE
+    if(g.buy){ecoTake(q.cost);S.eco.T.bal+=Math.ceil(q.cost*.1);} // an item from another player: the price, 10% of it is the market's fee
+    if(g.sold){S.eco.game+=-q.cost;toast('🏪 SOLD: '+(window.ItemData?.BY[g.sold]?.n||'your item')+' · +'+fmtT(-q.cost)+' ⚡');sfx('cash');}}
+    if(window.PxItems)PxItems.refresh(true);saveGame();return [];} // Arena supplies (supabase/arena.sql)
   if(!q.n){const v=-q.cost;S.eco.game+=v;S.eco.T.bal-=v;saveGame();if(q.pity&&q.pity.ref){toast('💌 +'+fmtT(v)+' ⚡ from your friends!');sfx('star');}else starterShow(v);return [];} // 2% from invited friends, or: // not a summon: the tester gift, 100,000,000 once per wallet
   ecoTake(q.cost);S.eco.T.bal+=q.cost;S.eco.T.sink+=q.cost;S.eco.backT+=q.cost;S.pity={m:q.pity.m,l:q.pity.l};return takeHeroes(q.got);}
 function starterShow(v){if(TV.on){setTimeout(starterShow,500,v);return;}$('startN').textContent='+'+Math.round(v).toLocaleString('en-US')+' MAGIC FIRE';$('mStart').classList.add('show');sfx('star');} // after the tutorial
@@ -2125,7 +2132,7 @@ $('sumC').onpointerdown=e=>{e.stopPropagation();sumTap();};
 addEventListener('keydown',e=>{if(SUMC.on&&(e.key===' '||e.key==='Enter'||e.key==='Escape')){e.preventDefault();sumTap();}});
 $('sBack').onclick=()=>{$('mSum').classList.remove('show');openShop('SUMMON');};
 // SHOP — one place to browse and buy: summons, shards, boosts and tokens
-const SHOP_CATS=[['ALL','★ALL'],['PREMIUM','👑PREMIUM'],['SUMMON','🌙SUMMON'],['SHARDS','🔷SHARDS'],['BOOSTS','⛩BOOSTS'],['TOKENS','⚡TOKENS']];
+const SHOP_CATS=[['ALL','★ALL'],['PREMIUM','👑PREMIUM'],['SUMMON','🌙SUMMON'],['ARENA','⚔ARENA SHOP'],['SHARDS','🔷SHARDS'],['BOOSTS','⛩BOOSTS'],['TOKENS','⚡TOKENS']];
 const SHOP=[
   {cat:'PREMIUM',prem:1,name:'PREMIUM PASS'},
   {cat:'SUMMON',name:'CRIMSON MOON · x1',desc:'One summon. RARE 62% · EPIC 27% · LEGEND 9% · MYTHIC 2%. A MYTHIC is guaranteed by summon 60.',
@@ -2208,7 +2215,7 @@ function mkList(h,price){const M=S.mkt,now=Date.now(),k=h.k;if(!S.eco.merchant){
 function mkReturn(L,ended){const M=S.mkt;M.my=M.my.filter(x=>x!==L);
   if(L.t==='shard')S.shard+=L.n;else mkGive(L);
   mkHist('back',mkName(L),0,'');if(ended)toast('⏳ Listing ended: '+mkName(L)+' is back with you');saveGame();}
-function mkBadge(){const b=$('mktB');if(!b)return;b.classList.toggle('shut',!MKT.open);let s=b.querySelector('.mkBdg');const t=!MKT.open?'SOON':S.mkt.unseen?'+'+S.mkt.unseen:'';
+function mkBadge(){const b=$('mktB');if(!b)return;const items=window.PxItems;b.classList.toggle('shut',!MKT.open&&!items);let s=b.querySelector('.mkBdg');const t=!MKT.open?(items?'':'SOON'):S.mkt.unseen?'+'+S.mkt.unseen:'';
   if(t){if(!s){s=document.createElement('span');s.className='mkBdg ol'+(MKT.open?'':' soon');b.appendChild(s);}if(s.textContent!==t)s.textContent=t;}else if(s)s.remove();}
 // every second: ended listings come back (all of them while the market is closed), locks and sale money run out
 function mkTick(){const now=Date.now(),M=S.mkt,open=$('mMkt').classList.contains('show');M.last=now;
@@ -2325,7 +2332,8 @@ function mkRender(keep){const M=S.mkt,b=$('mkBody'),sc0=keep&&$('mkScroll')?$('m
 function mkMerchant(){if(!S.wallet){S.wallet=W_ADDR;document.getElementById('wallet').classList.add('on');walletLabel();toast('🦊 Wallet connected (demo, no real transactions)');mkRender(true);return;}
   S.eco.merchant=true;showBanner('MERCHANT UNLOCKED!','#7dff8a');sfx('star');sfx('cash');
   toast('🏪 You are a MERCHANT! You can now sell heroes and 🔷 Shards');saveGame();mkRender(true);}
-function openMkt(tab){if(!MKT.open){toast('🏪 The MARKET opens at the official launch');sfx('no');return;}if(tab)MK.tab=tab;
+function openMkt(tab){if(!MKT.open&&window.PxItems){PxItems.open('market');return;} // until the launch players trade items only
+  if(!MKT.open){toast('🏪 The MARKET opens at the official launch');sfx('no');return;}if(tab)MK.tab=tab;
   const t=$('mkTitle');if(supReady()&&!t.querySelector('canvas')){const w=sumWord('MARKETPLACE',RAR.L.c),c=document.createElement('canvas');c.width=w.width;c.height=20;c.getContext('2d').drawImage(w,0,0);c.style.width=(w.width*2)+'px';t.innerHTML='';t.appendChild(c);}
   mkTicker();mkRender();$('mMkt').classList.add('show');mkAnim();sfx('coin');}
 // the buy / sell sheet
@@ -2395,14 +2403,15 @@ function shopArt(it,el){
   else if(it.art==='b-farm'){const d=document.createElement('div');d.className='fart';d.style.width=d.style.height='96px';d.style.backgroundSize='768px 96px';d.style.animationName='pcr96';el.appendChild(d);}
   else{const im=new Image();im.src='sprites/ui/'+it.art+'.png';im.style.width='96px';im.style.height='96px';el.appendChild(im);}}
 function renderShop(){
-  $('shBal').innerHTML=ic('<span class="inset">⚡<b class="px">'+fmtT(ecoBal())+'</b></span><span class="inset">🔷<b class="px">'+S.shard+'</b></span>');
+  $('shBal').innerHTML=ic('<span class="inset">⚡<b class="px">'+fmtT(ecoBal())+'</b></span><span class="inset">🔷<b class="px">'+S.shard+'</b></span>')+(window.ArenaShop?ArenaShop.badge():'');
   const nav=$('shNav');nav.innerHTML='';
-  SHOP_CATS.forEach(([k,l])=>{const b=document.createElement('button');b.className='btn ol'+(k===shopCat?' on':'')+(k==='PREMIUM'?' pnav':'');
-    b.innerHTML=ic(l)+'<span class="cnt">'+(k==='ALL'?SHOP.length:SHOP.filter(i=>i.cat===k).length)+'</span>';
+  SHOP_CATS.forEach(([k,l])=>{if(k==='ARENA'&&!window.ArenaShop)return;const b=document.createElement('button');b.className='btn ol'+' n'+k+(k===shopCat?' on':'')+(k==='PREMIUM'?' pnav':'');
+    b.innerHTML=ic(l)+'<span class="cnt">'+(k==='ARENA'?ArenaShop.ITEMS.length+1:k==='ALL'?SHOP.length:SHOP.filter(i=>i.cat===k).length)+'</span>';
     b.onclick=()=>{shopCat=k;sfx('up');renderShop();$('shGrid').scrollTop=0;};nav.appendChild(b);});
-  const g=$('shGrid');g.innerHTML='';
+  const g=$('shGrid'),top=g.scrollTop;g.innerHTML='';
   const cats=shopCat==='ALL'?SHOP_CATS.slice(1).map(c=>c[0]):[shopCat];
-  cats.forEach(cat=>{const items=SHOP.filter(i=>i.cat===cat);if(!items.length)return;
+  cats.forEach(cat=>{if(cat==='ARENA'){if(window.ArenaShop)ArenaShop.shelf(g,shopCat==='ALL');return;} // Medals and the Arena Chest (arena-shop.js)
+    const items=SHOP.filter(i=>i.cat===cat);if(!items.length)return;
     if(cat==='PREMIUM'){g.appendChild(premCard('shop'));return;} // the premium pass heads the shop: no section title, just the glowing card
     if(cat==='BOOSTS'&&shopCat==='BOOSTS')g.appendChild(premCard('shop')); // and sits on top of the boosts it includes
     const lbl=SHOP_CATS.find(c=>c[0]===cat)[1],h=document.createElement('div');h.className='shSec ol';
@@ -2417,7 +2426,7 @@ function renderShop(){
       b.innerHTML=ic(off&&it.offLabel?it.offLabel:it.label||('⚡'+fmtT(p)));
       if(off)b.disabled=true;else if(p&&ecoBal()<p)b.classList.add('dim');
       b.onclick=()=>{if(it.buy()!==false)renderShop();};
-      c.appendChild(b);g.appendChild(c);});});}
+      c.appendChild(b);g.appendChild(c);});});g.scrollTop=top;}
 // summon from the shop: show the banner screen with the results
 function openSummon(){sumLabels();renderPity($('pity'));$('res').innerHTML='';const f=$('feat');f.innerHTML='';f.style.display='flex';if(LOOK.on('ryu'))f.innerHTML=LOOK.moon();else [['hikari',120],['ryu',160],['kuro',120]].forEach(([k,sz])=>{const c=document.createElement('canvas');c.width=60;c.height=48;c.style.width=sz*1.25+'px';c.style.height=sz+'px';portrait(k,c,true);f.appendChild(c);});
   $('mSum').classList.add('show');}
@@ -2530,7 +2539,7 @@ function buyFarm(days){const C=ECO_CFG.farm,price=days===3?C.d3:C.d1;if(!ecoSpen
 const awayStr=s=>{const m=Math.floor(s/60),h=Math.floor(m/60),d=Math.floor(h/24);return d?d+'d '+String(h%24).padStart(2,'0')+'h':h?h+'h '+String(m%60).padStart(2,'0')+'m':m+'m';};
 function idleCalc(away,fs){const C=ECO_CFG.farm,eff=fs*C.mul,perMin=(20+S.wave*7.5)*waveMul(S.wave);
   const g=Math.round(eff/60*perMin),x=Math.round(eff/60*(1+S.wave*.3)),boss=Math.floor(fs/60/C.bossMin);
-  return {g,x,boss,est:Math.max(0,Math.min(g*ECO_CFG.drop*ecoScale()*(1+streakBonus()+premTok()),S.eco.T.bal))};}
+  return {g,x,boss,est:Math.max(0,Math.min(g*ECO_CFG.drop*ecoScale()*(1+streakBonus()+premTok()+teamGear('token')),S.eco.T.bal))};}
 function idleRewards(quiet){if(!lastAt)return;const now=Date.now(),away=(now-lastAt)/1000;if(away<60)return;
   const fs=Math.max(0,Math.min(now,S.eco.farmUntil||0)-lastAt)/1000,r=idleCalc(away,fs),farm=fs>=60;if(quiet&&!farm)return;
   let sh=0;const p=Math.min(1,shardChance(S.wave)*ecoMul());for(let i=0;i<r.boss;i++)if(Math.random()<p)sh++;
@@ -2570,7 +2579,7 @@ const premTok=()=>premOn()?ECO_CFG.prem.tok:0; // PREMIUM: +10% on every token e
 let capToast=-99;
 const spdMul=()=>S.speed>=2&&!DEV.speed?ECO_CFG.speedEarn:1; // battle drops only (not idle rewards)
 function ecoEarn(base){const E=S.eco,T=E.T,C=ECO_CFG;
-  const give=Math.max(0,Math.min(base*C.drop*ecoScale()*(1+streakBonus()+premTok()),T.bal));
+  const give=Math.max(0,Math.min(base*C.drop*ecoScale()*(1+streakBonus()+premTok()+teamGear('token')),T.bal));
   if(give<=0){if(S.t-capToast>20||S.t<capToast){capToast=S.t;toast('🏦 The Reward Pool is empty — no more ⚡ MAGIC FIRE drops');}return 0;}
   T.bal-=give;T.out+=give;E.today+=give;E.free+=give;return give;}
 // daily reset: send the second half of yesterday's withdrawal, roll the streak
@@ -2599,7 +2608,7 @@ function ecoCompound(max=Infinity){const E=S.eco,T=E.T,amt=Math.floor(Math.min(E
   sfx('star');toast('⚡ KEPT IN GAME: '+fmtT(amt)+' → '+fmtT(amt+bonus)+' (+10%)');saveGame();return true;}
 function ecoBless(){if(!ecoSpend(ECO_CFG.blessPrice))return false;
   S.eco.blessUntil=Math.max(Date.now(),S.eco.blessUntil)+864e5;sfx('star');toast('🧧 SHRINE BLESSING: +25% boss 🔷 Shard luck (24h)');saveGame();return true;}
-const shardChance=w=>Math.min(SHARD_CFG.bossMax,SHARD_CFG.bossChance+SHARD_CFG.bossGrow*(stageOf(w)-1))*SHARD_CFG.dropMul; // stronger boss = better shard odds
+const shardChance=w=>Math.min(SHARD_CFG.bossMax,SHARD_CFG.bossChance+SHARD_CFG.bossGrow*(stageOf(w)-1))*SHARD_CFG.dropMul*(1+teamGear('shard')); // stronger boss = better shard odds
 const shardPct=w=>+(shardChance(w)*100).toFixed(2)+'%';
 const shardPrice=()=>SHARD_CFG.price; // fixed: 100,000
 function buyShard(n=1){const p=shardPrice()*n;if(!ecoSpend(p))return false;S.shard+=n;sfx('star');toast('🔷 +'+n+' SHARD'+(n>1?'S':'')+' (−'+fmtT(p)+' ⚡)');saveGame();return true;}
@@ -3203,7 +3212,9 @@ POOL ${fmtT(e.T.bal)}   STREAK ${e.streak}`;}
 </script>
 <script src="look/arena-rules.js?v=f7fb5d6a"></script>
 <script src="look/arena.js?v=d7479946"></script>
-<script src="look/arena-shop.js?v=ca38c8e2"></script>
+<script src="look/arena-shop.js?v=e4c3635f"></script>
 <script src="look/farm-time.js?v=cf7f7199"></script>
+<script src="look/item-data.js?v=b63ef04d"></script>
+<script src="look/items.js?v=a332d10c"></script>
 </body>
 </html>

@@ -95,6 +95,15 @@
   const arenaRivals = might => call('arena_rivals', { p_might: might });                          // [{ name, team, chosen, w: { hero: { lv, st, asc } }, frame, title, skin }]
   const arenaBuy = item => call('arena_buy', { p_item: item });                                    // { ok, state, pending: [...] } · { no: 'why', state }
 
+  // items (supabase/items.sql). state = { items: [{ id, k, v, t, tv, h: hero, p: price, w: not paid yet }], hist }
+  const itemsState = () => call('items_state');
+  const itemChest = (n, pay) => call('item_chest', { p_n: n, p_pay: pay });                        // 1, 5 or 10. 'medal': { ok, items, state: the Arena's } · 'token': { ok, pending } · { no }
+  const itemTrash = ids => call('item_trash', { p_ids: ids });                                     // state + { ok, n, s: Shards found, pending } or { no }
+  const itemWear = (id, hero) => call('item_wear', { p_id: id, p_hero: hero || null });             // state + { ok } or { no: 'why' }, hero null = take it off
+  const itemSell = (id, price) => call('item_sell', { p_id: id, p_price: price || null });          // the same, price null = take the offer back
+  const itemMarket = () => call('item_market');                                                    // [{ id, k, v, t, tv, p, who, me }]
+  const itemBuy = (id, price) => call('item_buy', { p_id: id, p_price: price });                    // { ok, pending } · { no: 'why', pending? }
+
   // usernames (supabase/usernames.sql): the player's own or null · pick one: { ok: name } or { no: 'why' }
   const username = () => call('my_username');
   const setUsername = name => call('set_username', { p_name: name });
@@ -123,5 +132,5 @@
     return data === true;
   }
 
-  window.PXCloud = { ready, hasSession, user, standardWallet, signIn, signOut, load, save, summon, arenaState, arenaStart, arenaFinish, arenaRivals, arenaBuy, username, setUsername, resetUsername, leaderboard, referralInfo, useReferral, claimReferral, testers, topPlayers, review, playerCount, isDev };
+  window.PXCloud = { ready, hasSession, user, standardWallet, signIn, signOut, load, save, summon, arenaState, arenaStart, arenaFinish, arenaRivals, arenaBuy, itemsState, itemChest, itemTrash, itemWear, itemSell, itemMarket, itemBuy, username, setUsername, resetUsername, leaderboard, referralInfo, useReferral, claimReferral, testers, topPlayers, review, playerCount, isDev };
 })();

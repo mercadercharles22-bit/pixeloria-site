@@ -1,0 +1,124 @@
+// PIXELORIA — the 50 items heroes can wear: what they are and how strong they can be. Numbers only, no pictures and no page, so the game,
+// the wiki and the tests all read the same list. supabase/items.sql holds the same table and rolls every real item:
+// change both together, the server first.
+//
+// An item has a SLOT, a RARITY and a MAIN BONUS that never change. Every copy that comes out of a chest rolls how strong its main bonus is,
+// and a random TRAIT on top: any bonus of the game, about half as strong as a main bonus. Two copies are almost never the same.
+// Skill bonuses (fire, water, wind, light, dark) work only on a hero of that element. MAGIC FIRE and Shard luck count for the whole team.
+(() => {
+const SLOTS = { weapon: 'WEAPON', armor: 'ARMOR', boots: 'BOOTS', ring: 'RING', wing: 'WINGS', crown: 'CROWN' };
+// C: crowns are rarer than every MYTHIC. chance = out of 1000 chests · lo, hi = what a player may ask for one in the market
+const RAR = {
+  R: { n: 'RARE', c: '#4ca8ff', chance: 714, lo: 1000, hi: 1e6, fair: 1e4 },
+  E: { n: 'EPIC', c: '#c77dff', chance: 270, lo: 1000, hi: 4e6, fair: 6e4 },
+  L: { n: 'LEGEND', c: '#ffd84a', chance: 8, lo: 1000, hi: 1e8, fair: 3e6 },
+  M: { n: 'MYTHIC', c: '#ff4d6d', chance: 5, lo: 1000, hi: 2.5e8, fair: 8e6 },
+  C: { n: 'CROWN', c: '#fff0a8', chance: 3, lo: 1000, hi: 5e8, fair: 2e7 },
+};
+// n = name · s = the short line on an item · d = what it does · v = the main bonus in %, lowest and highest, for R, E, L, M and C
+const EL = { R: [2, 3], E: [4, 5], L: [6, 8], M: [9, 11], C: [12, 15] };
+const STATS = {
+  atk: { n: 'ATTACK', d: 'The hero hits harder, with normal hits and skills', v: { R: [1, 2], E: [3, 4], L: [5, 6], M: [7, 8], C: [10, 12] } },
+  hp: { n: 'HEALTH', d: 'The hero has more HP', v: { R: [2, 3], E: [4, 5], L: [6, 8], M: [9, 11], C: [13, 16] } },
+  speed: { n: 'ATTACK SPEED', d: 'The hero hits more often', v: { R: [1, 1], E: [2, 2], L: [3, 4], M: [5, 6], C: [7, 8] } },
+  mana: { n: 'MANA', d: 'The skill is ready sooner', v: { R: [1, 2], E: [3, 4], L: [5, 6], M: [7, 9], C: [10, 12] } },
+  heal: { n: 'HEALING', d: 'The hero gives and gets more healing', v: { R: [2, 3], E: [4, 6], L: [7, 9], M: [10, 12], C: [14, 17] } },
+  token: { n: 'MAGIC FIRE', d: 'The whole team earns more MAGIC FIRE', v: { R: [1, 1], E: [2, 2], L: [3, 3], M: [4, 4], C: [5, 6] } },
+  shard: { n: 'SHARD LUCK', d: 'Bosses drop Shards more often for the whole team', v: { R: [1, 1], E: [2, 2], L: [3, 4], M: [5, 6], C: [7, 9] } },
+  fire: { n: 'FIRE SKILL', d: 'A fire hero does more damage with its skill', el: 1, v: EL },
+  water: { n: 'WATER SKILL', d: 'A water hero does more damage with its skill', el: 1, v: EL },
+  wind: { n: 'WIND SKILL', d: 'A wind hero does more damage with its skill', el: 1, v: EL },
+  light: { n: 'LIGHT SKILL', d: 'A light hero does more damage with its skill', el: 1, v: EL },
+  dark: { n: 'DARK SKILL', d: 'A dark hero does more damage with its skill', el: 1, v: EL },
+  skill: { n: 'ALL SKILLS', d: 'Any hero does more damage with its skill', v: EL }, // only the MOON CROWN has it, it is never a trait
+};
+const TRAITS = ['atk', 'hp', 'speed', 'mana', 'heal', 'token', 'shard', 'fire', 'water', 'wind', 'light', 'dark'];
+const CAP = 15; // MAGIC FIRE and Shard luck of the whole team together, in %
+const CHEST = 100; // Medals for one Arena Chest,
+const CHEST_T = 25000; // or this much MAGIC FIRE. 1, 5 or 10 at once
+const BAG = 300; // the most items a player can hold when opening chests
+const TRASH = .015; // the chance that an item thrown away leaves 1 or 2 Shards
+const FEE = .10; // the market keeps 10%, like the Marketplace
+
+// k: the order here is the order of the pictures in look/item-art/i-items.png
+const LIST = [
+  // rings
+  ['r-fire', 'RING OF FIRE', 'ring', 'R', 'fire', 'A small flame that never burns its owner.'],
+  ['r-tide', 'TIDE RING', 'ring', 'R', 'water', 'Hold it to your ear and you hear the sea.'],
+  ['r-breeze', 'BREEZE RING', 'ring', 'R', 'wind', 'Woven from a leaf that never touched the ground.'],
+  ['r-sun', 'SUN RING', 'ring', 'E', 'light', 'Warm, even on the coldest night.'],
+  ['r-shade', 'SHADE RING', 'ring', 'E', 'dark', 'It is always a little darker around it.'],
+  ['r-coin', 'COIN RING', 'ring', 'R', 'token', 'An old lucky coin on a copper band.'],
+  ['r-shard', 'SHARD RING', 'ring', 'E', 'shard', 'A splinter of a Shard. It knows where others hide.'],
+  ['r-clover', 'CLOVER RING', 'ring', 'R', 'heal', 'Four green leaves that close small wounds.'],
+  ['r-snake', 'SNAKE RING', 'ring', 'L', 'speed', 'It bites its own tail and makes hands quick.'],
+  ['r-eye', 'DRAGON EYE', 'ring', 'M', 'atk', 'It opens when a fight begins.'],
+  // weapons
+  ['w-wood', 'WOODEN SWORD', 'weapon', 'R', 'atk', 'Every master started with one of these.'],
+  ['w-bow', 'HUNTER BOW', 'weapon', 'R', 'speed', 'Light, quiet and fast.'],
+  ['w-axe', 'IRON AXE', 'weapon', 'R', 'atk', 'Made for wood. Good at everything else too.'],
+  ['w-dagger', 'TWIN DAGGERS', 'weapon', 'E', 'speed', 'Two blades, twice the trouble.'],
+  ['w-hammer', 'WAR HAMMER', 'weapon', 'E', 'atk', 'One hit is usually enough.'],
+  ['w-katana', 'FLAME KATANA', 'weapon', 'L', 'fire', 'The smith forgot to cool it down. It never did.'],
+  ['w-spear', 'FROST SPEAR', 'weapon', 'L', 'water', 'A spike of ice that does not melt.'],
+  ['w-fan', 'STORM FAN', 'weapon', 'E', 'wind', 'One wave starts a storm.'],
+  ['w-staff', 'STAR STAFF', 'weapon', 'E', 'mana', 'A fallen star, tied to a branch.'],
+  ['w-scepter', 'SUN SCEPTER', 'weapon', 'L', 'light', 'It shines on those who are right.'],
+  ['w-scythe', 'SOUL SCYTHE', 'weapon', 'L', 'dark', 'It cuts shadows first.'],
+  ['w-dragon', 'DRAGON BLADE', 'weapon', 'M', 'atk', 'Cut from a dragon tooth. It is still angry.'],
+  // wings
+  ['g-leaf', 'LEAF WINGS', 'wing', 'R', 'speed', 'Two big leaves and a lot of hope.'],
+  ['g-paper', 'PAPER WINGS', 'wing', 'R', 'mana', 'Folded from pages of an old spell book.'],
+  ['g-fly', 'DRAGONFLY WINGS', 'wing', 'R', 'wind', 'They hum when the wind turns.'],
+  ['g-crow', 'CROW WINGS', 'wing', 'E', 'dark', 'Black feathers from the Crimson Castle.'],
+  ['g-butter', 'BUTTERFLY WINGS', 'wing', 'E', 'heal', 'Their dust makes you feel better.'],
+  ['g-ice', 'ICE WINGS', 'wing', 'L', 'mana', 'Clear and cold. They keep your head cool.'],
+  ['g-angel', 'ANGEL WINGS', 'wing', 'L', 'heal', 'White feathers that look after everyone.'],
+  ['g-phoenix', 'PHOENIX WINGS', 'wing', 'M', 'fire', 'They burn, fall to ash and grow back.'],
+  // armor
+  ['a-robe', 'TRAVEL ROBE', 'armor', 'R', 'mana', 'Full of pockets, and every pocket has a charm.'],
+  ['a-vest', 'LEATHER VEST', 'armor', 'R', 'hp', 'Old, patched and still strong.'],
+  ['a-chain', 'CHAIN MAIL', 'armor', 'R', 'hp', 'A thousand small rings.'],
+  ['a-turtle', 'TURTLE SHELL', 'armor', 'E', 'hp', 'Its first owner lived 300 years.'],
+  ['a-monk', 'MONK ROBE', 'armor', 'E', 'heal', 'Breathe in. Breathe out.'],
+  ['a-coat', 'MERCHANT COAT', 'armor', 'E', 'token', 'It smells of coins.'],
+  ['a-samurai', 'SAMURAI ARMOR', 'armor', 'L', 'hp', 'Worn by the last guard of the mountain.'],
+  ['a-crystal', 'CRYSTAL ARMOR', 'armor', 'L', 'shard', 'It rings softly when a Shard is near.'],
+  ['a-dragon', 'DRAGON SCALES', 'armor', 'M', 'hp', 'Nothing has ever gone through them.'],
+  // boots
+  ['b-straw', 'STRAW SANDALS', 'boots', 'R', 'speed', 'Simple shoes for long roads.'],
+  ['b-leather', 'LEATHER BOOTS', 'boots', 'R', 'hp', 'They have walked everywhere.'],
+  ['b-rain', 'RAIN BOOTS', 'boots', 'R', 'water', 'Puddles are the best part of a fight.'],
+  ['b-geta', 'LUCKY GETA', 'boots', 'R', 'token', 'Clack, clack. Good luck with every step.'],
+  ['b-spike', 'SPIKED BOOTS', 'boots', 'E', 'atk', 'Do not let them step on you.'],
+  ['b-wind', 'WIND RUNNERS', 'boots', 'E', 'speed', 'Small wings that beat when you run.'],
+  ['b-thunder', 'THUNDER BOOTS', 'boots', 'L', 'speed', 'First the flash, then the kick.'],
+  ['b-star', 'STAR WALKERS', 'boots', 'M', 'mana', 'Their owner once walked across the sky.'],
+  // crowns
+  ['c-sun', 'SUN CROWN', 'crown', 'C', 'atk', 'Who wears it does not lose easily.'],
+  ['c-moon', 'MOON CROWN', 'crown', 'C', 'skill', 'Every spell bows to it.'],
+  ['c-dragon', 'DRAGON CROWN', 'crown', 'C', 'token', 'A whole dragon hoard, melted into one crown.'],
+].map(([k, n, slot, rar, stat, d]) => ({ k, n, slot, rar, stat, d }));
+const BY = {}; LIST.forEach((q, i) => { q.i = i; BY[q.k] = q; });
+
+const mainRange = (q) => STATS[q.stat].v[q.rar];
+const traitRange = (rar, t) => STATS[t].v[rar].map((v) => Math.ceil(v / 2)); // a trait is about half a main bonus
+const roll = ([a, b], r) => a + Math.floor(r() * (b - a + 1));
+// one item out of a chest: { k, v: main bonus, t: trait, tv: trait bonus }
+function open(r = Math.random) {
+  let x = r() * 1000, rar = 'R'; for (const q of ['C', 'M', 'L', 'E', 'R']) { if (x < RAR[q].chance) { rar = q; break; } x -= RAR[q].chance; }
+  const pool = LIST.filter((q) => q.rar === rar), q = pool[Math.floor(r() * pool.length)], t = TRAITS[Math.floor(r() * TRAITS.length)];
+  return { k: q.k, v: roll(mainRange(q), r), t, tv: roll(traitRange(rar, t), r) };
+}
+// how good a copy is for its rarity: 50 the lowest rolls, 100 the highest
+function quality(it) { const q = BY[it.k], a = mainRange(q), b = traitRange(q.rar, it.t), f = (v, [x, y]) => (y > x ? (v - x) / (y - x) : 1); return 50 + Math.round((f(it.v, a) * 2 + f(it.tv, b)) / 3 * 50); }
+// the bonuses a hero gets from the items it wears, in %. el = the hero's element
+function bonuses(items, el) {
+  const o = { atk: 0, hp: 0, speed: 0, mana: 0, heal: 0, token: 0, shard: 0, skill: 0 };
+  for (const it of items) for (const [s, v] of [[BY[it.k]?.stat, it.v], [it.t, it.tv]]) { if (s in o) o[s] += v; else if (s === el) o.skill += v; }
+  return o;
+}
+// S, A, B or C: how good a copy is, in one letter
+const grade = (it) => { const q = quality(it); return q > 95 ? 'S' : q >= 85 ? 'A' : q >= 72 ? 'B' : 'C'; };
+globalThis.ItemData = { grade, SLOTS, RAR, STATS, TRAITS, CAP, CHEST, CHEST_T, BAG, TRASH, FEE, LIST, BY, mainRange, traitRange, open, quality, bonuses };
+})();

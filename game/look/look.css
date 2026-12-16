@@ -176,7 +176,7 @@ canvas.lkFace{image-rendering:pixelated}
 /* ---------- shop ---------- */
 #mShop .mbox{height:524px}.shTop{margin:0 44px 6px 2px}.shTop .mt{margin:0 0 0 -4px}
 .shBal span{padding:4px 12px;height:38px;box-sizing:border-box}
-.shNav .btn{height:46px;background:#3c3288}.shNav .btn.on{background:#7d4fe6;color:#ffe9a0}
+.shNav .btn{height:46px;background:#3c3288}.shNav .btn.on{background:#7d4fe6;color:#ffe9a0}.shNav .btn{white-space:nowrap}.shNav .btn.nARENA{letter-spacing:-1px}.shNav .btn.nARENA .cnt{margin-right:0}
 .shNav .btn.pnav,.shNav .btn.pnav.on{background:#d08a22;animation:none;color:#fff4c0}
 .shSec{border:0;padding:6px 0 10px;background:url(art/g-line.png) 0 100%/240px 6px no-repeat;color:#ffe08a}
 .pc{clip-path:none}.pc:hover{border-color:transparent;filter:brightness(1.1)}.pc .art{height:124px;margin:-2px;box-shadow:inset 0 -2px 0 #0e0716,inset 0 2px 0 rgba(255,255,255,.14)}
@@ -218,19 +218,24 @@ canvas.lkFace{image-rendering:pixelated}
 
 /* ---------- WIDE STAGE: on a PC the scene fills the window and the buttons sit at its real edges ----------
    --wx/--wy: how far the scene goes on past the 960x540 page; --ex/--ey: the same, up to the last whole pixel you can see (fit() in index.html) */
-#game{--wx:0px;--wy:0px;--ex:0px;--ey:0px;--es:0px}
+#game{--wx:0px;--wy:0px;--ex:0px;--ey:0px;--es:0px;--c0:100px;--cs:208px}#game.narrow{--cs:174px}
 #c,#sumC,#tvC,#ar canvas.sc,.lkTwin{left:calc(-1*var(--wx))!important;top:calc(-1*var(--wy))!important;right:auto!important;bottom:auto!important;width:calc(960px + 2*var(--wx))!important;height:calc(540px + 2*var(--wy))!important}
 .modal{inset:calc(-1*var(--wy)) calc(-1*var(--wx))}
 #speed,#auto,#snd,#helpB,#fullB,#speedT,#autoT,#insp{margin-left:calc(-1*var(--ex));margin-top:calc(-1*var(--ey))}
 #menu .mb{margin-left:calc(-1*var(--ex))}
 #waveP{margin-top:calc(-1*var(--ey))}
 #cards .card{margin-left:calc(-1*var(--ex));margin-top:var(--ey)}
+/* narrow hero cards: 170 px, so the INVENTORY (items.js) fits next to four of them when the window has no room to spare */
+.narrow .card{width:170px;background-image:url(art/g-card-s.png);background-size:680px 96px}.narrow .card.c-E{background-position-x:-170px}.narrow .card.c-L{background-position-x:-340px}.narrow .card.c-M{background-position-x:-510px}
+.narrow .card .hp,.narrow .card .en{width:60px}.narrow .card .hp b{left:6px}.narrow .lvw{display:none}.narrow .card .lv .is{margin:0 -2px}.narrow .card.ready::after{background:url(art/g-cardon-s.png) 0 0/340px 96px;animation-name:lkRs}@keyframes lkRs{50%{background-position-x:-170px}}
+.narrow .card.ready .en{width:84px;background:url(art/g-skill-s.png) 0 0/672px 20px;animation-name:lkSs}@keyframes lkSs{to{background-position-x:-672px}}
 #curP,#wallet,#soraB,#rankB,#inviteB{margin-left:var(--ex);margin-top:calc(-1*var(--ey))}
 #today,#devP{margin-right:calc(-1*var(--ex));margin-top:calc(-1*var(--ey))}
 #devB{margin-left:calc(-1*var(--ex))!important;margin-top:calc(-1*var(--ey))!important}
 #tv,#ar{overflow:visible!important}#tv{box-shadow:0 0 0 1000px #0d0608}#ar{box-shadow:0 0 0 1000px #0c0620}
 #arEnd{box-shadow:0 0 0 1000px rgba(10,4,22,.62)}#arCard{box-shadow:0 0 0 1000px rgba(10,4,22,.6)}#arHow{box-shadow:0 0 0 1000px rgba(10,4,22,.7)}#arGot{box-shadow:0 0 0 1000px rgba(10,4,22,.82)}
-#arShop{box-shadow:0 0 0 1000px #140b2a}
+#arShop{box-shadow:0 0 0 1000px #140b2a}#itS{box-shadow:0 0 0 1000px #15102c}
+.hdA.gear .gearB{position:absolute;left:162px;top:196px;width:178px;height:34px;padding:0 0 4px;background:#c8742c}.hdA.gear .gearB .pic{display:inline-block;font-style:normal}
 #ar .wd.pic{overflow:visible;box-shadow:0 -100px 0 100px #1a1038}
 #ar .wd::before,#ar .wd::after,#arBar::before,#arBar::after,#arShop::before,#arShop::after{content:'';position:absolute;top:0;bottom:0;width:960px;background:inherit;transform:scaleX(-1);pointer-events:none}
 #ar .wd::before,#arBar::before,#arShop::before{left:-960px}#ar .wd::after,#arBar::after,#arShop::after{left:960px}
