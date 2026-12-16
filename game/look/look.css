@@ -30,14 +30,14 @@
 .lkE.water{background-position-x:-26px}.lkE.wind{background-position-x:-52px}.lkE.light{background-position-x:-78px}.lkE.dark{background-position-x:-104px}
 canvas.lkFace{image-rendering:pixelated}
 
-/* ---------- top left: pause, speed, skills, sound, help, full screen ---------- */
-#pause,#speed,#auto,#snd,#helpB,#fullB{top:10px;height:44px;background:#4a3fa6}
-#pause{left:10px;width:40px}#speed{left:52px;width:62px;background:#3a72d0}#auto{left:116px;width:78px;background:#2f9a5a}#snd{left:196px;width:40px}#helpB{left:238px;width:40px}#fullB{left:280px;width:40px}
+/* ---------- top left: speed, skills, sound, help, full screen ---------- */
+#speed,#auto,#snd,#helpB,#fullB{top:10px;height:44px;background:#4a3fa6}
+#speed{left:10px;width:76px;background:#3a72d0}#auto{left:92px;width:90px;background:#2f9a5a}#snd{left:188px;width:40px}#helpB{left:234px;width:40px}#fullB{left:280px;width:40px}
 #speed,#auto{padding-left:0;padding-right:0;white-space:nowrap}#speed .is,#auto .is{margin:0 1px 0 0}#auto{letter-spacing:-1px}
 #auto.off,#speed.off{background:#565070}
-#pause,#snd,#helpB,#fullB{padding:0}#pause .ii,#snd .ii,#helpB .ii,#fullB .ii{position:absolute;margin:0;left:-2px;top:-2px}
+#snd,#helpB,#fullB{padding:0}#snd .ii,#helpB .ii,#fullB .ii{position:absolute;margin:0;left:-2px;top:-2px}
 .ptime{top:56px;width:auto;height:18px;line-height:16px;padding:0 5px;letter-spacing:-1px;background:#0e0716;box-shadow:none;text-shadow:none!important}
-#speedT{left:47px;width:72px;padding:0}#autoT{left:119px;width:72px;padding:0}
+#speedT{left:8px;width:80px;padding:0}#autoT{left:97px;width:80px;padding:0}
 
 /* ---------- top centre: the stage ---------- */
 #waveP{left:324px;top:4px;width:312px;height:92px;border:0;border-image:none;background:url(art/g-stage.png) 0 0/312px 92px;clip-path:none}
@@ -54,7 +54,7 @@ canvas.lkFace{image-rendering:pixelated}
 #curP b{position:absolute;top:12px;height:18px;line-height:18px;margin:0;text-align:right}#curP #gems{right:116px}#curP #shard{right:20px}
 #wallet,#soraB,#rankB,#inviteB{height:44px;background:#4a3fa6}
 #wallet,#rankB{left:650px;width:134px}#soraB,#inviteB{left:786px;width:164px}
-#wallet,#soraB{top:54px}#rankB,#inviteB{top:100px}
+#soraB{letter-spacing:-1px}#wallet,#soraB{top:54px}#rankB,#inviteB{top:100px}
 #wallet.on{background:#2f9a5a}#inviteB.ready{background:#e09a28}
 #today{right:14px;top:149px}
 
@@ -209,3 +209,7 @@ canvas.lkFace{image-rendering:pixelated}
 /* even pixels: the twin of a full-screen canvas (LOOK.fit) */
 .lkTwin{position:absolute;left:0;top:0;width:960px;height:540px;image-rendering:auto;pointer-events:none}
 #ar .bar::before{display:none}
+
+/* ---------- icons and letters that stood out of line ---------- */
+.pk>img.it{margin:0 4px}
+.hc .l .is{margin-left:-1px;margin-right:-1px}

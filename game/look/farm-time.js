@@ -93,7 +93,7 @@ window.render = () => { render0(); const i = PIC.camp; if (resting() && i.natura
 
 /* ---------- in the Arena ---------- */
 // on the team screen, beside FIGHT!
-function team(ui) { const ms = left(); ui.append(el(`<div class="ol" id="arFarm" style="position:absolute;left:209px;top:484px;width:132px;height:44px">${pic('tag', 0, 'left:0;top:0')}${pic('mini', ms > 0 ? 0 : 4, 'left:6px;top:5px')}<div class="fmT" style="left:40px;top:5px;color:#8cf07a">+4 HOURS</div>${pic('bar-s', tone(ms), 'left:40px;top:26px', null, full(ms, 6, 1))}</div>`)); }
+function team(ui) { const ms = left(); ui.append(el(`<div class="ol" id="arFarm" style="position:absolute;left:212px;top:484px;width:132px;height:44px">${pic('tag', 0, 'left:0;top:0')}${pic('mini', ms > 0 ? 0 : 4, 'left:6px;top:5px')}<div class="fmT" style="left:40px;top:5px;color:#8cf07a">+4 HRS</div>${pic('bar-s', tone(ms), 'left:40px;top:26px', null, full(ms, 6, 1))}</div>`)); }
 // on the result screen: the hours this match gave
 function result({ P, M }) {
   if (!M.farm) { const was = left(); M.farm = { was, got: M.quit || !on() ? 0 : earn() }; }

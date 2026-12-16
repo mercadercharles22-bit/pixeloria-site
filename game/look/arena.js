@@ -137,9 +137,9 @@ function pick() {
   const foeSide = A.fside && A.foe.includes(k), gw = foeSide ? A.fm.w : mine(k), q = R.statsOf(k, gw), top = (n) => Math.max(q[n], ...K.map((z) => R.statsOf(z, mine(z))[n]));
   sheet(D, k, gw, q, top, foeSide);
   // the buttons
-  button(12, 480, 190, 54, mi('dice') + 'RANDOM TEAM', 'blue', () => { A.team = fill(shuffle(have()).slice(0, 4)); A.focus = A.team[0]; A.fside = 0; A.demo = T0; A.pick = -1; keep(); sfx('tap'); pick(); });
-  const full = allIn(), go = button(350, 474, 260, 62, full ? '<span class="p16">FIGHT!</span>' : 'PICK 4 HEROES', 'gold', fight); if (!full) go.disabled = true; go.id = 'arGo';
-  button(630, 480, 158, 54, mi('swap') + 'NEW ENEMY', 'orange', () => { newFoe(); sfx('tap'); pick(); }); button(794, 480, 156, 54, mi('ai') + (A.level ? 'AI NORMAL' : 'AI EASY'), A.level ? 'violet' : 'green', () => { A.level = 1 - A.level; keep(); sfx('tap'); pick(); SHOP()?.level(A.level); });
+  button(8, 480, 198, 54, mi('dice') + 'RANDOM TEAM', 'blue', () => { A.team = fill(shuffle(have()).slice(0, 4)); A.focus = A.team[0]; A.fside = 0; A.demo = T0; A.pick = -1; keep(); sfx('tap'); pick(); });
+  const full = allIn(), go = button(350, 474, 240, 62, full ? '<span class="p16">FIGHT!</span>' : 'PICK 4 HEROES', 'gold', fight); if (!full) go.disabled = true; go.id = 'arGo';
+  button(596, 480, 174, 54, mi('swap') + 'NEW ENEMY', 'orange', () => { newFoe(); sfx('tap'); pick(); }); button(776, 480, 176, 54, mi('ai') + (A.level ? 'AI NORMAL' : 'AI EASY'), A.level ? 'violet' : 'green', () => { A.level = 1 - A.level; keep(); sfx('tap'); pick(); SHOP()?.level(A.level); });
   // the rules, short
   const H = put('<div id="arHow"></div>'); H.onclick = () => H.classList.remove('show'); const P = el(`<div style="position:absolute;left:236px;top:150px;width:488px;height:196px;background:url(${DIR}u-roster.png) 0 0/488px 196px"></div>`); H.append(P); label(24, 18, 'HOW TO PLAY', '#ffd84a', 'p16', P);
   [['FIGHT WITH THE HEROES YOU OWN', '#fff'], ['THE FRONT ROW BLOCKS MELEE ATTACKS', '#fff'], [mi('en') + 'ATTACK OR GUARD GIVES 1 ENERGY', '#9fe7ff'], [mi('en') + 'A SKILL COSTS 3 ENERGY', '#c9a6ff'], ['THE RIGHT ELEMENT DOES 30% MORE', '#ffb13b'], [mi('clock') + 'AFTER 15 ROUNDS, MOST HP WINS', '#7dff8a'], ['LEVEL, STARS AND ASCENDS COUNT HERE', '#ffd84a'], ['IN A FIGHT, TAP A FACE ON TOP FOR STATS', '#d6d2e8']].forEach(([s, c], i) => label(24, 42 + i * 18, s, c, '', P));
