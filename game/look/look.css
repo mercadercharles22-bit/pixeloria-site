@@ -1,0 +1,211 @@
+/* PIXELORIA — the NEW LOOK, loaded after the game's own styles. 1 art pixel = 2 css pixels.
+   Art: look/art/g-*.png (tools/look-ui-art.mjs) and u-*.png (tools/arena-ui-art.mjs), all from Pixelorama.
+   The g-btn, g-frame, g-tag and g-fill pieces are only light and shade, so the colour under them is the element's own background. */
+
+/* ---------- panels ---------- */
+.pnl{border:12px solid transparent;border-image:url(art/g-panel.png) 14/28px;background:#1d1542 url(art/g-lacquer.png) 0 0/48px 528px repeat-x border-box;
+  clip-path:polygon(2px 0,calc(100% - 2px) 0,calc(100% - 2px) 2px,100% 2px,100% calc(100% - 2px),calc(100% - 2px) calc(100% - 2px),calc(100% - 2px) 100%,2px 100%,2px calc(100% - 2px),0 calc(100% - 2px),0 2px,2px 2px)}
+.modal{background:rgba(9,4,20,.84)}
+.modal.show>.mbox{animation:lkUp .14s steps(4)}@keyframes lkUp{from{transform:translateY(14px);opacity:.2}}
+.inset{border:4px solid transparent;border-image:url(art/g-inset.png) 4 fill/8px}
+.rare{border:8px solid transparent;border-image:url(art/g-frame.png) 8 fill/16px;background:var(--c,#5a4cb0) border-box;box-shadow:none;
+  clip-path:polygon(2px 0,calc(100% - 2px) 0,calc(100% - 2px) 2px,100% 2px,100% calc(100% - 2px),calc(100% - 2px) calc(100% - 2px),calc(100% - 2px) 100%,2px 100%,2px calc(100% - 2px),0 calc(100% - 2px),0 2px,2px 2px)}
+.mt{box-sizing:border-box;width:max-content;height:44px;line-height:43px;margin:-2px auto 8px;padding:0 10px;border:0 solid transparent;border-width:0 40px;border-image:url(art/g-title.png) 0 20 fill/0 40px;color:#ffe08a}
+.mt .ii,.mt .is{margin-top:-6px}
+.sub{margin:-2px 0 8px}
+::-webkit-scrollbar{width:12px}
+
+/* ---------- buttons, tags, meters ---------- */
+.btn{border:6px solid transparent;border-image:url(art/g-btn.png) 6 fill/12px;background-color:#4a3fa6;padding:0 4px 4px}
+.btn:active{border-image-source:url(art/g-btn-dn.png);padding:2px 4px 0}
+.btn:hover{filter:brightness(1.12)}
+.btn[disabled],.btn.lk{filter:grayscale(.85) brightness(.6)}
+.x{right:-2px;top:-2px;width:40px;height:40px;background:#c8324e;padding:0 0 4px}.x:active{padding:2px 0 0}
+.ol{text-shadow:2px 0 #0e0716,-2px 0 #0e0716,0 2px #0e0716,0 -2px #0e0716,2px 2px #0e0716,-2px 2px #0e0716,2px -2px #0e0716,-2px -2px #0e0716,0 4px #0e0716}
+.hc.in::after,.pc .bdg,.rc .new,.rc .ptag,.prem .pbdg,.mcTag,.mcTime,.mcOwn,.mb .mkBdg,.lkTag{box-sizing:border-box;height:24px;line-height:21px;padding:0 6px!important;border:0 solid transparent;border-image:url(art/g-tag.png) 3 fill/6px;box-shadow:none!important}
+.bar,.trk .tb{box-shadow:none;background:none}
+.bar::before,.trk .tb::before,.pl::before{content:'';position:absolute;inset:-2px;border:4px solid transparent;border-image:url(art/g-bar.png) 2 fill/4px}
+.trk .tb i{box-shadow:none;background-image:url(art/g-fill.png)!important;background-size:24px 100%!important}
+.lkE{display:inline-block;width:26px;height:26px;background:url(art/u-elem.png) 0 0/130px 26px;vertical-align:middle}
+.lkE.water{background-position-x:-26px}.lkE.wind{background-position-x:-52px}.lkE.light{background-position-x:-78px}.lkE.dark{background-position-x:-104px}
+canvas.lkFace{image-rendering:pixelated}
+
+/* ---------- top left: pause, speed, skills, sound, help, full screen ---------- */
+#pause,#speed,#auto,#snd,#helpB,#fullB{top:10px;height:44px;background:#4a3fa6}
+#pause{left:10px;width:40px}#speed{left:52px;width:62px;background:#3a72d0}#auto{left:116px;width:78px;background:#2f9a5a}#snd{left:196px;width:40px}#helpB{left:238px;width:40px}#fullB{left:280px;width:40px}
+#speed,#auto{padding-left:0;padding-right:0;white-space:nowrap}#speed .is,#auto .is{margin:0 1px 0 0}#auto{letter-spacing:-1px}
+#auto.off,#speed.off{background:#565070}
+#pause,#snd,#helpB,#fullB{padding:0}#pause .ii,#snd .ii,#helpB .ii,#fullB .ii{position:absolute;margin:0;left:-2px;top:-2px}
+.ptime{top:56px;width:auto;height:18px;line-height:16px;padding:0 5px;letter-spacing:-1px;background:#0e0716;box-shadow:none;text-shadow:none!important}
+#speedT{left:47px;width:72px;padding:0}#autoT{left:119px;width:72px;padding:0}
+
+/* ---------- top centre: the stage ---------- */
+#waveP{left:324px;top:4px;width:312px;height:92px;border:0;border-image:none;background:url(art/g-stage.png) 0 0/312px 92px;clip-path:none}
+#waveT{margin:0;position:absolute;left:0;right:0;top:10px;color:#ffe08a}
+#waveW{position:absolute;left:0;right:0;top:27px;height:18px;line-height:18px;color:#e8b8d8}
+#pips{position:absolute;left:36px;right:36px;top:47px;height:30px;margin:0;gap:0;justify-content:space-between}
+.pip,.pip.done,.pip.cur{width:30px;height:30px;background:url(art/g-node.png) 0 0/210px 30px;box-shadow:none;animation:none}
+.pip.done{background-position-x:-30px}.pip.cur{animation:lkN .7s steps(1) infinite}@keyframes lkN{0%{background-position-x:-60px}50%{background-position-x:-90px}}
+.pip.boss{background-position-x:-120px}.pip.boss.cur,.pip.boss.done{animation:lkB .5s steps(1) infinite}@keyframes lkB{0%{background-position-x:-150px}50%{background-position-x:-180px}}
+
+/* ---------- top right: tokens and buttons ---------- */
+#curP{left:650px;top:8px;width:300px;height:42px;padding:0;border:0;border-image:none;background:url(art/g-purse.png) 0 0/300px 42px}
+#curP img{position:absolute;margin:0}#curP .it{left:18px;top:9px}#curP .is{left:204px;top:12px}
+#curP b{position:absolute;top:12px;height:18px;line-height:18px;margin:0;text-align:right}#curP #gems{right:116px}#curP #shard{right:20px}
+#wallet,#soraB,#rankB,#inviteB{height:44px;background:#4a3fa6}
+#wallet,#rankB{left:650px;width:134px}#soraB,#inviteB{left:786px;width:164px}
+#wallet,#soraB{top:54px}#rankB,#inviteB{top:100px}
+#wallet.on{background:#2f9a5a}#inviteB.ready{background:#e09a28}
+#today{right:14px;top:149px}
+
+/* ---------- left: the menu ---------- */
+.mb,.mb.pmb,.mb.pmb.got{left:10px;width:84px;height:72px;padding:0;gap:0;justify-content:flex-start;border:0;border-image:none;clip-path:none;animation:none;background:url(art/g-tile.png) 0 0/336px 72px!important;line-height:16px}
+.mb.pmb{background-position-x:-84px!important;animation:lkGold 1.6s steps(2) infinite}.mb.pmb.got{background-position-x:-84px!important;animation:none;filter:none}
+@keyframes lkGold{50%{filter:brightness(1.18)}}
+.mb:hover,.mb.pmb:hover{filter:brightness(1.22);animation:none}.mb:active{padding:0;transform:translateY(2px)}
+.mb>.lkM{display:block;width:56px;height:52px;margin:2px 0 -4px;background:url(art/g-menu.png) 0 0/336px 52px}
+.mb>span.n{height:18px;line-height:17px;letter-spacing:-1px}
+.mb.pmb small{display:block;position:absolute;left:4px;right:4px;top:-8px;height:20px;line-height:17px;background:#7a2a10;border:0 solid transparent;border-image:url(art/g-tag.png) 3 fill/6px;letter-spacing:-1px}
+#mktB.shut{background:url(art/g-tile.png) -168px 0/336px 72px!important}#arenaB{background-position-x:-252px!important}#mktB.shut .lkM{filter:grayscale(.8) brightness(.6)}
+.mb .mkBdg.soon{left:10px;right:10px;top:16px;text-align:center;background:#5a3a9a;color:#ffe08a}
+#devB{left:886px;top:172px;width:64px;height:34px;background:#34304a}
+
+/* ---------- the battle cards ---------- */
+.card{top:438px;width:204px;height:96px;background:url(art/g-card.png) 0 0/816px 96px}
+.card.c-E{background-position-x:-204px}.card.c-L{background-position-x:-408px}.card.c-M{background-position-x:-612px}
+.card canvas{left:12px;top:16px;width:64px;height:64px;background:none;box-shadow:none}
+.card .lkE{position:absolute;left:80px;top:7px}
+.card .nm{left:107px;top:9px;right:8px;height:18px;line-height:18px}
+.card .lv{left:84px;top:28px;height:18px;line-height:17px;letter-spacing:-.5px}
+.card .bar::before{display:none}.card .bar{background:none;box-shadow:none}
+.card .hp{left:98px;top:52px;width:94px;height:14px}.card .en{left:98px;top:74px;width:94px;height:8px}
+.card .hp::after,#inHp::after{content:'';position:absolute;left:-16px;top:-4px;width:22px;height:20px;background:url(art/g-heart.png)}.card .en::after,#inEn::after{content:'';position:absolute;left:-14px;top:-4px;width:18px;height:18px;background:url(art/g-drop.png) 0 0/18px 18px}.card .hp::after,#inHp::after{background-size:22px 20px}.card.ready .en::after{display:none}
+.card .hp b{line-height:14px;top:-1px;left:8px}
+.card:hover{filter:brightness(1.12)}.card:active{transform:translateY(2px)}
+.card.ready{animation:none}.card.ready::after{content:'';position:absolute;inset:0;background:url(art/g-cardon.png) 0 0/408px 96px;animation:lkR .6s steps(1) infinite;pointer-events:none}@keyframes lkR{50%{background-position-x:-204px}}
+.card.ready .en{left:82px;top:70px;width:114px;height:20px;background:url(art/g-skill.png) 0 0/912px 20px;animation:lkSk 1.6s steps(8) infinite}@keyframes lkSk{to{background-position-x:-912px}}
+.card.ready .en>*{display:none}
+.card.ko{filter:none}.card.ko canvas,.card.ko .bar{filter:grayscale(1) brightness(.45)}.card.ko .nm,.card.ko .lv{opacity:.5}
+.card.ko::after{content:'K.O.';position:absolute;left:12px;top:40px;width:64px;text-align:center;color:#ff6a78;font-family:'Press Start 2P',monospace;text-shadow:inherit}
+/* health and energy: what fills the glass tubes. Both ends are rounded; u is the pale part that shows the last hits */
+.hp>i,.hp>u,.en>i,#inHp i,#inEn i{position:absolute;left:0;top:0;bottom:0;display:block;box-shadow:none!important;clip-path:polygon(2px 0,calc(100% - 2px) 0,calc(100% - 2px) 2px,100% 2px,100% calc(100% - 2px),calc(100% - 2px) calc(100% - 2px),calc(100% - 2px) 100%,2px 100%,2px calc(100% - 2px),0 calc(100% - 2px),0 2px,2px 2px)}
+.hp>u{background:#ffe9d0;transition:width .45s steps(9) .2s}
+.card .hp>i{background:url(art/g-hg.png) 0 0/16px 14px!important}.card.mid .hp>i{background-image:url(art/g-ha.png)!important}.card.low .hp>i{background-image:url(art/g-hr.png)!important;animation:lkLow .5s steps(2) infinite}@keyframes lkLow{50%{filter:brightness(1.35)}}
+.card .en>i{background:url(art/g-mb.png) 0 0/16px 8px!important}
+#inHp i{background:url(art/g-hg.png) 0 0/16px 14px!important}#insp.enemy #inHp i,#insp.boss #inHp i{background-image:url(art/g-hr.png)!important}
+#inEn i{background:url(art/g-mb.png) 0 0/16px 8px!important}#inEn i[style*="255, 216, 74"]{background-image:url(art/g-mg.png)!important}#insp.enemy #inEn i,#insp.boss #inEn i{background-image:url(art/g-mt.png)!important}
+
+#toast{top:160px;height:40px;line-height:38px;padding:0 10px;border-width:0 16px;border-image:url(art/u-ribbon.png) 0 8 fill/0 16px}
+#insp.show~#toast{top:284px}
+
+/* ---------- the info card ---------- */
+#insp{left:104px;top:86px;width:548px;height:192px;background:url(art/g-info.png) 0 0/1644px 192px}
+#insp.enemy{background-position-x:-548px}#insp.boss{background-position-x:-1096px}
+#inC{left:18px;top:18px;width:120px;height:116px}
+#inLv{left:18px;top:140px;width:120px;height:24px;line-height:24px}
+#inNm{left:156px;top:11px;font-family:'Press Start 2P',monospace}#inTag{right:58px;top:12px}#inTy{left:156px;top:29px}
+#inHp,#inEn{left:168px;width:364px;overflow:visible}#inHp{top:54px;height:14px}#inHp b{line-height:13px}#inEn{top:78px;height:8px}#insp.enemy #inEn::after,#insp.boss #inEn::after{filter:saturate(.5) brightness(1.2)}
+.inS{top:96px;width:88px;height:22px;line-height:21px;padding-left:28px;margin-left:4px}.inS i{left:4px;top:0}
+#inSk{left:156px;top:132px}#inDs{left:156px;top:150px}#inEl{left:156px;top:167px}
+#insp .x{right:4px;top:4px;width:40px;height:40px}
+
+/* ---------- heroes ---------- */
+#mHero .mbox{width:924px;height:524px;padding:6px 10px}
+.hl{position:absolute;left:8px;top:48px;width:528px;height:236px;box-sizing:border-box;padding:8px 9px;display:grid;grid-template-columns:repeat(6,76px);gap:6px 9px;border:4px solid transparent;border-image:url(art/g-inset.png) 4 fill/8px}
+.hc{width:76px;height:106px;padding:0}
+.hc canvas{position:absolute;left:6px;top:6px;width:64px;height:64px;margin:0}
+.hc .f{position:absolute;inset:0 0 auto;height:88px;background:url(art/u-frame.png) 0 0/456px 88px}.hc .f.E{background-position-x:-76px}.hc .f.L{background-position-x:-152px}.hc .f.M{background-position-x:-228px}
+.hc .lkE{position:absolute;left:-2px;top:-3px}.hc div{overflow:visible}
+.hc .n{position:absolute;left:0;right:0;top:71px;line-height:14px;text-align:center;letter-spacing:-1px}
+.hc .l{position:absolute;left:-4px;right:-4px;top:88px;line-height:18px;text-align:center;letter-spacing:-1px}
+.hc:hover{filter:brightness(1.15)}
+.hc.no canvas{filter:grayscale(1) brightness(.35)}.hc.no .f{filter:grayscale(.8) brightness(.6)}.hc.no .n{color:#8f88b4!important}
+.hc.no::before{content:'';position:absolute;left:27px;top:24px;width:22px;height:22px;z-index:2;background:url(../sprites/ui/s-lock.png) 0 0/22px 22px}
+.hc.sel{outline:none}.hc.sel .s{position:absolute;inset:0 0 auto;height:88px;background:url(art/u-frame.png) -304px 0/456px 88px;animation:lkC .5s steps(1) infinite}@keyframes lkC{50%{background-position-x:-380px}}
+.hc.in::after{top:55px;left:8px;right:8px;height:18px;line-height:15px;text-align:center;padding:0!important;background:#2f9a5a;letter-spacing:-1px}
+.hc .up{left:auto;right:-5px;top:-6px;width:26px;height:26px;padding:0;background:#e09a28;box-shadow:none;border:0 solid transparent;border-image:url(art/g-tag.png) 3 fill/6px}
+.hc .up::before{content:'';position:absolute;left:4px;top:4px;width:18px;height:18px;background:url(../sprites/ui/s-up.png) 0 0/18px 18px}
+#hd{position:static;display:block;margin:0;padding:0;border:0;border-image:none}
+.hdA{position:absolute;left:544px;top:48px;width:348px;height:236px;box-sizing:border-box}
+.hdA .st{position:absolute;left:4px;top:4px;width:152px;height:176px;background:url(art/u-stage.png) 0 0/760px 176px}
+.hdA .st canvas{position:absolute;left:0;top:-20px;background:none;box-shadow:none}
+.hdA .tmw .btn{position:absolute;left:4px;top:184px;width:152px;height:40px}
+.hdA .r{position:absolute;left:166px;white-space:nowrap;line-height:20px;height:20px}
+.hdA .r .lkE{margin:-6px 2px -4px -2px}.hdA .r .is{vertical-align:-3px;margin-right:6px}
+.hdS{position:absolute;left:8px;top:292px;width:254px;height:202px;box-sizing:border-box}
+.hdS i.k{position:absolute;left:8px;top:8px;width:64px;height:64px;background:url(art/u-skills.png) 0 0/768px 64px}
+.hdS .a{position:absolute;left:82px;top:10px;color:#a99fd6}.hdS .b{position:absolute;left:82px;top:32px;font-family:'Press Start 2P',monospace}.hdS .c{position:absolute;left:82px;top:54px;color:#a99fd6}
+.hdS .n{position:absolute;left:10px;top:84px;white-space:nowrap}.hdS .d{position:absolute;left:10px;right:8px;top:106px;line-height:20px;color:#d6d2e8}.hdS .w{position:absolute;left:10px;bottom:8px;line-height:26px;white-space:nowrap}.hdS .w .lkE{margin:0 2px 0 0}
+#mHero .trks{position:absolute;left:270px;top:292px;width:622px;height:202px;gap:8px}
+.trk{padding:2px 4px;gap:5px}.trk .btn{height:52px}.trk .brow{gap:4px}.trk .tb{height:12px;margin:2px}.trk .tb i{inset:0 auto 0 0}
+.trk .pips b{box-shadow:none;height:14px;background:#120c2a;border:0 solid transparent;border-image:url(art/g-tag.png) 3 fill/6px}
+.trk .lnk{flex:0 0 46px}
+.lkNo{position:absolute;left:270px;top:292px;width:622px;height:202px;box-sizing:border-box;text-align:center;line-height:26px;padding-top:40px;color:#cfc8ff}.lkNo .btn{position:relative;display:inline-block;width:240px;height:52px;margin-top:14px;background:#7d4fe6}
+
+/* ---------- stages ---------- */
+#mStage .mbox{width:924px;height:528px;padding:4px 8px}
+.stw{position:relative;margin:0 0 8px;height:132px;overflow:hidden;text-align:left;background:#120c2a}
+.stw .bgi{position:absolute;inset:0;background-size:960px 540px;background-repeat:no-repeat}
+.stw .shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(14,7,28,.86) 0 34%,rgba(14,7,28,.6) 52%,rgba(14,7,28,.36) 70%,rgba(14,7,28,.5))}
+.stw .fr{position:absolute;inset:0;border:8px solid transparent;border-image:url(art/g-panel.png) 14/28px;pointer-events:none;z-index:3}
+.stw.no .bgi,.stw.no .boss{filter:grayscale(.8) brightness(.45)}
+.stw .wn{position:absolute;left:24px;top:10px;margin:0;z-index:2;font-family:'Press Start 2P',monospace;line-height:20px;color:#ffe08a}.stw.no .wn{color:#8f88b4}
+.stw .wi{position:absolute;left:24px;top:34px;z-index:2;line-height:20px;white-space:nowrap;color:#d6d2e8}.stw .wi .is{margin:0 4px 0 14px}
+.stw .boss{position:absolute;right:36px;top:6px;width:120px;height:96px;z-index:1;transform:scaleX(-1)}
+.stw .bn{position:absolute;right:156px;top:10px;z-index:2;text-align:right;line-height:20px;color:#ff9aa4;white-space:nowrap}.stw .bn small{font-size:16px;color:#d6d2e8;display:block}
+.stg{position:absolute;left:22px;right:22px;bottom:12px;display:flex;justify-content:space-between;gap:0;z-index:2}
+.stg::before{content:'';position:absolute;left:10px;right:10px;top:22px;height:8px;background:#0e0716;box-shadow:inset 0 2px 0 #7a4a16,inset 0 -2px 0 #c98a28}
+.stg .btn,.stg .btn.cur{width:68px;height:52px;border:0;border-image:none;clip-path:none;background:url(art/g-step.png) 0 0/408px 52px;box-shadow:none;padding:0 0 4px;overflow:visible;filter:none}
+.stg .btn.s1{background-position-x:-68px}.stg .btn.s4{background-position-x:-272px}.stg .btn.s5{background-position-x:-340px}
+.stg .btn.cur{animation:lkT .6s steps(1) infinite}@keyframes lkT{0%{background-position-x:-136px}50%{background-position-x:-204px}}
+.stg .btn:hover{filter:brightness(1.15)}.stg .btn .is{margin:0}
+
+/* ---------- summon ---------- */
+#mSum .mbox{width:696px;padding:4px 8px 8px}
+.feat{position:relative;display:block!important;height:208px;width:652px;margin:0 auto;background:url(art/g-moon.png) 0 0/652px 208px}
+.feat[style*="none"]{display:none!important}
+.feat canvas{position:absolute}
+.rates{margin:8px 0 6px}
+.pity{margin:4px 0;box-shadow:none;border:4px solid transparent;border-image:url(art/g-inset.png) 4 fill/8px;background:#170c26;padding:4px 84px 4px 8px}
+.sbtn{height:56px;margin:6px 6px 0}
+#s1{background:#7d4fe6!important}#s10{background:#e09a28!important}#sBack{background:#3a72d0!important}
+#res{gap:8px;margin:8px 0}.rc{width:120px;padding:0 0 2px}.rc canvas{width:64px;height:64px;margin:2px auto 4px;box-shadow:0 0 0 2px #0e0716}.rc .new{top:-8px;left:-8px;background:#e0354f}.rc{clip-path:none}
+
+/* ---------- shop ---------- */
+#mShop .mbox{height:524px}.shTop{margin:0 44px 6px 2px}.shTop .mt{margin:0 0 0 -4px}
+.shBal span{padding:4px 12px;height:38px;box-sizing:border-box}
+.shNav .btn{height:46px;background:#3c3288}.shNav .btn.on{background:#7d4fe6;color:#ffe9a0}
+.shNav .btn.pnav,.shNav .btn.pnav.on{background:#d08a22;animation:none;color:#fff4c0}
+.shSec{border:0;padding:6px 0 10px;background:url(art/g-line.png) 0 100%/240px 6px no-repeat;color:#ffe08a}
+.pc{clip-path:none}.pc:hover{border-color:transparent;filter:brightness(1.1)}.pc .art{height:124px;margin:-2px;box-shadow:inset 0 -2px 0 #0e0716,inset 0 2px 0 rgba(255,255,255,.14)}
+.pc .bdg{top:2px;left:2px;background:#e0354f}.pc .nm{padding:8px 4px 4px}.pc .ds{padding:0 4px}.pc .buy{margin:auto 2px 2px;height:44px;background:#2f9a5a}.pc .buy.dim{background:#5a5474}
+.prem{background:#1d1030}.pbuy .btn{background:#e09a28;animation:lkGold 1.2s steps(2) infinite}.prem .pbdg{top:2px;left:2px;background:#e0354f}
+
+/* ---------- reward pool, ranks, invites, reports ---------- */
+.ecb{padding:8px 12px}.ecb .eh{padding-bottom:6px;margin-bottom:6px;background:url(art/g-line.png) 0 100%/240px 6px no-repeat;color:#ffe08a}.ecb .sep{border-top:2px solid #2c2260}
+.ecr .btn{height:60px}
+#mRank .mbox{height:524px}.rkTabs .btn{height:46px;background:#3c3288}.rkTabs .btn.on{background:#d08a22}
+.rkR{height:38px;border-bottom:2px solid #2c2260}.rkR.p1 b,.rkR.p2 b,.rkR.p3 b{font-size:0;height:36px;background:url(art/g-medal.png) 4px 0/96px 36px no-repeat;background-clip:content-box;width:36px;margin-right:16px;background-position:0 0}.rkR.p2 b{background-position:-32px 0}.rkR.p3 b{background-position:-64px 0}
+.rkR.p1 b,.rkR.p2 b,.rkR.p3 b{width:32px;margin-right:20px}
+.rkR.me{background:#24503c}
+#mRef .mbox{height:532px}.rfBan{box-shadow:0 0 0 2px #0e0716,0 0 0 4px #c98a28,0 0 0 6px #0e0716;margin:6px auto 2px}
+.frep{box-shadow:none;border:4px solid transparent;border-image:url(art/g-inset.png) 4 fill/8px;background:none}.fr{border-bottom:2px solid #2c2260}
+.fup{box-shadow:none;animation:none;background:#1a2a66;border:8px solid transparent;border-image:url(art/g-frame.png) 8 fill/16px;background:#5aa8ff border-box;padding:2px 6px}
+.ecw .w{box-shadow:none;border:8px solid transparent;border-image:url(art/g-frame.png) 8 fill/16px;background:#e0354f border-box}
+#mName input{border:4px solid transparent;border-image:url(art/g-inset.png) 4 fill/8px;background:none}
+.mkTitle{border:0 solid transparent;border-width:0 40px;border-image:url(art/g-title.png) 0 20 fill/0 40px;height:44px;top:10px}
+.rfBan{background-image:url(art/g-invite.png)}.rfHow em{background-image:url(art/g-steps.png)}
+/* the premium card is its own panel */
+#mPrem .mbox{border-color:transparent;border-image:none;background:none;clip-path:none}#mPrem .x{right:8px;top:8px;z-index:6}
+.pm{gap:8px}.pm .pbuy{width:232px;padding-top:26px}
+/* stepped corners, so a colour never shows past the ink */
+.btn:not(.mb):not(.stg .btn),.lkTag,.pc .bdg,.rc .new,.rc .ptag,.prem .pbdg,.mcTag,.mcTime,.mcOwn,.hc .up,.hc.in::after,.mb .mkBdg,.mb.pmb small,.trk .pips b,.ptime{clip-path:polygon(2px 0,calc(100% - 2px) 0,calc(100% - 2px) 2px,100% 2px,100% calc(100% - 2px),calc(100% - 2px) calc(100% - 2px),calc(100% - 2px) 100%,2px 100%,2px calc(100% - 2px),0 calc(100% - 2px),0 2px,2px 2px)}
+/* shop: equal columns, and the two summons share the whole row */
+.shGrid{grid-template-columns:repeat(6,minmax(0,1fr))}.shGrid .pc{grid-column:span 2}.shGrid .pc.cSUMMON{grid-column:span 3}
+/* ten results: the odds make room for the cards */
+#mSum .mbox:has(#res .rc) .rates{display:none}
+#mkBal{right:52px;gap:4px}#mkBal .inset{padding:0 4px}#mkBal .inset .is{margin-right:2px}
+#res{gap:6px;margin:6px 0}#mSum .mbox:has(#res .rc) .mt{margin-bottom:2px}#mSum .mbox:has(#res .rc){padding:2px 8px 4px}#mSum .mbox:has(#res .rc) .sbtn{margin-top:2px}
+/* even pixels: the twin of a full-screen canvas (LOOK.fit) */
+.lkTwin{position:absolute;left:0;top:0;width:960px;height:540px;image-rendering:auto;pointer-events:none}
+#ar .bar::before{display:none}
