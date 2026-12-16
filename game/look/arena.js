@@ -24,7 +24,7 @@ css.textContent = `
 #ar .ub{position:absolute;box-sizing:border-box;border:14px solid transparent;border-image:var(--u) 7 fill/14px stretch;background:none;color:#fff;font-size:16px;line-height:18px;padding:0 0 4px;white-space:nowrap;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px}
 #ar .ub>*{margin-left:-6px;margin-right:-6px;pointer-events:none}#ar .ub:hover{filter:brightness(1.12)}#ar .ub:active,#ar .ub.on{border-image-source:var(--d);padding:2px 0 0}#ar .ub[disabled]{filter:grayscale(.9) brightness(.6);cursor:default}
 #ar .hcard{position:absolute;width:76px;height:88px;cursor:pointer}#ar .hcard .pic{position:absolute}#ar .hcard .n{position:absolute;left:2px;right:2px;top:71px;text-align:center;line-height:14px;font-size:16px;letter-spacing:-1px}
-#ar .hcard:hover{filter:brightness(1.12)}#ar .hcard.in .f{filter:brightness(.42)}#ar .hcard .ok{position:absolute;left:0;right:0;top:26px;text-align:center;color:#7dff8a}
+#ar .hcard:hover{filter:brightness(1.12)}#ar .hcard.in .f{filter:brightness(.42)}#ar .hcard.no .f{filter:grayscale(1) brightness(.38)}#ar .hcard.no .n{color:#8f88b8}#ar .hcard .ok{position:absolute;left:0;right:0;top:26px;text-align:center;color:#7dff8a}
 #ar .hcard.sel{z-index:1}#ar .hcard.sel .s{animation:arSel .5s steps(1) infinite}@keyframes arSel{50%{background-position:-380px 0}}
 #ar .bar{position:absolute;height:10px;background:#5fe36a;box-shadow:inset 0 2px 0 rgba(255,255,255,.45),inset 0 -2px 0 rgba(0,0,0,.25)}
 #arD{position:absolute;left:50%;top:78px;transform:translateX(-50%);height:36px;box-sizing:border-box;border:0 solid transparent;border-width:0 16px;border-image:url(${DIR}u-ribbon.png) 0 8 fill/0 16px stretch;line-height:34px;padding:0 10px;white-space:nowrap;pointer-events:none;display:none}
@@ -52,11 +52,14 @@ const shuffle = (a) => { a = [...a]; for (let i = a.length; i > 1;) { const j = 
 const line = (t) => [...t].sort((x, y) => R.HEROES[x].far - R.HEROES[y].far || R.HEROES[y].hp - R.HEROES[x].hp);
 // how far the player has grown a hero; a hero that is not owned yet plays at LV 1
 const mine = (k) => (S.owned[k] ? { lv: S.owned[k], st: S.stars[k] || 0, asc: S.eco.asc[k] || 0 } : { lv: 1, st: 0, asc: 0 });
+// only heroes the player owns may fight, and the Arena opens with 4 of them
+const NEED = 4, have = () => K.filter((k) => S.owned[k]), allIn = () => A.team.every(Boolean);
 const growOf = (t, w) => Object.fromEntries(t.filter(Boolean).map((k) => [k, w || mine(k)]));
 // the computer's team gets the level that makes it as strong as yours
-const matchFoe = () => { const t = A.team.filter(Boolean), l = t.length ? t : S.team; const g = growOf(l), st = Math.round(l.reduce((a, k) => a + g[k].st, 0) / l.length); return (A.fm = R.matchTo(A.foe, R.teamMight(l, g), st)); };
-const newFoe = () => { let best = null; for (let i = 0; i < 24; i++) { A.foe = line(shuffle(K).slice(0, 4)); const m = matchFoe(); if (!best || m.off < best.off - 1e-9) best = { off: m.off, foe: A.foe }; if (m.off <= .05) break; } A.foe = best.foe; matchFoe(); };
-const fairFoe = () => { if (!A.foe.length || (matchFoe().off > .07 && A.team.every(Boolean))) newFoe(); };
+const matchFoe = () => { const t = A.team.filter(Boolean), l = t.length ? t : have(); const g = growOf(l), st = Math.round(l.reduce((a, k) => a + g[k].st, 0) / l.length); return (A.fm = R.matchTo(A.foe, R.teamMight(l, g), st)); };
+const newFoe = () => { let best = null; for (let i = 0; i < 24; i++) { A.foe = line(shuffle(K).slice(0, NEED)); const m = matchFoe(); if (!best || m.off < best.off - 1e-9) best = { off: m.off, foe: A.foe }; if (m.off <= .05) break; } A.foe = best.foe; matchFoe(); };
+const fairFoe = () => { A.team = A.team.map((k) => (k && S.owned[k] ? k : null)); if (A.foe.length !== NEED || (matchFoe().off > .07 && allIn())) newFoe(); };
+const fill = (t) => { const l = line(t); return [0, 1, 2, 3].map((i) => l[i] || null); };
 const lvText = (w) => 'LV ' + w.lv + (w.st ? ic(' ★') + w.st : '') + (w.asc ? ' +' + w.asc : '');
 const say = (s) => { $('toast').style.zIndex = 40; toast(s); };
 const button = (x, y, w, h, t, col, fn, into = ui) => { const b = el(`<button class="ub ol" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;--u:url(${DIR}u-b-${col}.png);--d:url(${DIR}u-b-${col}-dn.png)">${t}</button>`); b.onclick = fn; into.append(b); return b; };
@@ -92,6 +95,7 @@ const SX = [192, 140, 88, 36], FEET = 207; // where the four stand: slot 0 is ne
 let T0 = 0;
 function tapHero(k) {
   A.focus = k; A.fside = 0; A.demo = T0; A.pick = -1; const i = A.team.indexOf(k);
+  if (!S.owned[k]) { sfx('no'); say("You don't have " + HEROES[k].name + ' yet. Summon it to use it here'); return pick(); }
   if (i >= 0) A.team[i] = null;
   else { const s = (R.HEROES[k].far ? [2, 3, 0, 1] : [0, 1, 2, 3]).find((x) => !A.team[x]); if (s === undefined) say('Your team is full: tap one of its heroes in the list to take it out'); else { A.team[s] = k; sfx('tap'); } }
   keep(); pick();
@@ -104,8 +108,8 @@ function tapSlot(i) {
   keep(); pick();
 }
 function setup() {
-  A.M = null; if (!A.foe.length) newFoe(); screen(); A.demo = T0;
-  cv.onclick = (e) => { const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 480, y = (e.clientY - r.top) / r.height * 270; if (y < 126 || y > 234) return; const i = SX.findIndex((s) => Math.abs(s - (x > 240 ? 480 - x : x)) < 26); if (i < 0) return; if (x < 240) tapSlot(i); else { A.focus = A.foe[i]; A.fside = 1; A.demo = T0; A.pick = -1; pick(); } };
+  A.M = null; fairFoe(); if (!A.team.some(Boolean)) A.team = fill(S.team.filter((k) => S.owned[k])); if (!S.owned[A.focus]) { A.focus = A.team.find(Boolean) || have()[0]; A.fside = 0; } screen(); A.demo = T0;
+  cv.onclick = (e) => { const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 480, y = (e.clientY - r.top) / r.height * 270; if (y < 126 || y > 234) return; const i = SX.findIndex((s) => Math.abs(s - (x > 240 ? 480 - x : x)) < 26); if (i < 0) return; if (x < 240) tapSlot(i); else if (A.foe[i]) { A.focus = A.foe[i]; A.fside = 1; A.demo = T0; A.pick = -1; pick(); } };
   pick(); play(lineup);
 }
 // the panels over the picture; drawn again after every tap
@@ -114,7 +118,7 @@ function sheet(D, k, gw, q, top, foeSide) {
   const h = R.HEROES[k], d = HEROES[k], weak = Object.keys(R.BEATS).find((e) => R.BEATS[e] === h.elem);
   label(176, 12, d.name, RAR[d.rar].c, 'p16', D); label(176, 34, ei(h.elem) + ELEM[h.elem].n + ' · ' + (h.far ? 'RANGED' : 'MELEE'), '#d6d2e8', '', D);
   const be = label(0, 10, 'BEATS' + ei(R.BEATS[h.elem]), '#7dff8a', '', D), wk = label(0, 34, 'WEAK' + ei(weak), '#ff8a8a', '', D); for (const e of [be, wk]) { e.style.left = 'auto'; e.style.right = '12px'; }
-  label(18, 164, lvText(gw), foeSide ? '#ffb3b3' : '#ffd84a', '', D);
+  label(18, 164, !foeSide && !S.owned[k] ? mi('lock') + 'LOCKED' : lvText(gw), foeSide ? '#ffb3b3' : '#ffd84a', '', D);
   [['hp', q.hp, top('hp'), q.hp < top('hp') * .25 && q.low ? '#ffb13b' : '#5fe36a'], ['atk', q.atk, top('atk'), '#ff9a4a'], ['spd', h.spd - 70, 42, '#5ab8ff']].forEach(([n, v, m, c], i) => { const y = 56 + i * 18; label(178, y + 1, mi(n) + ['HP', 'ATK', 'SPD'][i], '#d6d2e8', '', D).style.lineHeight = '14px'; D.append(el(`<div class="bar" style="left:254px;top:${y + 2}px;width:${Math.max(4, Math.round(v / m * 62) * 2)}px;background:${c}"></div>`)); label(388, y + 1, (i === 2 ? h.spd : v >= 1e4 ? (Math.floor(v / 100) / 10).toFixed(1) + 'K' : v.toLocaleString()), '#fff', '', D).style.lineHeight = '14px'; });
   D.append(el(pic('skills', ORDER.indexOf(k), 'position:absolute;left:180px;top:118px'))); label(256, 114, h.sk.n, d.skill.c, '', D); const t = label(256, 133, SAY[k], '#d6d2e8', '', D); t.style.cssText += 'white-space:normal;width:190px;line-height:17px';
 }
@@ -123,24 +127,24 @@ function pick() {
   put(pic('head', 0, 'position:absolute;left:0;top:0')); label(20, 10, 'ARENA', '#ffd84a', 'p16'); label(118, 12, 'PRACTICE MATCH', '#d6d2e8'); label(300, 12, 'BETA', '#ff9a3d');
   button(736, 0, 158, 42, 'HOW TO PLAY', 'violet', () => $('arHow').classList.add('show')); button(900, 0, 54, 42, mi('x'), 'grey', close).id = 'arX';
   const ro = put(pic('roster', 0, 'position:absolute;left:8px;top:54px;display:block')); ro.id = 'arGrid';
-  ORDER.forEach((k, i) => { const d = HEROES[k], on = A.team.includes(k), c = el(`<div class="hcard${on ? ' in' : ''}${A.focus === k ? ' sel' : ''}" data-k="${k}" style="left:${10 + i % 6 * 78}px;top:${8 + Math.floor(i / 6) * 91}px">${pic('faces', i, 'left:6px;top:6px').replace('"pic"', '"pic f"')}${pic('frame', RARS.indexOf(d.rar), 'left:0;top:0')}${pic('elem', ELS.indexOf(d.elem), 'left:-2px;top:-2px')}<div class="n">${d.name}</div>${on ? '<div class="ok">TEAM</div>' : ''}${A.focus === k ? pic('frame', 4, 'left:0;top:0').replace('"pic"', '"pic s"') : ''}</div>`); c.onclick = () => tapHero(k); ro.append(c); });
+  ORDER.forEach((k, i) => { const d = HEROES[k], on = A.team.includes(k), no = !S.owned[k], c = el(`<div class="hcard${on ? ' in' : ''}${no ? ' no' : ''}${A.focus === k ? ' sel' : ''}" data-k="${k}" style="left:${10 + i % 6 * 78}px;top:${8 + Math.floor(i / 6) * 91}px">${pic('faces', i, 'left:6px;top:6px').replace('"pic"', '"pic f"')}${pic('frame', RARS.indexOf(d.rar), 'left:0;top:0')}${pic('elem', ELS.indexOf(d.elem), 'left:-2px;top:-2px')}<div class="n">${d.name}</div>${on ? '<div class="ok">TEAM</div>' : no ? '<div class="ok">' + mi('lock') + '</div>' : ''}${A.focus === k ? pic('frame', 4, 'left:0;top:0').replace('"pic"', '"pic s"') : ''}</div>`); c.onclick = () => tapHero(k); ro.append(c); });
   // the chosen hero
   const k = A.focus, h = R.HEROES[k], d = HEROES[k], D = put(pic('detail', 0, 'position:absolute;left:500px;top:54px;display:block')); D.id = 'arInfo';
   A.dm = el('<canvas width="76" height="88" style="position:absolute;left:10px;top:10px;width:152px;height:176px;cursor:pointer"></canvas>'); A.dm.onclick = () => { A.demo = T0 - 2; }; D.append(A.dm);
   const foeSide = A.fside && A.foe.includes(k), gw = foeSide ? A.fm.w : mine(k), q = R.statsOf(k, gw), top = (n) => Math.max(q[n], ...K.map((z) => R.statsOf(z, mine(z))[n]));
   sheet(D, k, gw, q, top, foeSide);
   // the buttons
-  button(12, 480, 190, 54, mi('dice') + 'RANDOM TEAM', 'blue', () => { A.team = line(shuffle(K).slice(0, 4)); A.focus = A.team[0]; A.fside = 0; A.demo = T0; A.pick = -1; keep(); sfx('tap'); pick(); });
-  const full = A.team.every(Boolean), go = button(350, 474, 260, 62, full ? '<span class="p16">FIGHT!</span>' : 'PICK 4 HEROES', 'gold', fight); if (!full) go.disabled = true; go.id = 'arGo';
+  button(12, 480, 190, 54, mi('dice') + 'RANDOM TEAM', 'blue', () => { A.team = fill(shuffle(have()).slice(0, 4)); A.focus = A.team[0]; A.fside = 0; A.demo = T0; A.pick = -1; keep(); sfx('tap'); pick(); });
+  const full = allIn(), go = button(350, 474, 260, 62, full ? '<span class="p16">FIGHT!</span>' : 'PICK 4 HEROES', 'gold', fight); if (!full) go.disabled = true; go.id = 'arGo';
   button(630, 480, 158, 54, mi('swap') + 'NEW ENEMY', 'orange', () => { newFoe(); sfx('tap'); pick(); }); button(794, 480, 156, 54, mi('ai') + (A.level ? 'AI NORMAL' : 'AI EASY'), A.level ? 'violet' : 'green', () => { A.level = 1 - A.level; keep(); sfx('tap'); pick(); });
   // the rules, short
   const H = put('<div id="arHow"></div>'); H.onclick = () => H.classList.remove('show'); const P = el(`<div style="position:absolute;left:236px;top:150px;width:488px;height:196px;background:url(${DIR}u-roster.png) 0 0/488px 196px"></div>`); H.append(P); label(24, 18, 'HOW TO PLAY', '#ffd84a', 'p16', P);
-  [['THE FRONT ROW BLOCKS MELEE ATTACKS', '#fff'], [mi('en') + 'ATTACK OR GUARD GIVES 1 ENERGY', '#9fe7ff'], [mi('en') + 'A SKILL COSTS 3 ENERGY', '#c9a6ff'], ['THE RIGHT ELEMENT DOES 30% MORE', '#ffb13b'], [mi('clock') + 'AFTER 15 ROUNDS, MOST HP WINS', '#7dff8a'], ['LEVEL, STARS AND ASCENDS COUNT HERE', '#ffd84a'], ['IN A FIGHT, TAP A FACE ON TOP FOR STATS', '#d6d2e8']].forEach(([s, c], i) => label(24, 44 + i * 20, s, c, '', P));
+  [['FIGHT WITH THE HEROES YOU OWN', '#fff'], ['THE FRONT ROW BLOCKS MELEE ATTACKS', '#fff'], [mi('en') + 'ATTACK OR GUARD GIVES 1 ENERGY', '#9fe7ff'], [mi('en') + 'A SKILL COSTS 3 ENERGY', '#c9a6ff'], ['THE RIGHT ELEMENT DOES 30% MORE', '#ffb13b'], [mi('clock') + 'AFTER 15 ROUNDS, MOST HP WINS', '#7dff8a'], ['LEVEL, STARS AND ASCENDS COUNT HERE', '#ffd84a'], ['IN A FIGHT, TAP A FACE ON TOP FOR STATS', '#d6d2e8']].forEach(([s, c], i) => label(24, 42 + i * 18, s, c, '', P));
 }
 function lineup(dt) {
   T0 += dt; stage(T0); g.fillStyle = 'rgba(12,6,32,.6)'; g.fillRect(0, 0, 480, 128); g.fillStyle = 'rgba(12,6,32,.18)'; g.fillRect(0, 128, 480, 142);
   const tag = (x, w, s, c) => { g.fillStyle = c; g.globalAlpha = .5; g.fillRect(x - w, 234, w * 2, 1); g.globalAlpha = 1; };
-  for (const side of [0, 1]) for (let i = 3; i >= 0; i--) { const k = (side ? A.foe : A.team)[i], x = side ? 480 - SX[i] : SX[i], sel = !side && A.pick === i, fo = k && A.focus === k;
+  for (const side of [0, 1]) for (let i = 3; i >= 0; i--) { const k = (side ? A.foe : A.team)[i], x = side ? 480 - SX[i] : SX[i], sel = !side && A.pick === i, fo = k && A.focus === k; if (!k && (side || allIn()) && A.pick < 0) continue;
     if (!k && Math.floor(T0 * 2) % 2) g.globalAlpha = .55; spr('ring', sel ? 2 + Math.floor(T0 * 8) % 4 : side, x - 32, FEET - 12); g.globalAlpha = 1;
     if (!k) { txt('+', x, FEET + 4, '#9fc8ff', 16); continue; }
     hero(k, frameOf('idle', T0 + i * .37 + side * .2), x, FEET, side); if (sel) spr('mark', 4 + Math.floor(T0 * 8) % 4, x - 8, FEET - 98);
@@ -361,7 +365,7 @@ function cutIn(c) {
 // VS: the two teams face each other before the fight
 function versus(v) {
   const k = v.out ? 1 - Math.min(1, (v.o || 0) / .3) : out(Math.min(1, v.t / .35)), dx = Math.round((1 - k) * 310), V = [[190, 152], [134, 214], [84, 148], [36, 210]], names = []; g.drawImage(IMG['u-vs'], 0, 0, 300, 270, -dx, 0, 300, 270); g.drawImage(IMG['u-vs'], 300, 0, 300, 270, 180 + dx, 0, 300, 270);
-  for (const i of [2, 0, 3, 1]) for (const s of [0, 1]) { const q = out(Math.max(0, Math.min(1, (v.t - .2 - i * .06) / .3))) * k, t = (s ? A.foe : A.team)[i], x = V[i][0] - (1 - q) * 260; if (q <= 0) continue; const X = s ? 480 - x + (i === 1 ? -14 : i === 0 ? 14 : 0) : x - (i === 1 ? 10 : 0); spr('ring', s, X - 32, V[i][1] - 12); hero(t, frameOf('idle', v.t + i * .3), X, V[i][1], s); names.push([HEROES[t].name, X, V[i][1] + 20]); }
+  for (const i of [2, 0, 3, 1]) for (const s of [0, 1]) { const q = out(Math.max(0, Math.min(1, (v.t - .2 - i * .06) / .3))) * k, t = (s ? A.foe : A.team)[i], x = V[i][0] - (1 - q) * 260; if (q <= 0 || !t) continue; const X = s ? 480 - x + (i === 1 ? -14 : i === 0 ? 14 : 0) : x - (i === 1 ? 10 : 0); spr('ring', s, X - 32, V[i][1] - 12); hero(t, frameOf('idle', v.t + i * .3), X, V[i][1], s); names.push([HEROES[t].name, X, V[i][1] + 20]); }
   for (const n of names) txt(...n, '#ffffff');
   if (k > .9) { txt('YOU', 16, 34, '#d4ecff', 16, 'left'); txt(A.level ? 'AI NORMAL' : 'AI EASY', 464, 34, '#ffe0d0', 16, 'right'); } const z = v.t - .55; if (z > 0 && k > .5) { if (z < .12) { g.globalAlpha = .7; g.fillStyle = '#fff'; g.fillRect(0, 0, 480, 270); g.globalAlpha = 1; } spr('words', 5, 112, 112 - (z < .1 ? (1 - z / .1) * 40 : 0)); if (!v.hit) { v.hit = 1; sfx('boom'); } }
 }
@@ -375,17 +379,23 @@ function result() {
   label(22, 16, mi('crown') + 'BEST HERO', '#ffd84a', '', P); label(22, 226, HEROES[best.k].name, RAR[HEROES[best.k].rar].c, 'p16', P); label(22, 250, best.side ? 'ENEMY TEAM' : 'YOUR TEAM', best.side ? '#ff9aa8' : '#9fc8ff', '', P);
   label(22, 282, M.quit ? 'YOU GAVE UP' : s.time_up ? 'TIME IS UP:<br>MOST HP WINS' : 'ROUND ' + (M.rd || 1) + '<br>' + s.turns + ' TURNS', '#d6d2e8', '', P); label(22, 332, 'NO REWARDS YET', '#8f88c0', '', P);
   for (const [x, t] of [[206, 'HERO'], [332, 'DAMAGE'], [644, 'HEALED'], [736, 'HP']]) label(x, 20, t, '#8f88c0', '', P);
-  s.u.forEach((u, i) => { const y = 48 + i * 30 + (i > 3 ? 10 : 0), r = el(`<div class="row" style="top:${y}px"><span style="left:8px">${ei(HEROES[u.k].elem)}${HEROES[u.k].name}</span><span style="left:360px">${Math.round(u.dealt).toLocaleString()}</span><span style="left:444px;color:${u.healed ? '#8dff8a' : '#6a6398'}">${u.healed ? Math.round(u.healed).toLocaleString() : '-'}</span><span style="left:536px;color:${u.hp > 0 ? '#fff' : '#ff6b81'}">${u.hp > 0 ? Math.max(1, Math.round(u.hp / u.max * 100)) + '%' : 'K.O.'}</span></div>`); if (u === best) r.append(el(pic('mini', MINI.crown, 'position:absolute;left:106px;top:0')));
+  const seat = [0, 0], rowY = (side, j) => 48 + (side * 4 + j) * 30 + side * 10;
+  s.u.forEach((u) => { const y = rowY(u.side, seat[u.side]++), r = el(`<div class="row" style="top:${y}px"><span style="left:8px">${ei(HEROES[u.k].elem)}${HEROES[u.k].name}</span><span style="left:360px">${Math.round(u.dealt).toLocaleString()}</span><span style="left:444px;color:${u.healed ? '#8dff8a' : '#6a6398'}">${u.healed ? Math.round(u.healed).toLocaleString() : '-'}</span><span style="left:536px;color:${u.hp > 0 ? '#fff' : '#ff6b81'}">${u.hp > 0 ? Math.max(1, Math.round(u.hp / u.max * 100)) + '%' : 'K.O.'}</span></div>`); if (u === best) r.append(el(pic('mini', MINI.crown, 'position:absolute;left:106px;top:0')));
     r.append(el(`<div class="bar" style="left:134px;top:8px;height:12px;width:${Math.round(u.dealt / top * 106) * 2}px;background:${u.side ? '#f0505e' : '#4c9cf0'}"></div>`)); P.append(r); });
   const b = (x, w, t, col, id, fn) => { button(x, 468, w, 60, t, col, fn, e).dataset.a = id; }; b(72, 180, 'REMATCH', 'green', 'again', fight); b(264, 212, mi('swap') + 'NEW ENEMY', 'orange', 'new', () => { newFoe(); fight(); }); b(488, 192, 'CHANGE TEAM', 'violet', 'team', setup); b(692, 196, mi('x') + 'EXIT ARENA', 'grey', 'exit', () => { sfx('tap'); close(); });
   e.classList.add('show');
 }
 function open() {
-  if (A.on) return; A.on = true; A.prev = S.paused; S.paused = true; A.tick = window.tick; window.tick = () => {}; /* the tower under the Arena is not drawn, so phones stay fast */ inspClose(); $('devP').classList.remove('show'); root.classList.add('show');
+  if (A.on) return; const n = have().length; if (n < NEED) { sfx('no'); say('The ARENA opens with 4 heroes. You have ' + n + '/4. Summon more!'); return; }
+  A.on = true; A.prev = S.paused; S.paused = true; A.tick = window.tick; window.tick = () => {}; /* the tower under the Arena is not drawn, so phones stay fast */ inspClose(); $('devP').classList.remove('show'); root.classList.add('show');
   root.innerHTML = '<div class="p16" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#ffd84a">LOADING THE ARENA...</div>'; load().then(() => { if (A.on) setup(); });
 }
 function close() { if (!A.on) return; A.on = false; A.M = null; A.view = null; cancelAnimationFrame(A.raf); root.classList.remove('show'); root.innerHTML = ''; window.tick = A.tick; S.paused = !!A.prev; }
 window.ArenaDraft = { open, close, A, pick, setup };
 // the way in: a button on top of the DEV panel
 const way = el(ic('<button class="btn ol" style="display:block;margin:8px 10px 0;height:34px;background:#c8562e">⚔ ARENA PRACTICE</button>')); way.onclick = open; $('devBody').before(way);
+// the ARENA button in the menu: grey with a count until the player has 4 heroes
+let shut = null;
+const gate = () => { const b = $('arenaB'); if (!b) return; const n = have().length, now = n < NEED; let t = b.querySelector('.mkBdg'); if (now) { if (!t) { t = el('<span class="mkBdg soon"></span>'); b.append(t); } if (t.textContent !== n + '/4') t.textContent = n + '/4'; } else t?.remove(); b.classList.toggle('shut', now); if (shut && !now) { sfx('star'); toast('⚔ The ARENA is open! You have 4 heroes'); } shut = now; };
+gate(); setInterval(gate, 1000);
 })();

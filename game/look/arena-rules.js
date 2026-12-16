@@ -37,10 +37,10 @@
   }
   const BURN = 0.4; // burn per turn, in normal hits of the hero who lit it
   const mul = (a, b) => (BEATS[a] === b ? CFG.strong : BEATS[b] === a && a !== "light" && a !== "dark" ? CFG.weak : 1);
-  // teams: 4 hero keys each, slots 0-1 = front row, 2-3 = back row. grow: [{hero: {lv, st, asc}}, {...}], nothing = LV 1
+  // teams: 1 to 4 hero keys each (null = an empty place), slots 0-1 = front row, 2-3 = back row. grow: [{hero: {lv, st, asc}}, {...}], nothing = LV 1
   function start(teamA, teamB, opt = {}) {
     const u = [];
-    [teamA, teamB].forEach((t, side) => t.forEach((k, slot) => { const d = H[k], w = ((opt.grow || [])[side] || {})[k] || NEW, { hp, atk } = statsOf(k, w);
+    [teamA, teamB].forEach((t, side) => t.forEach((k, slot) => { if (!k) return; const d = H[k], w = ((opt.grow || [])[side] || {})[k] || NEW, { hp, atk } = statsOf(k, w);
       // equal speed: the sides take turns at going first, slot by slot
       u.push({ id: u.length, side, slot, k, lv: w.lv, hp, max: hp, atk, en: CFG.startEnergy, next: 10000 / d.spd + ((slot + side) % 2 ? 0 : 0.5) + slot * 0.01, guard: false, stun: 0, rest: 0, bind: 0, burn: 0, burnBy: 0, dealt: 0, healed: 0 }); }));
     return { u, ref: u.reduce((a, x) => a + x.atk, 0) / u.length, time: 0, turns: 0, over: false, win: -1 };
@@ -72,7 +72,7 @@
     const L = sk.to === "all" ? live(s, foe) : sk.to === "front" ? wall(s, foe) : [s.u[tid]];
     return L.map((y) => ({ id: y.id, dmg: hitOf(x, y, sk.m * (sk.exec && y.hp < y.max / 2 ? sk.exec : 1)) }));
   }
-  const hpShare = (s, side) => s.u.filter((x) => x.side === side).reduce((a, x) => a + x.hp / x.max, 0) / 4;
+  const hpShare = (s, side) => { const l = s.u.filter((x) => x.side === side); return l.reduce((a, x) => a + x.hp / x.max, 0) / l.length; };
   function finish(s, ev) {
     const a = live(s, 0).length, b = live(s, 1).length;
     if (!a || !b) { s.over = true; s.win = a ? 0 : 1; }
