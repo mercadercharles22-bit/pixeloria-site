@@ -10,7 +10,7 @@ const D = window.ArenaDraft; if (!D?.kit) return console.warn('ARENA SHOP left o
 const { load, el, pic, mi, button, label, say, portrait, txt, root, IMG, ORDER, ELS } = D.kit, A = D.A, DIR = 'look/shop-art/';
 
 /* ---------- the numbers ---------- */
-const PAY = { win: 10, easy: 5, loss: 3, first: 20, matches: 20 }; // Medals for a win against AI NORMAL · against AI EASY · a lost match played to the end · the first win of the day · paid matches a day
+const PAY = { win: 10, easy: 5, loss: 3, first: 20, matches: 20 }; // Medals for a win on NORMAL · on EASY · a lost match played to the end · the first win of the day · paid matches a day
 const ITEMS = [ // n = the short name on the card · f = the full name · p = price in Medals · lim = how many a week (frames, titles and skins are bought once)
   { id: 'speed', g: 'SUPPLIES', n: 'x2 SPEED', f: 'x2 SPEED FOR 1 HOUR', p: 100, lim: 2, d: 'Battles run twice as fast. Hours add up.' },
   { id: 'shard', g: 'SUPPLIES', n: '1 SHARD', f: '1 SHARD', p: 200, lim: 3, d: 'For ascending a hero at the shrine.' },
@@ -167,12 +167,15 @@ function got(q, h) { // the moment after buying
 /* ---------- in the Arena ---------- */
 // on the team screen: the Medals and the way into the shop
 function team(ui) { roll(); refresh(); ui.append(el(purse('left:384px;top:1px'))); const b = button(544, 0, 184, 42, sm('shop') + 'ARENA SHOP', 'orange', () => openShop(), ui); b.id = 'arShopB'; }
-function level(l) { say(l ? 'AI NORMAL: a win gives ' + PAY.win + ' Medals' : 'AI EASY: a win gives ' + PAY.easy + ' Medals, not ' + PAY.win); }
-// on the VS screen: the player's face, name, frame and title, the way an opponent would see them
-const faceImg = (k) => (st.skin[k] && SK.includes(k) && PIC['s-faces'].naturalWidth ? [PIC['s-faces'], SK.indexOf(k)] : [IMG['u-faces'], ORDER.indexOf(k)]);
-function vs(g, t) { const k = front(), [i, f] = faceImg(k), y = 10; g.fillStyle = '#0e0716'; if (!st.frame) { g.fillRect(12, y + 4, 36, 36); g.fillStyle = '#79b0ff'; g.fillRect(13, y + 5, 34, 34); } g.drawImage(i, f * 32, 0, 32, 32, 14, y + 6, 32, 32);
+function level(l) { say(l ? 'NORMAL: a win gives ' + PAY.win + ' Medals' : 'EASY: a win gives ' + PAY.easy + ' Medals, not ' + PAY.win); }
+// on the VS screen: the face, name, frame and title of the player on the left and of the opponent on the right (o: what the server told, k: the first of their team)
+const faceImg = (k, skin = st.skin) => (skin[k] && SK.includes(k) && PIC['s-faces'].naturalWidth ? [PIC['s-faces'], SK.indexOf(k)] : [IMG['u-faces'], ORDER.indexOf(k)]);
+function vs(g, t, o, ok) { if (o) return vsFoe(g, t, o, ok); const k = front(), [i, f] = faceImg(k), y = 10; g.fillStyle = '#0e0716'; if (!st.frame) { g.fillRect(12, y + 4, 36, 36); g.fillStyle = '#79b0ff'; g.fillRect(13, y + 5, 34, 34); } g.drawImage(i, f * 32, 0, 32, 32, 14, y + 6, 32, 32);
   if (st.frame) g.drawImage(PIC['s-frame-s'], (FR.indexOf(st.frame) * 4 + Math.floor(t * 8) % 4) * 44, 0, 44, 44, 8, y, 44, 44);
-  txt(me(), 58, y + (st.title ? 15 : 28), '#d4ecff', 16, 'left'); if (st.title) { g.drawImage(PIC['s-title-l'], TI.indexOf(st.title) * 160, 0, 160, 22, 54, y + 21, 160, 22); txt(by(st.title).f, 140, y + 34, '#ffffff'); } return true; }
+  txt(me(), 58, y + (st.title ? (me().length > 10 ? 14 : 15) : 28), '#d4ecff', me().length > 10 ? 8 : 16, 'left'); if (st.title) { g.drawImage(PIC['s-title-l'], TI.indexOf(st.title) * 160, 0, 160, 22, 54, y + 21, 160, 22); txt(by(st.title).f, 140, y + 34, '#ffffff'); } return true; }
+function vsFoe(g, t, o, k) { const [i, f] = faceImg(k, o.skin || {}), y = 10, X = 480 - 62, F = FR.includes(o.frame) && o.frame, Ti = TI.includes(o.title) && o.title, nm = o.name, z = nm.length > 8 ? 8 : 16; g.fillStyle = '#0e0716'; if (!F) { g.fillRect(432, y + 4, 36, 36); g.fillStyle = '#ff8a8a'; g.fillRect(433, y + 5, 34, 34); }
+  g.save(); g.translate(466, y + 6); g.scale(-1, 1); g.drawImage(i, f * 32, 0, 32, 32, 0, 0, 32, 32); g.restore(); if (F) g.drawImage(PIC['s-frame-s'], (FR.indexOf(F) * 4 + Math.floor(t * 8) % 4) * 44, 0, 44, 44, 428, y, 44, 44);
+  txt(nm, X + 4, y + (Ti ? (z < 16 ? 14 : 15) : z < 16 ? 25 : 28), '#ffe0d0', z, 'right'); if (Ti) { g.drawImage(PIC['s-title'], TI.indexOf(Ti) * 120, 0, 120, 22, X - 114, y + 21, 120, 22); txt(by(Ti).n, X - 54, y + 34, '#ffffff'); } return true; }
 // on the result screen: what the match paid
 let paidFor = null, paid = null, seat = null;
 function result({ e, P, M, win, best }) {
@@ -197,7 +200,8 @@ function payPlate(win) {
 const plate = () => { if (!seat?.P.isConnected) return; seat.P.querySelector('#arPurse')?.remove(); const b = el('<div id="arPurse"></div>'); label(22, 326, sm('medal') + (srv() || mode() === 'local' ? num(st.medals) : '-'), '#ffd84a', '', b); label(22, 344, 'TODAY ' + st.n + '/' + PAY.matches, '#8f88c0', '', b); seat.P.append(b); };
 // a hero the player dressed up, as a whole model and as a face. In the shop the chosen skin is tried on
 const skin = (k) => { const i = SK.includes(k) && (box && by(sel).kind === 'skin' ? sel === k || st.skin[k] : st.skin[k]) && PIC['a-' + k]; return i && i.naturalWidth ? i : null; };
-const face = (n, k, css) => (st.skin[k] && SK.includes(k) ? art(n, SK.indexOf(k), css) : null);
+const foeSkin = (k, w) => { const i = w?.[k] && SK.includes(k) && PIC['a-' + k]; return i && i.naturalWidth ? i : null; }; // the same for an opponent
+const face = (n, k, css, w) => ((w || st.skin)[k] && SK.includes(k) ? art(n, SK.indexOf(k), css) : null);
 if (!ON_SITE) { const way = el(ic('<button class="btn ol" id="devShop" style="display:block;margin:6px 10px 0;height:34px;background:#7a48d8">🏪 ARENA SHOP (TEST)</button>')); way.onclick = peek; $('devBody').before(way); }
-window.ArenaShop = { begin, level, mode, refresh, take, open: openShop, close: closeShop, skin, face, team, vs, result, pay, ITEMS, PAY, get st() { return st; } };
+window.ArenaShop = { begin, level, mode, refresh, take, open: openShop, close: closeShop, skin, foeSkin, face, team, vs, result, pay, ITEMS, PAY, get st() { return st; } };
 })();

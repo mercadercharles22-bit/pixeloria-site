@@ -92,6 +92,7 @@
   const arenaState = () => call('arena_state');
   const arenaStart = level => call('arena_start', { p_level: level });                            // { match, state } · { no: 'heroes', state }
   const arenaFinish = (match, win) => call('arena_finish', { p_match: match, p_win: !!win });       // { sum, base, first, why, state } · { no: 'why', state }
+  const arenaRivals = might => call('arena_rivals', { p_might: might });                          // [{ name, team, chosen, w: { hero: { lv, st, asc } }, frame, title, skin }]
   const arenaBuy = item => call('arena_buy', { p_item: item });                                    // { ok, state, pending: [...] } · { no: 'why', state }
 
   // usernames (supabase/usernames.sql): the player's own or null · pick one: { ok: name } or { no: 'why' }
@@ -122,5 +123,5 @@
     return data === true;
   }
 
-  window.PXCloud = { ready, hasSession, user, standardWallet, signIn, signOut, load, save, summon, arenaState, arenaStart, arenaFinish, arenaBuy, username, setUsername, resetUsername, leaderboard, referralInfo, useReferral, claimReferral, testers, topPlayers, review, playerCount, isDev };
+  window.PXCloud = { ready, hasSession, user, standardWallet, signIn, signOut, load, save, summon, arenaState, arenaStart, arenaFinish, arenaRivals, arenaBuy, username, setUsername, resetUsername, leaderboard, referralInfo, useReferral, claimReferral, testers, topPlayers, review, playerCount, isDev };
 })();

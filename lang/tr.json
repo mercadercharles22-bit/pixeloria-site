@@ -34,7 +34,7 @@
   "worlds.h": "Harita Bilgisi",
   "worlds.lede": "Her biri beş dalgadan oluşan on bölüm. Beşinci dalga her zaman bir boss'tur.",
   "arena.h": "Arena",
-  "arena.lede": "Betada yeni: sıra tabanlı bir maç. Kahramanlarından dördünü seç ve yapay zekânın takımını yen.",
+  "arena.lede": "Betada yeni: sıra tabanlı bir maç. Kahramanlarından dördünü seç ve gerçek oyuncuların takımlarını yen.",
   "arena.a": "Arena, 4 kahramanın olduğunda açılır. Seviyeleri, yıldızları ve yükselişleri orada geçerlidir.",
   "arena.b": "Enerji kazanmak için saldır, enerjini süper hamleye harca ya da yarı hasar almak için savun.",
   "arena.c": "Ön sıran arka sırayı korur; kimin daha sert vuracağını elementler belirler.",
