@@ -96,7 +96,7 @@ tr:hover td{background:#1c1640}
 td.n,th.n{text-align:right;white-space:nowrap}
 .tbl{overflow-x:auto}
 .shot{position:relative;margin:10px 0}
-.shot img{width:100%;display:block;border:4px solid #3b3477}
+.shot img{width:100%;height:auto;display:block;border:4px solid #3b3477}
 .cap{font:14px 'Silkscreen',monospace;color:var(--mut);margin-top:4px}
 .pin{position:absolute;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;background:var(--gold);color:var(--ink);font:10px/24px 'Press Start 2P',monospace;text-align:center;box-shadow:0 0 0 3px var(--ink),0 0 12px var(--gold);animation:pin 1.4s ease-in-out infinite}
 @keyframes pin{50%{transform:scale(1.15)}}
@@ -242,7 +242,7 @@ footer{text-align:center;font:14px 'Silkscreen',monospace;color:var(--mut);paddi
 
 <section class="pnl" id="hud">
   <h2><img src="sprites/ui/i-gear.png" alt="">THE SCREEN</h2>
-  <div class="shot"><img src="wiki/hud.png" alt="The battle screen">
+  <div class="shot"><img loading="lazy" width="960" height="540" src="wiki/hud.png" alt="The battle screen">
     <div class="pin" style="left:1.5%;top:2.6%">1</div><div class="pin" style="left:5.8%;top:2.6%">2</div><div class="pin" style="left:12.5%;top:2.6%">3</div><div class="pin" style="left:20.8%;top:2.6%">4</div><div class="pin" style="left:25.2%;top:2.6%">5</div><div class="pin" style="left:34.6%;top:2.6%">6</div><div class="pin" style="left:68.5%;top:2.6%">7</div><div class="pin" style="left:68.5%;top:11%">8</div><div class="pin" style="left:82%;top:11%">9</div><div class="pin" style="left:87.6%;top:29.2%">10</div><div class="pin" style="left:1.5%;top:15.5%">11</div><div class="pin" style="left:11%;top:81.5%">12</div><div class="pin" style="left:33.2%;top:17.5%">13</div><div class="pin" style="left:68.5%;top:19.5%">14</div><div class="pin" style="left:29.6%;top:2.6%">15</div>
   </div>
   <div class="legend">
@@ -286,7 +286,7 @@ footer{text-align:center;font:14px 'Silkscreen',monospace;color:var(--mut);paddi
     <div class="box inset"><h4 class="M">SKILL DAMAGE</h4>A skill hits for <b>ATK x its multiplier</b> (x1.6 to x6.2). Many also stun, freeze or heal. See each hero.</div>
   </div>
   <h3>Info card</h3>
-  <div class="shot"><img src="wiki/info.png" alt="The info card of Ryu"><div class="cap">Ryu's info card, opened in the middle of a fight.</div></div>
+  <div class="shot"><img loading="lazy" width="960" height="540" src="wiki/info.png" alt="The info card of Ryu"><div class="cap">Ryu's info card, opened in the middle of a fight.</div></div>
   <p><b>Tap a hero or an enemy</b> while they fight to see its card: HP, <b>attack</b>, <b>hits per second</b>, range or move speed, skill damage or drop, what its skill does, what it beats and what it is weak to. The numbers are live. Tap a stat to read what it means, and tap the fighter again, the scene or ✕ to close. <b>Pause</b> first if you want time to read.</p>
   <h3>Damage numbers</h3>
   <table><tr><th>Colour</th><th>Meaning</th></tr>
@@ -301,7 +301,7 @@ footer{text-align:center;font:14px 'Silkscreen',monospace;color:var(--mut);paddi
 <section class="pnl" id="arena">
   <h2><img src="sprites/ui/i-sword.png" alt="">THE ARENA (BETA)</h2>
   <p class="lead">A turn-based <b>practice match</b>: your 4 heroes against 4 heroes played by the AI. Open it with <b>ARENA</b> in the menu on the left.</p>
-  <div class="shot"><img src="wiki/arena.png" alt="An Arena match"><div class="cap">Your turn: the arrows mark who you can hit, with the exact damage. The faces at the top are the order of the next turns.</div></div>
+  <div class="shot"><img loading="lazy" width="960" height="540" src="wiki/arena.png" alt="An Arena match"><div class="cap">Your turn: the arrows mark who you can hit, with the exact damage. The faces at the top are the order of the next turns.</div></div>
   <div class="note demo"><b class="cy">PRACTICE ONLY.</b> The Arena costs nothing and pays nothing for now: no MAGIC FIRE, no Shards. Your battle waits while you are inside.</div>
   <h3>Pick a team</h3>
   <ul>
@@ -309,7 +309,7 @@ footer{text-align:center;font:14px 'Silkscreen',monospace;color:var(--mut);paddi
     <li>Pick <b>4</b>. Two stand in the <b>front row</b> and two in the <b>back row</b>.</li>
     <li><b>RANDOM TEAM</b> picks for you, <b>NEW ENEMY</b> changes the other team, and the AI button switches between <b>EASY</b> and <b>NORMAL</b>.</li>
   </ul>
-  <div class="shot"><img src="wiki/arena-team.png" alt="Picking an Arena team"></div>
+  <div class="shot"><img loading="lazy" width="960" height="540" src="wiki/arena-team.png" alt="Picking an Arena team"></div>
   <h3>Your turn</h3>
   <div class="cols">
     <div class="box inset"><h4 class="g">ATTACK</h4>Hit one enemy and gain <b>1 energy</b>. Melee heroes must beat the front row first; ranged heroes can hit any row.</div>
@@ -350,7 +350,7 @@ footer{text-align:center;font:14px 'Silkscreen',monospace;color:var(--mut);paddi
   <h2><img src="sprites/ui/i-sun.png" alt="">WORLDS &amp; STAGES</h2>
   <p>3 worlds of 10 stages, 5 waves each (150 waves in all). The stage map shows where you are; stage 10 of each world ends with its boss.</p>
   <div class="wc" id="worldCards"></div>
-  <div class="shot"><img src="wiki/stages.png" alt="The stage map"><div class="cap">The STAGE map: your stage, the boss, the Shard chance and how many heroes each world needs.</div></div>
+  <div class="shot"><img loading="lazy" width="960" height="540" src="wiki/stages.png" alt="The stage map"><div class="cap">The STAGE map: your stage, the boss, the Shard chance and how many heroes each world needs.</div></div>
   <div class="note warn"><b>Team size rule.</b> If your team is smaller than a world needs, you can't enter it: you are sent back to wave 1 of the last stage before it (1-10 or 2-10). Add heroes in HEROES, then clear it again.</div>
 </section>
 
@@ -372,7 +372,7 @@ footer{text-align:center;font:14px 'Silkscreen',monospace;color:var(--mut);paddi
 
 <section class="pnl" id="growth">
   <h2><img src="sprites/ui/i-plus.png" alt="">HERO GROWTH</h2>
-  <div class="shot"><img src="wiki/heroes.png" alt="The heroes screen"><div class="cap">HEROES: pick a hero, then LEVEL UP, STAR UP or ASCEND. Tap a hero to add it to the team or take it out.</div></div>
+  <div class="shot"><img loading="lazy" width="960" height="540" src="wiki/heroes.png" alt="The heroes screen"><div class="cap">HEROES: pick a hero, then LEVEL UP, STAR UP or ASCEND. Tap a hero to add it to the team or take it out.</div></div>
   <p>A hero grows in three ways. They multiply each other:</p>
   <p class="big" style="font-size:16px;line-height:30px;text-align:center">STATS = BASE x 1.08<sup>LV-1</sup> x (1 + 0.2 x ★) x (1 + 0.1 x ASC)</p>
   <div class="cols">
@@ -394,7 +394,7 @@ footer{text-align:center;font:14px 'Silkscreen',monospace;color:var(--mut);paddi
 
 <section class="pnl" id="summon">
   <h2><img src="sprites/ui/i-moon.png" alt="">SUMMON &amp; PITY</h2>
-  <div class="shot"><img src="wiki/summon.png" alt="A x10 summon"><div class="cap">The CRIMSON MOON banner after a x10 summon. NEW! marks a hero you didn't have; DUPE goes to STAR UP.</div></div>
+  <div class="shot"><img loading="lazy" width="960" height="540" src="wiki/summon.png" alt="A x10 summon"><div class="cap">The CRIMSON MOON banner after a x10 summon. NEW! marks a hero you didn't have; DUPE goes to STAR UP.</div></div>
   <div class="cols">
     <div class="box inset"><h4 class="g">PRICE</h4>x1: <b>200,000</b> · x10: <b>2,000,000</b> MAGIC FIRE. Fixed prices.</div>
     <div class="box inset"><h4 class="g">DUPLICATES</h4>A hero you already own becomes a <b>DUPE</b>: material for STAR UP.</div>
@@ -434,7 +434,7 @@ footer{text-align:center;font:14px 'Silkscreen',monospace;color:var(--mut);paddi
 
 <section class="pnl" id="shop">
   <h2><img src="sprites/ui/i-shop.png" alt="">SHOP &amp; BOOSTS</h2>
-  <div class="shot"><img src="wiki/shop.png" alt="The shop"><div class="cap">The SHOP: Premium, summons, Shards, boosts and the Reward Pool.</div></div>
+  <div class="shot"><img loading="lazy" width="960" height="540" src="wiki/shop.png" alt="The shop"><div class="cap">The SHOP: Premium, summons, Shards, boosts and the Reward Pool.</div></div>
   <div class="tbl"><table>
     <tr><th>Item</th><th class="n">Price</th><th>What it does</th></tr>
     <tr><td><img class="ico" src="sprites/ui/i-moon.png" alt=""> CRIMSON MOON x1 / x10</td><td class="n">200,000 / 2,000,000</td><td>Summon heroes (see <a href="#summon">pity</a>)</td></tr>
@@ -449,7 +449,7 @@ footer{text-align:center;font:14px 'Silkscreen',monospace;color:var(--mut);paddi
 
 <section class="pnl" id="premium">
   <h2><img src="sprites/ui/i-crown.png" alt="">PREMIUM PASS</h2>
-  <div class="shot"><img src="wiki/prem.png" alt="Premium pass"></div>
+  <div class="shot"><img loading="lazy" width="960" height="540" src="wiki/prem.png" alt="Premium pass"></div>
   <div class="cols">
     <div class="box inset"><h4 class="g">x2 SPEED</h4>Battles run twice as fast.</div>
     <div class="box inset"><h4 class="g">AUTO SKILL</h4>Heroes cast their skills on their own.</div>
@@ -548,7 +548,7 @@ footer{text-align:center;font:14px 'Silkscreen',monospace;color:var(--mut);paddi
   <div class="tbl"><table id="dropT"></table></div>
   <h3>Pool health</h3>
   <p>The REWARD POOL screen shows what you can use now, what you earned today and what the pool holds. During the beta it refills every day.</p>
-  <div class="shot"><img src="wiki/pool.png" alt="The Reward Pool screen"><div class="cap">The REWARD POOL screen: your balances on the left, the pool on the right.</div></div>
+  <div class="shot"><img loading="lazy" width="960" height="540" src="wiki/pool.png" alt="The Reward Pool screen"><div class="cap">The REWARD POOL screen: your balances on the left, the pool on the right.</div></div>
 </section>
 
 <section class="pnl" id="balances">
@@ -597,7 +597,7 @@ footer{text-align:center;font:14px 'Silkscreen',monospace;color:var(--mut);paddi
 
 <section class="pnl" id="invite">
   <h2><img src="sprites/ui/i-invite.png" alt="">INVITE FRIENDS</h2>
-  <div class="shot"><img src="wiki/invite.png" alt="The Invite friends window"><div class="cap">The INVITE window: your code and link, what is ready to claim, and your friends.</div></div>
+  <div class="shot"><img loading="lazy" width="960" height="540" src="wiki/invite.png" alt="The Invite friends window"><div class="cap">The INVITE window: your code and link, what is ready to claim, and your friends.</div></div>
   <p class="lead">Share your link and get <b class="cy">2%</b> of every token your friends spend in the game, for as long as they play. Your friends pay nothing extra.</p>
   <ul>
     <li>Press <b>INVITE</b>, then <b>COPY LINK</b>. A friend who opens it and signs in joins you by themselves. They can also type your code in their own INVITE window.</li>
