@@ -482,7 +482,7 @@ b{font-weight:700}
 #devP .is{width:9px;height:9px;vertical-align:-1px}
 #devP .ii{width:16px;height:16px;margin:-4px 1px -3px 0}
 </style>
-<link rel="stylesheet" href="look/look.css?v=c4342a68">
+<link rel="stylesheet" href="look/look.css?v=7c35c943">
 </head>
 <body>
 <canvas id="side" aria-hidden="true"></canvas>
@@ -1110,7 +1110,7 @@ function spawnWave(){
   const n=S.wave,wi=worldOf(n)-1,W=WORLDS[wi];
   if(wi!==S.world)setWorld(wi);
   S.enemies.forEach(dropFx);S.enemies=[];
-  let pool=W.pool.filter(k=>PFX.ok||!ENEMY[k].fx); // yokai bodies need pixelfx
+  let pool=W.pool.filter(k=>!ENEMY[k].fx||PFX.ok&&PFX.mods[ENEMY[k].fx]); // yokai bodies need pixelfx
   if(wi===0)pool=pool.slice(0,1+n); // world 1 introduces one new enemy per wave
   const list=[];
   if(n%5===0)list.push(W.boss,pool[0],pool[Math.min(pool.length-1,3)]);
@@ -1131,25 +1131,34 @@ const PFX_LIST=['pickups/collect-burst','impacts/hit-spark','impacts/crit-hit','
   'weather/cherry-blossoms','ui/level-up','critters/ghost','critters/flying-skull','critters/slime','status/stunned','spawn/coin-drop',
   'fire/flame-pillar','nature/tornado','holy/heal-aoe','water/wave-crash','fire/meteor','shadow/shadow-tendrils','explosions/small-explosion',
   'critters/frog','weather/falling-leaves'];
+// a download can drop on a weak connection: try again after 1, 2, 4 and 8 seconds
+const again=async f=>{for(let w=1000;;w*=2){try{return await f();}catch(e){if(w>8000)throw e;await new Promise(r=>setTimeout(r,w));}}};
+// a browser remembers a module that failed, so each file and everything it imports is fetched first, then imported from the cache
+const GOT={},fetched=u=>GOT[u]??=again(()=>fetch(u).then(r=>{if(!r.ok)throw Error(r.status+' '+u);return r.text();})).then(s=>Promise.all([...s.matchAll(/from\s*["'](\.[^"']+)["']/g)].map(m=>fetched(new URL(m[1],u).href))));
+const load=async u=>{u=new URL(u,location.href).href;await fetched(u);return import(u);};
 (async()=>{try{
   // pixelfx sits in node_modules here, and in lib/ inside the website's game folder
   let base='./lib/pixelfx/src/';
-  try{PFX.lib=await import(base+'core/index.js');}catch(e){base='./lib/pixelfx/src/';PFX.lib=await import(base+'core/index.js');}
+  if(await fetch(base+'core/index.js').then(r=>r.status===404,()=>false))base='./lib/pixelfx/src/';
+  PFX.lib=await load(base+'core/index.js');
   // Painter.line walks cell by cell until it reaches the end cell: a NaN end (shadow-tendrils' tip width goes
   // NaN on some seeds) never matches, so it spun forever and froze the game. Skip non-finite or absurd lines.
   const P=PFX.lib.Painter.prototype,line0=P.line;
   P.line=function(x0,y0,x1,y1,c,a){const ax=this.cellX(x0,y0),ay=this.cellY(x0,y0),bx=this.cellX(x1,y1),by=this.cellY(x1,y1);
     if(!(Number.isFinite(ax)&&Number.isFinite(ay)&&Number.isFinite(bx)&&Number.isFinite(by))||Math.abs(bx-ax)>2048||Math.abs(by-ay)>2048)return;
     return line0.call(this,x0,y0,x1,y1,c,a);};
-  await Promise.all(PFX_LIST.map(async n=>{PFX.mods[n]=await import(base+'fx/'+n+'.js');}));
+  // one slow or missing effect must not hold up the others: the game goes on and it joins when it arrives
+  let late=false;const bodies=()=>S.enemies.forEach(e=>{if(fxBody(e.d)&&!e.pf&&e.hp>0)e.pf=pfx(e.d.fx,e.x,e.y,{keep:true,follow:e,flip:true});});
+  const all=Promise.all(PFX_LIST.map(n=>load(base+'fx/'+n+'.js').then(m=>{PFX.mods[n]=m;if(late){bodies();if(WORLDS[S.world]?.amb===n)addAmbient();}},e=>console.warn('effect not loaded: '+n,e))));
+  await Promise.race([all,new Promise(r=>setTimeout(r,3000))]);late=true;
   PFX.frame=PFX.lib.createFrame(480,270);
   PFX.cv=document.createElement('canvas');PFX.cv.width=480;PFX.cv.height=270;
   PFX.ctx=PFX.cv.getContext('2d');PFX.img=PFX.ctx.createImageData(480,270);
   PFX.ok=true;
   addAmbient(); // the world's petals / leaves
   // enemies that spawned before the effects loaded get their yokai bodies now
-  S.enemies.forEach(e=>{if(fxBody(e.d)&&!e.pf&&e.hp>0)e.pf=pfx(e.d.fx,e.x,e.y,{keep:true,follow:e,flip:true});});
-  console.log('pixelfx: '+PFX_LIST.length+' effects loaded');
+  bodies();
+  console.log('pixelfx: '+Object.keys(PFX.mods).length+' effects loaded');
 }catch(e){console.warn('pixelfx not loaded — run "node serve.mjs" and open http://localhost:8080',e);}})();
 function pfx(name,x,y,o={}){
   if(!PFX.ok||!PFX.mods[name])return null;

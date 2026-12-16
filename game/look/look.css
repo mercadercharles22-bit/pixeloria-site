@@ -97,6 +97,8 @@ canvas.lkFace{image-rendering:pixelated}
 
 #toast{top:160px;height:40px;line-height:38px;padding:0 10px;border-width:0 16px;border-image:url(art/u-ribbon.png) 0 8 fill/0 16px}
 #insp.show~#toast{top:284px}
+/* a short window is open: the message sits above it, not on its title */
+#game:has(#mFarm.show,#mStart.show,#mPrem.show,#mName.show) #toast{top:72px}#game:has(#mEco.show) #toast{top:20px}
 
 /* ---------- the info card ---------- */
 #insp{left:104px;top:86px;width:548px;height:192px;background:url(art/g-info.png) 0 0/1644px 192px}
