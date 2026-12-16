@@ -85,7 +85,7 @@ The translations were written by Claude. Before publishing, have a native speake
 `wiki.html` is the PIXELORIA wiki, a page of its own (the home screen's **Wiki** link opens it in a new tab). Its banner shows the site's own animated logo (`assets/logo-anim.png`, the same sheet as the home screen), and a **Back to Home** button in its top left goes back to `index.html`. Enemies are called monsters throughout. It loads its other pictures from two folders next to it:
 
 - `sprites/`: the game sprites it uses (heroes, enemies, backgrounds, auras, UI icons, the token art), copied from the game's `sprites/` folder with the same paths (plus `ui/s-left.png` for the Back to Home arrow). When a sprite changes in the game, copy it here again.
-- `wiki/`: eight 960 × 540 screenshots of the game (`hud`, `stages`, `heroes`, `summon`, `shop`, `prem`, `pool`, `market`). The numbered pins on the battle screen in the wiki are placed for `wiki/hud.png`; if you take a new one, keep the same layout.
+- `wiki/`: 960 × 540 screenshots of the game (`arena`, `arena-team`, `info`, `hud`, `stages`, `heroes`, `summon`, `shop`, `prem`, `pool`, `market`). The numbered pins on the battle screen in the wiki are placed for `wiki/hud.png`; if you take a new one, keep the same layout.
 
 ## The game
 

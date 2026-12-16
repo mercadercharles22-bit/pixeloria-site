@@ -131,6 +131,19 @@ p{margin:0 0 12px}
 .spr.atk{animation:atk .75s steps(3) infinite}
 .spr.flip{transform:scaleX(-1)}
 .card:hover .spr,.card:focus-visible .spr{animation:atk .75s steps(3) infinite}
+/* heroes: the game's own sheets, 34 frames of 144x112 (idle 0-5, walk 6-11, attack 13-17), seen through a 112x100 window */
+.spr.hs{width:calc(112px*var(--s));height:calc(100px*var(--s));background-size:calc(4896px*var(--s)) calc(112px*var(--s));background-position:calc(-14px*var(--s)) calc(-12px*var(--s));animation:hidle 1s steps(6) infinite}
+.spr.hs.walk{animation:hwalk .6s steps(6) infinite}
+.spr.hs.atk,.card:hover .spr.hs,.card:focus-visible .spr.hs{animation:hatk .6s steps(5) infinite}
+@keyframes hidle{from{background-position-x:calc(-14px*var(--s))}to{background-position-x:calc(-878px*var(--s))}}
+@keyframes hwalk{from{background-position-x:calc(-878px*var(--s))}to{background-position-x:calc(-1742px*var(--s))}}
+@keyframes hatk{from{background-position-x:calc(-1886px*var(--s))}to{background-position-x:calc(-2606px*var(--s))}}
+.ar{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:24px 32px;align-items:center}
+.ar img.sh{display:block;width:100%;height:auto;image-rendering:pixelated;border:4px solid var(--gold);box-shadow:0 0 0 4px var(--out)}
+.ar ul{list-style:none;margin:0 0 22px;padding:0;display:grid;gap:12px}
+.ar li{background:rgba(34,26,68,.88);padding:14px 16px;border-left:4px solid var(--gold)}
+.ar h2 .tag{margin-left:12px;vertical-align:middle}
+@media (max-width:820px){.ar{grid-template-columns:minmax(0,1fr)}}
 @keyframes idle{from{background-position-x:0}to{background-position-x:calc(-180px*var(--s))}}
 @keyframes walk{from{background-position-x:calc(-240px*var(--s))}to{background-position-x:calc(-480px*var(--s))}}
 @keyframes atk{from{background-position-x:calc(-480px*var(--s))}to{background-position-x:calc(-660px*var(--s))}}
@@ -305,6 +318,26 @@ body.noscroll{overflow:hidden}
   </div>
 </section>
 
+<section class="band scene" id="arena">
+  <div class="sky" aria-hidden="true" style="background-image:url(assets/bg-3.png)"></div>
+  <div class="wrap">
+    <h2 data-t="arena.h">The Arena</h2>
+    <p class="lede" data-t="arena.lede">New in the beta: a turn-based practice match. Pick four heroes and beat the AI's team.</p>
+    <div class="ar">
+      <img class="sh" src="assets/arena.png" width="960" height="540" loading="lazy" alt="An Arena match, four heroes against four">
+      <div>
+        <ul>
+          <li data-t="arena.a">All 12 heroes are unlocked in the Arena, so you can try any team.</li>
+          <li data-t="arena.b">Attack to gain energy, spend it on a super move, or guard to take half damage.</li>
+          <li data-t="arena.c">Your front row protects the back row, and elements decide who hits harder.</li>
+          <li data-t="arena.d">It is practice for now: no rewards yet.</li>
+        </ul>
+        <a class="btn fill" href="#play"><img src="assets/ui/i-play.png" alt=""><span data-t="hero.play">Play for Free</span></a>
+      </div>
+    </div>
+  </div>
+</section>
+
 <section class="band scene" id="bestiary">
   <div class="sky" aria-hidden="true" style="background-image:url(assets/bg-2.png)"></div>
   <div class="wrap">
@@ -449,6 +482,8 @@ const W=[['Sakura District','bg-1',['ninja','brute','ghost','skull','slime'],'bo
  ['Bamboo Forest','bg-2',['ninja','tengu','kappa','frog','ghost'],'tlord'],
  ['Oni Fortress','bg-3',['guard','bomber','brute','skull','ninja'],'shogun']];
 const $=id=>document.getElementById(id);
+const HERO_ART='game/look/art/a-';   // the game's hero sheets; publish/build-site.ps1 points this at game/look/art/
+const hsp=(id,s,cls='')=>`<div class="spr hs ${cls}" style="--img:url(${HERO_ART}${id}.png);--s:${s}" aria-hidden="true"></div>`;
 const icon=e=>`<img src="assets/ui/i-${e}.png" alt="">`;
 const spr=(id,s,cls='')=>`<div class="spr ${cls}" style="--img:url(assets/chars/${id}.png);--s:${s}" aria-hidden="true"></div>`;
 const frame=r=>`url(assets/ui/f-mcard-${r}.png)`;
@@ -463,7 +498,7 @@ function social(){document.querySelectorAll('[data-social]').forEach(a=>{
 
 /* roster */
 function roster(){
-  $('grid').innerHTML=[...H].sort((a,b)=>TIERS.indexOf(a.r)-TIERS.indexOf(b.r)).map(h=>`<button class="card" data-id="${h.id}" data-e="${h.e}" style="--frame:${frame(h.r)}" aria-label="${t('card',{name:h.n,rarity:rar(h.r),element:elem(h.e)})}">${spr(h.id,2)}<span class="nm">${icon(h.e)}${h.n.toUpperCase()}</span><small>${h.t}</small></button>`).join('');
+  $('grid').innerHTML=[...H].sort((a,b)=>TIERS.indexOf(a.r)-TIERS.indexOf(b.r)).map(h=>`<button class="card" data-id="${h.id}" data-e="${h.e}" style="--frame:${frame(h.r)}" aria-label="${t('card',{name:h.n,rarity:rar(h.r),element:elem(h.e)})}">${hsp(h.id,1)}<span class="nm">${icon(h.e)}${h.n.toUpperCase()}</span><small>${h.t}</small></button>`).join('');
   $('chips').innerHTML=['all',...ELEMS].map(k=>`<button class="chip" data-f="${k}" aria-pressed="${k===filt}">${k==='all'?t('all'):icon(k)+elem(k)}</button>`).join('');
   document.querySelectorAll('#grid .card').forEach(c=>c.hidden=filt!=='all'&&c.dataset.e!==filt);
   detail();
@@ -472,7 +507,7 @@ function detail(){
   const h=H.find(x=>x.id===sel);
   const row=(l,v,max,bc)=>`<div class="stat"><span>${l}</span><div class="bar"><i style="width:${Math.round(v/max*100)}%;--bc:${bc}"></i></div><b>${v}</b></div>`;
   $('detail').style.setProperty('--rc',RC[h.r]);
-  $('detail').innerHTML=`<div class="stage">${spr(h.id,4,pose==='idle'?'':pose)}</div>
+  $('detail').innerHTML=`<div class="stage">${hsp(h.id,2,pose==='idle'?'':pose)}</div>
    <div class="dname"><h3>${h.n.toUpperCase()}</h3><span class="tag">${up(rar(h.r))}</span></div>
    <p class="sub">${h.t} · ${icon(h.e).replace('alt=""','alt="" style="width:14px;vertical-align:-2px"')} ${elem(h.e)} · ${t(h.rg<60?'melee':'ranged')}</p>
    <div class="poses" role="group" aria-label="${t('aria.anim')}">${['idle','walk','atk'].map(p=>`<button data-p="${p}" aria-pressed="${p===pose}">${t('pose.'+p)}</button>`).join('')}</div>
