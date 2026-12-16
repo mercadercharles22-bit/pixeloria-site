@@ -6,29 +6,44 @@
   const BEATS = { fire: "wind", wind: "water", water: "fire", light: "dark", dark: "light" };
   // far: can hit the back row while the front still stands. spd 100 = one turn each round.
   // skill: to = "all" | "front" (the row that blocks) | "one" | "team"; m = damage in normal hits
+  // hp = how tough the hero is built. Its ATK is not written here: every hero of one rarity has the same power
+  // (HP x ATK x speed), so a tough hero hits softer and a fast hero hits a bit less. See statsOf.
   const H = {
-    ryu:    { elem: "fire",  hp: 6200, atk: 1020, spd: 97,  far: 0, sk: { n: "DRAGON METEOR",  to: "all",   m: 1.15, d: "Hits every enemy hard" } },
-    kuro:   { elem: "dark",  hp: 5600, atk: 1000, spd: 106, far: 0, sk: { n: "NIGHT REAPER",   to: "one",   m: 2.3, exec: 1.5, any: 1, d: "One enemy, front or back. +50% if it is below half HP" } },
-    yuki:   { elem: "water", hp: 5300, atk: 1100,  spd: 96,  far: 1, sk: { n: "GLACIER BLOOM",  to: "all",   m: 0.8, stun: 1, any: 1, d: "Hits all. Your target is frozen and loses a turn" } },
-    hikari: { elem: "light", hp: 5700, atk: 870,  spd: 98,  far: 1, sk: { n: "DAWN BLESSING",  to: "team",  heal: 0.3, d: "Heals your whole team by 30% of max HP" } },
-    mika:   { elem: "light", hp: 4700, atk: 940,  spd: 100, far: 1, sk: { n: "SAKURA SEAL",    to: "all",   m: 0.9, drain: 1, d: "Hits all and takes 1 energy from each" } },
-    sora:   { elem: "wind",  hp: 4400, atk: 890,  spd: 107, far: 1, sk: { n: "TEMPEST",        to: "all",   m: 0.9, push: 0.2, d: "Hits all and delays their next turns a little" } },
-    rin:    { elem: "dark",  hp: 4500, atk: 910,  spd: 110, far: 1, sk: { n: "SHADOW BIND",    to: "all",   m: 0.85, bind: 1, any: 1, d: "Hits all. Your target can't use its skill next turn" } },
-    ren:    { elem: "wind",  hp: 5800, atk: 1070, spd: 108, far: 0, sk: { n: "CRESCENT CUT",   to: "front", m: 1.6, d: "Cuts the whole front row" } },
-    taro:   { elem: "fire",  hp: 7100, atk: 840,  spd: 92,  far: 0, sk: { n: "QUAKE PALM",     to: "front", m: 1.2, stun: 1, d: "Hits the front row. Your target loses a turn" } },
-    kai:    { elem: "wind",  hp: 4300, atk: 850,  spd: 112, far: 1, sk: { n: "ARROW STORM",    to: "all",   m: 1.1, d: "Arrows hit every enemy" } },
-    goro:   { elem: "water", hp: 7600, atk: 900,  spd: 90,  far: 0, sk: { n: "TIDAL CRASH",    to: "front", m: 1.4, last: 1, d: "Hits the front row. Your target goes to the end of the line" } },
-    aka:    { elem: "fire",  hp: 5400, atk: 1000,  spd: 109, far: 0, sk: { n: "BLAZE PILLAR",   to: "one",   m: 1.7, burn: 2, d: "One enemy burns: more damage at its next 2 turns" } },
+    ryu:    { elem: "fire",  rar: "M", hp: 5900, spd: 97,  far: 0, sk: { n: "DRAGON METEOR",  to: "all",   m: 1.2, d: "Hits every enemy hard" } },
+    kuro:   { elem: "dark",  rar: "M", hp: 5500, spd: 106, far: 0, sk: { n: "NIGHT REAPER",   to: "one",   m: 1.9, exec: 1.5, any: 1, d: "One enemy, front or back. +50% if it is below half HP" } },
+    yuki:   { elem: "water", rar: "L", hp: 5000, spd: 96,  far: 1, sk: { n: "GLACIER BLOOM",  to: "all",   m: 1.05, stun: 1, any: 1, d: "Hits all. Your target is frozen and loses a turn" } },
+    hikari: { elem: "light", rar: "L", hp: 5300, spd: 98,  far: 1, sk: { n: "DAWN BLESSING",  to: "team",  heal: 0.28, d: "Heals your whole team by 28% of max HP" } },
+    mika:   { elem: "light", rar: "E", hp: 5000, spd: 100, far: 1, sk: { n: "SAKURA SEAL",    to: "all",   m: 0.65, drain: 1, d: "Hits all and takes 1 energy from each" } },
+    sora:   { elem: "wind",  rar: "E", hp: 4800, spd: 107, far: 1, sk: { n: "TEMPEST",        to: "all",   m: 0.7, push: 0.2, d: "Hits all and delays their next turns a little" } },
+    rin:    { elem: "dark",  rar: "E", hp: 4700, spd: 110, far: 1, sk: { n: "SHADOW BIND",    to: "all",   m: 0.6, bind: 1, any: 1, d: "Hits all. Your target can't use its skill next turn" } },
+    ren:    { elem: "wind",  rar: "R", hp: 5500, spd: 108, far: 0, sk: { n: "CRESCENT CUT",   to: "front", m: 2.45, d: "Cuts the whole front row" } },
+    taro:   { elem: "fire",  rar: "R", hp: 6700, spd: 92,  far: 0, sk: { n: "QUAKE PALM",     to: "front", m: 1.4, stun: 1, d: "Hits the front row. Your target loses a turn" } },
+    kai:    { elem: "wind",  rar: "R", hp: 4600, spd: 112, far: 1, sk: { n: "ARROW STORM",    to: "all",   m: 0.55, d: "Arrows hit every enemy" } },
+    goro:   { elem: "water", rar: "R", hp: 6900, spd: 90,  far: 0, sk: { n: "TIDAL CRASH",    to: "front", m: 2.25, last: 1, d: "Hits the front row. Your target goes to the end of the line" } },
+    aka:    { elem: "fire",  rar: "R", hp: 5200, spd: 109, far: 0, sk: { n: "BLAZE PILLAR",   to: "one",   m: 2.1, burn: 2, d: "One enemy burns: more damage at its next 2 turns" } },
   };
+  // A hero's stats come from its rarity and from how far it has grown. Nothing else.
+  const POWER = 5.2e6, RARITY = { R: 1, E: 1.06, L: 1.12, M: 1.2 }, GROW = { lv: 0.02, star: 0.06, asc: 0.06 };
+  const NEW = { lv: 1, st: 0, asc: 0 };
+  const growth = (w = NEW) => (1 + GROW.lv * (w.lv - 1)) * (1 + GROW.star * w.st) * (1 + GROW.asc * w.asc);
+  const might = (k, w) => RARITY[H[k].rar] * growth(w);
+  function statsOf(k, w) { const d = H[k], m = might(k, w); return { hp: Math.round(d.hp * m), atk: Math.round((POWER / d.hp / (d.spd / 100)) * m), spd: d.spd }; }
+  const teamMight = (t, g = {}) => t.reduce((a, k) => a + might(k, g[k]), 0) / t.length;
+  // the growth that makes a computer team as strong as `goal` (a teamMight): one level and star count for all four
+  function matchTo(team, goal, st = 0) {
+    let best = null, bd = 1e9;
+    for (let s = 0; s <= 5; s++) for (let lv = 1; lv <= 100; lv++) { const w = { lv, st: s, asc: Math.ceil(lv / 20) - 1 }, d = Math.abs(teamMight(team, Object.fromEntries(team.map((k) => [k, w]))) / goal - 1) + Math.abs(s - st) * 0.004; if (d < bd) { bd = d; best = w; } }
+    return { w: best, off: bd };
+  }
   const BURN = 0.4; // burn per turn, in normal hits of the hero who lit it
   const mul = (a, b) => (BEATS[a] === b ? CFG.strong : BEATS[b] === a && a !== "light" && a !== "dark" ? CFG.weak : 1);
-  // teams: 4 hero keys each, slots 0-1 = front row, 2-3 = back row. bonus: up to 0.15 from stars and ascends
+  // teams: 4 hero keys each, slots 0-1 = front row, 2-3 = back row. grow: [{hero: {lv, st, asc}}, {...}], nothing = LV 1
   function start(teamA, teamB, opt = {}) {
     const u = [];
-    [teamA, teamB].forEach((t, side) => t.forEach((k, slot) => { const d = H[k], b = 1 + Math.min(0.15, ((opt.bonus || [])[side] || {})[k] || 0), hp = Math.round(d.hp * b);
+    [teamA, teamB].forEach((t, side) => t.forEach((k, slot) => { const d = H[k], w = ((opt.grow || [])[side] || {})[k] || NEW, { hp, atk } = statsOf(k, w);
       // equal speed: the sides take turns at going first, slot by slot
-      u.push({ id: u.length, side, slot, k, hp, max: hp, atk: d.atk * b, en: CFG.startEnergy, next: 10000 / d.spd + ((slot + side) % 2 ? 0 : 0.5) + slot * 0.01, guard: false, stun: 0, rest: 0, bind: 0, burn: 0, burnBy: 0, dealt: 0, healed: 0 }); }));
-    return { u, time: 0, turns: 0, over: false, win: -1 };
+      u.push({ id: u.length, side, slot, k, lv: w.lv, hp, max: hp, atk, en: CFG.startEnergy, next: 10000 / d.spd + ((slot + side) % 2 ? 0 : 0.5) + slot * 0.01, guard: false, stun: 0, rest: 0, bind: 0, burn: 0, burnBy: 0, dealt: 0, healed: 0 }); }));
+    return { u, ref: u.reduce((a, x) => a + x.atk, 0) / u.length, time: 0, turns: 0, over: false, win: -1 };
   }
   const copy = (s) => ({ ...s, u: s.u.map((x) => ({ ...x })) });
   const live = (s, side) => s.u.filter((x) => x.hp > 0 && (side === undefined || x.side === side));
@@ -100,8 +115,8 @@
   }
   // ---------- the computer player: tries every move and scores the result. level 0 = easy, 1 = normal ----------
   const acts = (s, x) => { const o = []; for (const a of ["attack", "skill", "guard"]) { if (a === "skill" && !canSkill(s, x)) continue; const T = targets(s, x, a); if (T.length) for (const t of T) o.push([a, t]); else o.push([a]); } return o; };
-  function worth(s, side) { let v = 0; for (const y of s.u) { if (y.hp <= 0) continue; const d = H[y.k], k = 0.35 + (0.65 * y.hp) / y.max + y.en * 0.045 - (y.stun ? 0.22 : 0) - (y.bind ? 0.1 : 0) - (y.burn * (y.burnD || 0)) / y.max * 0.6 - ((y.next - s.time) / 100) * 0.07 + (y.guard ? 0.05 * (1.4 - y.hp / y.max) : 0);
-      v += (y.side === side ? 1 : -1) * k * (d.atk / 900); } return v; }
+  function worth(s, side) { let v = 0; for (const y of s.u) { if (y.hp <= 0) continue; const k = 0.35 + (0.65 * y.hp) / y.max + y.en * 0.045 - (y.stun ? 0.22 : 0) - (y.bind ? 0.1 : 0) - (y.burn * (y.burnD || 0)) / y.max * 0.6 - ((y.next - s.time) / 100) * 0.07 + (y.guard ? 0.05 * (1.4 - y.hp / y.max) : 0);
+      v += (y.side === side ? 1 : -1) * k * (y.atk / s.ref); } return v; }
   function think(s, level = 1) {
     const x = actor(s); let best = null, bv = -1e9;
     for (const [a, t] of acts(s, x)) { const c = copy(s); play(c, c.u[x.id], a, t); let v = c.over ? (c.win === x.side ? 99 : -99) : worth(c, x.side);
@@ -110,6 +125,6 @@
       if (v > bv) { bv = v; best = [a, t]; } }
     return best;
   }
-  function auto(teamA, teamB, la = 1, lb = 1) { const s = start(teamA, teamB); let g = 0; while (!s.over && g++ < 400) { s.time = actor(s).next; const b = begin(s); if (s.over || !b.move) continue; const [a, t] = think(s, b.x.side ? lb : la); play(s, b.x, a, t); } return s; }
-  globalThis.ArenaRules = { CFG, HEROES: H, BEATS, mul, start, copy, live, actor, round, queue, canSkill, targets, preview, begin, play, think, auto, hpShare, wall };
+  function auto(teamA, teamB, la = 1, lb = 1, opt) { const s = start(teamA, teamB, opt); let g = 0; while (!s.over && g++ < 400) { s.time = actor(s).next; const b = begin(s); if (s.over || !b.move) continue; const [a, t] = think(s, b.x.side ? lb : la); play(s, b.x, a, t); } return s; }
+  globalThis.ArenaRules = { CFG, HEROES: H, BEATS, RARITY, GROW, statsOf, growth, might, teamMight, matchTo, mul, start, copy, live, actor, round, queue, canSkill, targets, preview, begin, play, think, auto, hpShare, wall };
 })();
