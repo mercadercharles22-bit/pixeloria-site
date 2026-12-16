@@ -49,7 +49,7 @@ css.textContent = `
 @keyframes fmRun{from{background-position-x:var(--a)}to{background-position-x:var(--b)}}
 .fmI{position:absolute;display:block;background-repeat:no-repeat;image-rendering:pixelated;pointer-events:none}
 .fmT{position:absolute;white-space:nowrap;line-height:18px}.fmT.px{font-size:16px;line-height:20px}
-#farmB{position:absolute;left:650px;top:146px;width:196px;height:44px;cursor:pointer}#farmB:hover{filter:brightness(1.15)}#farmB.low .fmT.t{animation:fmLow 1s steps(1) infinite}@keyframes fmLow{50%{opacity:.35}}
+#farmB{margin:calc(-1*var(--ey)) 0 0 var(--ex);position:absolute;left:650px;top:146px;width:196px;height:44px;cursor:pointer}#farmB:hover{filter:brightness(1.15)}#farmB.low .fmT.t{animation:fmLow 1s steps(1) infinite}@keyframes fmLow{50%{opacity:.35}}
 #today{top:147px;text-align:right}#devB{left:252px;top:56px;height:30px}
 .fmB{position:relative;width:472px;height:232px;text-align:left;background:url(${DIR}f-board.png) 0 0/944px 232px;image-rendering:pixelated}.fmB.red{background-position-x:-472px}
 .fmB .btn{position:absolute;top:174px;height:46px}.fmB .x{left:auto;right:8px;top:8px;height:36px}

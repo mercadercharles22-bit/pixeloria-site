@@ -81,17 +81,17 @@ const frameOf = (a, t) => { const [s, n, fps, loop] = CLIP[a], i = Math.floor(Ma
 function txt(s, x, y, col, size = 8, al = 'center') { if (typeof LOOK !== 'undefined' && LOOK.word(g, s, x, y, col, size, al)) return; g.font = size + 'px "Press Start 2P", monospace'; g.textAlign = al; g.lineWidth = 3; g.lineJoin = 'round'; g.strokeStyle = '#0e0716'; x = Math.round(x); y = Math.round(y); g.strokeText(s, x, y); g.fillStyle = col; g.fillText(s, x, y); }
 const petals = Array.from({ length: 16 }, (_, i) => ({ x: (i * 137) % 480, y: (i * 71) % 230, v: 9 + (i * 5) % 9, p: i }));
 function stage(t, cheer = 0) {
-  g.drawImage(IMG['ar-sky'], 0, 0); const cx = Math.floor(t * 4) % 480; for (const x of [-cx, 480 - cx]) g.drawImage(IMG['ar-cloud'], x, 8);
+  g.drawImage(IMG['ar-sky'], 0, 0); const cx = Math.floor(t * 4) % 480; for (const x of [-480 - cx, -cx, 480 - cx, 960 - cx]) g.drawImage(IMG['ar-cloud'], x || .01, 8);
   g.drawImage(IMG['ar-stage'], 0, 0); g.drawImage(IMG['ar-crowd'], Math.floor(t * (cheer ? 11 : 4)) % 4 * 480, 0, 480, 62, 0, 52 - (cheer && Math.floor(t * 11) % 2), 480, 62);
   const w = Math.floor(t * 7); for (const [n, x] of [['a', 108], ['b', 342]]) g.drawImage(IMG['ar-banner-' + n], (w + (n === 'b' ? 3 : 0)) % 6 * 30, 0, 30, 74, x, 46, 30, 74);
   g.globalCompositeOperation = 'lighter'; for (const x of [34, 446]) { const a = .05 + .025 * Math.sin(t * 9 + x) + .015 * Math.sin(t * 23); g.globalAlpha = Math.max(0, a); g.fillStyle = '#ff9a4a'; for (const r of [16, 27, 40]) { g.beginPath(); g.arc(x, 86, r, 0, 7); g.fill(); } } g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
   for (const x of [34, 446]) g.drawImage(IMG['ar-flame'], (Math.floor(t * 11) + (x > 99 ? 4 : 0)) % 8 * 22, 0, 22, 34, x - 11, 63, 22, 34);
 }
-function drift(t) { for (const p of petals) { const x = ((p.x - t * p.v * 1.5 + Math.sin(t * 1.3 + p.p) * 9) % 500 + 500) % 500 - 10, y = (p.y + t * p.v) % 240 - 6; g.drawImage(IMG['ar-petal'], (Math.floor(t * 5) + p.p) % 4 * 6, 0, 6, 5, Math.round(x), Math.round(y), 6, 5); } }
+function drift(t) { for (const p of petals) { const x = ((p.x - t * p.v * 1.5 + Math.sin(t * 1.3 + p.p) * 9) % (500 + 2 * VIEW.E) + 500 + 2 * VIEW.E) % (500 + 2 * VIEW.E) - 10 - VIEW.E, y = (p.y + t * p.v) % 240 - 6; g.drawImage(IMG['ar-petal'], (Math.floor(t * 5) + p.p) % 4 * 6, 0, 6, 5, Math.round(x), Math.round(y), 6, 5); } }
 // one picture loop for every screen
 function play(drawer) { cancelAnimationFrame(A.raf); let last = performance.now(); A.view = drawer; const loop = (now) => { if (!A.on || A.view !== drawer) return; A.raf = requestAnimationFrame(loop); const dt = Math.max(0, Math.min(.05, (now - last) / 1000)); last = now; try { drawer(dt); } catch (e) { console.error(e); } }; A.raf = requestAnimationFrame(loop); }
 const face = (n, k, css, foe) => (!foe && SHOP()?.face(n, k, css)) || pic(n, ORDER.indexOf(k), css); // a face, in the skin the player's hero wears
-function screen() { root.innerHTML = ''; cv = el('<canvas class="sc" width="480" height="270"></canvas>'); g = cv.getContext('2d'); g.imageSmoothingEnabled = false; ui = el('<div></div>'); root.append(cv, ui); }
+function screen() { root.innerHTML = ''; cv = el('<canvas class="sc" width="480" height="270"></canvas>'); ui = el('<div></div>'); root.append(cv, ui); g = wide(cv.getContext('2d')); }
 
 /* ---------- 1. team pick ---------- */
 const SX = [192, 140, 88, 36], FEET = 207; // where the four stand: slot 0 is nearest the middle
@@ -112,7 +112,7 @@ function tapSlot(i) {
 }
 function setup() {
   A.M = null; fairFoe(); if (!A.team.some(Boolean)) A.team = fill(S.team.filter((k) => S.owned[k])); if (!S.owned[A.focus]) { A.focus = A.team.find(Boolean) || have()[0]; A.fside = 0; } screen(); A.demo = T0;
-  cv.onclick = (e) => { const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 480, y = (e.clientY - r.top) / r.height * 270; if (y < 126 || y > 234) return; const i = SX.findIndex((s) => Math.abs(s - (x > 240 ? 480 - x : x)) < 26); if (i < 0) return; if (x < 240) tapSlot(i); else if (A.foe[i]) { A.focus = A.foe[i]; A.fside = 1; A.demo = T0; A.pick = -1; pick(); } };
+  cv.onclick = (e) => { const [x, y] = VIEW.at(e, cv); if (y < 126 || y > 234) return; const i = SX.findIndex((s) => Math.abs(s - (x > 240 ? 480 - x : x)) < 26); if (i < 0) return; if (x < 240) tapSlot(i); else if (A.foe[i]) { A.focus = A.foe[i]; A.fside = 1; A.demo = T0; A.pick = -1; pick(); } };
   pick(); play(lineup);
 }
 // the panels over the picture; drawn again after every tap
@@ -127,7 +127,7 @@ function sheet(D, k, gw, q, top, foeSide) {
 }
 function pick() {
   fairFoe(); ui.innerHTML = ''; const put = (h) => { const e = el(h); ui.append(e); return e; };
-  put(pic('head', 0, 'position:absolute;left:0;top:0')); label(20, 10, 'ARENA', '#ffd84a', 'p16'); label(118, 12, 'AGAINST THE AI', '#d6d2e8'); label(300, 12, 'BETA', '#ff9a3d');
+  put(pic('head', 0, 'position:absolute;left:0;top:0').replace('"pic', '"wd pic')); label(20, 10, 'ARENA', '#ffd84a', 'p16'); label(118, 12, 'AGAINST THE AI', '#d6d2e8'); label(300, 12, 'BETA', '#ff9a3d');
   button(736, 0, 158, 42, 'HOW TO PLAY', 'violet', () => $('arHow').classList.add('show')); button(900, 0, 54, 42, mi('x'), 'grey', close).id = 'arX'; SHOP()?.team(ui); FARM()?.team(ui);
   const ro = put(pic('roster', 0, 'position:absolute;left:8px;top:54px;display:block')); ro.id = 'arGrid';
   ORDER.forEach((k, i) => { const d = HEROES[k], on = A.team.includes(k), no = !S.owned[k], c = el(`<div class="hcard${on ? ' in' : ''}${no ? ' no' : ''}${A.focus === k ? ' sel' : ''}" data-k="${k}" style="left:${10 + i % 6 * 78}px;top:${8 + Math.floor(i / 6) * 91}px">${face('faces', k, 'left:6px;top:6px').replace('"pic"', '"pic f"')}${pic('frame', RARS.indexOf(d.rar), 'left:0;top:0')}${pic('elem', ELS.indexOf(d.elem), 'left:-2px;top:-2px')}<div class="n">${d.name}</div>${on ? '<div class="ok">TEAM</div>' : no ? '<div class="ok">' + mi('lock') + '</div>' : ''}${A.focus === k ? pic('frame', 4, 'left:0;top:0').replace('"pic"', '"pic s"') : ''}</div>`); c.onclick = () => tapHero(k); ro.append(c); });
@@ -176,11 +176,11 @@ function fight() {
   const gu = button(892, 6, 60, 52, mi('flag'), 'grey', () => { if (!M || M.s.over) return; M.s.over = true; M.s.win = 1; M.quit = true; if (M.ask) M.ask(null); }); gu.dataset.b = 'quit'; gu.title = 'Give up';
   ui.append(el('<div id="arEnd"></div>'));
   fairFoe(); const gw = [growOf(A.team), growOf(A.foe, A.fm.w)], s = R.start(A.team, A.foe, { grow: gw });
-  M = A.M = { s, t: 0, c: 0, fx: [], txt: [], num: [], pt: [], arrows: [], tw: [], waits: [], shake: 0, stop: 0, slow: 0, dim: 0, dimTo: 0, cheer: 0, word: null, cut: null, vs: null, timer: 0, act: 'attack', who: null, turn: -1, ask: null, vis: s.u.map((u) => ({ x: (u.side ? 480 + 60 : -60) + (u.slot - 1.5) * 10, y: at(u)[1], z: 0, kx: 0, hp: u.hp, gh: u.hp, a: 'idle', at: u.id * -.23, flash: 0, ko: 0 })) };
+  M = A.M = { s, t: 0, c: 0, fx: [], txt: [], num: [], pt: [], arrows: [], tw: [], waits: [], shake: 0, stop: 0, slow: 0, dim: 0, dimTo: 0, cheer: 0, word: null, cut: null, vs: null, timer: 0, act: 'attack', who: null, turn: -1, ask: null, vis: s.u.map((u) => ({ x: (u.side ? 480 + 60 + VIEW.E : -60 - VIEW.E) + (u.slot - 1.5) * 10, y: at(u)[1], z: 0, kx: 0, hp: u.hp, gh: u.hp, a: 'idle', at: u.id * -.23, flash: 0, ko: 0 })) };
   M.gw = gw; SHOP()?.begin(M, A.level); cv.onclick = tapScene; holds(); const me = M; deck(null); hud();
   play((dt) => { if (A.M !== me) return; step(dt); draw(); }); run(me).catch((e) => console.error(e));
 }
-const under = (e, side) => { const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 480, y = (e.clientY - r.top) / r.height * 270; let best = null, bd = 1e9; for (const u of M.s.u) { if (u.hp <= 0 || (side !== undefined && u.side !== side)) continue; const v = M.vis[u.id], dx = Math.abs(v.x - x), dy = Math.abs(v.y - 34 - y); if (dx < 30 && dy < 56 && dx * 1.8 + dy < bd) { bd = dx * 1.8 + dy; best = u; } } return best; };
+const under = (e, side) => { const [x, y] = VIEW.at(e, cv); let best = null, bd = 1e9; for (const u of M.s.u) { if (u.hp <= 0 || (side !== undefined && u.side !== side)) continue; const v = M.vis[u.id], dx = Math.abs(v.x - x), dy = Math.abs(v.y - 34 - y); if (dx < 30 && dy < 56 && dx * 1.8 + dy < bd) { bd = dx * 1.8 + dy; best = u; } } return best; };
 // the stats card of one hero: the whole fight waits (also the turn timer) until it closes
 function card(u) {
   if (!u || !M || M.vs || M.quit) return; $('arCard')?.remove(); sfx('tap'); M.hold = true; const w = M.gw[u.side][u.k], o = el('<div id="arCard"></div>'); ui.append(o);
@@ -350,7 +350,7 @@ function draw() {
   stage(M.t, cheer); if (M.dim > .02) { g.globalAlpha = M.dim; g.fillStyle = '#0c0424'; g.fillRect(-8, -8, 500, 290); g.globalAlpha = 1; }
   const T = M.ask ? R.targets(M.s, M.who, M.act) : [], P = forecast(), L = [...M.s.u].sort((a, b) => M.vis[a.id].y - M.vis[b.id].y); for (const u of L) body(u, T, P);
   for (const a of M.arrows) { const x = Math.round(a.x), y = Math.round(a.y), r = (dx, dy, w, h, c, al = 1) => { g.globalAlpha = al; g.fillStyle = c; g.fillRect(a.dir > 0 ? x + dx : x - dx - w, y + dy, w, h); }; if (a.bow) { r(-34, 0, 18, 1, a.c, .5); r(-18, -1, 22, 3, '#0e0716'); r(-17, 0, 18, 1, '#f4ead0'); r(1, -2, 3, 5, a.c); r(4, -1, 2, 3, '#ffffff'); r(-19, -2, 4, 1, a.c); r(-19, 2, 4, 1, a.c); } else { r(-9, -9, 18, 18, a.c, .14); r(-7, -7, 14, 14, a.c, .22); r(-5, -4, 10, 8, a.c); r(-4, -5, 8, 10, a.c); r(-3, -3, 6, 6, '#ffffff'); } g.globalAlpha = 1; }
-  if (PFX.ok && M.fx.length) { PFX.lib.clearFrame(PFX.frame); for (const f of M.fx) f.draw(PFX.frame); PFX.lib.composite(PFX.frame, PFX.img.data, null); PFX.ctx.putImageData(PFX.img, 0, 0); g.drawImage(PFX.cv, 0, 0); }
+  if (PFX.ok && M.fx.length) { PFX.lib.clearFrame(PFX.frame); for (const f of M.fx) f.draw(PFX.frame); PFX.lib.composite(PFX.frame, PFX.img.data, null); PFX.ctx.putImageData(PFX.img, 0, 0); g.drawImage(PFX.cv, -VIEW.E, -VIEW.F); }
   for (const p of M.pt) { g.globalAlpha = Math.min(1, (1 - p.t / p.T) * 2); g.fillStyle = p.c; g.fillRect(Math.round(p.x), Math.round(p.y), p.s, p.s); } g.globalAlpha = 1; drift(M.t); if (!M.vs && !M.cut && !(M.s.over && M.turn < 0)) for (const u of L) plate(u, T, P);
   for (const n of M.num) { g.globalAlpha = Math.min(1, (1.1 - n.t) * 4); digits(n.s, n.x, n.y - 16 * out(Math.min(1, n.t * 1.6)), n.row, n.t); } for (const t of M.txt) { g.globalAlpha = Math.min(1, t.t * 4); txt(t.s, Math.max(46, Math.min(434, t.x)), t.y, t.c); } g.globalAlpha = 1;
   for (const q of M.kos || []) if (q.t < .9) spr('words', 6, Math.max(-88, Math.min(312, q.x - 128)), q.y - 22 - (q.t < .12 ? (1 - q.t / .12) * 24 : 0)); g.restore();
@@ -361,13 +361,15 @@ function draw() {
 // the skill's moment: a band across the screen with the hero up close
 function cutIn(c) {
   const u = c.x, d = HEROES[u.k], k = c.t, s = u.side, e = ELS.indexOf(d.elem), inn = out(Math.min(1, k / .16)), gone = Math.max(0, (k - .78) / .17), h = Math.round(76 * Math.min(1, k / .1) * (1 - gone)); if (h < 4) return; const top = 112 - Math.round(h / 2), off = Math.floor(k * 900) % 480;
-  g.save(); g.beginPath(); g.rect(0, top, 480, h); g.clip(); for (const x of s ? [off - 480, off] : [-off, 480 - off]) g.drawImage(IMG['u-cut'], e * 480, 0, 480, 76, x, 74, 480, 76);
+  g.save(); g.beginPath(); g.rect(0, top, 480, h); g.clip(); for (const x of s ? [off - 960, off - 480, off || .01, off + 480] : [-480 - off, -off || .01, 480 - off, 960 - off]) g.drawImage(IMG['u-cut'], e * 480, 0, 480, 76, x, 74, 480, 76);
   hero(u.k, frameOf('hold', k), s ? 480 + 110 - 218 * inn - k * 12 : -110 + 218 * inn + k * 12, 120 + 2 * (OY - HEAD[W[u.k]]), s, null, 2); g.restore();
   if (k > .12 && !gone) { const x = s ? 150 + (1 - inn) * -200 : 330 + (1 - inn) * 200, n = R.HEROES[u.k].sk.n.split(' '); spr('skills', ORDER.indexOf(u.k), x - 110, 96); n.forEach((t, i) => txt(t, x - 68, 110 + i * 20, i ? d.skill.c : '#ffffff', 16, 'left')); }
 }
 // VS: the two teams face each other before the fight
 function versus(v) {
-  const k = v.out ? 1 - Math.min(1, (v.o || 0) / .3) : out(Math.min(1, v.t / .35)), dx = Math.round((1 - k) * 310), V = [[190, 152], [134, 214], [84, 148], [36, 210]], names = []; g.drawImage(IMG['u-vs'], 0, 0, 300, 270, -dx, 0, 300, 270); g.drawImage(IMG['u-vs'], 300, 0, 300, 270, 180 + dx, 0, 300, 270);
+  const k = v.out ? 1 - Math.min(1, (v.o || 0) / .3) : out(Math.min(1, v.t / .35)), dx = Math.round((1 - k) * 310), V = [[190, 152], [134, 214], [84, 148], [36, 210]], names = []; g.drawImage(IMG['u-vs'], 0, 0, 300, 270, -dx, -VIEW.F, 300, 270 + 2 * VIEW.F); g.drawImage(IMG['u-vs'], 300, 0, 300, 270, 180 + dx, -VIEW.F, 300, 270 + 2 * VIEW.F);
+  if (VIEW.E) for (const s of [0, 1]) { const e = VIEW.E; g.save(); g.translate(s ? 480 + dx : -dx, 0); g.scale(-1, 1); g.drawImage(IMG['u-vs'], s ? 600 - e : 0, 0, e, 270, s ? -e : 0, -VIEW.F, e, 270 + 2 * VIEW.F); g.restore(); } // the art goes on to the edge of the window
+ 
   for (const i of [2, 0, 3, 1]) for (const s of [0, 1]) { const q = out(Math.max(0, Math.min(1, (v.t - .2 - i * .06) / .3))) * k, t = (s ? A.foe : A.team)[i], x = V[i][0] - (1 - q) * 260; if (q <= 0 || !t) continue; const X = s ? 480 - x + (i === 1 ? -14 : i === 0 ? 14 : 0) : x - (i === 1 ? 10 : 0); spr('ring', s, X - 32, V[i][1] - 12); hero(t, frameOf('idle', v.t + i * .3), X, V[i][1], s); names.push([HEROES[t].name, X, V[i][1] + 20]); }
   for (const n of names) txt(...n, '#ffffff');
   if (k > .9) { if (!SHOP()?.vs(g, v.t)) txt('YOU', 16, 34, '#d4ecff', 16, 'left'); txt(A.level ? 'AI NORMAL' : 'AI EASY', 464, 34, '#ffe0d0', 16, 'right'); } const z = v.t - .55; if (z > 0 && k > .5) { if (z < .12) { g.globalAlpha = .7; g.fillStyle = '#fff'; g.fillRect(0, 0, 480, 270); g.globalAlpha = 1; } spr('words', 5, 112, 112 - (z < .1 ? (1 - z / .1) * 40 : 0)); if (!v.hit) { v.hit = 1; sfx('boom'); } }

@@ -100,7 +100,7 @@ function peek() { if (A.on || solo) return; solo = { was: S.paused }; S.paused =
 const show = () => { const q = by(sel); portrait(cnv, q.kind === 'skin' ? q.id : front(), T); };
 function render() {
   roll(); box.innerHTML = ''; const put = (h) => { const e = el(h); box.append(e); return e; }, L = (x, y, t, c, k) => label(x, y, t, c, k, box), mid = (x, w, y, t, c = '#fff', k = '') => put(`<div class="mid ${k}" style="left:${x}px;width:${w}px;top:${y}px;color:${c}">${t}</div>`);
-  put(pic('head', 0, 'position:absolute;left:0;top:0')); L(20, 10, 'ARENA SHOP', '#ffd84a', 'p16'); if (mode() === 'local') L(194, 12, 'TEST', '#ff9a3d');
+  put(pic('head', 0, 'position:absolute;left:0;top:0').replace('"pic', '"wd pic')); L(20, 10, 'ARENA SHOP', '#ffd84a', 'p16'); if (mode() === 'local') L(194, 12, 'TEST', '#ff9a3d');
   L(262, 12, 'MATCHES TODAY ' + st.n + '/' + PAY.matches, st.n < PAY.matches ? '#d6d2e8' : '#8f88c0');
   // on this PC only, for trying things: free Medals, and a clean start
   if (mode() === 'local') button(494, 0, 112, 42, 'TEST +500', 'grey', () => { st.medals += 500; keep(); sfx('coin'); render(); }, box).id = 'arTest'; if (mode() === 'local') button(612, 0, 112, 42, ask === 'reset' ? 'SURE?' : 'RESET', 'grey', () => { if (ask !== 'reset') { ask = 'reset'; return render(); } st = NEW(); ask = null; keep(); say('The test shop starts again. Your heroes and Shards stay'); render(); }, box).id = 'arReset';

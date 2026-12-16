@@ -215,3 +215,27 @@ canvas.lkFace{image-rendering:pixelated}
 /* ---------- icons and letters that stood out of line ---------- */
 .pk>img.it{margin:0 4px}
 .hc .l .is{margin-left:-1px;margin-right:-1px}
+
+/* ---------- WIDE STAGE: on a PC the scene fills the window and the buttons sit at its real edges ----------
+   --wx/--wy: how far the scene goes on past the 960x540 page; --ex/--ey: the same, up to the last whole pixel you can see (fit() in index.html) */
+#game{--wx:0px;--wy:0px;--ex:0px;--ey:0px;--es:0px}
+#c,#sumC,#tvC,#ar canvas.sc,.lkTwin{left:calc(-1*var(--wx))!important;top:calc(-1*var(--wy))!important;right:auto!important;bottom:auto!important;width:calc(960px + 2*var(--wx))!important;height:calc(540px + 2*var(--wy))!important}
+.modal{inset:calc(-1*var(--wy)) calc(-1*var(--wx))}
+#speed,#auto,#snd,#helpB,#fullB,#speedT,#autoT,#insp{margin-left:calc(-1*var(--ex));margin-top:calc(-1*var(--ey))}
+#menu .mb{margin-left:calc(-1*var(--ex))}
+#waveP{margin-top:calc(-1*var(--ey))}
+#cards .card{margin-left:calc(-1*var(--ex));margin-top:var(--ey)}
+#curP,#wallet,#soraB,#rankB,#inviteB{margin-left:var(--ex);margin-top:calc(-1*var(--ey))}
+#today,#devP{margin-right:calc(-1*var(--ex));margin-top:calc(-1*var(--ey))}
+#devB{margin-left:calc(-1*var(--ex))!important;margin-top:calc(-1*var(--ey))!important}
+#tv,#ar{overflow:visible!important}#tv{box-shadow:0 0 0 1000px #0d0608}#ar{box-shadow:0 0 0 1000px #0c0620}
+#arEnd{box-shadow:0 0 0 1000px rgba(10,4,22,.62)}#arCard{box-shadow:0 0 0 1000px rgba(10,4,22,.6)}#arHow{box-shadow:0 0 0 1000px rgba(10,4,22,.7)}#arGot{box-shadow:0 0 0 1000px rgba(10,4,22,.82)}
+#arShop{box-shadow:0 0 0 1000px #140b2a}
+#ar .wd.pic{overflow:visible;box-shadow:0 -100px 0 100px #1a1038}
+#ar .wd::before,#ar .wd::after,#arBar::before,#arBar::after,#arShop::before,#arShop::after{content:'';position:absolute;top:0;bottom:0;width:960px;background:inherit;transform:scaleX(-1);pointer-events:none}
+#ar .wd::before,#arBar::before,#arShop::before{left:-960px}#ar .wd::after,#arBar::after,#arShop::after{left:960px}
+/* the pass already shows its time under the speed and AUTO buttons */
+.mb.pmb.got small{display:none}
+/* beside the shop the wall goes on (not a second, empty panel); beside the battle deck its plain end */
+#arShop::after,#arBar::before{transform:none!important}
+#arBar{box-shadow:0 100px 0 100px #1a1038}

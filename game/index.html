@@ -482,7 +482,7 @@ b{font-weight:700}
 #devP .is{width:9px;height:9px;vertical-align:-1px}
 #devP .ii{width:16px;height:16px;margin:-4px 1px -3px 0}
 </style>
-<link rel="stylesheet" href="look/look.css?v=7c35c943">
+<link rel="stylesheet" href="look/look.css?v=8173e33c">
 </head>
 <body>
 <canvas id="side" aria-hidden="true"></canvas>
@@ -602,7 +602,7 @@ b{font-weight:700}
   </div>
 </div>
 
-<script src="look/look.js?v=a94c97dd"></script>
+<script src="look/look.js?v=419e3110"></script>
 <script>
 // On the website (the game lives in its game/ folder) the game needs a wallet: Play for Free connects one and keeps its
 // address in this browser ('pixeloria.wallet'). Without one, go back to the site's Connect Wallet window (index.html#play).
@@ -624,7 +624,24 @@ if(location.protocol==='file:'||location.protocol==='data:'){
   fetch(URL_,{mode:'no-cors',cache:'no-store'}).then(()=>location.replace(URL_)).catch(warn);
 }
 const $=id=>document.getElementById(id);
-const game=$('game'),cv=$('c'),ctx=cv.getContext('2d');ctx.imageSmoothingEnabled=false;
+// WIDE STAGE (PC): when the window is wider or taller than 16:9 the scene itself goes on to the edge of the window.
+// The game still thinks in 480x270; VIEW.E and VIEW.F are the extra art pixels on each side and above/below (0 on 16:9 and on phones).
+// wide(ctx): x 0 stays where it was, whole-scene fills and clips reach the edges, and whole-scene pictures go on as their mirror image.
+const VIEW={E:0,F:0,all:new Set(),then:[],at(e,c){const r=c.getBoundingClientRect();return [(e.clientX-r.left)/r.width*c.width-VIEW.E,(e.clientY-r.top)/r.height*c.height-VIEW.F];},
+  size(g){const c=g.canvas;c.width=480+2*VIEW.E;c.height=270+2*VIEW.F;g.setTransform(1,0,0,1,0,0);g.imageSmoothingEnabled=false;},
+  set(E,F){for(const g of VIEW.all)if(!g.canvas.isConnected)VIEW.all.delete(g);if(E===VIEW.E&&F===VIEW.F)return;VIEW.E=E;VIEW.F=F;VIEW.all.forEach(VIEW.size);VIEW.then.forEach(f=>f());}};
+function wide(g){if(VIEW.all.has(g))return g;VIEW.all.add(g);if(g.wideOn){VIEW.size(g);return g;}g.wideOn=true;
+  const P=CanvasRenderingContext2D.prototype,grow=(x,y,w,h)=>{const {E,F}=VIEW;
+    if(E&&x<=0&&x+w>=480){const r=Math.max(x+w,480+E+8);x=Math.min(x,-E-8);w=r-x;}
+    if(F&&h>=60){const b=y+h;if(y<=0)y=Math.min(y,-F-8);h=(b>=270?Math.max(b,270+F+8):b)-y;}return [x,y,w,h];};
+  g.setTransform=(a,b,c,d,e,f)=>P.setTransform.call(g,a,b,c,d,e+VIEW.E,f+VIEW.F);
+  for(const n of ['fillRect','clearRect','rect'])g[n]=(x,y,w,h)=>P[n].call(g,...grow(x,y,w,h));
+  g.drawImage=(i,...a)=>{P.drawImage.call(g,i,...a);const {E,F}=VIEW;if(!E&&!F)return;
+    const [x,y,w,h]=a.length===8?a.slice(4):[a[0],a[1],a[2]??i.width,a[3]??i.height],X=E&&x===0&&w===480,Y=F&&y===0&&h===270;if(!X&&!Y)return;
+    const s=a.length===8?a.slice(0,4):[0,0,i.width,i.height];
+    for(const u of X?[-1,0,1]:[0])for(const v of Y?[-1,0,1]:[0]){if(!u&&!v)continue;g.save();g.translate(u?(u>0?960:0):0,v?(v>0?540:0):0);g.scale(u?-1:1,v?-1:1);P.drawImage.call(g,i,...s,x,y,w,h);g.restore();}};
+  VIEW.size(g);return g;}
+const game=$('game'),cv=$('c'),ctx=wide(cv.getContext('2d'));
 // On a phone held upright the game turns a quarter to the right, so a phone always plays it in landscape:
 // turn the phone sideways (or let it rotate) and it fills the screen.
 const PHONE=matchMedia('(pointer:coarse)'),SIDE={bg:null,x:0,y:0,k:1};
@@ -633,7 +650,9 @@ function fit(){const d=devicePixelRatio||1,W=innerWidth,H=innerHeight,turn=PHONE
   let k=Math.min(W/gw,H/gh),kd=k*d;if(kd>=1){const f=Math.floor(kd*2)/2;if(f/kd>(PHONE.matches?.92:.95))kd=f;}k=kd/d; // whole pixels when that still fills the screen
   const x=Math.round((W-gw*k)/2*d)/d,y=Math.round((H-gh*k)/2*d)/d;
   LOOK.fit(k,d,turn,turn?Math.round((x+540*k)*d)/d:x,y);
-  SIDE.x=x;SIDE.y=y;SIDE.k=k;SIDE.bg=null;}
+  SIDE.x=x;SIDE.y=y;SIDE.k=k;SIDE.bg=null;
+  const pc=!PHONE.matches,E=pc?Math.min(240,Math.max(0,Math.ceil((W/k/2-480)/2-.02))):0,F=pc?Math.min(45,Math.max(0,Math.ceil((H/k/2-270)/2-.02))):0,s=(n,v)=>game.style.setProperty(n,v+'px');
+  VIEW.set(E,F);s('--wx',E*2);s('--wy',F*2);s('--ex',pc?Math.min(E*2,2*Math.floor(x/k/2)):0);const ey=pc?Math.min(F*2,2*Math.floor(y/k/2)):0;s('--ey',ey);s('--es',2*Math.floor(ey/5));}
 addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,300));fit();
 
 /* =================== PIXEL SPRITE GENERATOR =================== */
@@ -1094,7 +1113,7 @@ function addAmbient(){
   for(const f of PFX.live)if(f.amb)f.stop();
   const W=WORLDS[S.world];if(!PFX.ok||!W||!W.amb)return;
   // "front" layer only: weather effects paint a dusk sky on their back layer
-  [[160,12],[400,31]].forEach(([x,s])=>{const f=pfx(W.amb,x,205,{ambient:true,layer:'front',seed:s});if(f)f.amb=1;});
+  [[160,12],[400,31],...(VIEW.E>30?[[-70,47],[550,58]]:[])].forEach(([x,s])=>{const f=pfx(W.amb,x,205,{ambient:true,layer:'front',seed:s});if(f)f.amb=1;});
 }
 function addEnemy(k,x,y){
   const n=S.wave,d=ENEMY[k],m=Math.pow(1.085,n-1),hp=d.hp*m;
@@ -1115,7 +1134,7 @@ function spawnWave(){
   const list=[];
   if(n%5===0)list.push(W.boss,pool[0],pool[Math.min(pool.length-1,3)]);
   else{const cnt=Math.min(9,2+Math.ceil(n*.8));for(let i=0;i<cnt;i++)list.push(i===0?pool[0]:pool[Math.floor(Math.random()*pool.length)]);}
-  list.forEach((k,i)=>addEnemy(k,500+i*30,190+(i%3)*11));
+  list.forEach((k,i)=>addEnemy(k,500+VIEW.E+i*30,190+(i%3)*11));
   S.phase='fight';
   if(n%5===0){showBanner('⚠ BOSS: '+ENEMY[W.boss].name+' ⚠','#ff4d6d');toast('🔷 Shard chance this boss: '+shardPct(n));pfx('spawn/spawn-portal',440,200,{life:2.5});sfx('boss');}
 }
@@ -1151,9 +1170,8 @@ const load=async u=>{u=new URL(u,location.href).href;await fetched(u);return imp
   let late=false;const bodies=()=>S.enemies.forEach(e=>{if(fxBody(e.d)&&!e.pf&&e.hp>0)e.pf=pfx(e.d.fx,e.x,e.y,{keep:true,follow:e,flip:true});});
   const all=Promise.all(PFX_LIST.map(n=>load(base+'fx/'+n+'.js').then(m=>{PFX.mods[n]=m;if(late){bodies();if(WORLDS[S.world]?.amb===n)addAmbient();}},e=>console.warn('effect not loaded: '+n,e))));
   await Promise.race([all,new Promise(r=>setTimeout(r,3000))]);late=true;
-  PFX.frame=PFX.lib.createFrame(480,270);
-  PFX.cv=document.createElement('canvas');PFX.cv.width=480;PFX.cv.height=270;
-  PFX.ctx=PFX.cv.getContext('2d');PFX.img=PFX.ctx.createImageData(480,270);
+  PFX.cv=document.createElement('canvas');PFX.ctx=PFX.cv.getContext('2d');
+  const size=()=>{const w=480+2*VIEW.E,h=270+2*VIEW.F;PFX.frame=PFX.lib.createFrame(w,h,-VIEW.E,-VIEW.F);PFX.cv.width=w;PFX.cv.height=h;PFX.img=PFX.ctx.createImageData(w,h);};size();VIEW.then.push(size);
   PFX.ok=true;
   addAmbient(); // the world's petals / leaves
   // enemies that spawned before the effects loaded get their yokai bodies now
@@ -1177,7 +1195,7 @@ function pfxUpdate(dt){
 function pfxDraw(){
   if(!PFX.ok||!PFX.live.length)return;
   PFX.lib.clearFrame(PFX.frame);for(const f of PFX.live)f.draw(PFX.frame,f.layer);
-  PFX.lib.composite(PFX.frame,PFX.img.data,null);PFX.ctx.putImageData(PFX.img,0,0);ctx.drawImage(PFX.cv,0,0);}
+  PFX.lib.composite(PFX.frame,PFX.img.data,null);PFX.ctx.putImageData(PFX.img,0,0);ctx.drawImage(PFX.cv,-VIEW.E,-VIEW.F);}
 
 // stop the effects attached to an enemy (its yokai body, its stun stars)
 function dropFx(e){if(e.pf){e.pf.stop();e.pf=null;}if(e.stunFx){e.stunFx.stop();e.stunFx=null;}}
@@ -1265,7 +1283,7 @@ function update(dt){
   for(let i=0;i<LATER.length;i++)if((LATER[i].t-=dt)<=0)LATER.splice(i--,1)[0].fn();
   // embers (fireflies in the bamboo forest)
   const EC=(WORLDS[S.world]||WORLDS[0]).ember;
-  if(Math.random()<dt*14)S.embers.push({x:Math.random()*480,y:272,vy:-12-Math.random()*20,vx:(Math.random()-.5)*8,life:6,c:EC});
+  if(Math.random()<dt*14)S.embers.push({x:Math.random()*(480+2*VIEW.E)-VIEW.E,y:272+VIEW.F,vy:-12-Math.random()*20,vx:(Math.random()-.5)*8,life:6,c:EC});
   S.embers.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;});S.embers=S.embers.filter(p=>p.life>0&&p.y>0);
   const alive=S.enemies.filter(e=>e.hp>0),heroesUp=S.heroes.filter(h=>!h.ko);
   // heroes
@@ -1669,7 +1687,7 @@ $('snd').onclick=()=>{audioInit();S.mute=!S.mute;sndLabel();if(AU.master)AU.mast
 /* =================== UI =================== */
 function toast(s){const t=$('toast');t.innerHTML=ic(s);t.style.opacity=1;clearTimeout(t._t);t._t=setTimeout(()=>t.style.opacity=0,1500);}
 const MENU=[['i-crown','PREMIUM','#b8700e',()=>openPrem()],['i-sword','STAGE','#e0533d',()=>openStages()],['i-heroes','HEROES','#6a4cff',()=>openHeroes()],['i-sword','ARENA','#a82c3c',()=>LOOK.arena()],['i-shop','SHOP','#e0389a',()=>openShop()],['i-market','MARKET','#1f9e8a',()=>openMkt()]];
-MENU.forEach(([img,n,col,go],i)=>{const b=document.createElement('button');b.className='btn mb ol'+(n==='PREMIUM'?' pmb':'');if(n==='PREMIUM')b.id='premB';if(n==='MARKET')b.id='mktB';if(n==='ARENA')b.id='arenaB';b.style.top=(80+i*74)+'px';b.style.background=col;
+MENU.forEach(([img,n,col,go],i)=>{const b=document.createElement('button');b.className='btn mb ol'+(n==='PREMIUM'?' pmb':'');if(n==='PREMIUM')b.id='premB';if(n==='MARKET')b.id='mktB';if(n==='ARENA')b.id='arenaB';b.style.top=`calc(${80+i*74}px - var(--ey) + var(--es)*${i})`;b.style.background=col;
   b.innerHTML=LOOK.menu(n);b.onclick=go;$('menu').appendChild(b);});
 function portrait(k,cnv,full){if(LOOK.portrait(k,cnv,full))return;const g=cnv.getContext('2d');g.imageSmoothingEnabled=false;g.clearRect(0,0,cnv.width,cnv.height);
   const s=sprite(HEROES[k].look,'0-idle');if(full)g.drawImage(s,0,0,cnv.width,cnv.height);else g.drawImage(s,12,-2,30,30,0,0,cnv.width,cnv.height);}
@@ -1718,9 +1736,9 @@ function inspOpen(u,hero){INSP.u=u;INSP.k=u.k;INSP.hero=hero;INSP.gone=0;INSP.ke
 // the fighter under a point of the 480x270 scene: the one drawn in front wins
 function inspAt(x,y){let best=null,bs=1e9;const tryU=(u,hero,w,h)=>{const dx=Math.abs(x-u.x);if(dx>w||y<u.y-h||y>u.y+8)return;const s=dx-u.y*.5;if(s<bs){bs=s;best={u,hero};}};
   for(const h of S.heroes)tryU(h,true,LOOK.on(h.k)?20:17,h.ko?26:LOOK.on(h.k)?74:66);
-  for(const e of S.enemies)if(e.hp>0&&e.x<490)tryU(e,false,Math.max(16,15*e.sc),Math.max(34,50*e.sc));
+  for(const e of S.enemies)if(e.hp>0&&e.x<490+VIEW.E)tryU(e,false,Math.max(16,15*e.sc),Math.max(34,50*e.sc));
   return best;}
-const inspXY=e=>{const r=$('c').getBoundingClientRect();return [(e.clientX-r.left)/r.width*480,(e.clientY-r.top)/r.height*270];};
+const inspXY=e=>VIEW.at(e,$('c'));
 $('c').addEventListener('click',e=>{const t=inspAt(...inspXY(e));if(!t||t.u===INSP.u)return inspClose();inspOpen(t.u,t.hero);});
 $('c').addEventListener('pointermove',e=>{if(e.pointerType==='mouse')$('c').style.cursor=inspAt(...inspXY(e))?'pointer':'';});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&INSP.u)inspClose();});
@@ -1962,7 +1980,7 @@ const sumCol=t=>{let s=0;for(let i=1;i<=SUMC.tier;i++)if(t>=T_UP[i])s=i;return R
 
 function sumPlay(got,done){
   if(!sumReady()||!supReady()){done();return;}
-  const c=$('sumC'),tier=Math.max(...got.map(o=>TIER[o.r]));SUMC.g=c.getContext('2d');SUMC.g.imageSmoothingEnabled=false;
+  const c=$('sumC'),tier=Math.max(...got.map(o=>TIER[o.r]));SUMC.g=wide(c.getContext('2d'));SUMC.g.imageSmoothingEnabled=false;
   Object.assign(SUMC,{on:true,got,done,tier,t:0,ev:[],p:[],acc:0,shake:0,flash:0,flashCol:'#ffffff',rv:null,skip:false,
     tB:[1.35,1.4,1.7,3.05][tier],next:0,nextT:0,end:-1,cards:got.map((o,i)=>({...o,i,flipT:-1,shakeT:-1,cv:null}))});
   const tB=SUMC.tB,fl=(a,col='#ffffff')=>{SUMC.flash=Math.max(SUMC.flash,a);SUMC.flashCol=col;};
@@ -1992,7 +2010,7 @@ function sumStep(dt){const t=SUMC.t,tB=SUMC.tB;
   const rv=SUMC.rv;
   if(rv&&t>rv.t0+.4){const col=RAR[rv.g.r].c,tr=TIER[rv.g.r];SUMC.acc+=dt*(14+tr*8); // motes rising round the hero, a crimson-gold rain on a Mythic
     while(SUMC.acc>=1){SUMC.acc--;sumSpark(CX-60+Math.random()*120,FLOOR-Math.random()*90,(Math.random()-.5)*10,-15-Math.random()*30,1.2+Math.random(),Math.random()<.3?'#ffffff':col,0,1);
-      if(tr===3)for(let q=0;q<2;q++)sumSpark(Math.random()*480,-2,(Math.random()-.5)*30,40+Math.random()*50,4,['#ff3d6e','#ffc93c','#ffd0dc','#ffffff'][Math.floor(Math.random()*4)],10,Math.random()<.5?2:1);}}
+      if(tr===3)for(let q=0;q<2;q++)sumSpark(Math.random()*(480+2*VIEW.E)-VIEW.E,-2-VIEW.F,(Math.random()-.5)*30,40+Math.random()*50,4,['#ff3d6e','#ffc93c','#ffd0dc','#ffffff'][Math.floor(Math.random()*4)],10,Math.random()<.5?2:1);}}
   for(const p of SUMC.p){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=p.grav*dt;p.l-=dt;}SUMC.p=SUMC.p.filter(p=>p.l>0&&p.y<280);
   if(SUMC.got.length>1&&t>=tB)sumCards(t);}
 function sumCards(t){const ct=t-SUMC.tB;
@@ -2027,7 +2045,7 @@ function sumRender(){const g=SUMC.g,t=SUMC.t,tB=SUMC.tB,tier=SUMC.tier,x10=SUMC.
   g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,480,270);
   const sh=SUMC.shake*7;g.setTransform(1,0,0,1,Math.round((Math.random()*2-1)*sh),Math.round((Math.random()*2-1)*sh));
   const fade=clamp01(t/.3);g.globalAlpha=.94*fade;g.fillStyle='#07030d';g.fillRect(-10,-10,500,290);g.globalAlpha=fade;
-  for(let i=0;i<46;i++){const tw=Math.sin(t*3+i*1.7);if(tw>.2){g.fillStyle=tw>.85?'#ffffff':'#5a4a8a';g.fillRect((i*97+13)%480,(i*53+7)%170,1,1);}}
+  for(let i=0;i<46;i++){const tw=Math.sin(t*3+i*1.7);if(tw>.2){g.fillStyle=tw>.85?'#ffffff':'#5a4a8a';g.fillRect((i*97+13)%(480+2*VIEW.E)-VIEW.E,(i*53+7)%170,1,1);}}
   g.globalAlpha=1;
   // the crimson moon: full, then on a Mythic it eclipses and burns with a blood corona
   const mf=tier<3||t<1.55?0:t<2.05?1+Math.floor((t-1.55)/.1):6+Math.floor(t*8)%2,ma=clamp01((t-.1)/.4)*(st>0?clamp01(1-st/.4):1);
@@ -2051,7 +2069,7 @@ function sumRender(){const g=SUMC.g,t=SUMC.t,tB=SUMC.tB,tier=SUMC.tier,x10=SUMC.
   if(x10&&SUMC.rv&&t>=SUMC.rv.t0)sumDrawReveal(SUMC.rv,true);
   if(SUMC.end>=0&&t>SUMC.end&&!SUMC.rv&&Math.floor(t*2.5)%2)sumText('TAP TO CONTINUE',CX,232,'#ffffff');
   if(SUMC.flash>0){g.setTransform(1,0,0,1,0,0);g.globalAlpha=Math.min(1,SUMC.flash);g.fillStyle=SUMC.flashCol;g.fillRect(0,0,480,270);g.globalAlpha=1;}
-  if(st<0&&t>.6){g.setTransform(1,0,0,1,0,0);g.globalAlpha=.6;sumText('TAP TO SKIP',472,262,'#cfc8ff',8,'right');g.globalAlpha=1;}}
+  if(st<0&&t>.6){g.setTransform(1,0,0,1,0,0);g.globalAlpha=.6;sumText('TAP TO SKIP',472+VIEW.E,262+VIEW.F,'#cfc8ff',8,'right');g.globalAlpha=1;}}
 function sumPillar(pt,col){const a=pt<.35?1:clamp01(1-(pt-.35)/.4);
   sumDraw('pillar',Math.floor(SUMC.t*15)%6,CX,FLOOR+10,{col,mode:'color',sx:Math.max(.15,1-pt*.9),sy:eOut(pt/.1),a,add:1,bottom:1});}
 function sumDrawSparks(){const g=SUMC.g;g.globalCompositeOperation='lighter';
@@ -2100,7 +2118,7 @@ function sumDrawReveal(rv,spot){const g=SUMC.g,t=SUMC.t,rt=t-rv.t0,gd=rv.g,tr=TI
     sumText(d.name,CX,240,'#ffffff');sumText(gd.isNew?d.title:'DUPE '+gd.dupe+'/'+gd.need+' · STAR UP',CX,254,gd.isNew?col:'#9fe7ff');
     if(gd.isNew){const nw=d.name.length*8;g.fillStyle='#e0354f';g.fillRect(CX-nw/2-38,230,32,12);sumText('NEW',CX-nw/2-22,240,'#ffffff');}
     g.globalAlpha=1;}
-  if(rt>1.1&&Math.floor(t*2.5)%2){g.save();g.setTransform(1,0,0,1,0,0);sumText('TAP ▶',472,262,'#ffffff',8,'right');g.restore();}}
+  if(rt>1.1&&Math.floor(t*2.5)%2){g.save();g.setTransform(1,0,0,1,0,0);sumText('TAP ▶',472+VIEW.E,262+VIEW.F,'#ffffff',8,'right');g.restore();}}
 $('s1').onclick=()=>doSummon(1,summonPrice(0));$('s10').onclick=()=>doSummon(10,summonPrice(1));
 const sumLabels=()=>{$('s1').innerHTML=ic('SUMMON x1<br>⚡'+fmtT(summonPrice(0)));$('s10').innerHTML=ic('SUMMON x10<br>⚡'+fmtT(summonPrice(1)));};
 $('sumC').onpointerdown=e=>{e.stopPropagation();sumTap();};
@@ -2665,7 +2683,7 @@ const TV={on:false,ch:0,li:-1,typed:0,units:[],hold:0,need:2,play:true,t:0,wait:
  ['wind','ui/i-wind'],['water','ui/i-water'],['light','ui/i-light'],['dark','ui/i-dark'],['lock','ui/i-lock'],['skull','ui/i-skull'],['star','ui/s-star'],['starOff','ui/s-starOff'],
  ['mf','token/magicfire-icon'],['cal','ui/i-calendar'],['auto','ui/i-auto'],['shop','ui/i-shop'],['check','ui/s-check']
 ].forEach(([k,f])=>{const im=new Image();im.src='sprites/'+f+'.png';TV.img[k]=im;});
-const tvCv=$('tvC'),tg=tvCv.getContext('2d');tg.imageSmoothingEnabled=false;
+const tvCv=$('tvC'),tg=wide(tvCv.getContext('2d'));
 const TV_CPS=38,TGY=160,TVV={ren:300,mika:520,yuki:600,taro:200,kuro:170,kai:380,hikari:560,sora:440}; // typing speed, ground line, voice pitch
 const tvOk=im=>im&&im.complete&&im.naturalWidth>0, tvE=(k,a,b)=>a+(b-a)*k, tvEase=k=>1-Math.pow(1-Math.max(0,Math.min(1,k)),3);
 function tvF(k,f,w,h,x,y,sc=1,a=1){const im=TV.img[k];if(!tvOk(im))return;tg.globalAlpha=a;tg.drawImage(im,f*w,0,w,h,Math.round(x),Math.round(y),w*sc,h*sc);tg.globalAlpha=1;}
@@ -2742,7 +2760,7 @@ function tvHandUpd(s,dt){const h=s.hand;if(!h)return;h.t+=dt;if(!h.fired&&h.t>=.
 function tvHandDraw(s){const h=s.hand;if(!h)return;const k=tvEase(h.t/.7),x=tvE(k,h.from[0],h.to[0]),y=tvE(k,h.from[1],h.to[1]);
   const f=h.t<.7?Math.floor(h.t*6)%2:h.t<.85?2:Math.min(7,3+Math.floor((h.t-.85)/.07));tvF('hand',f,32,32,x-22,y-18,2,h.t>1.4?Math.max(0,(1.7-h.t)/.3):1);}
 // a simple battle: yokai walk in, the heroes with "fight" attack the first one standing
-function tvSpawn(s,k,x,o={}){const e=tvA(k,520,Object.assign({tx:x,spd:80,bar:1,hp:60,max:60},o));if(o.hp)e.max=o.hp;s.E.push(e);return e;}
+function tvSpawn(s,k,x,o={}){const e=tvA(k,520+VIEW.E,Object.assign({tx:x,spd:80,bar:1,hp:60,max:60},o));if(o.hp)e.max=o.hp;s.E.push(e);return e;}
 function tvHit(s,e,dmg,col='#fff',size=8){if(e.dead)return;e.flash=.1;tvFx(s,{k:'num',x:e.x+(Math.random()*16-8),y:e.y-74,s:String(dmg),col,size});sfx('hit');
   if(s.noKill)return;e.hp-=dmg;if(e.hp>0)return;e.dead=1;tvBurst(s,e.x,e.y-30,'#ffd84a');
   if(s.drops)for(let i=0;i<4;i++)tvFx(s,{k:'coin',x:e.x+i*6-9,y:e.y-30,tx:398,ty:22,dur:.75+i*.12,arc:44,hit:()=>{s.mf+=15;sfx('coin');}});}
@@ -2900,7 +2918,7 @@ const TV_CH=[
    ["A sale pays 10% to the Reward Pool. Your money opens after 24 h.",s=>{s.split={t:0};}]]},
  {title:"LET'S PLAY",ic:'★',who:'ren',bg:'w0',
   init:s=>{s.A=['ren','taro','mika','yuki','hikari','kuro'].map((k,i)=>tvA(k,95+i*58,{sc:1.3,aura:1}));s.cheer=0;s.ct=0;},
-  upd:(s,dt)=>{if(s.cheer){s.ct-=dt;if(s.ct<=0){s.ct=.04;tvFx(s,{k:'spark',x:Math.random()*480,y:-4,vx:(Math.random()-.5)*30,vy:30,g:20,fade:.45,col:['#ff7eb6','#ffd84a','#9fe7ff','#7dff8a'][Math.random()*4|0]});}}},
+  upd:(s,dt)=>{if(s.cheer){s.ct-=dt;if(s.ct<=0){s.ct=.04;tvFx(s,{k:'spark',x:Math.random()*(480+2*VIEW.E)-VIEW.E,y:-4,vx:(Math.random()-.5)*30,vy:30,g:20,fade:.45,col:['#ff7eb6','#ffd84a','#9fe7ff','#7dff8a'][Math.random()*4|0]});}}},
   lines:[["That's it! Fight, grow, summon and climb!",s=>{s.A.forEach((a,i)=>a.jd=i*.14);sfx('star');}],
    ["Watch this again any time with the ❓ button at the top.",null,'mika'],
    ["Now go and become a legend, hero!",s=>{s.cheer=1;s.A.forEach((a,i)=>a.jd=.2+i*.1);},'ren']]},
@@ -2957,7 +2975,7 @@ function tvRender(){const s=TV.st,C=TV_CH[TV.ch];tg.save();tg.fillStyle='#0d0608
     if(s.t>.35){tg.globalAlpha=a;tvT(C.title,240,26,'#ffffff',16);tg.globalAlpha=1;}}
   tg.fillStyle='#0d0608';tg.fillRect(0,236,480,34);
   if(TV.wipe){const t=TV.wipe.t,k=t<.3?t/.3:1-(t-.3)/.3,B=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];tg.fillStyle='#0d0608';
-    for(let y=0;y<34;y++)for(let x=0;x<60;x++)if(B[(y%4)*4+x%4]/16*.45+(x+y)/94*.55<k*1.02)tg.fillRect(x*8,y*8,8,8);}
+    const we=Math.ceil(VIEW.E/8),wf=Math.ceil(VIEW.F/8);for(let y=-wf;y<34+wf;y++)for(let x=-we;x<60+we;x++)if(B[(y&3)*4+(x&3)]/16*.45+(x+y)/94*.55<k*1.02)tg.fillRect(x*8,y*8,8,8);}
   tvPortrait();
   const e=tvElapsed();$('tvTime').textContent=tvClock(e)+' / '+tvClock(TV_TOTAL);
   let acc=0;document.querySelectorAll('.tvSeg b').forEach((b,i)=>{const d=tvChEst(TV_CH[i]),k=Math.max(0,Math.min(1,(e-acc)/d));acc+=d;b.style.width='calc('+(k*100)+'% - '+(k*8)+'px)';});}
@@ -3184,8 +3202,8 @@ POOL ${fmtT(e.T.bal)}   STREAK ${e.streak}`;}
 }
 </script>
 <script src="look/arena-rules.js?v=3df852e8"></script>
-<script src="look/arena.js?v=793de10a"></script>
-<script src="look/arena-shop.js?v=144b2fa6"></script>
-<script src="look/farm-time.js?v=4fbf6f0e"></script>
+<script src="look/arena.js?v=23d5fc31"></script>
+<script src="look/arena-shop.js?v=8a8b6439"></script>
+<script src="look/farm-time.js?v=cf7f7199"></script>
 </body>
 </html>
