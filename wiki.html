@@ -172,6 +172,8 @@ footer{text-align:center;font:14px 'Silkscreen',monospace;color:var(--mut);paddi
   <div class="grp">BATTLE</div>
   <a href="#battle"><img src="sprites/ui/i-sword.png" alt="">How battles work</a>
   <a href="#arena"><img src="sprites/ui/i-sword.png" alt="">The Arena (beta)</a>
+  <a href="#medals"><img src="sprites/ui/i-shop.png" alt="">Medals &amp; Arena Shop</a>
+  <a href="#farmtime"><img src="sprites/ui/i-farm.png" alt="">Farm time</a>
   <a href="#elements"><img src="sprites/ui/i-fire.png" alt="">Elements</a>
   <a href="#worlds"><img src="sprites/ui/i-sun.png" alt="">Worlds &amp; stages</a>
   <a href="#bestiary"><img src="sprites/ui/i-skull.png" alt="">Bestiary</a>
@@ -229,6 +231,7 @@ footer{text-align:center;font:14px 'Silkscreen',monospace;color:var(--mut);paddi
     <li><b>RANKS</b> shows the leaderboards, with every player's username: most MAGIC FIRE earned, highest stage and most heroes summoned (mints).</li>
     <li>Save up <b>200,000</b> for a summon to get more heroes. <b>World 2 needs 3 heroes</b> in your team and <b>World 3 needs 4</b>.</li>
     <li>Your progress saves by itself (in this browser). The battle goes on while the game is open, also in a background tab or a minimized window. While the game is <b>closed</b> your heroes <b>rest and earn nothing</b>, unless you have <b>OFFLINE FARM</b> from the shop.</li>
+    <li>With 4 heroes, farming in the stages uses <a href="#farmtime">farm time</a>. Arena matches fill it again.</li>
   </ul>
   <h3>Your first hour, step by step</h3>
   <ol>
@@ -258,6 +261,7 @@ footer{text-align:center;font:14px 'Silkscreen',monospace;color:var(--mut);paddi
     <div><b>10</b> MAGIC FIRE earned today</div>
     <div><b>11</b> Menu: PREMIUM, STAGE, HEROES, ARENA, SHOP, MARKET (opens at launch)</div>
     <div><b>12</b> Team cards: HP (heart) and ENERGY (blue crystal). HP turns yellow at half and red at a quarter. When energy is full the bar becomes a gold <b>SKILL!</b> plate: tap the card to cast</div>
+    <div><b>★</b> FARM, under RANKS: your <a href="#farmtime">farm time</a></div>
     <div><b>★</b> Tap any hero or enemy in the battle to open its info card: live HP, stats, skill, element and weakness</div>
     <div><b>13</b> Boss name and HP bar</div>
     <div><b>14</b> RANKS (leaderboards) and INVITE (your invite link)</div>
@@ -300,9 +304,9 @@ footer{text-align:center;font:14px 'Silkscreen',monospace;color:var(--mut);paddi
 
 <section class="pnl" id="arena">
   <h2><img src="sprites/ui/i-sword.png" alt="">THE ARENA (BETA)</h2>
-  <p class="lead">A turn-based <b>practice match</b>: 4 of your heroes against 4 heroes played by the AI. Open it with <b>ARENA</b> in the menu on the left.</p>
+  <p class="lead">A turn-based match: 4 of your heroes against 4 heroes played by the AI. Open it with <b>ARENA</b> in the menu on the left.</p>
   <div class="shot"><img loading="lazy" width="960" height="540" src="wiki/arena.png" alt="An Arena match"><div class="cap">Your turn: the arrows mark who you can hit, with the exact damage. The faces at the top are the order of the next turns.</div></div>
-  <div class="note demo"><b class="cy">PRACTICE ONLY.</b> The Arena costs nothing and pays nothing for now: no MAGIC FIRE, no Shards. Your battle waits while you are inside.</div>
+  <div class="note demo"><b class="cy">FREE TO PLAY.</b> Every match you finish pays <a href="#medals">Arena Medals</a> and gives 4 hours of <a href="#farmtime">farm time</a>. Your battle in the stages waits while you are inside.</div>
   <h3>Pick a team</h3>
   <ul>
     <li>The Arena opens when you own <b>4 different heroes</b>. Until then the ARENA button shows how many you have, like 2/4.</li>
@@ -311,7 +315,7 @@ footer{text-align:center;font:14px 'Silkscreen',monospace;color:var(--mut);paddi
     <li><b>Growth does the rest.</b> In the Arena each level adds 2% HP and ATK, each star 6% and each ascend 6%. A well-raised RARE can beat a fresh MYTHIC.</li>
     <li>The AI's team gets a level that makes it as strong as yours.</li>
     <li>Pick <b>4</b>. Two stand in the <b>front row</b> and two in the <b>back row</b>.</li>
-    <li><b>RANDOM TEAM</b> picks for you, <b>NEW ENEMY</b> changes the other team, and the AI button switches between <b>EASY</b> and <b>NORMAL</b>.</li>
+    <li><b>RANDOM TEAM</b> picks for you, <b>NEW ENEMY</b> changes the other team, and the AI button switches between <b>EASY</b> and <b>NORMAL</b>. A win against EASY pays half the Medals.</li>
   </ul>
   <div class="shot"><img loading="lazy" width="960" height="540" src="wiki/arena-team.png" alt="Picking an Arena team"></div>
   <h3>Your turn</h3>
@@ -326,10 +330,55 @@ footer{text-align:center;font:14px 'Silkscreen',monospace;color:var(--mut);paddi
     <li>There is no luck: the damage shown is the damage dealt.</li>
     <li>Beat every enemy to win. After <b>15 rounds</b> the team with the most HP left wins; a tie goes to the enemy.</li>
     <li>Tap one of your heroes, or any face at the top, to see its <b>stats</b>. Press and hold an enemy to see theirs. The match waits while the card is open.</li>
-    <li>When it ends: REMATCH, NEW ENEMY, CHANGE TEAM or <b>EXIT ARENA</b>. The flag gives up.</li>
+    <li>When it ends: REMATCH, NEW ENEMY, CHANGE TEAM or <b>EXIT ARENA</b>. The flag gives up: that match pays nothing.</li>
   </ul>
   <h3>Arena stats and skills (LV 1, no stars)</h3>
   <div class="tbl"><table id="arenaT"></table></div>
+</section>
+
+<section class="pnl" id="medals">
+  <h2><img src="sprites/ui/i-shop.png" alt="">MEDALS &amp; ARENA SHOP</h2>
+  <p class="lead">Arena matches pay <b>Medals</b>. Spend them in the <b>ARENA SHOP</b>, the button at the top of the Arena. Medals can't be turned into MAGIC FIRE.</p>
+  <div class="shot"><img loading="lazy" width="960" height="540" src="wiki/arena-shop.png" alt="The Arena Shop"><div class="cap">The Arena Shop: supplies, frames, titles and hero skins.</div></div>
+  <h3>What a match pays</h3>
+  <div class="tbl"><table>
+    <tr><th>Match</th><th class="n">Medals</th></tr>
+    <tr><td>Win against AI NORMAL</td><td class="n">10</td></tr>
+    <tr><td>Win against AI EASY</td><td class="n">5</td></tr>
+    <tr><td>Loss, played to the end</td><td class="n">3</td></tr>
+    <tr><td>First win of the day</td><td class="n">+20</td></tr>
+    <tr><td>Giving up</td><td class="n">0</td></tr>
+  </table></div>
+  <p><b>20 matches a day</b> pay Medals. After that you can still play for practice and for farm time. The day turns at 00:00 UTC.</p>
+  <h3>What you can buy</h3>
+  <div class="tbl"><table>
+    <tr><th>Thing</th><th class="n">Medals</th><th>Limit</th></tr>
+    <tr><td><b>x2 SPEED</b> for 1 hour</td><td class="n">100</td><td>2 a week</td></tr>
+    <tr><td><b>1 SHARD</b></td><td class="n">200</td><td>3 a week</td></tr>
+    <tr><td><b>1 SUMMON</b>: normal chances, counts for your pity</td><td class="n">400</td><td>1 a week</td></tr>
+    <tr><td><b>Frames:</b> GOLD LAUREL, WILDFIRE, DEEP FROST</td><td class="n">400 each</td><td>Once, yours forever</td></tr>
+    <tr><td><b>Titles:</b> ARENA CHAMPION, DRAGON HEART, NIGHT HUNTER</td><td class="n">600 each</td><td>Once, yours forever</td></tr>
+    <tr><td><b>Hero skins:</b> CRIMSON REN, PALE KURO, ABYSS RYU</td><td class="n">1,500 each</td><td>Once, you need the hero</td></tr>
+  </table></div>
+  <ul>
+    <li>The week turns on Monday at 00:00 UTC.</li>
+    <li>Frames, titles and skins are looks only. They show in the Arena and never change stats.</li>
+    <li>The server keeps your Medals, so you need to be connected to earn and spend them.</li>
+  </ul>
+</section>
+
+<section class="pnl" id="farmtime">
+  <h2><img src="sprites/ui/i-farm.png" alt="">FARM TIME</h2>
+  <p class="lead">Your team can fight in the stages for <b>24 hours</b>. When the time is used up, it rests until you play in the Arena. <b>Every Arena match you finish gives 4 hours back</b>, win or lose.</p>
+  <div class="shot"><img loading="lazy" width="960" height="540" src="wiki/farm-time.png" alt="The farm time window"><div class="cap">Tap the FARM plate under RANKS to see your time.</div></div>
+  <ul>
+    <li>Everyone starts with a full 24 hours, and 24 is the most you can hold. From empty to full takes 6 matches.</li>
+    <li>The clock runs only while your team fights in the stages. It stops while you pause, play in the Arena or close the game.</li>
+    <li><b>x2 SPEED</b> does not use it up faster.</li>
+    <li>It starts counting when you own <b>4 heroes</b>, because the Arena needs 4.</li>
+    <li>The <b>20 paid matches a day</b> are only for Medals. Later matches still give farm time. Giving up gives nothing.</li>
+    <li><b>OFFLINE FARM</b> from the shop is separate and does not use farm time.</li>
+  </ul>
 </section>
 
 <section class="pnl" id="elements">
@@ -432,6 +481,7 @@ footer{text-align:center;font:14px 'Silkscreen',monospace;color:var(--mut);paddi
     <li><b>SHRINE BLESSING</b> (or Premium): +25% on that chance for 24 h.</li>
     <li><b>OFFLINE FARM:</b> beats a boss every 15 minutes while you're away, each with the same chance.</li>
     <li><b>SHOP:</b> 100,000 each (1, 5 or 15).</li>
+    <li><b>ARENA SHOP:</b> 200 Medals each, 3 a week.</li>
     <li><b>MARKET:</b> from other players, once it opens at the official launch.</li>
   </ul>
   <div class="tbl"><table id="shardT"></table></div>
@@ -532,7 +582,7 @@ footer{text-align:center;font:14px 'Silkscreen',monospace;color:var(--mut);paddi
   </svg>
   <h3>Out of the pool</h3>
   <ul>
-    <li><b>Drops:</b> every kill, every WAVE CLEAR and your OFFLINE FARM time pay MAGIC FIRE. There is <b>no daily earning limit</b>.</li>
+    <li><b>Drops:</b> every kill, every WAVE CLEAR and your OFFLINE FARM time pay MAGIC FIRE. There is <b>no daily earning limit</b>, but the stages use your <a href="#farmtime">farm time</a>.</li>
     <li><b>Keep-in-game bonus:</b> +10% on everything you earned when you press KEEP IN GAME.</li>
   </ul>
   <h3>Back into the pool</h3>
@@ -647,7 +697,9 @@ footer{text-align:center;font:14px 'Silkscreen',monospace;color:var(--mut);paddi
   <h3>Do drops get smaller over time?</h3>
   <p>No. During the beta, drops use a fixed rate. Climbing higher stages always pays more (+3% per wave).</p>
   <h3>Does the Arena give rewards?</h3>
-  <p>Not yet. It is a practice match while we test it in the beta. See <a href="#arena">The Arena</a>.</p>
+  <p>Yes: Medals for the Arena Shop in 20 matches a day, and 4 hours of farm time for every match you finish. See <a href="#medals">Medals &amp; Arena Shop</a>.</p>
+  <h3>Why did my team stop fighting?</h3>
+  <p>Your <a href="#farmtime">farm time</a> is used up. Finish one Arena match to get 4 hours.</p>
   <h3>Tips</h3>
   <ul>
     <li>Mix elements: a team with FIRE, WATER and WIND always has someone strong against the enemy.</li>

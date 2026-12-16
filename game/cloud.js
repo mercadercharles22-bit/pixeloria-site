@@ -88,6 +88,12 @@
   // x1 or x10, rolled on the server: { roll } · { pending: [...] } an earlier one to hand out first · { poor: true }
   const summon = n => call('summon', { p_n: n });
 
+  // the Arena (supabase/arena.sql). state = { medals, n, won, got, own, day_left, week_left }
+  const arenaState = () => call('arena_state');
+  const arenaStart = level => call('arena_start', { p_level: level });                            // { match, state } · { no: 'heroes', state }
+  const arenaFinish = (match, win) => call('arena_finish', { p_match: match, p_win: !!win });       // { sum, base, first, why, state } · { no: 'why', state }
+  const arenaBuy = item => call('arena_buy', { p_item: item });                                    // { ok, state, pending: [...] } · { no: 'why', state }
+
   // usernames (supabase/usernames.sql): the player's own or null · pick one: { ok: name } or { no: 'why' }
   const username = () => call('my_username');
   const setUsername = name => call('set_username', { p_name: name });
@@ -116,5 +122,5 @@
     return data === true;
   }
 
-  window.PXCloud = { ready, hasSession, user, standardWallet, signIn, signOut, load, save, summon, username, setUsername, resetUsername, leaderboard, referralInfo, useReferral, claimReferral, testers, topPlayers, review, playerCount, isDev };
+  window.PXCloud = { ready, hasSession, user, standardWallet, signIn, signOut, load, save, summon, arenaState, arenaStart, arenaFinish, arenaBuy, username, setUsername, resetUsername, leaderboard, referralInfo, useReferral, claimReferral, testers, topPlayers, review, playerCount, isDev };
 })();

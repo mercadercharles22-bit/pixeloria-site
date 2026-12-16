@@ -1,8 +1,10 @@
 // PIXELORIA — Arena PRACTICE MATCH (beta). serve.mjs loads it on this PC; publish/add-look.mjs puts it on the website.
 // The rules are in arena-rules.js. This file is the screens: team pick, the fight, the result. It never touches the player's save.
+// SHOP() is the Arena Shop with the Medals (look/arena-shop.js). Without that file the Arena still works and pays nothing.
+// FARM() is the farm time (look/farm-time.js): every match played to the end gives 4 hours of farming in the stages.
 // All pictures are in look/art/, drawn by tools/arena-hero-art.mjs, arena-bg-art.mjs and arena-ui-art.mjs and baked by Pixelorama.
 (() => {
-const R = ArenaRules, K = Object.keys(R.HEROES), DIR = 'look/art/';
+const R = ArenaRules, K = Object.keys(R.HEROES), DIR = 'look/art/', SHOP = () => window.ArenaShop, FARM = () => window.FarmTime;
 /* ---------- pictures ---------- */
 const CW = 144, CH = 112, OX = 58, OY = 101; // one hero frame; the feet stand on (OX, OY)
 const CLIP = { idle: [0, 6, 8, 1], run: [6, 6, 15, 1], windup: [12, 2, 16], strike: [14, 3, 18], recover: [17, 1, 1], cast: [18, 2, 10], hold: [20, 2, 9, 1], release: [22, 1, 1], guard: [23, 1, 1], hurt: [24, 2, 8], ko: [26, 4, 9], win: [30, 4, 6, 1] }; // first frame, how many, per second, loops
@@ -73,8 +75,8 @@ let cv, g, ui;
 const spr = (n, f, x, y) => { const [w, h] = SHEET[n], i = IMG['u-' + n]; if (i?.naturalWidth) g.drawImage(i, f * w, 0, w, h, Math.round(x), Math.round(y), w, h); };
 const TINT = { white: ['#ffffff', 1], ice: ['#8fdcff', .55], dim: ['#140a2c', .52], dark: ['#140a2c', .8] }, cache = {};
 // one frame of a hero, plain or tinted
-function tinted(k, f, t) { const id = k + f + t; if (cache[id]) return cache[id]; const c = document.createElement('canvas'); c.width = CW; c.height = CH; const q = c.getContext('2d'), [col, a] = TINT[t]; q.drawImage(IMG['a-' + k], f * CW, 0, CW, CH, 0, 0, CW, CH); q.globalCompositeOperation = 'source-atop'; q.globalAlpha = a; q.fillStyle = col; q.fillRect(0, 0, CW, CH); return (cache[id] = c); }
-function hero(k, f, x, y, flip, tint, z = 1, to = g) { const i = IMG['a-' + k]; if (!i?.naturalWidth) return; to.save(); to.translate(Math.round(x), Math.round(y)); to.scale(flip ? -z : z, z); if (tint) to.drawImage(tinted(k, f, tint), -OX, -OY); else to.drawImage(i, f * CW, 0, CW, CH, -OX, -OY, CW, CH); to.restore(); }
+function tinted(k, f, t, i) { const id = i.src + f + t; if (cache[id]) return cache[id]; const c = document.createElement('canvas'); c.width = CW; c.height = CH; const q = c.getContext('2d'), [col, a] = TINT[t]; q.drawImage(i, f * CW, 0, CW, CH, 0, 0, CW, CH); q.globalCompositeOperation = 'source-atop'; q.globalAlpha = a; q.fillStyle = col; q.fillRect(0, 0, CW, CH); return (cache[id] = c); }
+function hero(k, f, x, y, flip, tint, z = 1, to = g, foe = flip) { const i = (!foe && SHOP()?.skin(k)) || IMG['a-' + k]; if (!i?.naturalWidth) return; to.save(); to.translate(Math.round(x), Math.round(y)); to.scale(flip ? -z : z, z); if (tint) to.drawImage(tinted(k, f, tint, i), -OX, -OY); else to.drawImage(i, f * CW, 0, CW, CH, -OX, -OY, CW, CH); to.restore(); }
 const frameOf = (a, t) => { const [s, n, fps, loop] = CLIP[a], i = Math.floor(Math.max(0, t) * fps); return s + (loop ? i % n : Math.min(n - 1, i)); };
 function txt(s, x, y, col, size = 8, al = 'center') { if (typeof LOOK !== 'undefined' && LOOK.word(g, s, x, y, col, size, al)) return; g.font = size + 'px "Press Start 2P", monospace'; g.textAlign = al; g.lineWidth = 3; g.lineJoin = 'round'; g.strokeStyle = '#0e0716'; x = Math.round(x); y = Math.round(y); g.strokeText(s, x, y); g.fillStyle = col; g.fillText(s, x, y); }
 const petals = Array.from({ length: 16 }, (_, i) => ({ x: (i * 137) % 480, y: (i * 71) % 230, v: 9 + (i * 5) % 9, p: i }));
@@ -88,6 +90,7 @@ function stage(t, cheer = 0) {
 function drift(t) { for (const p of petals) { const x = ((p.x - t * p.v * 1.5 + Math.sin(t * 1.3 + p.p) * 9) % 500 + 500) % 500 - 10, y = (p.y + t * p.v) % 240 - 6; g.drawImage(IMG['ar-petal'], (Math.floor(t * 5) + p.p) % 4 * 6, 0, 6, 5, Math.round(x), Math.round(y), 6, 5); } }
 // one picture loop for every screen
 function play(drawer) { cancelAnimationFrame(A.raf); let last = performance.now(); A.view = drawer; const loop = (now) => { if (!A.on || A.view !== drawer) return; A.raf = requestAnimationFrame(loop); const dt = Math.max(0, Math.min(.05, (now - last) / 1000)); last = now; try { drawer(dt); } catch (e) { console.error(e); } }; A.raf = requestAnimationFrame(loop); }
+const face = (n, k, css, foe) => (!foe && SHOP()?.face(n, k, css)) || pic(n, ORDER.indexOf(k), css); // a face, in the skin the player's hero wears
 function screen() { root.innerHTML = ''; cv = el('<canvas class="sc" width="480" height="270"></canvas>'); g = cv.getContext('2d'); g.imageSmoothingEnabled = false; ui = el('<div></div>'); root.append(cv, ui); }
 
 /* ---------- 1. team pick ---------- */
@@ -124,10 +127,10 @@ function sheet(D, k, gw, q, top, foeSide) {
 }
 function pick() {
   fairFoe(); ui.innerHTML = ''; const put = (h) => { const e = el(h); ui.append(e); return e; };
-  put(pic('head', 0, 'position:absolute;left:0;top:0')); label(20, 10, 'ARENA', '#ffd84a', 'p16'); label(118, 12, 'PRACTICE MATCH', '#d6d2e8'); label(300, 12, 'BETA', '#ff9a3d');
-  button(736, 0, 158, 42, 'HOW TO PLAY', 'violet', () => $('arHow').classList.add('show')); button(900, 0, 54, 42, mi('x'), 'grey', close).id = 'arX';
+  put(pic('head', 0, 'position:absolute;left:0;top:0')); label(20, 10, 'ARENA', '#ffd84a', 'p16'); label(118, 12, 'AGAINST THE AI', '#d6d2e8'); label(300, 12, 'BETA', '#ff9a3d');
+  button(736, 0, 158, 42, 'HOW TO PLAY', 'violet', () => $('arHow').classList.add('show')); button(900, 0, 54, 42, mi('x'), 'grey', close).id = 'arX'; SHOP()?.team(ui); FARM()?.team(ui);
   const ro = put(pic('roster', 0, 'position:absolute;left:8px;top:54px;display:block')); ro.id = 'arGrid';
-  ORDER.forEach((k, i) => { const d = HEROES[k], on = A.team.includes(k), no = !S.owned[k], c = el(`<div class="hcard${on ? ' in' : ''}${no ? ' no' : ''}${A.focus === k ? ' sel' : ''}" data-k="${k}" style="left:${10 + i % 6 * 78}px;top:${8 + Math.floor(i / 6) * 91}px">${pic('faces', i, 'left:6px;top:6px').replace('"pic"', '"pic f"')}${pic('frame', RARS.indexOf(d.rar), 'left:0;top:0')}${pic('elem', ELS.indexOf(d.elem), 'left:-2px;top:-2px')}<div class="n">${d.name}</div>${on ? '<div class="ok">TEAM</div>' : no ? '<div class="ok">' + mi('lock') + '</div>' : ''}${A.focus === k ? pic('frame', 4, 'left:0;top:0').replace('"pic"', '"pic s"') : ''}</div>`); c.onclick = () => tapHero(k); ro.append(c); });
+  ORDER.forEach((k, i) => { const d = HEROES[k], on = A.team.includes(k), no = !S.owned[k], c = el(`<div class="hcard${on ? ' in' : ''}${no ? ' no' : ''}${A.focus === k ? ' sel' : ''}" data-k="${k}" style="left:${10 + i % 6 * 78}px;top:${8 + Math.floor(i / 6) * 91}px">${face('faces', k, 'left:6px;top:6px').replace('"pic"', '"pic f"')}${pic('frame', RARS.indexOf(d.rar), 'left:0;top:0')}${pic('elem', ELS.indexOf(d.elem), 'left:-2px;top:-2px')}<div class="n">${d.name}</div>${on ? '<div class="ok">TEAM</div>' : no ? '<div class="ok">' + mi('lock') + '</div>' : ''}${A.focus === k ? pic('frame', 4, 'left:0;top:0').replace('"pic"', '"pic s"') : ''}</div>`); c.onclick = () => tapHero(k); ro.append(c); });
   // the chosen hero
   const k = A.focus, h = R.HEROES[k], d = HEROES[k], D = put(pic('detail', 0, 'position:absolute;left:500px;top:54px;display:block')); D.id = 'arInfo';
   A.dm = el('<canvas width="76" height="88" style="position:absolute;left:10px;top:10px;width:152px;height:176px;cursor:pointer"></canvas>'); A.dm.onclick = () => { A.demo = T0 - 2; }; D.append(A.dm);
@@ -136,7 +139,7 @@ function pick() {
   // the buttons
   button(12, 480, 190, 54, mi('dice') + 'RANDOM TEAM', 'blue', () => { A.team = fill(shuffle(have()).slice(0, 4)); A.focus = A.team[0]; A.fside = 0; A.demo = T0; A.pick = -1; keep(); sfx('tap'); pick(); });
   const full = allIn(), go = button(350, 474, 260, 62, full ? '<span class="p16">FIGHT!</span>' : 'PICK 4 HEROES', 'gold', fight); if (!full) go.disabled = true; go.id = 'arGo';
-  button(630, 480, 158, 54, mi('swap') + 'NEW ENEMY', 'orange', () => { newFoe(); sfx('tap'); pick(); }); button(794, 480, 156, 54, mi('ai') + (A.level ? 'AI NORMAL' : 'AI EASY'), A.level ? 'violet' : 'green', () => { A.level = 1 - A.level; keep(); sfx('tap'); pick(); });
+  button(630, 480, 158, 54, mi('swap') + 'NEW ENEMY', 'orange', () => { newFoe(); sfx('tap'); pick(); }); button(794, 480, 156, 54, mi('ai') + (A.level ? 'AI NORMAL' : 'AI EASY'), A.level ? 'violet' : 'green', () => { A.level = 1 - A.level; keep(); sfx('tap'); pick(); SHOP()?.level(A.level); });
   // the rules, short
   const H = put('<div id="arHow"></div>'); H.onclick = () => H.classList.remove('show'); const P = el(`<div style="position:absolute;left:236px;top:150px;width:488px;height:196px;background:url(${DIR}u-roster.png) 0 0/488px 196px"></div>`); H.append(P); label(24, 18, 'HOW TO PLAY', '#ffd84a', 'p16', P);
   [['FIGHT WITH THE HEROES YOU OWN', '#fff'], ['THE FRONT ROW BLOCKS MELEE ATTACKS', '#fff'], [mi('en') + 'ATTACK OR GUARD GIVES 1 ENERGY', '#9fe7ff'], [mi('en') + 'A SKILL COSTS 3 ENERGY', '#c9a6ff'], ['THE RIGHT ELEMENT DOES 30% MORE', '#ffb13b'], [mi('clock') + 'AFTER 15 ROUNDS, MOST HP WINS', '#7dff8a'], ['LEVEL, STARS AND ASCENDS COUNT HERE', '#ffd84a'], ['IN A FIGHT, TAP A FACE ON TOP FOR STATS', '#d6d2e8']].forEach(([s, c], i) => label(24, 42 + i * 18, s, c, '', P));
@@ -152,10 +155,10 @@ function lineup(dt) {
   for (const [x, s, c] of [[62, 'BACK ROW', '#7fb0f0'], [166, 'FRONT ROW', '#7fb0f0'], [314, 'FRONT ROW', '#f09a9a'], [418, 'BACK ROW', '#f09a9a']]) { tag(x, 48, s, c); }
   spr('words', 5, 112, 152); txt('ENEMY', 240, 200, '#ffb3b3'); txt('LV ' + A.fm.w.lv, 240, 211, '#ffb3b3'); drift(T0);
   // the chosen hero shows its moves
-  if (A.dm) portrait(A.dm, A.focus, T0 - A.demo);
+  if (A.dm) portrait(A.dm, A.focus, T0 - A.demo, A.fside && A.foe.includes(A.focus));
 }
-function portrait(c, k, t) { const q = c.getContext('2d'), d = HEROES[k], sh = t % 5.2, st = IMG['u-stage']; q.imageSmoothingEnabled = false; q.drawImage(st, ELS.indexOf(d.elem) * 76, 0, 76, 88, 0, 0, 76, 88);
-    const [a, b] = sh < 2 ? ['idle', sh] : sh < 2.14 ? ['windup', sh - 2] : sh < 2.5 ? ['strike', sh - 2.14] : sh < 2.65 ? ['recover', 0] : sh < 3.4 ? ['idle', sh] : sh < 3.6 ? ['cast', sh - 3.4] : sh < 4.3 ? ['hold', sh] : sh < 4.65 ? ['release', 0] : ['idle', sh]; q.save(); q.beginPath(); q.rect(2, 2, 72, 84); q.clip(); hero(k, frameOf(a, b), 34, 79, 0, null, 1, q); q.restore(); }
+function portrait(c, k, t, foe) { const q = c.getContext('2d'), d = HEROES[k], sh = t % 5.2, st = IMG['u-stage']; q.imageSmoothingEnabled = false; q.drawImage(st, ELS.indexOf(d.elem) * 76, 0, 76, 88, 0, 0, 76, 88);
+    const [a, b] = sh < 2 ? ['idle', sh] : sh < 2.14 ? ['windup', sh - 2] : sh < 2.5 ? ['strike', sh - 2.14] : sh < 2.65 ? ['recover', 0] : sh < 3.4 ? ['idle', sh] : sh < 3.6 ? ['cast', sh - 3.4] : sh < 4.3 ? ['hold', sh] : sh < 4.65 ? ['release', 0] : ['idle', sh]; q.save(); q.beginPath(); q.rect(2, 2, 72, 84); q.clip(); hero(k, frameOf(a, b), 34, 79, 0, null, 1, q, foe); q.restore(); }
 
 /* ---------- 2. the fight ---------- */
 const POS = [[200, 166], [160, 205], [114, 161], [66, 201]], at = (u) => { const [x, y] = POS[u.slot]; return [u.side ? 480 - x : x, y]; };
@@ -174,7 +177,7 @@ function fight() {
   ui.append(el('<div id="arEnd"></div>'));
   fairFoe(); const gw = [growOf(A.team), growOf(A.foe, A.fm.w)], s = R.start(A.team, A.foe, { grow: gw });
   M = A.M = { s, t: 0, c: 0, fx: [], txt: [], num: [], pt: [], arrows: [], tw: [], waits: [], shake: 0, stop: 0, slow: 0, dim: 0, dimTo: 0, cheer: 0, word: null, cut: null, vs: null, timer: 0, act: 'attack', who: null, turn: -1, ask: null, vis: s.u.map((u) => ({ x: (u.side ? 480 + 60 : -60) + (u.slot - 1.5) * 10, y: at(u)[1], z: 0, kx: 0, hp: u.hp, gh: u.hp, a: 'idle', at: u.id * -.23, flash: 0, ko: 0 })) };
-  M.gw = gw; cv.onclick = tapScene; holds(); const me = M; deck(null); hud();
+  M.gw = gw; SHOP()?.begin(M, A.level); cv.onclick = tapScene; holds(); const me = M; deck(null); hud();
   play((dt) => { if (A.M !== me) return; step(dt); draw(); }); run(me).catch((e) => console.error(e));
 }
 const under = (e, side) => { const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 480, y = (e.clientY - r.top) / r.height * 270; let best = null, bd = 1e9; for (const u of M.s.u) { if (u.hp <= 0 || (side !== undefined && u.side !== side)) continue; const v = M.vis[u.id], dx = Math.abs(v.x - x), dy = Math.abs(v.y - 34 - y); if (dx < 30 && dy < 56 && dx * 1.8 + dy < bd) { bd = dx * 1.8 + dy; best = u; } } return best; };
@@ -182,7 +185,7 @@ const under = (e, side) => { const r = cv.getBoundingClientRect(), x = (e.client
 function card(u) {
   if (!u || !M || M.vs || M.quit) return; $('arCard')?.remove(); sfx('tap'); M.hold = true; const w = M.gw[u.side][u.k], o = el('<div id="arCard"></div>'); ui.append(o);
   const D = el(pic('detail', 0, 'position:absolute;left:254px;top:140px;display:block')); D.id = 'arInfo'; o.append(D);
-  M.dm = el('<canvas width="76" height="88" style="position:absolute;left:10px;top:10px;width:152px;height:176px"></canvas>'); D.append(M.dm); M.dk = u.k; M.dt = 0;
+  M.dm = el('<canvas width="76" height="88" style="position:absolute;left:10px;top:10px;width:152px;height:176px"></canvas>'); D.append(M.dm); M.dk = u.k; M.ds = u.side; M.dt = 0;
   sheet(D, u.k, w, { hp: Math.max(0, u.hp), atk: Math.round(u.atk), low: 1 }, (n) => (n === 'hp' ? u.max : Math.max(...M.s.u.map((z) => z.atk))), u.side);
   const b = el('<div class="more"></div>'); o.append(b); label(12, 8, u.side ? 'ENEMY' : 'YOUR TEAM', u.side ? '#ffb3b3' : '#9fd0ff', '', b); label(130, 8, 'MAX HP ' + u.max.toLocaleString(), '#7dff8a', '', b);
   for (let i = 0; i < R.CFG.maxEnergy; i++) b.append(el(pic('gem', i < u.en ? (u.en >= R.CFG.skillCost ? 2 : 1) : 0, `position:absolute;left:${316 + i * 24}px;top:6px`)));
@@ -232,7 +235,7 @@ const hint = (t, c = '#ffffff') => { const d = $('arD'); if (!d) return; d.style
 // the command deck: who is acting on the left, the three moves on the right
 function deck(x) {
   const b = $('arBar'); if (!b) return; b.innerHTML = '<i id="arT"></i>'; const my = x && !x.side && M.ask; b.classList.toggle('off', !my); const put = (h) => b.append(el(h));
-  if (x) { const d = HEROES[x.k], hp = Math.max(0, x.hp) / x.max; put(pic('faces', ORDER.indexOf(x.k), `position:absolute;left:18px;top:36px;${x.side ? 'transform:scaleX(-1)' : ''}`)); b.lastChild.style.cursor = 'pointer'; b.lastChild.onclick = () => card(x); label(94, 26, ei(d.elem) + d.name, x.side ? '#ffb3b3' : '#ffffff', '', b); put(`<div class="bar" style="left:96px;top:52px;height:18px;width:${Math.round(hp * 59) * 2}px;background:${x.side ? '#ff5a6a' : hp < .3 ? '#ffb13b' : '#4fd35c'}"></div>`); const t = label(94, 52, Math.ceil(Math.max(0, x.hp)).toLocaleString(), '#fff', '', b); t.style.cssText += 'width:122px;text-align:center';
+  if (x) { const d = HEROES[x.k], hp = Math.max(0, x.hp) / x.max; put(face('faces', x.k, `position:absolute;left:18px;top:36px;${x.side ? 'transform:scaleX(-1)' : ''}`, x.side)); b.lastChild.style.cursor = 'pointer'; b.lastChild.onclick = () => card(x); label(94, 26, ei(d.elem) + d.name, x.side ? '#ffb3b3' : '#ffffff', '', b); put(`<div class="bar" style="left:96px;top:52px;height:18px;width:${Math.round(hp * 59) * 2}px;background:${x.side ? '#ff5a6a' : hp < .3 ? '#ffb13b' : '#4fd35c'}"></div>`); const t = label(94, 52, Math.ceil(Math.max(0, x.hp)).toLocaleString(), '#fff', '', b); t.style.cssText += 'width:122px;text-align:center';
     for (let i = 0; i < R.CFG.maxEnergy; i++) put(pic('gem', i < x.en ? (x.en >= R.CFG.skillCost ? 2 : 1) : 0, `position:absolute;left:${96 + i * 24}px;top:80px`)); }
   const k = x && !x.side ? x.k : (M.last ?? A.team.find(Boolean)), h = R.HEROES[k], can = my && R.canSkill(M.s, x); if (x && !x.side) M.last = x.k; const need = x ? R.CFG.skillCost - x.en : 3;
   const add = (id, n, lf, icon, title, l2, c2, l3, c3, no) => { const q = el(`<div class="act${no ? ' no' : ''}" data-act="${id}" style="left:${lf}px;width:${SHEET[n][0] * 2}px;background:url(${DIR}u-${n}.png) -${(no ? 2 : my && M.act === id ? 1 : 0) * SHEET[n][0] * 2}px 0/${SHEET[n][0] * 6}px 88px">${icon}<b>${title}</b><span style="top:34px;color:${c2}">${l2}</span><span style="top:56px;color:${c3}">${l3}</span></div>`); q.onclick = () => { if (no) { sfx('no'); return; } choose(id, x); }; b.append(q); };
@@ -248,7 +251,7 @@ function choose(id, x) {
 }
 function hud() {
   const s = M.s, r = s.over ? M.rd || 1 : R.round(s), q = $('arR'), z = $('arQ'); M.rd = r; if (!q) return; q.innerHTML = ''; label(16, 8, 'ROUND ' + r, '#ffd84a', 'p16', q); label(16, 27, 'OF ' + R.CFG.rounds, '#b9b2e8', '', q).style.lineHeight = '14px'; q.append(el(`<div class="bar" style="left:16px;top:46px;height:8px;width:${Math.round(r / R.CFG.rounds * 68) * 2}px;background:#ffc93c"></div>`));
-  z.innerHTML = ''; R.queue(s, 7).forEach((id, i) => { const u = s.u[id], f = ORDER.indexOf(u.k), fl = u.side ? 'transform:scaleX(-1);' : '', x = 98 + (i - 1) * 64; const c0 = z.childElementCount; if (!i) { z.append(el(pic('faces', f, 'position:absolute;left:18px;top:6px;' + fl))); z.append(el(`<div style="position:absolute;left:18px;top:62px;width:64px;height:8px;background:${u.side ? '#f0505e' : '#4c8cf0'};box-shadow:inset 0 2px 0 rgba(255,255,255,.5)"></div>`)); } else { z.append(el(pic('heads', f, `position:absolute;left:${x + 4}px;top:10px;${fl}`))); z.append(el(pic('cell', u.side, `position:absolute;left:${x}px;top:6px`))); } for (const c of [...z.children].slice(c0)) { c.style.cursor = 'pointer'; c.style.pointerEvents = 'auto'; c.onclick = () => card(u); c.title = HEROES[u.k].name + ' stats'; } });
+  z.innerHTML = ''; R.queue(s, 7).forEach((id, i) => { const u = s.u[id], fl = u.side ? 'transform:scaleX(-1);' : '', x = 98 + (i - 1) * 64; const c0 = z.childElementCount; if (!i) { z.append(el(face('faces', u.k, 'position:absolute;left:18px;top:6px;' + fl, u.side))); z.append(el(`<div style="position:absolute;left:18px;top:62px;width:64px;height:8px;background:${u.side ? '#f0505e' : '#4c8cf0'};box-shadow:inset 0 2px 0 rgba(255,255,255,.5)"></div>`)); } else { z.append(el(face('heads', u.k, `position:absolute;left:${x + 4}px;top:10px;${fl}`, u.side))); z.append(el(pic('cell', u.side, `position:absolute;left:${x}px;top:6px`))); } for (const c of [...z.children].slice(c0)) { c.style.cursor = 'pointer'; c.style.pointerEvents = 'auto'; c.onclick = () => card(u); c.title = HEROES[u.k].name + ' stats'; } });
 }
 const word = (f, t) => { M.word = { f, t, T: t }; };
 const note = (u, s, c, dy = 0) => { const v = M.vis[u.id], low = dy > 9, n = M.txt.filter((q) => q.u === u.id && q.low === low && q.t > .15).length; M.txt.push({ u: u.id, low, x: v.x, y: v.y - (low ? 32 : 97) - n * 11, s, c, t: 1.1 }); };
@@ -303,7 +306,7 @@ async function show(ev, x) {
   pose(v, 'idle');
 }
 function step(dt) {
-  if (M.hold) { M.dt += dt; if (M.dm) portrait(M.dm, M.dk, M.dt); return; } // a stats card is open
+  if (M.hold) { M.dt += dt; if (M.dm) portrait(M.dm, M.dk, M.dt, M.ds); return; } // a stats card is open
   M.t += dt; M.shake = Math.max(0, M.shake - dt); M.cheer = Math.max(0, M.cheer - dt); M.white = Math.max(0, (M.white || 0) - dt); M.slow = Math.max(0, M.slow - dt); M.dim += (M.dimTo - M.dim) * Math.min(1, dt * 10);
   if (M.word && (M.word.t -= dt) <= 0) M.word = null; if (M.vs) M.vs.t += dt * A.speed; if (M.vs?.out) M.vs.o = (M.vs.o || 0) + dt * A.speed;
   if (M.ask && M.timer > 0) { M.timer -= dt; const i = $('arT'); if (i) { i.style.width = Math.max(0, Math.round(M.timer / 15 * 236) * 2) + 'px'; i.style.background = M.timer < 5 ? '#ff5a5a' : '#7dff8a'; } if (M.timer <= 0) M.ask(null); }
@@ -367,7 +370,7 @@ function versus(v) {
   const k = v.out ? 1 - Math.min(1, (v.o || 0) / .3) : out(Math.min(1, v.t / .35)), dx = Math.round((1 - k) * 310), V = [[190, 152], [134, 214], [84, 148], [36, 210]], names = []; g.drawImage(IMG['u-vs'], 0, 0, 300, 270, -dx, 0, 300, 270); g.drawImage(IMG['u-vs'], 300, 0, 300, 270, 180 + dx, 0, 300, 270);
   for (const i of [2, 0, 3, 1]) for (const s of [0, 1]) { const q = out(Math.max(0, Math.min(1, (v.t - .2 - i * .06) / .3))) * k, t = (s ? A.foe : A.team)[i], x = V[i][0] - (1 - q) * 260; if (q <= 0 || !t) continue; const X = s ? 480 - x + (i === 1 ? -14 : i === 0 ? 14 : 0) : x - (i === 1 ? 10 : 0); spr('ring', s, X - 32, V[i][1] - 12); hero(t, frameOf('idle', v.t + i * .3), X, V[i][1], s); names.push([HEROES[t].name, X, V[i][1] + 20]); }
   for (const n of names) txt(...n, '#ffffff');
-  if (k > .9) { txt('YOU', 16, 34, '#d4ecff', 16, 'left'); txt(A.level ? 'AI NORMAL' : 'AI EASY', 464, 34, '#ffe0d0', 16, 'right'); } const z = v.t - .55; if (z > 0 && k > .5) { if (z < .12) { g.globalAlpha = .7; g.fillStyle = '#fff'; g.fillRect(0, 0, 480, 270); g.globalAlpha = 1; } spr('words', 5, 112, 112 - (z < .1 ? (1 - z / .1) * 40 : 0)); if (!v.hit) { v.hit = 1; sfx('boom'); } }
+  if (k > .9) { if (!SHOP()?.vs(g, v.t)) txt('YOU', 16, 34, '#d4ecff', 16, 'left'); txt(A.level ? 'AI NORMAL' : 'AI EASY', 464, 34, '#ffe0d0', 16, 'right'); } const z = v.t - .55; if (z > 0 && k > .5) { if (z < .12) { g.globalAlpha = .7; g.fillStyle = '#fff'; g.fillRect(0, 0, 480, 270); g.globalAlpha = 1; } spr('words', 5, 112, 112 - (z < .1 ? (1 - z / .1) * 40 : 0)); if (!v.hit) { v.hit = 1; sfx('boom'); } }
 }
 
 /* ---------- 3. the result ---------- */
@@ -375,9 +378,9 @@ function result() {
   const s = M.s, win = s.win === 0, e = $('arEnd'), best = [...s.u].filter((u) => u.side === s.win).sort((a, b) => b.dealt + b.healed - a.dealt - a.healed)[0], top = Math.max(1, ...s.u.map((u) => u.dealt)); hint(''); M.word = null; e.innerHTML = ''; for (const n of [$('arR'), $('arQ'), ...ui.querySelectorAll(':scope>.ub')]) if (n) n.style.display = 'none';
   if (M.quit) sfx('lose'); e.append(el(pic('words', win ? 3 : 4, 'position:absolute;left:224px;top:0'))); const P = el(`<div class="fade" style="position:absolute;left:72px;top:86px;width:816px;height:372px;background:url(${DIR}u-result.png) 0 0/816px 372px"></div>`); e.append(P);
   P.append(el(pic('stage', ELS.indexOf(HEROES[best.k].elem), 'position:absolute;left:22px;top:42px'))); const c = el('<canvas width="76" height="88" style="position:absolute;left:22px;top:42px;width:152px;height:176px"></canvas>'); P.append(c); const q = c.getContext('2d'); q.imageSmoothingEnabled = false;
-  const me = M, beat = () => { if (A.M !== me || !c.isConnected) return; q.clearRect(0, 0, 76, 88); q.save(); q.beginPath(); q.rect(2, 2, 72, 84); q.clip(); hero(best.k, frameOf('win', M.t), 34, 79, 0, null, 1, q); q.restore(); setTimeout(beat, 90); }; beat();
+  const me = M, beat = () => { if (A.M !== me || !c.isConnected) return; q.clearRect(0, 0, 76, 88); q.save(); q.beginPath(); q.rect(2, 2, 72, 84); q.clip(); hero(best.k, frameOf('win', M.t), 34, 79, 0, null, 1, q, best.side); q.restore(); setTimeout(beat, 90); }; beat();
   label(22, 16, mi('crown') + 'BEST HERO', '#ffd84a', '', P); label(22, 226, HEROES[best.k].name, RAR[HEROES[best.k].rar].c, 'p16', P); label(22, 250, best.side ? 'ENEMY TEAM' : 'YOUR TEAM', best.side ? '#ff9aa8' : '#9fc8ff', '', P);
-  label(22, 282, M.quit ? 'YOU GAVE UP' : s.time_up ? 'TIME IS UP:<br>MOST HP WINS' : 'ROUND ' + (M.rd || 1) + '<br>' + s.turns + ' TURNS', '#d6d2e8', '', P); label(22, 332, 'NO REWARDS YET', '#8f88c0', '', P);
+  label(22, 282, M.quit ? 'YOU GAVE UP' : s.time_up ? 'TIME IS UP:<br>MOST HP WINS' : 'ROUND ' + (M.rd || 1) + '<br>' + s.turns + (s.turns === 1 ? ' TURN' : ' TURNS'), '#d6d2e8', '', P); if (!SHOP()?.result({ e, P, M, win, best }) && !FARM()) label(22, 332, 'NO REWARDS YET', '#8f88c0', '', P); FARM()?.result({ P, M });
   for (const [x, t] of [[206, 'HERO'], [332, 'DAMAGE'], [644, 'HEALED'], [736, 'HP']]) label(x, 20, t, '#8f88c0', '', P);
   const seat = [0, 0], rowY = (side, j) => 48 + (side * 4 + j) * 30 + side * 10;
   s.u.forEach((u) => { const y = rowY(u.side, seat[u.side]++), r = el(`<div class="row" style="top:${y}px"><span style="left:8px">${ei(HEROES[u.k].elem)}${HEROES[u.k].name}</span><span style="left:360px">${Math.round(u.dealt).toLocaleString()}</span><span style="left:444px;color:${u.healed ? '#8dff8a' : '#6a6398'}">${u.healed ? Math.round(u.healed).toLocaleString() : '-'}</span><span style="left:536px;color:${u.hp > 0 ? '#fff' : '#ff6b81'}">${u.hp > 0 ? Math.max(1, Math.round(u.hp / u.max * 100)) + '%' : 'K.O.'}</span></div>`); if (u === best) r.append(el(pic('mini', MINI.crown, 'position:absolute;left:106px;top:0')));
@@ -391,7 +394,7 @@ function open() {
   root.innerHTML = '<div class="p16" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#ffd84a">LOADING THE ARENA...</div>'; load().then(() => { if (A.on) setup(); });
 }
 function close() { if (!A.on) return; A.on = false; A.M = null; A.view = null; cancelAnimationFrame(A.raf); root.classList.remove('show'); root.innerHTML = ''; window.tick = A.tick; S.paused = !!A.prev; }
-window.ArenaDraft = { open, close, A, pick, setup };
+window.ArenaDraft = { open, close, A, pick, setup, kit: { load, el, pic, mi, button, label, say, portrait, txt, root, IMG, ORDER, ELS } };
 // the way in: a button on top of the DEV panel
 const way = el(ic('<button class="btn ol" style="display:block;margin:8px 10px 0;height:34px;background:#c8562e">⚔ ARENA PRACTICE</button>')); way.onclick = open; $('devBody').before(way);
 // the ARENA button in the menu: grey with a count until the player has 4 heroes

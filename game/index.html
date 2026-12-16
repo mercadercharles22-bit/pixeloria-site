@@ -24,7 +24,7 @@
 <title>PIXELORIA — Demo</title>
 <meta name="description" content="PIXELORIA: a pixel auto-battler. Summon heroes, clear waves of yokai, climb three worlds and earn MAGIC FIRE. Open beta, free to play.">
 <link rel="icon" type="image/png" href="sprites/favicon.png?v=4"><link rel="apple-touch-icon" href="sprites/icon-180.png?v=4">
-<script src="cloud.js"></script>
+<script src="cloud.js?v=3802a77b"></script>
 <meta property="og:type" content="website">
 <meta property="og:title" content="PIXELORIA — Open beta">
 <meta property="og:description" content="Summon heroes, clear waves of yokai, climb three worlds and earn MAGIC FIRE. Open beta, free to play in your browser.">
@@ -1772,6 +1772,7 @@ function hudLabels(){const sp=passOn('speed'),au=passOn('auto');
   $('speed').title=sp?'Game speed · x2 pass '+passLeft('speed'):'x2 SPEED: day pass in the shop';
   $('auto').innerHTML=ic(au?'AUTO':'🔒AUTO');$('auto').classList.toggle('off',!S.auto||!au);
   $('auto').title=au?'Auto skills · pass '+passLeft('auto'):'AUTO SKILL: day pass in the shop';}
+function moreSpeed(h){S.eco.speedUntil=Math.max(Date.now(),untilOf('speed'))+h*36e5;DEV.speed=false;S.speed=2;passCheck();hudLabels();} // h more hours of x2 speed
 function passCheck(){ // a pass that runs out turns its feature back off (dev speeds are left alone)
   let ch=false;const pEnd=passWas.prem&&!premOn();if(pEnd){toast('👑 PREMIUM PASS ended · renew it in the shop');ch=true;}passWas.prem=premOn();
   for(const k in PASS){const on=passOn(k);if(passWas[k]&&!on&&!pEnd){toast(PASS[k].i+' '+PASS[k].n+' day pass ended');ch=true;}if(passWas[k]!==on)ch=true;passWas[k]=on;}
@@ -1885,8 +1886,9 @@ function takeHeroes(list){const got=[];
     got.push({k,r,tag,isNew,dupe:S.dupes[k]||0,need:starNeed(k)});}
   refreshStats();buildCards();saveGame();return got;} // the pull is saved before the film plays, so closing the tab mid-film loses nothing
 // one summon from the server: pay for it and take the heroes, once (sid remembers the last one)
-function takeRoll(q){if(q.id<=(S.sid||0))return [];
+function takeRoll(q,quiet){if(q.id<=(S.sid||0))return [];
   S.sid=q.id;
+  if(!q.n&&q.got&&q.got.length){for(const g of q.got){if(g.s){S.shard+=g.s;if(!quiet)toast('🏪 From the Arena Shop: +'+g.s+' Shard');}if(g.x2){moreSpeed(g.x2);if(!quiet)toast('🏪 From the Arena Shop: x2 speed for '+g.x2+' hour');}}saveGame();return [];} // Arena supplies (supabase/arena.sql)
   if(!q.n){const v=-q.cost;S.eco.game+=v;S.eco.T.bal-=v;saveGame();if(q.pity&&q.pity.ref){toast('💌 +'+fmtT(v)+' ⚡ from your friends!');sfx('star');}else starterShow(v);return [];} // 2% from invited friends, or: // not a summon: the tester gift, 100,000,000 once per wallet
   ecoTake(q.cost);S.eco.T.bal+=q.cost;S.eco.T.sink+=q.cost;S.eco.backT+=q.cost;S.pity={m:q.pity.m,l:q.pity.l};return takeHeroes(q.got);}
 function starterShow(v){if(TV.on){setTimeout(starterShow,500,v);return;}$('startN').textContent='+'+Math.round(v).toLocaleString('en-US')+' MAGIC FIRE';$('mStart').classList.add('show');sfx('star');} // after the tutorial
@@ -3176,6 +3178,8 @@ POOL ${fmtT(e.T.bal)}   STREAK ${e.streak}`;}
 }
 </script>
 <script src="look/arena-rules.js?v=3df852e8"></script>
-<script src="look/arena.js?v=5c4d7a6d"></script>
+<script src="look/arena.js?v=ca9c6c2a"></script>
+<script src="look/arena-shop.js?v=a202fed7"></script>
+<script src="look/farm-time.js?v=b6517038"></script>
 </body>
 </html>
