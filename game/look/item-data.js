@@ -33,6 +33,9 @@ const STATS = {
   skill: { n: 'ALL SKILLS', d: 'Any hero does more damage with its skill', v: EL }, // only the MOON CROWN has it, it is never a trait
 };
 const TRAITS = ['atk', 'hp', 'speed', 'mana', 'heal', 'token', 'shard', 'fire', 'water', 'wind', 'light', 'dark'];
+const traitsOf = (rar) => (rar === 'R' || rar === 'E' ? TRAITS.filter((t) => t !== 'token') : TRAITS); // RARE and EPIC never have MAGIC FIRE (since 2026-12-18)
+// every item counts for half of the number it rolled (since 2026-12-18): v 6 = +3%. supabase/items.sql (item_luck, item_might) does the same
+const POWER = .5, pct = (v) => Math.round(v * POWER * 10) / 10;
 const CAP = 15; // MAGIC FIRE and Shard luck of the whole team together, in %
 const CHEST = 100; // Medals for one Arena Chest,
 const CHEST_T = 25000; // or this much MAGIC FIRE. 1, 5 or 10 at once
@@ -48,7 +51,7 @@ const LIST = [
   ['r-breeze', 'BREEZE RING', 'ring', 'R', 'wind', 'Woven from a leaf that never touched the ground.'],
   ['r-sun', 'SUN RING', 'ring', 'E', 'light', 'Warm, even on the coldest night.'],
   ['r-shade', 'SHADE RING', 'ring', 'E', 'dark', 'It is always a little darker around it.'],
-  ['r-coin', 'COIN RING', 'ring', 'R', 'token', 'An old lucky coin on a copper band.'],
+  ['r-coin', 'COIN RING', 'ring', 'R', 'shard', 'An old lucky coin on a copper band.'],
   ['r-shard', 'SHARD RING', 'ring', 'E', 'shard', 'A splinter of a Shard. It knows where others hide.'],
   ['r-clover', 'CLOVER RING', 'ring', 'R', 'heal', 'Four green leaves that close small wounds.'],
   ['r-snake', 'SNAKE RING', 'ring', 'L', 'speed', 'It bites its own tail and makes hands quick.'],
@@ -81,7 +84,7 @@ const LIST = [
   ['a-chain', 'CHAIN MAIL', 'armor', 'R', 'hp', 'A thousand small rings.'],
   ['a-turtle', 'TURTLE SHELL', 'armor', 'E', 'hp', 'Its first owner lived 300 years.'],
   ['a-monk', 'MONK ROBE', 'armor', 'E', 'heal', 'Breathe in. Breathe out.'],
-  ['a-coat', 'MERCHANT COAT', 'armor', 'E', 'token', 'It smells of coins.'],
+  ['a-coat', 'MERCHANT COAT', 'armor', 'E', 'shard', 'It smells of coins.'],
   ['a-samurai', 'SAMURAI ARMOR', 'armor', 'L', 'hp', 'Worn by the last guard of the mountain.'],
   ['a-crystal', 'CRYSTAL ARMOR', 'armor', 'L', 'shard', 'It rings softly when a Shard is near.'],
   ['a-dragon', 'DRAGON SCALES', 'armor', 'M', 'hp', 'Nothing has ever gone through them.'],
@@ -89,7 +92,7 @@ const LIST = [
   ['b-straw', 'STRAW SANDALS', 'boots', 'R', 'speed', 'Simple shoes for long roads.'],
   ['b-leather', 'LEATHER BOOTS', 'boots', 'R', 'hp', 'They have walked everywhere.'],
   ['b-rain', 'RAIN BOOTS', 'boots', 'R', 'water', 'Puddles are the best part of a fight.'],
-  ['b-geta', 'LUCKY GETA', 'boots', 'R', 'token', 'Clack, clack. Good luck with every step.'],
+  ['b-geta', 'LUCKY GETA', 'boots', 'R', 'shard', 'Clack, clack. Good luck with every step.'],
   ['b-spike', 'SPIKED BOOTS', 'boots', 'E', 'atk', 'Do not let them step on you.'],
   ['b-wind', 'WIND RUNNERS', 'boots', 'E', 'speed', 'Small wings that beat when you run.'],
   ['b-thunder', 'THUNDER BOOTS', 'boots', 'L', 'speed', 'First the flash, then the kick.'],
@@ -107,7 +110,7 @@ const roll = ([a, b], r) => a + Math.floor(r() * (b - a + 1));
 // one item out of a chest: { k, v: main bonus, t: trait, tv: trait bonus }
 function open(r = Math.random) {
   let x = r() * 1000, rar = 'R'; for (const q of ['C', 'M', 'L', 'E', 'R']) { if (x < RAR[q].chance) { rar = q; break; } x -= RAR[q].chance; }
-  const pool = LIST.filter((q) => q.rar === rar), q = pool[Math.floor(r() * pool.length)], t = TRAITS[Math.floor(r() * TRAITS.length)];
+  const pool = LIST.filter((q) => q.rar === rar), q = pool[Math.floor(r() * pool.length)], T = traitsOf(rar), t = T[Math.floor(r() * T.length)];
   return { k: q.k, v: roll(mainRange(q), r), t, tv: roll(traitRange(rar, t), r) };
 }
 // how good a copy is for its rarity: 50 the lowest rolls, 100 the highest
@@ -115,10 +118,10 @@ function quality(it) { const q = BY[it.k], a = mainRange(q), b = traitRange(q.ra
 // the bonuses a hero gets from the items it wears, in %. el = the hero's element
 function bonuses(items, el) {
   const o = { atk: 0, hp: 0, speed: 0, mana: 0, heal: 0, token: 0, shard: 0, skill: 0 };
-  for (const it of items) for (const [s, v] of [[BY[it.k]?.stat, it.v], [it.t, it.tv]]) { if (s in o) o[s] += v; else if (s === el) o.skill += v; }
+  for (const it of items) for (const [s, v] of [[BY[it.k]?.stat, it.v], [it.t, it.tv]]) { if (s in o) o[s] += v * POWER; else if (s === el) o.skill += v * POWER; }
   return o;
 }
 // S, A, B or C: how good a copy is, in one letter
 const grade = (it) => { const q = quality(it); return q > 95 ? 'S' : q >= 85 ? 'A' : q >= 72 ? 'B' : 'C'; };
-globalThis.ItemData = { grade, SLOTS, RAR, STATS, TRAITS, CAP, CHEST, CHEST_T, BAG, TRASH, FEE, LIST, BY, mainRange, traitRange, open, quality, bonuses };
+globalThis.ItemData = { grade, POWER, pct, traitsOf, SLOTS, RAR, STATS, TRAITS, CAP, CHEST, CHEST_T, BAG, TRASH, FEE, LIST, BY, mainRange, traitRange, open, quality, bonuses };
 })();

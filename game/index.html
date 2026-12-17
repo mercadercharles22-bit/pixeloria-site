@@ -932,6 +932,7 @@ const ECO_CFG={
   streakPer:.02,streakMax:.20, // +2% drops per day without taking out, up to +20%
   baseAvg:30000,          // average daily SORA per player at which the numbers below are exact (scale 1)
   // no daily earning limit: drops stop only when the Game Bank is empty
+  worldCut:.5,            // World 2 and World 3 pay half (since 2026-12-18)
   dropStart:.3,dropGrow:1.03, // drops start small (30% at wave 1) and grow 3% every wave: stage 5 = 0.9x, stage 10 = 1.1x, stage 20 = 4.9x
   drop:.2,                // SORA per unit of the old gold reward (kills, wave bonus, idle), at scale 1
   levelBase:500,levelGrow:1.059, // level up costs 500 x 1.059^(level-1): 500 at LV1, ~8.8k at LV50, ~137k at LV99
@@ -2608,7 +2609,7 @@ const fmtT=n=>{n=Math.floor(n);return Math.abs(n)>=1e6?(n/1e6).toFixed(2)+'M':n.
 const fmtS=n=>n<100?String(Math.floor(n*10)/10):fmtT(n); // small drops keep one decimal
 const poolFor=day=>{for(const [until,p] of ECO_CFG.schedule)if(day+1<=until)return p;return 0;};
 const ecoScale=()=>1; // drops are the same for everyone, however many people play
-const waveMul=w=>ECO_CFG.dropStart*Math.pow(ECO_CFG.dropGrow,Math.max(1,w)-1); // drops grow as you climb the stages
+const waveMul=w=>ECO_CFG.dropStart*Math.pow(ECO_CFG.dropGrow,Math.max(1,w)-1)*(worldOf(Math.max(1,w))>1?ECO_CFG.worldCut:1); // drops grow as you climb the stages
 const ecoPrice=days=>Math.max(1,Math.round(ECO_CFG.baseAvg*days)); // fixed: 0.3 day = 3,000
 const streakBonus=()=>Math.min(ECO_CFG.streakMax,S.eco.streak*ECO_CFG.streakPer);
 // game: kept in the game (can't be withdrawn) · free: everything earned · mkt: market sales · locked: the second half of a withdrawal, on its way
@@ -3262,9 +3263,9 @@ POOL ${fmtT(e.T.bal)}   STREAK ${e.streak}`;}
 <script src="look/arena.js?v=25b178c8"></script>
 <script src="look/arena-shop.js?v=14f22ad3"></script>
 <script src="look/farm-time.js?v=97d7f640"></script>
-<script src="look/item-data.js?v=59aee9ec"></script>
+<script src="look/item-data.js?v=911de6c8"></script>
 <script src="look/item-win.js?v=1ddb4180"></script>
-<script src="look/items.js?v=d6eff8aa"></script>
+<script src="look/items.js?v=d9946e9c"></script>
 <script src="look/sol-pay.js?v=6b3e9c7d"></script>
 <script src="look/pioneer.js?v=e2ff1f67"></script>
 </body>
