@@ -108,6 +108,7 @@ b{font-weight:700}
 #curP .gap{flex:1}
 #wallet{left:648px;top:58px;width:132px;height:44px;background:#7b5cff}
 #wallet.on{background:#2f9e4a;letter-spacing:-1px;padding:0 4px;white-space:nowrap}#wallet.on .is{margin:0 1px 0 0}
+.bcT.upd{color:#7fd8ff}.bcT+.bcT.upd{margin-top:30px}
 .bcT{position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:4px;background:#1a0a18;color:#ffe27a;padding:4px 10px 2px;white-space:nowrap;box-shadow:0 0 0 2px #0e0716,0 0 0 4px #b8700e;font-size:14px;line-height:18px;pointer-events:none;z-index:3}.bcT.end{color:#fff;background:#c8283c}
 #rankB{left:648px;top:106px;width:132px;height:44px;background:#b8700e;padding:0 4px}#rankB .ii{width:24px;height:24px;margin:-4px 4px -4px 0;vertical-align:middle}
 #soraB{left:784px;top:58px;width:164px;height:44px;background:#3d86e8}
@@ -1848,6 +1849,37 @@ async function openRanks(){RK.d=null;rankRender();$('mRank').classList.add('show
   try{if(CLOUD.on)await cloudPush(true);RK.d=await PXCloud.leaderboard();}catch(e){console.warn('leaderboard',e);RK.d={err:'The leaderboards are not reachable right now. Try again in a moment.'};}
   rankRender();}
 $('rankB').onclick=openRanks;
+/* =================== UPDATES ===================
+   Every build of the website has its own version (publish/stamp-version.mjs writes it here and into game/version.txt).
+   An open game asks for version.txt every minute and when the tab comes back. When a newer one is out it waits for a quiet
+   moment (never in an Arena match, a summon, a chest opening, a Pioneer payment or a cloud save; a window or the Arena
+   screen holds it back for 3 minutes at most), counts down 10 seconds, saves to the cloud and loads the new game.
+   On localhost nothing happens unless ?updTest=1, which pretends a new version is out after 5 seconds. */
+const GAME_VER='feb488824140';
+const UPD={next:null,since:0,left:0,el:null,tries:+(sessionStorage.getItem('pixeloria.updTries')||0)};
+function updHard(){return !!((window.ArenaDraft?.A?.on&&ArenaDraft.A.M)||(typeof SUMC!=='undefined'&&SUMC.on)||$('itGot')||window.Pioneer?.coming||CLOUD.busy);}
+function updSoft(){return !!(window.ArenaDraft?.A?.on||(typeof TV!=='undefined'&&TV.on)||document.querySelector('.modal.show:not(#mClosed)'));}
+async function updCheck(){if(UPD.next||GAME_VER==='dev'&&!UPD.test)return;
+  try{const v=UPD.test?'test-'+Date.now():(await (await fetch('version.txt?t='+Date.now(),{cache:'no-store'})).text()).trim();
+    if(!/^[\w-]{6,40}$/.test(v)||v===GAME_VER)return;
+    if(sessionStorage.getItem('pixeloria.updTo')===v&&UPD.tries>=2)return;   // the new page did not come yet (a cache on the way): leave it for now
+    UPD.next=v;UPD.since=Date.now();UPD.left=10;}catch(e){}}
+async function updGo(){const v=UPD.next;UPD.el?.remove();UPD.el=null;
+  sessionStorage.setItem('pixeloria.updTries',sessionStorage.getItem('pixeloria.updTo')===v?UPD.tries+1:1);sessionStorage.setItem('pixeloria.updTo',v);
+  try{saveGame();if(CLOUD.on)await Promise.race([cloudPush(true),new Promise(r=>setTimeout(r,6000))]);}catch(e){}
+  S.noSave=true;if(UPD.test){UPD.done=true;return;}
+  const u=new URL(location.href);u.searchParams.set('u',v);location.replace(u.toString());}   // ?u= skips any cached copy of the old page
+setInterval(()=>{if(!UPD.next||UPD.done)return;
+  const waited=Date.now()-UPD.since>180000;
+  if(updHard()||(updSoft()&&!waited&&!document.hidden)){if(UPD.el)UPD.el.textContent='⬆ NEW UPDATE · RELOADS WHEN YOU ARE DONE';else if(!document.hidden){UPD.el=document.createElement('div');UPD.el.className='bcT upd';UPD.el.textContent='⬆ NEW UPDATE · RELOADS WHEN YOU ARE DONE';$('waveP')?.appendChild(UPD.el);}UPD.left=10;return;}
+  if(document.hidden){updGo();return;}
+  if(!UPD.el){UPD.el=document.createElement('div');UPD.el.className='bcT upd';$('waveP')?.appendChild(UPD.el);}
+  UPD.el.textContent='⬆ NEW UPDATE · RELOADING IN '+UPD.left;if(UPD.left===10)toast('⬆ A new update is out! Your progress is saved first');
+  if(--UPD.left<0)updGo();},1000);
+if(sessionStorage.getItem('pixeloria.updTo')===GAME_VER){sessionStorage.removeItem('pixeloria.updTo');sessionStorage.removeItem('pixeloria.updTries');UPD.tries=0;}   // the new game came
+{const p=new URLSearchParams(location.search);if(p.has('u')){p.delete('u');history.replaceState(null,'',location.pathname+(p.toString()?'?'+p:'')+location.hash);}
+ UPD.test=!ON_SITE&&p.get('updTest')==='1';}
+if(ON_SITE||UPD.test){setTimeout(updCheck,UPD.test?5000:60000);setInterval(updCheck,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)updCheck();});}
 /* =================== THE END OF THE BETA ===================
    The official beta closes at BC.at: the server refuses every save after it (supabase/close.sql), so the leaderboards stay as they are
    until the launch. The last two days show a countdown under the stage. Just before the end the game saves once more, then it stops
