@@ -64,7 +64,7 @@ css.textContent = `
 #itS .ub.sq>*{margin:0}#itS .ub.tab.on{filter:none}
 #itS .ln{position:absolute;height:20px;line-height:20px;white-space:nowrap}
 #itGot{position:absolute;inset:0;background:rgba(10,4,22,.9);z-index:2;box-shadow:0 0 0 1000px rgba(10,4,22,.9);cursor:pointer}#itGot .pop{animation:arPop .35s steps(6) both}#itGot .shake{animation:itSh .12s steps(2) infinite}@keyframes itSh{0%{transform:translate(-4px,0)}50%{transform:translate(4px,-2px)}}
-#itGot .mid{left:0;width:960px}#itGot .one{position:absolute;width:140px;height:136px;animation:arPop .3s steps(5) both}#itGot .one .t{position:absolute;left:-6px;right:-6px;top:90px;text-align:center;white-space:nowrap;line-height:20px;letter-spacing:-1px}
+#itGot .mid{left:0;width:960px;z-index:3}#itGot .ub{z-index:6}#itGot .rise{z-index:2;width:176px;height:176px;filter:brightness(0) drop-shadow(4px 0 0 var(--rc)) drop-shadow(-4px 0 0 var(--rc)) drop-shadow(0 4px 0 var(--rc)) drop-shadow(0 -4px 0 var(--rc));animation:itRise .7s steps(14) both}@keyframes itRise{0%{transform:translateY(120px) scale(.12)}70%{transform:translateY(-14px) scale(.8)}100%{transform:translateY(0) scale(.94)}}#itGot .slam{z-index:2;animation:itSlam .32s steps(7) both}#itGot .slam.word{z-index:3;animation-delay:.12s;animation-duration:.36s}@keyframes itSlam{0%{transform:scale(2.6);opacity:0}30%{opacity:1}70%{transform:scale(.92)}100%{transform:scale(1)}}#itGot .in{animation:itIn .24s steps(4) both}@keyframes itIn{0%{transform:translateY(14px);opacity:0}}#itGot .blink{animation:itBl 1s steps(2) infinite}@keyframes itBl{50%{opacity:.45}}#itGot .knock{animation:itKn .18s steps(4)}@keyframes itKn{0%{transform:scale(1)}40%{transform:translateY(-16px) scale(1.14)}100%{transform:scale(1)}}#itGot .one{position:absolute;width:140px;height:136px;animation:arPop .3s steps(5) both}#itGot .one .t{position:absolute;left:-6px;right:-6px;top:90px;text-align:center;white-space:nowrap;line-height:20px;letter-spacing:-1px}
 #invP{position:absolute;right:10px;top:394px;width:152px;height:140px;margin-right:calc(-1*var(--ex));margin-top:var(--ey);cursor:pointer;z-index:3}#invP:hover{filter:brightness(1.1)}#invP .pic{display:inline-block;font-style:normal;image-rendering:pixelated}#invP .h{position:absolute;left:0;right:0;text-align:center;top:12px;line-height:20px;letter-spacing:-1px;color:#ffe08a;white-space:nowrap}#invP .n{position:absolute;left:-4px;top:-12px;background:#5a48c8}#invP .w{position:absolute;width:44px;height:44px;overflow:hidden}#invP .w:hover{filter:brightness(1.25)}#invP .m{position:absolute;left:10px;right:10px;top:44px;height:86px;background:#130d2c;display:flex;align-items:center;justify-content:center;text-align:center;line-height:20px;color:#b8b0dc}#invP .new{position:absolute;right:-4px;top:-12px;background:#e0354f;animation:itNew .8s steps(2) infinite}#invP .new,#invP .n{height:24px;line-height:21px;padding:0 6px;box-sizing:border-box;border:0 solid transparent;border-image:url(look/art/g-tag.png) 3 fill/6px}@keyframes itNew{50%{filter:brightness(1.4)}}
 .chB{grid-column:1/-1;position:relative;height:240px;box-sizing:border-box;text-align:left}.chB>.in{position:absolute;inset:0;overflow:hidden;background:radial-gradient(circle at 17% 52%,#e0912c99 0,#8a2c3c88 20%,transparent 42%),linear-gradient(#3a1430,#1b0d2c)}.chB .pic{display:inline-block;font-style:normal;image-rendering:pixelated}.chB .ch{position:absolute;left:4px;top:6px;width:224px;height:200px;cursor:pointer}.chB .ch:hover{filter:brightness(1.1)}.chB .ti{position:absolute;left:238px;top:8px;color:#ffd84a;font-family:'Press Start 2P',monospace;font-size:16px;line-height:20px}.chB .tx{position:absolute;left:238px;top:32px;right:4px;line-height:19px;color:#e0d8f0;white-space:nowrap;letter-spacing:-1px}.chB .od{position:absolute;left:238px;right:14px;top:76px;line-height:18px;display:flex;justify-content:space-between;text-align:center}.chB .ro{position:absolute;left:238px;right:8px;display:flex;gap:6px}.chB .ro .btn{position:relative;flex:1 1 0;min-width:0;padding:0 0 4px;height:50px;line-height:18px;white-space:nowrap}.chB .ro .btn.dim{background:#5a5474!important}
 @keyframes itShine{from{background-position-x:var(--a)}to{background-position-x:var(--b)}}
@@ -85,7 +85,7 @@ function open(p = 'bag', k, id) {
   if (p === 'market') return openShop();
   if (box || !heroes().length) return; if (!root.classList.contains('show')) { solo = true; root.innerHTML = ''; root.classList.add('show'); inspClose(); $('devP').classList.remove('show'); }
   hk = S.owned[k] ? k : heroes().includes(hk) ? hk : heroes()[0]; page = p; clean(); if (id && items.some((i) => i.id === id)) { pick = id; const h = items.find((i) => i.id === id).h; if (h && S.owned[h]) hk = h; } if (p === 'bag') viewed(); sfx('tap');
-  box = el('<div id="itS" class="ol"></div>'); root.append(box); label(400, 260, 'LOADING...', '#ffd84a', 'p16', box); refresh(true); SH.refresh(); load().then(() => box && !$('itGot') && render());
+  box = el('<div id="itS" class="ol"></div>'); root.append(box); label(400, 260, 'LOADING...', '#ffd84a', 'p16', box); window.ItemWin?.load(); refresh(true); SH.refresh(); load().then(() => box && !$('itGot') && render());
 }
 function close() {
   if (!box || busy) return; box.remove(); box = null; sfx('tap');
@@ -223,9 +223,9 @@ async function buy(n = 1, p = pays) {
 // the chest shakes, opens, and the items jump out of the light
 function show(L) {
   const one = L.length === 1, i = L.reduce((a, b) => (RK.indexOf(BY[b.k].rar) > RK.indexOf(BY[a.k].rar) ? b : a)), q = BY[i.k], R = IR[q.rar], n = RK.indexOf(q.rar), o = el('<div id="itGot"></div>'); box.append(o); const add = (h) => { const e = el(h); o.append(e); return e; }, txt = (y, t, c, k = '') => add(`<div class="mid ${k}" style="top:${y}px;color:${c}">${t}</div>`); // i = the best one
-  const c = add(`<div class="shake" style="${at(368, 170)}">${art('chest')}</div>`); let t = 0, done = false; sfx('up'); if (!one) txt(130, L.length + ' CHESTS', '#ffd84a', 'p16'); txt(430, 'TAP TO SKIP', '#8f88c0');
+  const c = add(`<div class="shake" style="${at(368, 170)}">${art('chest')}</div>`); let t = 0, done = false, st = null; sfx('up'); if (!one) txt(130, L.length + ' CHESTS', '#ffd84a', 'p16'); txt(430, 'TAP TO SKIP', '#8f88c0');
   const end = () => {
-    if (done) return; done = true; o.onclick = null; o.style.cursor = 'default'; o.innerHTML = ''; sfx(n >= 2 ? 'sumFanfare' : 'star');
+    if (done) return; done = true; st?.stop(); o.onclick = null; o.style.transform = ''; o.style.cursor = 'default'; o.innerHTML = ''; sfx(st ? 'up' : n >= 2 ? 'sumFanfare' : 'star');
     const ray = add(art('rays', n * 2, at(280, -34) + (one ? '' : 'opacity:.55;'))); let f = 0; const spin = () => { if (!ray.isConnected) return; f ^= 1; ray.style.backgroundPositionX = -(n * 2 + f) * 400 + 'px'; setTimeout(spin, 160); }; spin();
     if (one) {
       add(`<div class="pop" style="${at(392, 78)}width:176px;height:176px">${icon(i.k, 0, 0, 4)}</div>`); txt(20, q.rar === 'C' ? 'A CROWN!' : R.n + '!', R.c, 'p16'); txt(284, q.n, R.c, 'p16'); txt(312, SLOTS[q.slot], '#b8b0dc');
@@ -234,13 +234,40 @@ function show(L) {
       txt(20, n >= 2 ? (q.rar === 'C' ? 'A CROWN!' : 'A ' + R.n + '!') : L.length + ' NEW ITEMS', n >= 2 ? R.c : '#ffd84a', 'p16'); const row = L.length > 5;
       L.forEach((z, x) => { const Z = BY[z.k], e = add(`<div class="one" style="left:${85 + (x % 5) * 162}px;top:${row ? 66 + Math.floor(x / 5) * 176 : 144}px;animation-delay:${x * .07}s">${icon(z.k, 26, 0)}<div class="t" style="color:${IR[Z.rar].c}">${Z.n}</div><div class="t" style="top:110px">${sg(Z.stat)}${plus(z.v)} ${sg(z.t)}${plus(z.tv)}</div><div class="t" style="top:130px">${grade(z)}</div></div>`); if (z.id) { e.style.cursor = 'pointer'; e.onclick = () => bagWith(z); } });
     }
-    const bagWith = (z) => { o.remove(); page = 'bag'; clean(); viewed(); const w = BY[z.k]; hk = heroes().find((k) => S.team.includes(k) && fits(w.stat, k) && !wears(k, w.slot)) || heroes().find((k) => fits(w.stat, k)) || hk; pick = z.id || null; sfx('tap'); render(); };
+    tail();
+  };
+  const bagWith = (z) => { o.remove(); page = 'bag'; clean(); viewed(); const w = BY[z.k]; hk = heroes().find((k) => S.team.includes(k) && fits(w.stat, k) && !wears(k, w.slot)) || heroes().find((k) => fits(w.stat, k)) || hk; pick = z.id || null; sfx('tap'); render(); };
+  const tail = () => {
     const N = L.length, more = has(pays) >= cost(N, pays) && items.length + N <= X.BAG, y = one ? 436 : 450;
     button(146, y, 216, 56, sg('bag') + 'TO MY ITEMS', 'violet', () => bagWith(i), o).id = 'itToBag';
     const m = button(372, y, 216, 56, 'OPEN ' + N + 'x ' + coin(pays) + price(cost(N, pays)), more ? 'gold' : 'grey', () => { o.remove(); render(); buy(N); }, o); m.id = 'itMoreB'; if (!more) m.disabled = true;
     button(598, y, 216, 56, 'OK', 'grey', () => { o.remove(); sfx('tap'); render(); }, o).id = 'itDone';
   };
+  if (n >= 2 && window.ItemWin) { st = ItemWin.stage(o); return winShow(L, o, c, st, txt, add, one ? tail : end); }
   o.onclick = end; const beat = () => { if (done || !c.isConnected) return; t++; if (t === 7 || t === 9) c.firstElementChild.style.backgroundPositionX = -224 * (t === 7 ? 4 : 5) + 'px'; if (t === 11) { c.classList.remove('shake'); sfx('boom'); } if (t > 10) c.firstElementChild.style.backgroundPositionX = -224 * Math.min(9, 6 + Math.floor((t - 11) / 2)) + 'px'; if (t > 19) return end(); setTimeout(beat, 90); }; beat();
+}
+
+// LEGEND, MYTHIC and CROWN: the chest knocks and its light climbs from rarity to rarity, then every such item gets its own moment, the rarest last. A tap goes one step on
+async function winShow(L, o, c, st, txt, add, after) {
+  let wake = null, hurry = false; const nap = (ms) => new Promise((r) => { if (hurry) return r(); const id = setTimeout(r, ms); wake = () => { clearTimeout(id); r(); }; }), alive = () => o.isConnected, chest = c.firstElementChild, frame = (f) => { chest.style.backgroundPositionX = -224 * f + 'px'; };
+  const wins = L.filter((z) => BY[z.k].rar in SHINE).sort((a, b) => RK.indexOf(BY[a.k].rar) - RK.indexOf(BY[b.k].rar) || X.quality(a) - X.quality(b)), top = BY[wins.at(-1).k].rar, step = [...'LMC'].slice(0, SHINE[top] + 1), wipe = () => [...o.children].forEach((e) => e.classList.contains('winC') || e.remove());
+  o.onclick = () => { hurry = true; wake?.(); }; c.style.zIndex = 1;
+  await ItemWin.load(); await nap(700);
+  for (const [i, q] of step.entries()) { if (!alive()) return; if (hurry) break; st.knock(q); sfx('winKnock' + i); frame(4 + i % 2); c.className = 'knock'; await nap(180); c.className = 'shake'; await nap(780); }
+  if (!alive()) return; if (!hurry) { c.className = ''; st.hush(); await nap(420); }
+  if (!alive()) return; if (!hurry) { const r0 = BY[wins[0].k].rar; st.open(wins.length > 1 ? r0 : top); sfx('boom'); for (const f of [6, 7, 8, 9]) { frame(f); await nap(80); } }
+  for (const [x, z] of wins.entries()) {
+    if (!alive()) return; const q = BY[z.k], R = IR[q.rar], last = x === wins.length - 1, lone = L.length === 1, cut = hurry; hurry = false; wake = null;
+    if (x || cut) wipe(); if (x && !cut) { st.open(q.rar); await nap(120); }
+    if (!cut) { sfx('winRise'); add(`<div class="rise" style="${at(392, 80)}--rc:${R.c}">${art('items', q.i, at(8, 8), 4)}</div>`); await nap(q.rar === 'C' ? 1000 : 760); }
+    if (!alive()) return; wipe(); hurry = false; st.win(q.rar); sfx('win' + q.rar);
+    const e = add(`<div class="slam" style="${at(392, 80)}width:176px;height:176px">${icon(z.k, 0, 0, 4)}</div>`); add(`<div class="slam word" style="${at(224, -6)}">${ItemWin.word(q.rar)}</div>`);
+    const line = (n, y, t, col, k) => { const w = txt(y, t, col, k); w.classList.add('in'); w.style.animationDelay = cut ? '0s' : .45 + n * .16 + 's'; };
+    line(0, 302, q.n + ' ' + grade(z), R.c, 'p16'); line(1, 324, SLOTS[q.slot] + ' · ONLY 1 IN ' + Math.round(1000 / R.chance) + ' CHESTS HAS A ' + R.n, '#b8b0dc'); line(2, 348, sg(q.stat) + STATS[q.stat].n + ' ' + plus(z.v), '#fff'); line(3, 372, sg(z.t) + STATS[z.t].n + ' ' + plus(z.tv), '#fff'); line(4, 400, q.d, '#cfc8ff');
+    if (lone) { o.onclick = null; o.style.cursor = 'default'; await nap(cut ? 0 : 1250); if (alive()) after(); return; }
+    await nap(700); if (!alive()) return; hurry = false; const go = txt(452, last ? 'TAP TO SEE ALL ' + L.length : 'TAP FOR THE NEXT ONE · ' + (x + 1) + ' OF ' + wins.length, '#ffe08a'); go.classList.add('blink'); await new Promise((r) => { const id = setTimeout(r, 9000); wake = () => { clearTimeout(id); r(); }; }); hurry = false;
+  }
+  if (alive()) after();
 }
 
 /* ---------- INVENTORY: the panel at the bottom right of the battle ---------- */
