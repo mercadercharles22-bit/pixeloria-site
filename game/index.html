@@ -1847,7 +1847,7 @@ $('rankB').onclick=openRanks;
    The official beta closes at BC.at: the server refuses every save after it (supabase/close.sql), so the leaderboards stay as they are
    until the launch. The last two days show a countdown under the stage. Just before the end the game saves once more, then it stops
    and shows the closing screen with the leaderboards. The time comes from the server; on localhost only with ?closeIn=SECONDS */
-const BC={at:ON_SITE?Date.parse('2026-12-18T00:00:00Z'):0,done:false,saved:false,warned:false,el:null};
+const BC={at:ON_SITE?Date.parse('2026-12-19T00:00:00Z'):0,done:false,saved:false,warned:false,el:null};
 {const q=new URLSearchParams(location.search).get('closeIn');if(!ON_SITE&&q!==null)BC.at=Date.now()+(+q||0)*1000;}
 if(ON_SITE)(async()=>{try{if(!window.PXCloud)return;await PXCloud.ready?.();const t=await PXCloud.betaClose();BC.at=t?Date.parse(t):0;}catch(e){console.warn('beta close',e);}})();
 function betaEnd(){if(BC.done)return;BC.done=true;BC.el?.remove();
