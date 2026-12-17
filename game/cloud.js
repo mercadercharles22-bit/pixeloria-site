@@ -116,6 +116,8 @@
 
   // { players, earned: [{pos, w, v, me}], stage, mints, me: {earned: {pos, v}, ...} } (supabase/beta.sql)
   const leaderboard = () => call('leaderboard');
+  // when the official beta closes (supabase/close.sql): a time, or null while it stays open
+  const betaClose = async () => { const { data, error } = await (await ready()).rpc('beta_close'); if (error) throw error; return data; };   // also signed out
 
   // referrals (supabase/referrals.sql): { code, earned, claimable, friends, spent, list: [{w, at, best, spent, reward}], by, can_join }
   const referralInfo = () => call('referral_info');
@@ -138,5 +140,5 @@
     return data === true;
   }
 
-  window.PXCloud = { ready, hasSession, user, standardWallet, signIn, signOut, load, save, summon, arenaState, arenaStart, arenaFinish, arenaRivals, arenaBuy, itemsState, itemChest, itemTrash, itemWear, itemSell, itemMarket, itemBuy, pioneerState, pioneerOrder, pioneerCheck, pioneerList, username, setUsername, resetUsername, leaderboard, referralInfo, useReferral, claimReferral, testers, topPlayers, review, playerCount, isDev };
+  window.PXCloud = { ready, hasSession, betaClose, user, standardWallet, signIn, signOut, load, save, summon, arenaState, arenaStart, arenaFinish, arenaRivals, arenaBuy, itemsState, itemChest, itemTrash, itemWear, itemSell, itemMarket, itemBuy, pioneerState, pioneerOrder, pioneerCheck, pioneerList, username, setUsername, resetUsername, leaderboard, referralInfo, useReferral, claimReferral, testers, topPlayers, review, playerCount, isDev };
 })();

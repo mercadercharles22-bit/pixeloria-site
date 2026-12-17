@@ -24,7 +24,7 @@
 <title>PIXELORIA — Demo</title>
 <meta name="description" content="PIXELORIA: a pixel auto-battler. Summon heroes, clear waves of yokai, climb three worlds and earn MAGIC FIRE. Open beta, free to play.">
 <link rel="icon" type="image/png" href="sprites/favicon.png?v=4"><link rel="apple-touch-icon" href="sprites/icon-180.png?v=4">
-<script src="cloud.js?v=b92aac00"></script>
+<script src="cloud.js?v=c9f98880"></script>
 <meta property="og:type" content="website">
 <meta property="og:title" content="PIXELORIA — Open beta">
 <meta property="og:description" content="Summon heroes, clear waves of yokai, climb three worlds and earn MAGIC FIRE. Open beta, free to play in your browser.">
@@ -108,6 +108,7 @@ b{font-weight:700}
 #curP .gap{flex:1}
 #wallet{left:648px;top:58px;width:132px;height:44px;background:#7b5cff}
 #wallet.on{background:#2f9e4a;letter-spacing:-1px;padding:0 4px;white-space:nowrap}#wallet.on .is{margin:0 1px 0 0}
+.bcT{position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:4px;background:#1a0a18;color:#ffe27a;padding:4px 10px 2px;white-space:nowrap;box-shadow:0 0 0 2px #0e0716,0 0 0 4px #b8700e;font-size:14px;line-height:18px;pointer-events:none;z-index:3}.bcT.end{color:#fff;background:#c8283c}
 #rankB{left:648px;top:106px;width:132px;height:44px;background:#b8700e;padding:0 4px}#rankB .ii{width:24px;height:24px;margin:-4px 4px -4px 0;vertical-align:middle}
 #soraB{left:784px;top:58px;width:164px;height:44px;background:#3d86e8}
 #soraB{padding:0 4px;display:flex;align-items:center;justify-content:center}#soraB .ii{width:24px;height:24px;margin:-4px 2px -4px 0}
@@ -1021,6 +1022,7 @@ async function cloudPush(force){
     if(d&&localStorage.getItem('pixeloria.saveOwner')===(WALLET||null)){CLOUD.ats.push(d.at);if(CLOUD.ats.length>8)CLOUD.ats.shift();
       const r=await PXCloud.save(d,CLOUD.base);
       if(r.updated_at){CLOUD.base=r.updated_at;CLOUD.told=false;if(r.pending.length)takeRolls(r.pending);}
+      else if(r.rejected==='closed'){CLOUD.busy=false;return betaEnd();}
       else if(r.rejected){console.warn('save refused by the server:',r.rejected);   // the last good cloud save stays; we try again with the next one
         if(!CLOUD.told){CLOUD.told=true;toast('⚠ The server could not confirm your latest progress ('+r.rejected+'). It is kept on this device only');}}
       else{const row=await PXCloud.load();           // someone wrote in between: was it us (an answer that got lost)?
@@ -1839,6 +1841,32 @@ async function openRanks(){RK.d=null;rankRender();$('mRank').classList.add('show
   try{if(CLOUD.on)await cloudPush(true);RK.d=await PXCloud.leaderboard();}catch(e){console.warn('leaderboard',e);RK.d={err:'The leaderboards are not reachable right now. Try again in a moment.'};}
   rankRender();}
 $('rankB').onclick=openRanks;
+/* =================== THE END OF THE BETA ===================
+   The official beta closes at BC.at: the server refuses every save after it (supabase/close.sql), so the leaderboards stay as they are
+   until the launch. The last two days show a countdown under the stage. Just before the end the game saves once more, then it stops
+   and shows the closing screen with the leaderboards. The time comes from the server; on localhost only with ?closeIn=SECONDS */
+const BC={at:ON_SITE?Date.parse('2026-12-18T00:00:00Z'):0,done:false,saved:false,warned:false,el:null};
+{const q=new URLSearchParams(location.search).get('closeIn');if(!ON_SITE&&q!==null)BC.at=Date.now()+(+q||0)*1000;}
+if(ON_SITE)(async()=>{try{if(!window.PXCloud)return;await PXCloud.ready?.();const t=await PXCloud.betaClose();BC.at=t?Date.parse(t):0;}catch(e){console.warn('beta close',e);}})();
+function betaEnd(){if(BC.done)return;BC.done=true;BC.el?.remove();
+  try{saveGame();}catch(e){}CLOUD.on=false;S.noSave=true;S.paused=true;   // kept on this device; the server already has the last save it could take
+  const m=document.createElement('div');m.className='modal show';m.id='mClosed';m.style.zIndex=70;
+  m.innerHTML='<div class="mbox pnl" style="width:600px;min-height:0;text-align:center"><div class="mt ol">THE BETA HAS ENDED</div>'+
+    '<div class="ol" style="line-height:22px;margin-bottom:16px">Thank you for playing PIXELORIA!<br>The leaderboards are final. The top 3 earners win<br><span style="color:#ffe27a">free summons at the official launch</span>.<br>Your progress is saved.<br>Watch our Discord for the launch date.</div>'+
+    '<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn sbtn ol" id="clRank" style="background:#b8700e">SEE THE RANKING</button>'+
+    '<button class="btn sbtn ol" id="clDisc" style="background:#5865f2">DISCORD</button>'+(window.Pioneer?.show()?'<button class="btn sbtn ol" id="clPio" style="background:#c8283c">PIONEER PACK</button>':'')+'</div></div>';
+  game.appendChild(m);
+  $('clRank').onclick=()=>{$('mRank').style.zIndex=71;openRanks();};
+  $('clDisc').onclick=()=>window.open('https://discord.com/invite/39CkzbxaQW','_blank','noopener');
+  if($('clPio'))$('clPio').onclick=()=>{Pioneer.open();const w=$('mPio');if(w)w.style.zIndex=71;};}
+setInterval(()=>{if(!BC.at||BC.done)return;const left=BC.at-Date.now();
+  if(left<=0)return betaEnd();
+  if(left<20000&&!BC.saved&&CLOUD.on){BC.saved=true;saveGame();cloudPush(true);}            // the last save the server takes
+  if(left<600000&&!BC.warned){BC.warned=true;toast('⏳ The beta ends in 10 minutes. Your progress is saved by itself');}
+  if(left>172800000){BC.el?.remove();BC.el=null;return;}
+  if(!BC.el){BC.el=document.createElement('div');BC.el.className='ol bcT';$('waveP').appendChild(BC.el);}
+  const s=Math.ceil(left/1000),p=n=>String(n).padStart(2,'0');
+  BC.el.textContent='BETA ENDS IN '+p(Math.floor(s/3600))+':'+p(Math.floor(s/60)%60)+':'+p(s%60);BC.el.classList.toggle('end',left<60000);},1000);
 /* =================== INVITE FRIENDS ===================
    pixeloria.xyz/?ref=CODE keeps the code in this browser; the first cloud save after signing in joins the inviter.
    The server counts what friends spend and hands out the 2% (supabase/referrals.sql). */
