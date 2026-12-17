@@ -1,4 +1,4 @@
-// PIXELORIA — the PIONEER PACK: 5 Shards, 10 summons with a MYTHIC in them, 7 days of PREMIUM, 3 days of OFFLINE FARM and the DRAGON CROWN, for 2.5 SOL.
+// PIXELORIA — the PIONEER PACK: 5 Shards, 10 summons with a MYTHIC in them, 7 days of PREMIUM, 3 days of OFFLINE FARM and the DRAGON CROWN, for 1.5 SOL.
 // Sold during the open beta, handed over by itself on launch day.
 //   The player's wallet sends the SOL straight to the treasury (look/sol-pay.js). The server looks the payment up on the blockchain and only then says
 //   "paid"; this file never decides that. After the launch the server puts the pack into the game like a summon (supabase/pioneer.sql, takeRolls in index.html).
@@ -9,7 +9,7 @@ const D = window.ArenaDraft, SH = window.ArenaShop, PAY = window.SolPay; if (!D?
 const { el } = D.kit, DIR = 'look/pack-art/', mode = SH.mode, nap = (ms) => new Promise((r) => setTimeout(r, ms));
 // The treasury's address is not shown and not written here, only its fingerprint (SHA-256). The server sends the address with an order; if it does not
 // fit the fingerprint, or the price is not the one on the page, the game refuses to pay
-const TREASURY = 'f0ce7e6c9402614f4080afe00a989d97c0d0b8b005f2befb6d12f7692c8b3f55', MOST = 2500000000, KEY = 'pixeloria.pioneer';
+const TREASURY = 'f0ce7e6c9402614f4080afe00a989d97c0d0b8b005f2befb6d12f7692c8b3f55', MOST = 1500000000, KEY = 'pixeloria.pioneer';
 const print = async (a) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(a))))].map((b) => b.toString(16).padStart(2, '0')).join('');
 const cut = (a) => a.slice(0, 4) + '..' + a.slice(-4), sol = (n) => +(n / 1e9).toFixed(4) + ' SOL';
 
@@ -143,7 +143,7 @@ const WHY = {
   closed: 'THE PACK IS NOT ON SALE RIGHT NOW.', treasury: 'THIS WALLET IS THE TREASURY ITSELF. USE ANOTHER ONE.', wallet: 'YOUR WALLET WAS NOT FOUND. SIGN IN AGAIN AND TRY ONCE MORE.', slow: 'ONE MOMENT, THEN TRY AGAIN.',
   node: 'SOLANA DOES NOT ANSWER RIGHT NOW. NOTHING WAS PAID, TRY AGAIN IN A MINUTE.', server: 'THE SERVER DID NOT ANSWER. NOTHING WAS PAID, TRY AGAIN.', price: 'THE PRICE CHANGED. CLOSE THIS PAGE AND OPEN IT AGAIN.',
   refused: 'YOU DID NOT APPROVE IT. NOTHING WAS PAID.', unsure: 'THE WALLET DID NOT FINISH. IF YOU DO SEE A PAYMENT IN IT, DO NOT PAY AGAIN: WAIT A MINUTE AND THE PACK SHOWS UP HERE.',
-  failed: 'THE PAYMENT FAILED ON SOLANA. THE 2.5 SOL STAYED IN YOUR WALLET. CHECK THAT YOU HAVE ENOUGH, THEN TRY AGAIN.', other: 'THIS PAYMENT DOES NOT MATCH THE PACK. WRITE TO US ON DISCORD WITH YOUR RECEIPT.',
+  failed: 'THE PAYMENT FAILED ON SOLANA. THE SOL STAYED IN YOUR WALLET. CHECK THAT YOU HAVE ENOUGH, THEN TRY AGAIN.', other: 'THIS PAYMENT DOES NOT MATCH THE PACK. WRITE TO US ON DISCORD WITH YOUR RECEIPT.',
 };
 const no = (why) => { sfx('no'); ask(`<h3 style="color:#ff9aa8">NOT PAID</h3><p>${why === 'account' ? 'YOUR WALLET APP IS ON ANOTHER ACCOUNT. SWITCH TO ' + key(mine()) + ' AND TRY AGAIN.' : WHY[why] || WHY.server}</p>`, two(back('CLOSE'), btn('TRY AGAIN', 'gold', confirm))); };
 async function go(name) {
