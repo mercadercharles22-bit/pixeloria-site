@@ -84,7 +84,7 @@ function draw(){
   $('rows').replaceChildren(...out);}
 function detail(p,f){const r=el('tr'),c=el('td',undefined,'det');c.colSpan=COLS.length;r.append(c);
   c.append(el('p','Username: '+(p.name||'not chosen yet')),el('p','Wallet: '+p.wallet),el('p','Heroes: '+(Object.entries(p.owned).map(([k,l])=>k.toUpperCase()+' LV '+l+(p.stars[k]?' ★'+p.stars[k]:'')).join(', ')||'none')),
-    el('p','Now on stage '+stage(p.wave)+' (wave '+p.wave+') · '+fmt(p.shards)+' Shards · '+fmt(p.saves)+' saves · 100M gift: '+(p.starter?'given':'not yet')+' · joined '+new Date(p.joined).toLocaleString()),
+    el('p','Now on stage '+stage(p.wave)+' (wave '+p.wave+') · '+fmt(p.shards)+' Shards · '+fmt(p.saves)+' saves · 10M gift: '+(p.starter?'given':'not yet')+' · joined '+new Date(p.joined).toLocaleString()),
     el('p','Invited by: '+(p.inviter?((D.players.find(x=>x.wallet===p.inviter)||{}).name||'')+' '+p.inviter:'nobody')+' · friends invited: '+fmt(p.invites||0)+' · earned from invites: '+fmt(p.ref||0)),
     el('p',f.length?'⚠ '+f.join(' · ')+(p.rejected_at?' (last refused '+dur(ago(p.rejected_at))+' ago)':''):'No flags.',f.length?'flag':'fine'));
   if(!p.dev){const b=el('div',undefined,'bar');const A=p.status==='hidden'?[['Show on leaderboards again','clear']]:[['Hide from leaderboards','hide']];

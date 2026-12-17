@@ -288,7 +288,7 @@ body.noscroll{overflow:hidden}
   <div class="wrap">
     <p class="ghost" aria-hidden="true" data-t="beta.ghost">OPEN BETA</p>
     <h2 data-t="beta.h">How to Play</h2>
-    <p class="lede" data-t="beta.lede">Pixeloria is in open beta. Everything in it is free: the game never asks for a payment or a transaction, so nothing you do costs real money.</p>
+    <p class="lede" data-t="beta.lede">Pixeloria is in open beta and free to play. The only thing sold for real money is the optional Pioneer Pack. Nothing else in the game ever asks for a payment.</p>
     <div class="loop">
       <div class="step"><img src="assets/ui/i-sword.png" alt=""><h3 data-t="beta.s1h">Play</h3><p data-t="beta.s1p">Play in your browser on a PC or phone. Your team fights on its own while you pick heroes, upgrades and stages.</p></div>
       <div class="step"><img src="assets/ui/i-wallet.png" alt=""><h3 data-t="beta.s2h">Connect</h3><p data-t="beta.s2p">Sign in with a Solana wallet such as Phantom, Solflare or MetaMask. It only signs a message, and your progress follows your wallet to any device.</p></div>
@@ -590,7 +590,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!langList.hidden){o
 
 /* PLAY: Play for Free asks for a Solana wallet first (Phantom, Solflare or MetaMask), then plays the intro
    (assets/play-intro.mp4, made in Pixelorama: trailer/pxo/play-intro.pxo) and opens the game. Signing in
-   asks the wallet to sign a short message (game/cloud.js); no transaction is ever sent. The address stays in this browser as
+   asks the wallet to sign a short message (game/cloud.js), never a transaction. The address stays in this browser as
    'pixeloria.wallet', and the game sends anyone without one back here (index.html#play opens this window). */
 const WALLETS=[
  ['phantom','Phantom',()=>window.phantom?.solana?.isPhantom?window.phantom.solana:window.solana?.isPhantom?window.solana:null,

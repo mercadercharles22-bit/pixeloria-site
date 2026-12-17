@@ -186,7 +186,7 @@ canvas.lkFace{image-rendering:pixelated}
 /* ---------- reward pool, ranks, invites, reports ---------- */
 .ecb{padding:8px 12px}.ecb .eh{padding-bottom:6px;margin-bottom:6px;background:url(art/g-line.png) 0 100%/240px 6px no-repeat;color:#ffe08a}.ecb .sep{border-top:2px solid #2c2260}
 .ecr .btn{height:60px}
-#mRank .mbox{height:524px}.rkTabs .btn{height:46px;background:#3c3288}.rkTabs .btn.on{background:#d08a22}
+.rkP{background-image:url(art/g-rank.png)}.rkTabs .btn{height:46px;background:#3c3288}.rkTabs .btn.on{background:#d08a22}
 .rkR{height:38px;border-bottom:2px solid #2c2260}.rkR.p1 b,.rkR.p2 b,.rkR.p3 b{font-size:0;height:36px;background:url(art/g-medal.png) 4px 0/96px 36px no-repeat;background-clip:content-box;width:36px;margin-right:16px;background-position:0 0}.rkR.p2 b{background-position:-32px 0}.rkR.p3 b{background-position:-64px 0}
 .rkR.p1 b,.rkR.p2 b,.rkR.p3 b{width:32px;margin-right:20px}
 .rkR.me{background:#24503c}
