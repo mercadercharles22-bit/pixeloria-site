@@ -354,7 +354,7 @@ b{font-weight:700}
 .shNav{width:172px;display:flex;flex-direction:column;gap:6px;flex:none}
 .shNav .btn{position:relative;height:44px;text-align:left;padding-left:8px;background:#3a3480}
 .shNav .btn.on{background:#8a4cff;color:#ffd84a}
-.shNav .cnt{float:right;margin-right:4px;color:#cfc8ff}
+
 .shNote{margin-top:auto;color:#8f88c0;line-height:18px}
 .shGrid{flex:1;overflow-y:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:4px 8px 8px 4px;align-content:start;scrollbar-color:#6a5cff #181232}
 .shGrid::-webkit-scrollbar{width:10px}.shGrid::-webkit-scrollbar-track{background:#181232}.shGrid::-webkit-scrollbar-thumb{background:#6a5cff;border:2px solid #181232}
@@ -482,7 +482,7 @@ b{font-weight:700}
 #devP .is{width:9px;height:9px;vertical-align:-1px}
 #devP .ii{width:16px;height:16px;margin:-4px 1px -3px 0}
 </style>
-<link rel="stylesheet" href="look/look.css?v=ad2b2067">
+<link rel="stylesheet" href="look/look.css?v=7df23f62">
 </head>
 <body>
 <canvas id="side" aria-hidden="true"></canvas>
@@ -2406,7 +2406,7 @@ function renderShop(){
   $('shBal').innerHTML=ic('<span class="inset">⚡<b class="px">'+fmtT(ecoBal())+'</b></span><span class="inset">🔷<b class="px">'+S.shard+'</b></span>')+(window.ArenaShop?ArenaShop.badge():'');
   const nav=$('shNav');nav.innerHTML='';
   SHOP_CATS.forEach(([k,l])=>{if(k==='ARENA'&&!window.ArenaShop)return;const b=document.createElement('button');b.className='btn ol'+' n'+k+(k===shopCat?' on':'')+(k==='PREMIUM'?' pnav':'');
-    b.innerHTML=ic(l)+'<span class="cnt">'+(k==='ARENA'?ArenaShop.ITEMS.length+1:k==='ALL'?SHOP.length:SHOP.filter(i=>i.cat===k).length)+'</span>';
+    b.innerHTML=ic(l);
     b.onclick=()=>{shopCat=k;sfx('up');renderShop();$('shGrid').scrollTop=0;};nav.appendChild(b);});
   const g=$('shGrid'),top=g.scrollTop;g.innerHTML='';
   const cats=shopCat==='ALL'?SHOP_CATS.slice(1).map(c=>c[0]):[shopCat];
