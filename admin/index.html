@@ -30,6 +30,7 @@ th:first-child,td:first-child{text-align:left}th:last-child,td:last-child{text-a
 th{background:var(--panel);color:var(--mute);font-weight:600;cursor:pointer;user-select:none}th:hover,th.on{color:var(--gold)}
 tbody tr.r{border-top:1px solid var(--line);cursor:pointer}tbody tr.r:hover{background:#1a1236}
 tr.hid{opacity:.5}
+h2{margin:0 0 10px;font-size:18px}#pio{margin-bottom:32px}#pio table{min-width:820px}#pio th,#pio tr.r{cursor:default}#pio th:hover{color:var(--mute)}#pio :is(th,td){text-align:left}#pio a{color:var(--sky)}
 .dot{display:inline-block;width:10px;height:10px;margin-right:8px;background:#544a7c}.dot.on{background:var(--ok)}
 .none{color:var(--mute)}.flag{color:var(--warn)}.fine{color:var(--ok)}.tag{color:var(--sky);margin-left:8px}
 td.det{white-space:normal;text-align:left;background:var(--panel);padding:14px 18px}
@@ -43,10 +44,13 @@ td.det{white-space:normal;text-align:left;background:var(--panel);padding:14px 1
 <main>
   <div id="gate"><p id="gateT">Checking your wallet...</p><div class="bar" id="gateB"></div></div>
   <div id="app" hidden>
+    <section id="pio"><h2>Pioneer Pack buyers</h2><div class="nums" id="pioN"></div>
+      <div class="tw"><table><thead><tr><th>No.</th><th>Username</th><th>Wallet</th><th>Paid</th><th>When</th><th>Pack</th><th>Payment</th></tr></thead><tbody id="pioR"></tbody></table></div>
+      <div class="bar" style="margin-top:12px"><button id="pioC">Download buyers CSV</button></div></section>
+    <h2>Testers</h2>
     <div class="nums" id="nums"></div>
     <div class="bar"><input id="q" type="search" placeholder="Search a username or wallet" aria-label="Search a username or wallet"><span id="chips" class="bar" style="margin:0"></span><button id="csv">Download CSV</button></div>
     <div class="tw"><table><thead><tr id="head"></tr></thead><tbody id="rows"></tbody></table></div>
-    <section id="pio" hidden style="margin-top:28px"><h2 id="pioT" style="font-size:18px;margin:0 0 10px"></h2><div class="tw"><table><thead><tr><th>No.</th><th>Username</th><th>Wallet</th><th>Paid</th><th>When</th><th>Pack</th><th>Payment</th></tr></thead><tbody id="pioR"></tbody></table></div></section>
   </div>
 </main>
 <script src="../game/cloud.js"></script>
@@ -90,18 +94,24 @@ function detail(p,f){const r=el('tr'),c=el('td',undefined,'det');c.colSpan=COLS.
     c.append(b);}
   return r;}
 // the Pioneer Packs that were paid for (pioneer_list in supabase/pioneer.sql)
-async function packs(){let L;try{L=await PXCloud.pioneerList();}catch{return;}
-  $('pio').hidden=!L.length;$('pioT').textContent='Pioneer Packs: '+L.length+' · '+(+L.reduce((a,p)=>a+p.sol,0).toFixed(4))+' SOL';
-  $('pioR').replaceChildren(...L.map(p=>{const r=el('tr',undefined,'r'),a=el('a','see it');a.href='https://solscan.io/tx/'+encodeURIComponent(p.sig);a.target='_blank';a.rel='noopener';a.style.color='var(--sky)';const l=el('td');l.append(a);
-    r.append(el('td','#'+p.no),el('td',p.name||'no name yet'),el('td',p.wallet.slice(0,6)+'...'+p.wallet.slice(-4)),el('td',p.sol+' SOL'),el('td',new Date(p.paid_at).toLocaleString()),el('td',p.delivered?'delivered':'on launch day'),l);return r;}));}
+let buyers=[];const sol=n=>+n.toFixed(4)+' SOL';
+async function packs(){let st;const note=t=>{const r=el('tr'),c=el('td',t,'det');c.colSpan=7;r.append(c);$('pioR').replaceChildren(r);};
+  try{[buyers,st]=await Promise.all([PXCloud.pioneerList(),PXCloud.pioneerState()]);}catch(e){return note('Could not load the buyers: '+(e.message||e));}
+  const sum=buyers.reduce((a,p)=>a+p.sol,0);
+  $('pioN').replaceChildren(...[['Sold',buyers.length+' of '+st.stock],['Left',st.free],['Price now',sol(st.price/1e9)],['SOL received',sol(sum)],['80% for the treasury',sol(sum*.8)],['20% for development',sol(sum*.2)],['Packs delivered',buyers.filter(p=>p.delivered).length]].map(([l,v])=>{const d=el('div');d.append(el('b',v),l);return d;}));
+  if(!buyers.length)return note('Nobody has bought a Pioneer Pack yet. Buyers show up here by themselves.');
+  $('pioR').replaceChildren(...buyers.map(p=>{const r=el('tr',undefined,'r'),a=el('a','see it');a.href='https://solscan.io/tx/'+encodeURIComponent(p.sig);a.target='_blank';a.rel='noopener';const l=el('td'),w=el('td',p.wallet.slice(0,6)+'...'+p.wallet.slice(-4));w.title=p.wallet;l.append(a);
+    r.append(el('td','#'+p.no),el('td',p.name||'no name yet',p.name?'':'none'),w,el('td',sol(p.sol)),el('td',new Date(p.paid_at).toLocaleString()),el('td',p.delivered?'delivered':'on launch day',p.delivered?'fine':''),l);return r;}));}
 async function load(){clearTimeout(timer);packs();
   try{D=await PXCloud.testers();$('gate').hidden=true;$('app').hidden=false;$('again').hidden=false;draw();$('state').textContent='Updated '+new Date().toLocaleTimeString()+' · refreshes every 30 s';}
   catch(e){if(!D)throw e;$('state').textContent='Could not refresh: '+(e.message||e);}
   timer=setTimeout(()=>document.hidden?(timer=setTimeout(load,30000)):load(),30000);}
 $('again').onclick=load;$('q').oninput=()=>draw();
-$('csv').onclick=()=>{const s=v=>'"'+String(v).replace(/"/g,'""')+'"',L=[['username','wallet','status','joined','last_seen','minutes_played','best_wave','best_stage','earned','mints','tokens_now','shards','worth','heroes','saves','flags','invited_by','friends_invited','invite_earnings']];
+const save=(L,name)=>{const s=v=>'"'+String(v).replace(/"/g,'""')+'"',a=el('a');a.href=URL.createObjectURL(new Blob([L.map(r=>r.map(s).join(',')).join('\r\n')],{type:'text/csv'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);};
+$('pioC').onclick=()=>save([['no','username','wallet','sol','paid_at','delivered','payment'],...buyers.map(p=>[p.no,p.name||'',p.wallet,p.sol,p.paid_at,p.delivered?'yes':'no',p.sig])],'pixeloria-pioneers.csv');
+$('csv').onclick=()=>{const L=[['username','wallet','status','joined','last_seen','minutes_played','best_wave','best_stage','earned','mints','tokens_now','shards','worth','heroes','saves','flags','invited_by','friends_invited','invite_earnings']];
   for(const p of view())L.push([p.name||'',p.wallet,p.dev?'dev':p.status,p.joined,p.seen,Math.round(p.played/60),p.best,stage(p.best),Math.floor(p.earned),p.mints,Math.floor(p.balance),p.shards,Math.floor(p.worth),Object.entries(p.owned).map(x=>x.join(' ')).join('; '),p.saves,flags(p).join('; '),p.inviter||'',p.invites||0,Math.floor(p.ref||0)]);
-  const a=el('a');a.href=URL.createObjectURL(new Blob([L.map(r=>r.map(s).join(',')).join('\r\n')],{type:'text/csv'}));a.download='pixeloria-testers.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);};
+  save(L,'pixeloria-testers.csv');};
 function gate(msg,signIn){$('gateT').textContent=msg;$('gateB').replaceChildren();if(!signIn)return;
   const W=[['Phantom',window.phantom&&window.phantom.solana],['Solflare',window.solflare],['MetaMask',PXCloud.standardWallet('MetaMask')]].filter(w=>w[1]);
   if(!W.length)$('gateT').textContent=msg+' No wallet extension was found in this browser.';
