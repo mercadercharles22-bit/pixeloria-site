@@ -964,6 +964,16 @@ const SEASON=1; // the official beta: everyone started again on 2026-12-17. The 
 const SAVE_KEY=/\/game\/(index\.html)?$/.test(location.pathname)?'pixeloria.save.v2':'pixeloria.save.v1'; // v2 on the website since that day, so older saves there are left alone
 // the game was called Sora Shards: carry an old save (and DEV backup) over to the new keys once, then drop the old ones
 try{for(const [o,n] of [['sorashards.save.v1','pixeloria.save.v1'],['sorashards.devbackup','pixeloria.devbackup']]){const v=localStorage.getItem(o);if(v!==null){if(localStorage.getItem(n)===null)localStorage.setItem(n,v);localStorage.removeItem(o);}}}catch(e){}
+// OLD DATA ON THE WEBSITE: once per CLEAN number, a browser on pixeloria.xyz drops what older versions left behind: the save from before
+// the official beta (pixeloria.save.v1; the server refuses it, a copy is in backup_beta1), the Sora Shards keys, the local test data of the
+// items, the Arena Shop and the Pioneer Pack (the website keeps those on the server), and any Cache Storage. Kept: the save (v2), the
+// wallet and its sign-in, the username, the invite code, the Arena team, the language and a developer's DEV backup. Localhost is left alone.
+const CLEAN=1;
+if(/\/game\/(index\.html)?$/.test(location.pathname))try{if(localStorage.getItem('pixeloria.clean')!==String(CLEAN)){
+  for(const k of ['pixeloria.save.v1','sorashards.save.v1','sorashards.devbackup','pixeloria.items','pixeloria.arenashop','pixeloria.pioneer'])localStorage.removeItem(k);
+  for(const k of Object.keys(localStorage))if(/^(sora|sorashards)[.:]/i.test(k))localStorage.removeItem(k);
+  window.caches?.keys().then(L=>L.forEach(n=>caches.delete(n))).catch(()=>{});
+  localStorage.setItem('pixeloria.clean',String(CLEAN));}}catch(e){}
 const DEV={god:false,ohk:false,shard100:false,speed:false}; // dev testing switches (see the DEV panel)
 const SAVE_FIELDS=['wave','best','gold','gems','shard','lvl','xp','xpNeed','speed','auto','owned','stars','dupes','pity','team','mute','tut','eco','mkt','sid','reset']; // reset: the last reset of this wallet by the team (see cloudSync)
 let lastAt=0; // when the player was last here (for the OFFLINE FARM report)
@@ -1855,7 +1865,7 @@ $('rankB').onclick=openRanks;
    moment (never in an Arena match, a summon, a chest opening, a Pioneer payment or a cloud save; a window or the Arena
    screen holds it back for 3 minutes at most), counts down 10 seconds, saves to the cloud and loads the new game.
    On localhost nothing happens unless ?updTest=1, which pretends a new version is out after 5 seconds. */
-const GAME_VER='feb488824140';
+const GAME_VER='ec69a58ef344';
 const UPD={next:null,since:0,left:0,el:null,tries:+(sessionStorage.getItem('pixeloria.updTries')||0)};
 function updHard(){return !!((window.ArenaDraft?.A?.on&&ArenaDraft.A.M)||(typeof SUMC!=='undefined'&&SUMC.on)||$('itGot')||window.Pioneer?.coming||CLOUD.busy);}
 function updSoft(){return !!(window.ArenaDraft?.A?.on||(typeof TV!=='undefined'&&TV.on)||document.querySelector('.modal.show:not(#mClosed)'));}
