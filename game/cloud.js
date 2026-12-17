@@ -104,6 +104,12 @@
   const itemMarket = () => call('item_market');                                                    // [{ id, k, v, t, tv, p, who, me }]
   const itemBuy = (id, price) => call('item_buy', { p_id: id, p_price: price });                    // { ok, pending } · { no: 'why', pending? }
 
+  // the Pioneer Pack (supabase/pioneer.sql). state = { on, price, launched, no, paid, given, open: a payment is on its way, left: seconds it still has }
+  const pioneerState = () => call('pioneer_state');
+  const pioneerOrder = () => call('pioneer_order');                                                // { ok, from, to, lamports, memo, blockhash } · { no: 'why', state }
+  const pioneerCheck = sig => call('pioneer_check', sig ? { p_sig: sig } : {});                    // { see: 'ok' | 'wait' | 'failed' | 'other' | 'none', state }
+  const pioneerList = () => call('pioneer_list');                                                  // developers: who bought it
+
   // usernames (supabase/usernames.sql): the player's own or null · pick one: { ok: name } or { no: 'why' }
   const username = () => call('my_username');
   const setUsername = name => call('set_username', { p_name: name });
@@ -132,5 +138,5 @@
     return data === true;
   }
 
-  window.PXCloud = { ready, hasSession, user, standardWallet, signIn, signOut, load, save, summon, arenaState, arenaStart, arenaFinish, arenaRivals, arenaBuy, itemsState, itemChest, itemTrash, itemWear, itemSell, itemMarket, itemBuy, username, setUsername, resetUsername, leaderboard, referralInfo, useReferral, claimReferral, testers, topPlayers, review, playerCount, isDev };
+  window.PXCloud = { ready, hasSession, user, standardWallet, signIn, signOut, load, save, summon, arenaState, arenaStart, arenaFinish, arenaRivals, arenaBuy, itemsState, itemChest, itemTrash, itemWear, itemSell, itemMarket, itemBuy, pioneerState, pioneerOrder, pioneerCheck, pioneerList, username, setUsername, resetUsername, leaderboard, referralInfo, useReferral, claimReferral, testers, topPlayers, review, playerCount, isDev };
 })();

@@ -382,6 +382,6 @@ setInterval(() => { if (mode() !== 'local') return; const i = loc.items.find((q)
 /* ---------- ways in ---------- */
 const count = (k) => worn().filter((i) => i.h === k).length;
 document.addEventListener('click', (e) => { const b = e.target.closest?.('.gearB'); if (b) open('bag', b.dataset.k); }); // on the hero page (LOOK.sheet)
-window.PxItems = { openShop, banner, chest: buy, trash, item, of, team, open, close, refresh, soon, take, count, sign: sg, medal, get box() { return box; }, get items() { return items; }, get hist() { return hist; }, get shop() { return shop; }, get known() { return known; } };
+window.PxItems = { gift: (i) => { if (mode() === 'local') { loc.items.unshift({ id: loc.id++, ...i }); take(loc); } }, openShop, banner, chest: buy, trash, item, of, team, open, close, refresh, soon, take, count, sign: sg, medal, get box() { return box; }, get items() { return items; }, get hist() { return hist; }, get shop() { return shop; }, get known() { return known; } };
 sum(); if (known) changed(); if (S.heroes?.length) { refreshStats(); buildCards(); } mkBadge(); hud(); refresh(true);
 })();

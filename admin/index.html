@@ -46,6 +46,7 @@ td.det{white-space:normal;text-align:left;background:var(--panel);padding:14px 1
     <div class="nums" id="nums"></div>
     <div class="bar"><input id="q" type="search" placeholder="Search a username or wallet" aria-label="Search a username or wallet"><span id="chips" class="bar" style="margin:0"></span><button id="csv">Download CSV</button></div>
     <div class="tw"><table><thead><tr id="head"></tr></thead><tbody id="rows"></tbody></table></div>
+    <section id="pio" hidden style="margin-top:28px"><h2 id="pioT" style="font-size:18px;margin:0 0 10px"></h2><div class="tw"><table><thead><tr><th>No.</th><th>Username</th><th>Wallet</th><th>Paid</th><th>When</th><th>Pack</th><th>Payment</th></tr></thead><tbody id="pioR"></tbody></table></div></section>
   </div>
 </main>
 <script src="../game/cloud.js"></script>
@@ -88,7 +89,12 @@ function detail(p,f){const r=el('tr'),c=el('td',undefined,'det');c.colSpan=COLS.
     for(const [t,a,ask] of A){const x=el('button',t);x.onclick=async()=>{if(ask&&!confirm(ask))return;x.disabled=true;try{const m=await(a==='name'?PXCloud.resetUsername(p.wallet):PXCloud.review(p.wallet,a));await load();$('state').textContent=(p.name||p.wallet.slice(0,6))+': '+m;}catch(e){x.disabled=false;$('state').textContent='Failed: '+(e.message||e);}};b.append(x);}
     c.append(b);}
   return r;}
-async function load(){clearTimeout(timer);
+// the Pioneer Packs that were paid for (pioneer_list in supabase/pioneer.sql)
+async function packs(){let L;try{L=await PXCloud.pioneerList();}catch{return;}
+  $('pio').hidden=!L.length;$('pioT').textContent='Pioneer Packs: '+L.length+' · '+(+L.reduce((a,p)=>a+p.sol,0).toFixed(4))+' SOL';
+  $('pioR').replaceChildren(...L.map(p=>{const r=el('tr',undefined,'r'),a=el('a','see it');a.href='https://solscan.io/tx/'+encodeURIComponent(p.sig);a.target='_blank';a.rel='noopener';a.style.color='var(--sky)';const l=el('td');l.append(a);
+    r.append(el('td','#'+p.no),el('td',p.name||'no name yet'),el('td',p.wallet.slice(0,6)+'...'+p.wallet.slice(-4)),el('td',p.sol+' SOL'),el('td',new Date(p.paid_at).toLocaleString()),el('td',p.delivered?'delivered':'on launch day'),l);return r;}));}
+async function load(){clearTimeout(timer);packs();
   try{D=await PXCloud.testers();$('gate').hidden=true;$('app').hidden=false;$('again').hidden=false;draw();$('state').textContent='Updated '+new Date().toLocaleTimeString()+' · refreshes every 30 s';}
   catch(e){if(!D)throw e;$('state').textContent='Could not refresh: '+(e.message||e);}
   timer=setTimeout(()=>document.hidden?(timer=setTimeout(load,30000)):load(),30000);}

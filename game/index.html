@@ -24,7 +24,7 @@
 <title>PIXELORIA — Demo</title>
 <meta name="description" content="PIXELORIA: a pixel auto-battler. Summon heroes, clear waves of yokai, climb three worlds and earn MAGIC FIRE. Open beta, free to play.">
 <link rel="icon" type="image/png" href="sprites/favicon.png?v=4"><link rel="apple-touch-icon" href="sprites/icon-180.png?v=4">
-<script src="cloud.js?v=8ec49fd0"></script>
+<script src="cloud.js?v=b92aac00"></script>
 <meta property="og:type" content="website">
 <meta property="og:title" content="PIXELORIA — Open beta">
 <meta property="og:description" content="Summon heroes, clear waves of yokai, climb three worlds and earn MAGIC FIRE. Open beta, free to play in your browser.">
@@ -960,7 +960,7 @@ let ranAt=Date.now(); // when the game last really ran: it keeps fighting in the
 function saveGame(){
   if(S.noSave)return; // test runs
   try{if(WALLET&&localStorage.getItem('pixeloria.saveOwner')!==WALLET)return;}catch(e){} // another wallet signed in from another tab: this save is not theirs
-  try{const data={v:2,cap:1,at:ranAt}; // cap: what this version can take from the server (1 = the beta starter)
+  try{const data={v:2,cap:2,at:ranAt}; // cap: what this version can take from the server (1 = the beta starter, 2 = the Pioneer Pack)
     for(const k of SAVE_FIELDS)data[k]=S[k];
     localStorage.setItem(SAVE_KEY,JSON.stringify(data));}catch(e){console.warn('save failed',e);}
   cloudPush(false);}
@@ -1915,8 +1915,9 @@ function takeHeroes(list){const got=[];
 // one summon from the server: pay for it and take the heroes, once (sid remembers the last one)
 function takeRoll(q,quiet){if(q.id<=(S.sid||0))return [];
   S.sid=q.id;
-  if(!q.n&&q.got&&q.got.length){for(const g of q.got){if(g.s){S.shard+=g.s;if(!quiet)toast((g.trash?'🔷 Found in the trash: +':'🏪 From the Arena Shop: +')+g.s+(g.s>1?' Shards':' Shard'));}if(g.x2){moreSpeed(g.x2);if(!quiet)toast('🏪 From the Arena Shop: x2 speed for '+g.x2+' hour');}
+  if(!q.n&&q.got&&q.got.length){for(const g of q.got){if(g.s){S.shard+=g.s;if(!quiet&&!g.pack)toast((g.trash?'🔷 Found in the trash: +':'🏪 From the Arena Shop: +')+g.s+(g.s>1?' Shards':' Shard'));}if(g.x2){moreSpeed(g.x2);if(!quiet)toast('🏪 From the Arena Shop: x2 speed for '+g.x2+' hour');}
     if(g.box){const T=S.eco.T;ecoTake(q.cost);T.bal+=q.cost;T.sink+=q.cost;S.eco.backT+=q.cost;if(!quiet){toast('🎁 From the Arena Chest: '+g.box.length+(g.box.length>1?' items':' item')+' for your bag');window.PxItems?.soon();}} // Arena Chests paid with MAGIC FIRE
+    if(g.pack){S.eco.premUntil=Math.max(Date.now(),S.eco.premUntil||0)+g.prem*864e5;S.eco.farmUntil=Math.max(Date.now(),S.eco.farmUntil||0)+g.farm*864e5;if(S.speed===1)S.speed=2;S.auto=true;passCheck();hudLabels();passTimers();window.PxItems?.soon();} // the Pioneer Pack, on launch day (supabase/pioneer.sql). Its 10 summons come as a roll of their own
     if(g.buy){ecoTake(q.cost);S.eco.T.bal+=Math.ceil(q.cost*.1);} // an item from another player: the price, 10% of it is the market's fee
     if(g.sold){S.eco.game+=-q.cost;toast('🏪 SOLD: '+(window.ItemData?.BY[g.sold]?.n||'your item')+' · +'+fmtT(-q.cost)+' ⚡');sfx('cash');}}
     if(window.PxItems)PxItems.refresh(true);saveGame();return [];} // Arena supplies (supabase/arena.sql)
@@ -1924,7 +1925,7 @@ function takeRoll(q,quiet){if(q.id<=(S.sid||0))return [];
   ecoTake(q.cost);S.eco.T.bal+=q.cost;S.eco.T.sink+=q.cost;S.eco.backT+=q.cost;S.pity={m:q.pity.m,l:q.pity.l};return takeHeroes(q.got);}
 function starterShow(v){if(TV.on){setTimeout(starterShow,500,v);return;}$('startN').textContent='+'+Math.round(v).toLocaleString('en-US')+' MAGIC FIRE';$('mStart').classList.add('show');sfx('star');} // after the tutorial
 // summons the server rolled but this game never got (the connection dropped in between)
-function takeRolls(list){const got=list.flatMap(takeRoll);if(got.length)toast('✨ From your last summon: '+got.map(g=>HEROES[g.k].name).join(', '));cloudPush(true);return got;}
+function takeRolls(list){const pk=list.find(q=>q.id>(S.sid||0)&&q.got?.[0]?.pack),got=list.flatMap(takeRoll);if(pk)window.Pioneer?.arrive(pk.got[0],got);else if(got.length)toast('✨ From your last summon: '+got.map(g=>HEROES[g.k].name).join(', '));cloudPush(true);return got;}
 let sumBusy=false;
 async function doSummon(n,cost){if(SUMC.on||sumBusy)return;
   const show=got=>{$('res').innerHTML='';$('feat').style.display='none';sumPlay(got,()=>showRes(got));};
@@ -2132,7 +2133,7 @@ $('sumC').onpointerdown=e=>{e.stopPropagation();sumTap();};
 addEventListener('keydown',e=>{if(SUMC.on&&(e.key===' '||e.key==='Enter'||e.key==='Escape')){e.preventDefault();sumTap();}});
 $('sBack').onclick=()=>{$('mSum').classList.remove('show');openShop('SUMMON');};
 // SHOP — one place to browse and buy: summons, shards, boosts and tokens
-const SHOP_CATS=[['ALL','★ALL'],['PREMIUM','👑PREMIUM'],['SUMMON','🌙SUMMON'],['ARENA','⚔ARENA SHOP'],['SHARDS','🔷SHARDS'],['BOOSTS','⛩BOOSTS'],['TOKENS','⚡TOKENS']];
+const SHOP_CATS=[['ALL','★ALL'],['PIONEER','PIONEER PACK'],['PREMIUM','👑PREMIUM'],['SUMMON','🌙SUMMON'],['ARENA','⚔ARENA SHOP'],['SHARDS','🔷SHARDS'],['BOOSTS','⛩BOOSTS'],['TOKENS','⚡TOKENS']];
 const SHOP=[
   {cat:'PREMIUM',prem:1,name:'PREMIUM PASS'},
   {cat:'SUMMON',name:'CRIMSON MOON · x1',desc:'One summon. RARE 62% · EPIC 27% · LEGEND 9% · MYTHIC 2%. A MYTHIC is guaranteed by summon 60.',
@@ -2405,12 +2406,13 @@ function shopArt(it,el){
 function renderShop(){
   $('shBal').innerHTML=ic('<span class="inset">⚡<b class="px">'+fmtT(ecoBal())+'</b></span><span class="inset">🔷<b class="px">'+S.shard+'</b></span>')+(window.ArenaShop?ArenaShop.badge():'');
   const nav=$('shNav');nav.innerHTML='';
-  SHOP_CATS.forEach(([k,l])=>{if(k==='ARENA'&&!window.ArenaShop)return;const b=document.createElement('button');b.className='btn ol'+' n'+k+(k===shopCat?' on':'')+(k==='PREMIUM'?' pnav':'');
+  SHOP_CATS.forEach(([k,l])=>{if((k==='ARENA'&&!window.ArenaShop)||(k==='PIONEER'&&!window.Pioneer?.show()))return;const b=document.createElement('button');b.className='btn ol'+' n'+k+(k===shopCat?' on':'')+(k==='PREMIUM'?' pnav':'');
     b.innerHTML=ic(l);
     b.onclick=()=>{shopCat=k;sfx('up');renderShop();$('shGrid').scrollTop=0;};nav.appendChild(b);});
   const g=$('shGrid'),top=g.scrollTop;g.innerHTML='';
   const cats=shopCat==='ALL'?SHOP_CATS.slice(1).map(c=>c[0]):[shopCat];
-  cats.forEach(cat=>{if(cat==='ARENA'){if(window.ArenaShop)ArenaShop.shelf(g,shopCat==='ALL');return;} // Medals and the Arena Chest (arena-shop.js)
+  cats.forEach(cat=>{if(cat==='PIONEER'){window.Pioneer?.card(g);return;} // the Pioneer Pack (look/pioneer.js)
+    if(cat==='ARENA'){if(window.ArenaShop)ArenaShop.shelf(g,shopCat==='ALL');return;} // Medals and the Arena Chest (arena-shop.js)
     const items=SHOP.filter(i=>i.cat===cat);if(!items.length)return;
     if(cat==='PREMIUM'){g.appendChild(premCard('shop'));return;} // the premium pass heads the shop: no section title, just the glowing card
     if(cat==='BOOSTS'&&shopCat==='BOOSTS')g.appendChild(premCard('shop')); // and sits on top of the boosts it includes
@@ -2471,8 +2473,10 @@ function premPay(){if(!S.wallet){premConnect();return;}const C=ECO_CFG.prem;
   pfx('ui/level-up',240,190,{palette:['#5a3410','#d49a2c','#f6cf58','#fff1a8','#ffffff']});
   toast('👑 PREMIUM PASS · '+C.days+' days: x2 SPEED · AUTO SKILL · BLESSING · +10% ⚡');saveGame();}
 // the offer greets every session (once the tutorial / welcome-back screens are out of the way) until it is bought
-function premPromo(){let tries=0;const go=()=>{if(premOn()||S.noSave)return;
-  if(document.querySelector('.modal.show')||SUMC.on||TV.on){if(++tries<300)setTimeout(go,1000);return;}openPrem(true);};setTimeout(go,1800);}
+function premPromo(){let tries=0;const go=()=>{if(S.noSave)return;
+  const ad=window.Pioneer?Pioneer.promo():false; // once a day the Pioneer Pack takes this place
+  if(ad==='wait'||document.querySelector('.modal.show')||SUMC.on||TV.on){if(++tries<300)setTimeout(go,1000);return;}
+  if(ad)Pioneer.open(true);else if(!premOn())openPrem(true);};setTimeout(go,1800);}
 
 
 // heroes: grid of all 12 + a detail panel for the selected one
@@ -3213,9 +3217,11 @@ POOL ${fmtT(e.T.bal)}   STREAK ${e.streak}`;}
 <script src="look/arena-rules.js?v=f7fb5d6a"></script>
 <script src="look/arena.js?v=d7479946"></script>
 <script src="look/arena-shop.js?v=14f22ad3"></script>
-<script src="look/farm-time.js?v=cf7f7199"></script>
+<script src="look/farm-time.js?v=97d7f640"></script>
 <script src="look/item-data.js?v=59aee9ec"></script>
-<script src="look/item-win.js?v=6fde6b5c"></script>
-<script src="look/items.js?v=85163569"></script>
+<script src="look/item-win.js?v=1ddb4180"></script>
+<script src="look/items.js?v=cfce1717"></script>
+<script src="look/sol-pay.js?v=6b3e9c7d"></script>
+<script src="look/pioneer.js?v=3e10ef54"></script>
 </body>
 </html>
