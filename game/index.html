@@ -963,7 +963,7 @@ const SAVE_KEY=/\/game\/(index\.html)?$/.test(location.pathname)?'pixeloria.save
 // the game was called Sora Shards: carry an old save (and DEV backup) over to the new keys once, then drop the old ones
 try{for(const [o,n] of [['sorashards.save.v1','pixeloria.save.v1'],['sorashards.devbackup','pixeloria.devbackup']]){const v=localStorage.getItem(o);if(v!==null){if(localStorage.getItem(n)===null)localStorage.setItem(n,v);localStorage.removeItem(o);}}}catch(e){}
 const DEV={god:false,ohk:false,shard100:false,speed:false}; // dev testing switches (see the DEV panel)
-const SAVE_FIELDS=['wave','best','gold','gems','shard','lvl','xp','xpNeed','speed','auto','owned','stars','dupes','pity','team','mute','tut','eco','mkt','sid'];
+const SAVE_FIELDS=['wave','best','gold','gems','shard','lvl','xp','xpNeed','speed','auto','owned','stars','dupes','pity','team','mute','tut','eco','mkt','sid','reset']; // reset: the last reset of this wallet by the team (see cloudSync)
 let lastAt=0; // when the player was last here (for the OFFLINE FARM report)
 let ranAt=Date.now(); // when the game last really ran: it keeps fighting in the background, so this only stops when the game is closed or the device sleeps
 function saveGame(){
@@ -1072,6 +1072,10 @@ async function cloudSync(tries=0){
   try{
     if(!await PXCloud.user()){shown();return out();}
     const row=await PXCloud.load(),fresh=localStorage.getItem('pixeloria.cloudFresh');
+    // the team reset this wallet on the server (its cloud save says reset: n): every browser of it starts a new game once, and keeps n in its saves
+    const rz=row&&row.data&&row.data.reset,rk='pixeloria.resetTo.'+WALLET;
+    if(rz&&(BOOT_SAVE&&BOOT_SAVE.reset||0)!==rz&&localStorage.getItem(rk)!==String(rz)){localStorage.setItem(rk,String(rz));S.noSave=true;localStorage.removeItem(SAVE_KEY);localStorage.setItem('pixeloria.cloudFresh','1');location.reload();return;}
+    if(rz&&localStorage.getItem(rk)===String(rz)&&S.reset!==rz){S.reset=rz;toast('Your progress was reset by the PIXELORIA team');}
     if(row&&row.data&&!fresh&&aheadOf(row.data,BOOT_SAVE)&&sessionStorage.getItem('pixeloria.cloudLoaded')!==row.updated_at){
       sessionStorage.setItem('pixeloria.cloudLoaded',row.updated_at); // once per cloud save, so a bad one can never loop
       localStorage.setItem(SAVE_KEY,JSON.stringify(row.data));S.noSave=true;location.reload();return;}
