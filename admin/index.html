@@ -47,6 +47,9 @@ td.det{white-space:normal;text-align:left;background:var(--panel);padding:14px 1
     <section id="pio"><h2>Pioneer Pack buyers</h2><div class="nums" id="pioN"></div>
       <div class="tw"><table><thead><tr><th>No.</th><th>Username</th><th>Wallet</th><th>Paid</th><th>When</th><th>Pack</th><th>Payment</th></tr></thead><tbody id="pioR"></tbody></table></div>
       <div class="bar" style="margin-top:12px"><button id="pioC">Download buyers CSV</button></div></section>
+    <section id="arn"><h2>Arena: most battles</h2><div class="nums" id="arnN"></div>
+      <div class="tw"><table><thead><tr><th>#</th><th>Username</th><th>Wallet</th><th>Battles</th><th>Wins</th><th>Losses</th><th>Win rate</th><th>Today</th><th>Medals now</th><th>Medals won</th><th>Last played</th></tr></thead><tbody id="arnR"></tbody></table></div>
+      <div class="bar" style="margin-top:12px"><button id="arnM">Show all</button></div></section>
     <h2>Testers</h2>
     <div class="nums" id="nums"></div>
     <div class="bar"><input id="q" type="search" placeholder="Search a username or wallet" aria-label="Search a username or wallet"><span id="chips" class="bar" style="margin:0"></span><button id="csv">Download CSV</button></div>
@@ -63,9 +66,10 @@ let D=null,sort='seen',desc=true,filter='All',open=null,timer=0;
 const ago=t=>Math.max(0,(Date.parse(D.now)-Date.parse(t))/1000);
 const online=p=>ago(p.seen)<150;   // a game that is open saves at least every couple of minutes
 const flags=p=>{const f=[];if(p.rejects)f.push(p.rejects+' refused: '+p.reason);if(p.lucky>3e5)f.push('lucky gains '+fmt(p.lucky));if(p.twin)f.push('same save as another wallet');return f;};
+const fights=p=>p.arena?p.arena.wins+p.arena.losses:0;   // every Arena match that was finished (supabase/arena.sql counts wins and losses)
 const FILTERS={All:()=>true,'Online now':online,Flagged:p=>flags(p).length>0,'Away 24h+':p=>ago(p.seen)>86400,Hidden:p=>p.status==='hidden'};
 const COLS=[['name','Username',p=>(p.name||'~').toLowerCase()],['wallet','Wallet',p=>p.wallet],['seen','Last seen',p=>Date.parse(p.seen)],['joined','Joined',p=>Date.parse(p.joined)],['played','Time played',p=>p.played],['best','Best stage',p=>p.best],
-  ['earned','Earned',p=>p.earned],['mints','Mints',p=>p.mints],['balance','Tokens now',p=>p.balance],['worth','Account worth',p=>p.worth],['heroes','Heroes',p=>Object.keys(p.owned).length],['flags','Flags',p=>flags(p).length]];
+  ['earned','Earned',p=>p.earned],['mints','Mints',p=>p.mints],['balance','Tokens now',p=>p.balance],['worth','Account worth',p=>p.worth],['heroes','Heroes',p=>Object.keys(p.owned).length],['arena','Arena battles',p=>fights(p)],['flags','Flags',p=>flags(p).length]];
 function view(){const q=$('q').value.trim().toLowerCase(),get=COLS.find(c=>c[0]===sort)[2];
   return D.players.filter(p=>FILTERS[filter](p)&&(p.wallet+' '+(p.name||'')).toLowerCase().includes(q)).sort((a,b)=>{const x=get(a),y=get(b);return (x<y?-1:x>y?1:0)*(desc?-1:1);});}
 function draw(){
@@ -77,11 +81,21 @@ function draw(){
   const list=view(),out=[];
   for(const p of list){const r=el('tr',undefined,'r'+(p.status==='hidden'?' hid':'')),f=flags(p),w=el('td');r.tabIndex=0;
     w.append(el('span','','dot'+(online(p)?' on':'')),p.name?el('b',p.name):el('span','no name yet','none'));if(p.dev)w.append(el('span','DEV','tag'));if(p.status==='hidden')w.append(el('span','HIDDEN','tag'));
-    r.append(w,el('td',p.wallet.slice(0,6)+'...'+p.wallet.slice(-4)),el('td',online(p)?'now':dur(ago(p.seen))+' ago'),el('td',dur(ago(p.joined))+' ago'),el('td',dur(p.played)),el('td',stage(p.best)+' (wave '+p.best+')'),el('td',fmt(p.earned)),el('td',fmt(p.mints)),el('td',fmt(p.balance)),el('td',fmt(p.worth)),el('td',Object.keys(p.owned).length),el('td',f.length?f.length+(f.length>1?' flags':' flag'):'none',f.length?'flag':'fine'));
+    r.append(w,el('td',p.wallet.slice(0,6)+'...'+p.wallet.slice(-4)),el('td',online(p)?'now':dur(ago(p.seen))+' ago'),el('td',dur(ago(p.joined))+' ago'),el('td',dur(p.played)),el('td',stage(p.best)+' (wave '+p.best+')'),el('td',fmt(p.earned)),el('td',fmt(p.mints)),el('td',fmt(p.balance)),el('td',fmt(p.worth)),el('td',Object.keys(p.owned).length),el('td',fmt(fights(p))),el('td',f.length?f.length+(f.length>1?' flags':' flag'):'none',f.length?'flag':'fine'));
     r.onclick=()=>{open=open===p.wallet?null:p.wallet;draw();};r.onkeydown=e=>{if(e.key==='Enter')r.onclick();};out.push(r);
     if(open===p.wallet)out.push(detail(p,f));}
   if(!list.length){const r=el('tr'),c=el('td','No testers match.','det');c.colSpan=COLS.length;r.append(c);out.push(r);}
-  $('rows').replaceChildren(...out);}
+  $('rows').replaceChildren(...out);arena();}
+// the players with the most Arena battles, developers left out
+let arnAll=false;
+function arena(){const P=D.players.filter(p=>!p.dev&&fights(p)>0).sort((a,b)=>fights(b)-fights(a)||b.arena.wins-a.arena.wins),sum=f=>P.reduce((a,p)=>a+f(p),0);
+  $('arnN').replaceChildren(...[['Players in the Arena',P.length],['Battles',fmt(sum(fights))],['Wins',fmt(sum(p=>p.arena.wins))],['Losses',fmt(sum(p=>p.arena.losses))],['Played today',P.filter(p=>p.arena.today>0).length],['Medals won',fmt(sum(p=>p.arena.total))]].map(([l,v])=>{const d=el('div');d.append(el('b',v),l);return d;}));
+  $('arnM').hidden=P.length<=10;$('arnM').textContent=arnAll?'Show top 10':'Show all '+P.length;
+  if(!P.length){const r=el('tr'),c=el('td','Nobody has fought in the Arena yet.','det');c.colSpan=11;r.append(c);return $('arnR').replaceChildren(r);}
+  $('arnR').replaceChildren(...P.slice(0,arnAll?P.length:10).map((p,i)=>{const a=p.arena,n=fights(p),r=el('tr',undefined,'r'),w=el('td',p.wallet.slice(0,6)+'...'+p.wallet.slice(-4));w.title=p.wallet;
+    r.append(el('td','#'+(i+1)),el('td',p.name||'no name yet',p.name?'':'none'),w,el('td',fmt(n)),el('td',fmt(a.wins)),el('td',fmt(a.losses)),el('td',Math.round(100*a.wins/n)+'%'),el('td',a.today+' / 20'),el('td',fmt(a.medals)),el('td',fmt(a.total)),el('td',a.last||'-'));
+    r.onclick=()=>{open=p.wallet;filter='All';$('q').value=p.wallet;draw();$('rows').scrollIntoView({behavior:'smooth'});};return r;}));}
+$('arnM').onclick=()=>{arnAll=!arnAll;arena();};
 function detail(p,f){const r=el('tr'),c=el('td',undefined,'det');c.colSpan=COLS.length;r.append(c);
   c.append(el('p','Username: '+(p.name||'not chosen yet')),el('p','Wallet: '+p.wallet),el('p','Heroes: '+(Object.entries(p.owned).map(([k,l])=>k.toUpperCase()+' LV '+l+(p.stars[k]?' ★'+p.stars[k]:'')).join(', ')||'none')),
     el('p','Now on stage '+stage(p.wave)+' (wave '+p.wave+') · '+fmt(p.shards)+' Shards · '+fmt(p.saves)+' saves · 10M gift: '+(p.starter?'given':'not yet')+' · joined '+new Date(p.joined).toLocaleString()),
@@ -109,8 +123,8 @@ async function load(){clearTimeout(timer);packs();
 $('again').onclick=load;$('q').oninput=()=>draw();
 const save=(L,name)=>{const s=v=>'"'+String(v).replace(/"/g,'""')+'"',a=el('a');a.href=URL.createObjectURL(new Blob([L.map(r=>r.map(s).join(',')).join('\r\n')],{type:'text/csv'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);};
 $('pioC').onclick=()=>save([['no','username','wallet','sol','paid_at','delivered','payment'],...buyers.map(p=>[p.no,p.name||'',p.wallet,p.sol,p.paid_at,p.delivered?'yes':'no',p.sig])],'pixeloria-pioneers.csv');
-$('csv').onclick=()=>{const L=[['username','wallet','status','joined','last_seen','minutes_played','best_wave','best_stage','earned','mints','tokens_now','shards','worth','heroes','saves','flags','invited_by','friends_invited','invite_earnings']];
-  for(const p of view())L.push([p.name||'',p.wallet,p.dev?'dev':p.status,p.joined,p.seen,Math.round(p.played/60),p.best,stage(p.best),Math.floor(p.earned),p.mints,Math.floor(p.balance),p.shards,Math.floor(p.worth),Object.entries(p.owned).map(x=>x.join(' ')).join('; '),p.saves,flags(p).join('; '),p.inviter||'',p.invites||0,Math.floor(p.ref||0)]);
+$('csv').onclick=()=>{const L=[['username','wallet','status','joined','last_seen','minutes_played','best_wave','best_stage','earned','mints','tokens_now','shards','worth','heroes','saves','flags','invited_by','friends_invited','invite_earnings','arena_battles','arena_wins','arena_losses','arena_medals_won']];
+  for(const p of view())L.push([p.name||'',p.wallet,p.dev?'dev':p.status,p.joined,p.seen,Math.round(p.played/60),p.best,stage(p.best),Math.floor(p.earned),p.mints,Math.floor(p.balance),p.shards,Math.floor(p.worth),Object.entries(p.owned).map(x=>x.join(' ')).join('; '),p.saves,flags(p).join('; '),p.inviter||'',p.invites||0,Math.floor(p.ref||0),fights(p),p.arena?p.arena.wins:0,p.arena?p.arena.losses:0,p.arena?p.arena.total:0]);
   save(L,'pixeloria-testers.csv');};
 function gate(msg,signIn){$('gateT').textContent=msg;$('gateB').replaceChildren();if(!signIn)return;
   const W=[['Phantom',window.phantom&&window.phantom.solana],['Solflare',window.solflare],['MetaMask',PXCloud.standardWallet('MetaMask')]].filter(w=>w[1]);
