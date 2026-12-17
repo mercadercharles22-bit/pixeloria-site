@@ -128,6 +128,7 @@
 
   // developer wallets only: the testers panel (/admin/) and the top players review
   const testers = () => call('testers');
+  const econStats = () => call('econ_stats');   // the charts of the testers panel (supabase/econ.sql)
   const topPlayers = () => call('top_players');
   const review = (wallet, action) => call('review_player', { p_wallet: wallet, p_action: action });
   const resetUsername = wallet => call('reset_username', { p_wallet: wallet });
@@ -142,5 +143,5 @@
     return data === true;
   }
 
-  window.PXCloud = { ready, hasSession, betaClose, playerProfile, user, standardWallet, signIn, signOut, load, save, summon, arenaState, arenaStart, arenaFinish, arenaRivals, arenaBuy, itemsState, itemChest, itemTrash, itemWear, itemSell, itemMarket, itemBuy, pioneerState, pioneerOrder, pioneerCheck, pioneerList, username, setUsername, resetUsername, leaderboard, referralInfo, useReferral, claimReferral, testers, topPlayers, review, playerCount, isDev };
+  window.PXCloud = { ready, hasSession, econStats, betaClose, playerProfile, user, standardWallet, signIn, signOut, load, save, summon, arenaState, arenaStart, arenaFinish, arenaRivals, arenaBuy, itemsState, itemChest, itemTrash, itemWear, itemSell, itemMarket, itemBuy, pioneerState, pioneerOrder, pioneerCheck, pioneerList, username, setUsername, resetUsername, leaderboard, referralInfo, useReferral, claimReferral, testers, topPlayers, review, playerCount, isDev };
 })();
