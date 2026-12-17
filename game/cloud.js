@@ -116,6 +116,8 @@
 
   // { players, earned: [{pos, w, v, me}], stage, mints, me: {earned: {pos, v}, ...} } (supabase/beta.sql)
   const leaderboard = () => call('leaderboard');
+  // tap a player on a leaderboard: { kind, pos, w, v, me, best, team: [k], heroes: [{ k, lv, st, a }], items: [{ k, v, t, tv, h }] } or null
+  const playerProfile = (kind, pos) => call('player_profile', { p_kind: kind, p_pos: pos });
   // when the official beta closes (supabase/close.sql): a time, or null while it stays open
   const betaClose = async () => { const { data, error } = await (await ready()).rpc('beta_close'); if (error) throw error; return data; };   // also signed out
 
@@ -140,5 +142,5 @@
     return data === true;
   }
 
-  window.PXCloud = { ready, hasSession, betaClose, user, standardWallet, signIn, signOut, load, save, summon, arenaState, arenaStart, arenaFinish, arenaRivals, arenaBuy, itemsState, itemChest, itemTrash, itemWear, itemSell, itemMarket, itemBuy, pioneerState, pioneerOrder, pioneerCheck, pioneerList, username, setUsername, resetUsername, leaderboard, referralInfo, useReferral, claimReferral, testers, topPlayers, review, playerCount, isDev };
+  window.PXCloud = { ready, hasSession, betaClose, playerProfile, user, standardWallet, signIn, signOut, load, save, summon, arenaState, arenaStart, arenaFinish, arenaRivals, arenaBuy, itemsState, itemChest, itemTrash, itemWear, itemSell, itemMarket, itemBuy, pioneerState, pioneerOrder, pioneerCheck, pioneerList, username, setUsername, resetUsername, leaderboard, referralInfo, useReferral, claimReferral, testers, topPlayers, review, playerCount, isDev };
 })();

@@ -24,7 +24,7 @@
 <title>PIXELORIA — Demo</title>
 <meta name="description" content="PIXELORIA: a pixel auto-battler. Summon heroes, clear waves of yokai, climb three worlds and earn MAGIC FIRE. Open beta, free to play.">
 <link rel="icon" type="image/png" href="sprites/favicon.png?v=4"><link rel="apple-touch-icon" href="sprites/icon-180.png?v=4">
-<script src="cloud.js?v=c9f98880"></script>
+<script src="cloud.js?v=68bdd2a5"></script>
 <meta property="og:type" content="website">
 <meta property="og:title" content="PIXELORIA — Open beta">
 <meta property="og:description" content="Summon heroes, clear waves of yokai, climb three worlds and earn MAGIC FIRE. Open beta, free to play in your browser.">
@@ -296,6 +296,7 @@ b{font-weight:700}
 .rkP{position:relative;flex:none;width:424px;height:508px;background:#23124e 0 0/800% 100%;image-rendering:pixelated;animation:rfB 1s steps(8) infinite}
 .rkPt,.rkPf,.rkS{position:absolute;text-align:center;line-height:20px;white-space:nowrap}.rkPt{left:0;right:0;top:86px;font-size:16px}.rkPt b{color:#ffe27a}.rkPf{left:0;right:0;bottom:8px;color:#ffe9b0}
 .rkS{width:132px;overflow:hidden}.rkS b{display:block;color:#ffe27a}.rkS.me span{color:#7dff8a}.rkS1{left:146px;top:372px}.rkS2{left:10px;top:400px}.rkS3{left:282px;top:420px}
+.rkR.go,.rkS.go{cursor:pointer}.rkR.go:hover{filter:brightness(1.25)}.rkS.go:hover span{text-decoration:underline}
 .rkR u{text-decoration:none;color:#ffb0d0}.rkR u,.rkR i,.rkR span{white-space:nowrap}.rkR span{min-width:0;overflow:hidden;text-align:left}.rkS span{display:inline-block}
 .rkTabs{display:flex;gap:8px;margin:4px 0 8px}.rkTabs .btn{position:relative;flex:1;height:44px;background:#3a3480}.rkTabs .btn.on{background:#b8700e}
 .rkSub{color:#cfc8ff;margin-bottom:6px}
@@ -1830,12 +1831,13 @@ function rankRender(){const T=RK.T[RK.tab],L=$('rkL');$('rkTabs').innerHTML='';
   for(const k in RK.T){const b=document.createElement('button');b.className='btn ol'+(k===RK.tab?' on':'');b.textContent=RK.T[k][0];b.onclick=()=>{RK.tab=k;rankRender();};$('rkTabs').appendChild(b);}
   $('rkSub').textContent=T[1];L.innerHTML='';$('rkMe').textContent='';
   $('rkP').querySelectorAll('.rkS').forEach(e=>e.remove());for(const p of [1,2,3]){const r=RK.d&&!RK.d.err&&RK.d.earned.find(r=>r.pos===p),e=document.createElement('div'),b=document.createElement('b'),s=document.createElement('span'); // who would win right now
-    e.className='rkS rkS'+p+(r&&r.me?' me':'');b.textContent=RK.win(p);s.textContent=r?r.w:RK.d&&!RK.d.err?'OPEN':'';e.append(b,s);$('rkP').appendChild(e);for(let i=1;i<5&&s.offsetWidth>128;i++)s.style.letterSpacing=-i+'px';} // long names move closer together
+    e.className='rkS rkS'+p+(r&&r.me?' me':'');if(r&&window.PxItems?.spy){e.classList.add('go');e.onclick=()=>rankSpy('earned',r);}b.textContent=RK.win(p);s.textContent=r?r.w:RK.d&&!RK.d.err?'OPEN':'';e.append(b,s);$('rkP').appendChild(e);for(let i=1;i<5&&s.offsetWidth>128;i++)s.style.letterSpacing=-i+'px';} // long names move closer together
   if(!RK.d||RK.d.err){L.textContent=RK.d?RK.d.err:'Loading...';return;}
   const rows=RK.d[RK.tab];if(!rows.length)L.textContent='Nobody here yet. Be the first!';
-  rows.forEach(r=>{const e=document.createElement('div');e.className='rkR p'+r.pos+(r.me?' me':'');
+  rows.forEach(r=>{const e=document.createElement('div');e.className='rkR p'+r.pos+(r.me?' me':'');if(window.PxItems?.spy){e.classList.add('go');e.title='See the heroes and items of '+r.w;e.onclick=()=>rankSpy(RK.tab,r);}
     for(const [t,x] of [['b','#'+r.pos],['span',r.w+(r.me?' (YOU)':'')],...(RK.tab==='earned'&&r.pos<4?[['u']]:[]),['i']]){const c=document.createElement(t);if(x)c.textContent=x;else c.innerHTML=ic(t==='u'?'+'+(4-r.pos)+' 🌙':T[2](r.v));e.appendChild(c);}L.appendChild(e);});
   const m=RK.d.me[RK.tab];$('rkMe').innerHTML=m?ic('YOU: #'+m.pos+' OF '+RK.d.players+' · '+T[2](m.v)):'You are not on this list yet';}
+function rankSpy(kind,r){const T=RK.T[kind];PxItems.spy(kind,r.pos,ic('#'+r.pos+' '+T[0]+' · '+T[2](r.v)));}
 async function openRanks(){RK.d=null;rankRender();$('mRank').classList.add('show');
   if(!window.PXCloud||!PXCloud.hasSession()){RK.d={err:'Sign in with your wallet to see the leaderboards.'};rankRender();return;}
   try{if(CLOUD.on)await cloudPush(true);RK.d=await PXCloud.leaderboard();}catch(e){console.warn('leaderboard',e);RK.d={err:'The leaderboards are not reachable right now. Try again in a moment.'};}
@@ -3258,7 +3260,7 @@ POOL ${fmtT(e.T.bal)}   STREAK ${e.streak}`;}
 <script src="look/farm-time.js?v=97d7f640"></script>
 <script src="look/item-data.js?v=59aee9ec"></script>
 <script src="look/item-win.js?v=1ddb4180"></script>
-<script src="look/items.js?v=c68c40dd"></script>
+<script src="look/items.js?v=d6eff8aa"></script>
 <script src="look/sol-pay.js?v=6b3e9c7d"></script>
 <script src="look/pioneer.js?v=e2ff1f67"></script>
 </body>

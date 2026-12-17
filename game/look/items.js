@@ -62,6 +62,7 @@ css.textContent = `
 #itS .slot{position:absolute;width:88px;height:88px;cursor:pointer}#itS .slot:hover .pic{filter:brightness(1.15)}
 #itS .none{position:absolute;left:328px;top:200px;width:352px;text-align:center;line-height:22px;color:#b8b0dc}
 #itS .ub.sq>*{margin:0}#itS .ub.tab.on{filter:none}
+#itS .c.sp{height:110px;margin:0 0 8px;background:#1b1238;box-shadow:inset 0 0 0 2px var(--rc)}#itS .c.sp.on{background:#3a2470;box-shadow:inset 0 0 0 4px #ffd84a}#itS .c.sp .tm{position:absolute;left:2px;top:2px;background:#b8700e;color:#fff;font-size:12px;line-height:14px;padding:0 3px;font-weight:normal}
 #itS .ln{position:absolute;height:20px;line-height:20px;white-space:nowrap}
 #itGot{position:absolute;inset:0;background:rgba(10,4,22,.9);z-index:2;box-shadow:0 0 0 1000px rgba(10,4,22,.9);cursor:pointer}#itGot .pop{animation:arPop .35s steps(6) both}#itGot .shake{animation:itSh .12s steps(2) infinite}@keyframes itSh{0%{transform:translate(-4px,0)}50%{transform:translate(4px,-2px)}}
 #itGot .mid{left:0;width:960px;z-index:3}#itGot .ub{z-index:6}#itGot .rise{z-index:2;width:176px;height:176px;filter:brightness(0) drop-shadow(4px 0 0 var(--rc)) drop-shadow(-4px 0 0 var(--rc)) drop-shadow(0 4px 0 var(--rc)) drop-shadow(0 -4px 0 var(--rc));animation:itRise .7s steps(14) both}@keyframes itRise{0%{transform:translateY(120px) scale(.12)}70%{transform:translateY(-14px) scale(.8)}100%{transform:translateY(0) scale(.94)}}#itGot .slam{z-index:2;animation:itSlam .32s steps(7) both}#itGot .slam.word{z-index:3;animation-delay:.12s;animation-duration:.36s}@keyframes itSlam{0%{transform:scale(2.6);opacity:0}30%{opacity:1}70%{transform:scale(.92)}100%{transform:scale(1)}}#itGot .in{animation:itIn .24s steps(4) both}@keyframes itIn{0%{transform:translateY(14px);opacity:0}}#itGot .blink{animation:itBl 1s steps(2) infinite}@keyframes itBl{50%{opacity:.45}}#itGot .knock{animation:itKn .18s steps(4)}@keyframes itKn{0%{transform:scale(1)}40%{transform:translateY(-16px) scale(1.14)}100%{transform:scale(1)}}#itGot .one{position:absolute;width:140px;height:136px;animation:arPop .3s steps(5) both}#itGot .one .t{position:absolute;left:-6px;right:-6px;top:90px;text-align:center;white-space:nowrap;line-height:20px;letter-spacing:-1px}
@@ -88,8 +89,37 @@ function open(p = 'bag', k, id) {
   box = el('<div id="itS" class="ol"></div>'); root.append(box); label(400, 260, 'LOADING...', '#ffd84a', 'p16', box); window.ItemWin?.load(); refresh(true); SH.refresh(); load().then(() => box && !$('itGot') && render());
 }
 function close() {
-  if (!box || busy) return; box.remove(); box = null; sfx('tap');
+  if (!box || busy) return; box.remove(); box = null; sfx('tap'); if (page === 'spy') { spy = null; page = 'bag'; root.style.zIndex = ''; }
   if (solo) { solo = false; root.classList.remove('show'); root.innerHTML = ''; if ($('mHero').classList.contains('show')) renderHeroes(); SH.redraw(); } else if (A.on && !A.M) D.pick();
+}
+/* ---------- another player: their heroes and what they wear. Opened from a leaderboard (supabase/beta.sql player_profile). Look only ---------- */
+let spy = null; // { d: the profile, k: the hero shown, it: the item tapped, err }
+async function openSpy(kind, pos, line) {
+  if (box || !window.PXCloud) return; solo = true; root.innerHTML = ''; root.classList.add('show'); root.style.zIndex = 80; inspClose(); $('devP').classList.remove('show');
+  spy = { d: null, k: null, it: null, err: '', line }; page = 'spy'; clean(); sfx('tap'); box = el('<div id="itS" class="ol"></div>'); root.append(box); render();
+  const me = spy; try { const d = await PXCloud.playerProfile(kind, pos); if (me !== spy) return; if (!d) me.err = 'THIS PLACE CHANGED. OPEN THE LEADERBOARD AGAIN';
+    else { d.heroes = d.heroes.filter((h) => HEROES[h.k]); d.items = d.items.filter((i) => BY[i.k] && HEROES[i.h]); d.team = d.team.filter((k) => d.heroes.some((h) => h.k === k)); me.d = d; me.k = spyHeroes()[0]?.k || null;
+      me.sums = {}; for (const k of new Set(d.items.map((i) => i.h))) me.sums[k] = X.bonuses(d.items.filter((i) => i.h === k), HEROES[k].elem); } }
+  catch (e) { console.warn('player profile', e); if (me === spy) me.err = 'NOT REACHABLE RIGHT NOW. TRY AGAIN'; }
+  await load(); window.ItemWin?.load(); if (me === spy && box) render();
+}
+const HR = { M: 0, L: 1, E: 2, R: 3 };
+const spyHeroes = () => { const P = spy.d, t = (k) => { const i = P.team.indexOf(k); return i < 0 ? 9 : i; }; return [...P.heroes].sort((a, b) => t(a.k) - t(b.k) || HR[HEROES[a.k].rar] - HR[HEROES[b.k].rar] || b.lv - a.lv || (a.k < b.k ? -1 : 1)); };
+function spyPage() {
+  const P = spy?.d; put(pic('head', 0, 'position:absolute;left:0;top:0').replace('"pic', '"wd pic')); label(16, 10, 'PLAYER', '#ffd84a', 'p16', box); button(900, 0, 54, 42, mi('x'), 'grey', close, box).id = 'itX';
+  if (!P) return void mid(0, 960, 250, spy?.err || 'LOADING...', spy?.err ? '#ff9aa8' : '#ffd84a', 'p16');
+  mid(150, 600, 10, P.w + (P.me ? ' (YOU)' : ''), P.me ? '#7dff8a' : '#fff', 'p16'); 
+  const H = spyHeroes(); if (!H.length) return void mid(0, 960, 250, 'NO HEROES YET', '#b8b0dc', 'p16');
+  const n = H.findIndex((h) => h.k === spy.k), h = H[n], d = HEROES[h.k], wears2 = (s) => P.items.find((i) => i.h === h.k && BY[i.k].slot === s), step = (v) => tap(() => { spy.k = H[(n + v + H.length) % H.length].k; spy.it = null; });
+  if (H.length > 1) { button(16, 60, 46, 38, '&lt;', 'grey', step(-1), box).id = 'spPrev'; button(258, 60, 46, 38, '&gt;', 'grey', step(1), box).id = 'spNext'; }
+  mid(60, 200, 62, d.name, RAR[d.rar].c, 'p16'); mid(60, 200, 80, 'LV ' + h.lv + (h.st ? ' · ' + '★'.repeat(h.st) : '') + (h.a ? ' · ASC ' + h.a : '') + (P.team.includes(h.k) ? ' · TEAM' : ''), '#b8b0dc');
+  put(art('stage', 0, at(106, 104))); put(LOOK.live(h.k, 54, 120, 25, 117, at(106, 112) + 'background:none;box-shadow:none'));
+  ['weapon', 'armor', 'boots', 'crown', 'ring', 'wing'].forEach((s, i) => { const w = wears2(s), e = put(`<div class="slot" data-s="${s}" title="${SLOTS[s]}" style="left:${i < 3 ? 16 : 216}px;top:${104 + i % 3 * 90}px">${w ? icon(w.k, 0, 0) : art('tile', 5, at(0, 0)) + art('ghost', SLOT.indexOf(s), at(4, 4))}${w && spy.it === w ? art('tile', 6, at(0, 0)) : ''}</div>`); e.onclick = tap(() => { spy.it = w || null; }); });
+  const b = spy.sums[h.k] || {}; [['atk', 'ATK'], ['hp', 'HP'], ['speed', 'SPEED'], ['mana', 'MANA'], ['heal', 'HEAL'], ['skill', 'SKILL']].forEach(([s, t], i) => ln(18 + i % 2 * 142, 378 + Math.floor(i / 2) * 21, sg(s) + t + ' ' + plus(b[s] || 0, !!b[s]), b[s] ? '#fff' : '#8f88b4'));
+  { const v = ['token', 'shard'].map((s) => Math.min(X.CAP, P.team.reduce((a, k) => a + (spy.sums[k]?.[s] || 0), 0))); mid(12, 296, 444, 'TEAM ' + ['token', 'shard'].map((s, i) => sg(s) + (v[i] >= X.CAP ? '<span style="color:#ffd84a">MAX ' + X.CAP + '%</span>' : plus(v[i], v[i]))).join(' &nbsp;'), '#b8b0dc'); }
+  mid(328, 352, 62, spy.line || '', '#ffd84a'); mid(328, 352, 494, 'HEROES ' + H.length + ' · ITEMS WORN ' + P.items.length, '#b8b0dc'); const g = put('<div id="itG"></div>');
+  for (const q of H) { const e = HEROES[q.k], c = el(`<div class="c sp${q.k === h.k ? ' on' : ''}" style="--rc:${RAR[e.rar].c}">${pic('faces', D.kit.ORDER.indexOf(q.k), at(12, 4))}${P.team.includes(q.k) ? '<b class="tm">TEAM</b>' : ''}<div class="t" style="top:88px">LV ${q.lv}${q.st ? ' <span style="color:#ffd84a">' + q.st + '★</span>' : ''}</div><div class="t" style="top:68px;font-size:14px;color:${RAR[e.rar].c}">${e.name}</div></div>`); c.onclick = tap(() => { spy.k = q.k; spy.it = null; }); g.append(c); }
+  if (spy.it) detail(spy.it); else mid(700, 248, 248, P.items.some((i) => i.h === h.k) ? 'TAP AN ITEM' : 'NOTHING WORN', '#8f88c0');
 }
 const clean = () => { pick = null; bin = null; ask = false; selling = 0; mine = false; slot = rar = 'all'; };
 const go = (p) => { page = p; clean(); if (p === 'bag') viewed(); sfx('tap'); refresh(); render(); };
@@ -102,6 +132,7 @@ const tap = (f) => () => { f(); ask = false; selling = 0; sfx('tap'); render(); 
 
 function render() {
   if (!box) return; const key = [page, slot, rar, sort, mine].join(), top = seen === key ? $('itG')?.scrollTop || 0 : 0; seen = key; box.innerHTML = ''; put = (h) => { const e = el(h); box.append(e); return e; };
+  if (page === 'spy') return spyPage();
   put(pic('head', 0, 'position:absolute;left:0;top:0').replace('"pic', '"wd pic')); label(16, 10, 'ITEMS', '#ffd84a', 'p16', box); if (mode() === 'local') label(102, 12, 'TEST', '#ff9a3d', '', box);
   for (const [p, n, i, x, w] of [['bag', 'MY ITEMS', 'bag', 150, 150], ['chest', 'CHEST', 'chest', 302, 118], ['market', 'MARKET', 'sale', 422, 130]]) { const b = button(x, 0, w, 42, sg(i) + n, page === p ? 'gold' : 'violet', () => { if (busy) return; if (p === 'market') openShop(); else if (page !== p) go(p); }, box); b.classList.add('tab'); b.id = 'itT-' + p; }
   put(`<div style="${at(556, 1)}width:176px;height:40px">${art('purse', 0, at(0, 0))}${art('sign', 5, at(10, 7))}<div class="at p16" style="right:14px;top:10px;color:#ffd84a">${price(ecoBal())}</div></div>`); put(SH.purse('left:738px;top:1px'));
@@ -118,7 +149,7 @@ function grid(L, f, none) {
 // the panel on the right. i = a real item, or { k } for one from the list of all items
 function detail(i) {
   if (!i) return void mid(700, 248, 248, items.length || page !== 'bag' ? 'TAP AN ITEM' : 'NO ITEMS YET', '#8f88c0');
-  const q = BY[i.k], R = IR[q.rar], real = !!i.t, k = page === 'bag' ? hk : null, ok = (s) => !k || fits(s, k), [a, b] = X.mainRange(q); put(`<div>${icon(i.k, 736, 62, 4)}</div>`);
+  const q = BY[i.k], R = IR[q.rar], real = !!i.t, k = page === 'bag' ? hk : page === 'spy' ? spy.k : null, ok = (s) => !k || fits(s, k), [a, b] = X.mainRange(q); put(`<div>${icon(i.k, 736, 62, 4)}</div>`);
   mid(700, 248, 246, q.n, R.c); mid(700, 248, 266, (q.rar === 'C' ? 'RAREST' : R.n) + ' · ' + SLOTS[q.slot], '#b8b0dc');
   const line = (y, s, v) => ln(710, y, sg(s) + STATS[s].n + ' ' + plus(v, ok(s)), ok(s) ? '#fff' : '#8f88b4');
   if (real) { line(292, q.stat, i.v); line(316, i.t, i.tv); const odd = [q.stat, i.t].find((s) => !ok(s)); mid(700, 248, 340, odd ? 'NEEDS A ' + STATS[odd].n.split(' ')[0] + ' HERO' : 'GRADE ' + grade(i) + ' · ' + X.quality(i) + '%', odd ? '#ff9a7a' : '#8f88c0'); }
@@ -404,6 +435,6 @@ setInterval(() => { if (mode() !== 'local') return; const i = loc.items.find((q)
 /* ---------- ways in ---------- */
 const count = (k) => worn().filter((i) => i.h === k).length;
 document.addEventListener('click', (e) => { const b = e.target.closest?.('.gearB'); if (b) open('bag', b.dataset.k); }); // on the hero page (LOOK.sheet)
-window.PxItems = { gift: (i) => { if (mode() === 'local') { loc.items.unshift({ id: loc.id++, ...i }); take(loc); } }, openShop, banner, chest: buy, trash, item, of, team, open, close, refresh, soon, take, count, sign: sg, medal, get box() { return box; }, get items() { return items; }, get hist() { return hist; }, get shop() { return shop; }, get known() { return known; } };
+window.PxItems = { spy: openSpy, gift: (i) => { if (mode() === 'local') { loc.items.unshift({ id: loc.id++, ...i }); take(loc); } }, openShop, banner, chest: buy, trash, item, of, team, open, close, refresh, soon, take, count, sign: sg, medal, get box() { return box; }, get items() { return items; }, get hist() { return hist; }, get shop() { return shop; }, get known() { return known; } };
 sum(); if (known) changed(); if (S.heroes?.length) { refreshStats(); buildCards(); } mkBadge(); hud(); refresh(true);
 })();
