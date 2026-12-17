@@ -480,7 +480,7 @@ footer{text-align:center;font:14px 'Silkscreen',monospace;color:var(--mut);paddi
   <ul>
     <li>The bag holds <b>300 items</b>. When it is full, no more chests open until there is room.</li>
     <li>Tap <b>TRASH</b> on an item, or <b>THROW AWAY</b> under the bag to mark many at once. <b>ALL RARE</b> and <b>ALL EPIC</b> mark a whole rarity. The second tap throws them away, and they are <b>gone for good</b>.</li>
-    <li>Every item thrown away has a <b>1.5% chance</b> to leave <b>1 or 2 Shards</b>: about one Shard for every 45 items.</li>
+    <li>Every item thrown away has a <b>0.75% chance</b> to leave <b>1 or 2 Shards</b>: about one Shard for every 90 items.</li>
     <li>Items a hero wears and items that are for sale can't be thrown away.</li>
   </ul>
   <!-- items -->
@@ -613,12 +613,12 @@ footer{text-align:center;font:14px 'Silkscreen',monospace;color:var(--mut);paddi
   </div>
   <h3>Where to get them</h3>
   <ul>
-    <li><b>Boss drops:</b> each boss has a small chance: <b>0.6% on 1-1</b>, rising each stage, up to <b>2.77% on 3-10</b>.</li>
+    <li><b>Boss drops:</b> each boss has a small chance: <b>0.3% on 1-1</b>, rising each stage, up to <b>1.39% on 3-10</b>.</li>
     <li><b>SHRINE BLESSING</b> (or Premium): +25% on that chance for 24 h.</li>
     <li><b>OFFLINE FARM:</b> beats a boss every 15 minutes while you're away, each with the same chance.</li>
     <li><b>SHOP:</b> 100,000 each (1, 5 or 15).</li>
     <li><b>ARENA SHOP:</b> 200 Medals each, 3 a week.</li>
-    <li><b>TRASH:</b> every <a href="#items">item</a> you throw away has a 1.5% chance to leave 1 or 2.</li>
+    <li><b>TRASH:</b> every <a href="#items">item</a> you throw away has a 0.75% chance to leave 1 or 2.</li>
     <li><b>MARKET:</b> from other players, once it opens at the official launch.</li>
   </ul>
   <div class="tbl"><table id="shardT"></table></div>
@@ -903,9 +903,9 @@ const EN=[
  ['boss','MR. TORTOL','dark',2600,42,16,250,'1 BOSS','World 1 boss.',1],
  ['tlord','TENGU LORD','wind',2800,46,18,320,'2 BOSS','Calls in 2 TENGU every 7 s.',1],
  ['shogun','DEMON SHOGUN','dark',3200,52,17,420,'3 BOSS','SHIELD 25% of HP, and ENRAGES under half HP: +50% ATK and speed.',1]];
-const WORLDS=[['SAKURA DISTRICT','bg-1','MR. TORTOL','dark',1,'Ninja, Oni Brute, Yurei, Onibi Skull, Slime','Cherry blossoms fall over the red bridges.','0.6% - 1.27%'],
- ['BAMBOO FOREST','bg-2','TENGU LORD','wind',3,'Ninja, Tengu, Kappa, Kaeru, Yurei','Fireflies and falling leaves in the bamboo.','1.35% - 2.02%'],
- ['ONI FORTRESS','bg-3','DEMON SHOGUN','dark',4,'Oni Guard, Bakudan, Oni Brute, Onibi Skull, Ninja','Lava cracks and the shogun\'s castle.','2.1% - 2.77%']];
+const WORLDS=[['SAKURA DISTRICT','bg-1','MR. TORTOL','dark',1,'Ninja, Oni Brute, Yurei, Onibi Skull, Slime','Cherry blossoms fall over the red bridges.','0.3% - 0.64%'],
+ ['BAMBOO FOREST','bg-2','TENGU LORD','wind',3,'Ninja, Tengu, Kappa, Kaeru, Yurei','Fireflies and falling leaves in the bamboo.','0.68% - 1.01%'],
+ ['ONI FORTRESS','bg-3','DEMON SHOGUN','dark',4,'Oni Guard, Bakudan, Oni Brute, Onibi Skull, Ninja','Lava cracks and the shogun\'s castle.','1.05% - 1.39%']];
 
 // banner: the team faces the yokai
 (function(){const b=$('banner'),hu=(k,x,cls='')=>`<div class="u hs ${cls}" style="left:${x}px;background-image:url(${HERO_ART}${k}.png);animation-delay:${(-Math.random()).toFixed(2)}s"></div>`,u=(k,x,s,fl,cls='')=>`<div class="u spr ${s} ${fl?'flip':''} ${cls}" style="left:${x}px;background-image:url(sprites/${k}.png);animation-delay:${(-Math.random()).toFixed(2)}s"></div>`;
@@ -970,7 +970,7 @@ function pityCalc(){const a=Math.max(0,Math.min(59,+$('pyA').value||0)),N=Math.m
 ['pyA','pyN'].forEach(i=>$(i).oninput=pityCalc);pityCalc();
 
 // shards per stage
-const shardCh=s=>Math.min(.10,.02+.0025*(s-1))*.3,pct=v=>(Math.floor(v*1e4+1e-6)/100).toFixed(2)+'%';
+const shardCh=s=>Math.min(.10,.02+.0025*(s-1))*.15,pct=v=>(v*100).toFixed(2)+'%';
 $('shardT').innerHTML='<tr><th>Stage</th><th class="n">Boss Shard chance</th><th class="n">With BLESSING</th><th class="n">Bosses for 1 Shard (avg)</th></tr>'+
   [1,5,10,11,20,21,30].map(s=>`<tr><td>${Math.ceil(s/10)}-${(s-1)%10+1}</td><td class="n">${pct(shardCh(s))}</td><td class="n">${pct(shardCh(s)*1.25)}</td><td class="n">${Math.round(1/shardCh(s))}</td></tr>`).join('');
 
@@ -1014,7 +1014,7 @@ $('numT').innerHTML='<tr><th>Thing</th><th>Value</th></tr>'+[
  ['Level','LV 1-100 · +8% stats per level · cost 500 x 1.059^(LV-1)'],['Level cap','LV 20, +20 per ASCEND (LV 100 at ASC 4)'],
  ['Star up','dupes 1/2/3/4/5 · +20% stats per ★'],['Ascend','Shards 1/2/3/4/5 · +10% stats per ASC'],
  ['Summon','200,000 x1 · 2,000,000 x10 · R 62% · E 27% · L 9% · M 2%'],['Pity','LEGEND+ by 20 · MYTHIC soft pity from 46 (+6%/summon) · MYTHIC at 60'],
- ['Shard','shop 100,000 · boss 0.6%-2.77%'],['Boosts (24 h)','x2 SPEED 500,000 · AUTO SKILL 200,000 · BLESSING 200,000 (+25% Shard luck)'],
+ ['Shard','shop 100,000 · boss 0.3%-1.39%'],['Boosts (24 h)','x2 SPEED 500,000 · AUTO SKILL 200,000 · BLESSING 200,000 (+25% Shard luck)'],
  ['Offline Farm','200,000 / 1 day · 500,000 / 3 days · the only offline income · no time cap · boss every 15 min'],['Offline','nothing without OFFLINE FARM · report after 1+ minute away'],
  ['Premium','free in the beta · 7 days · speed + auto + blessing + 10% MAGIC FIRE'],['Token','MAGIC FIRE ($MAGIC) · 1B supply · 300M Reward Pool · 30M / day budget'],
  ['Drops','weight x 0.2 x pool scale x (1 + streak + premium + items) · +3% per wave · x0.8 per kill at x2 speed'],

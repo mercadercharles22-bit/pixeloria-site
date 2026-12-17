@@ -37,7 +37,7 @@ const CAP = 15; // MAGIC FIRE and Shard luck of the whole team together, in %
 const CHEST = 100; // Medals for one Arena Chest,
 const CHEST_T = 25000; // or this much MAGIC FIRE. 1, 5 or 10 at once
 const BAG = 300; // the most items a player can hold when opening chests
-const TRASH = .015; // the chance that an item thrown away leaves 1 or 2 Shards
+const TRASH = .0075; // the chance that an item thrown away leaves 1 or 2 Shards
 const FEE = .10; // the market keeps 10%, like the Marketplace
 
 // k: the order here is the order of the pictures in look/item-art/i-items.png
