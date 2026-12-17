@@ -35,10 +35,10 @@ async function soon() { if (mode() !== 'server') return; for (let k = 0; k < 3; 
 setInterval(() => { if (mode() === 'server' && !known && !document.hidden && Date.now() - askedAt > 10000) refresh(true); }, 3000);
 
 /* ---------- pictures ---------- */
-const SZ = { items: [40, 40, 50], tile: [44, 44, 7], ghost: [40, 40, 6], sign: [13, 13, 20], chest: [112, 100, 10], rays: [200, 200, 10], stage: [54, 134, 1], purse: [88, 20, 1], aura: [44, 44, 48], spark: [44, 44, 48], glint: [40, 40, 16], edge: [44, 44, 16], inv: [76, 70, 1] };
+const SZ = { items: [40, 40, 50], tile: [44, 44, 7], ghost: [40, 40, 6], sign: [13, 13, 21], chest: [112, 100, 10], rays: [200, 200, 10], stage: [54, 134, 1], purse: [88, 20, 1], aura: [44, 44, 48], spark: [44, 44, 48], glint: [40, 40, 16], edge: [44, 44, 16], inv: [76, 70, 1] };
 for (const n of [...Object.keys(SZ), 'bg', 'card']) { const i = new Image(); i.src = DIR + 'i-' + n + '.png'; }
 const art = (n, f = 0, css = '', z = 2) => { const [w, h, c] = SZ[n]; return `<i class="pic" style="width:${w * z}px;height:${h * z}px;background:url(${DIR}i-${n}.png) -${f * w * z}px 0/${c * w * z}px ${h * z}px no-repeat;${css}"></i>`; };
-const SIGN = ['atk', 'hp', 'speed', 'mana', 'heal', 'token', 'shard', 'skill', 'weapon', 'armor', 'boots', 'ring', 'wing', 'crown', 'chest', 'bag', 'sale', 'on', 'all', 'trash'], ELE = ['fire', 'water', 'wind', 'light', 'dark'], INL = 'vertical-align:middle;margin:-8px 2px -6px;';
+const SIGN = ['atk', 'hp', 'speed', 'mana', 'heal', 'token', 'shard', 'skill', 'weapon', 'armor', 'boots', 'ring', 'wing', 'crown', 'chest', 'bag', 'sale', 'on', 'all', 'trash', 'auto'], ELE = ['fire', 'water', 'wind', 'light', 'dark'], INL = 'vertical-align:middle;margin:-8px 2px -6px;';
 const sg = (n, css = '') => (ELE.includes(n) ? pic('elem', D.kit.ELS.indexOf(n), INL + css) : art('sign', SIGN.indexOf(n), INL + css)), medal = () => SH.art('mini', 0, INL);
 const at = (x, y) => `position:absolute;left:${x}px;top:${y}px;`;
 // LEGEND, MYTHIC and CROWN items shine: a light behind them, a streak across their shape, sparkles on top. All in 16 steps, never two in the same step
@@ -136,8 +136,9 @@ function bag() {
   mid(60, 200, 62, d.name, RAR[d.rar].c, 'p16'); mid(60, 200, 80, 'LV ' + S.owned[hk] + (S.team.includes(hk) ? ' · IN TEAM' : ''), '#b8b0dc');
   put(art('stage', 0, at(106, 104))); put(LOOK.live(hk, 54, 120, 25, 117, at(106, 112) + 'background:none;box-shadow:none')); // the hero between the slots
   ['weapon', 'armor', 'boots', 'crown', 'ring', 'wing'].forEach((s, i) => { const w = wears(hk, s), e = put(`<div class="slot" data-s="${s}" title="${SLOTS[s]}" style="left:${i < 3 ? 16 : 216}px;top:${104 + i % 3 * 90}px">${w ? icon(w.k, 0, 0) : art('tile', 5, at(0, 0)) + art('ghost', SLOT.indexOf(s), at(4, 4))}${w && pick === w.id ? art('tile', 6, at(0, 0)) : ''}</div>`); e.onclick = tap(() => { slot = s; pick = w ? w.id : null; }); });
-  const b = sums[hk] || {}; [['atk', 'ATK'], ['hp', 'HP'], ['speed', 'SPEED'], ['mana', 'MANA'], ['heal', 'HEAL'], ['skill', 'SKILL']].forEach(([s, t], i) => ln(18 + i % 2 * 142, 382 + Math.floor(i / 2) * 22, sg(s) + t + ' ' + plus(b[s] || 0, b[s]), b[s] ? '#fff' : '#8f88b4')); // what it all adds up to
-  mid(12, 296, 454, 'WHOLE TEAM, ' + X.CAP + '% AT MOST', '#b8b0dc'); ['token', 'shard'].forEach((s, i) => { const v = Math.round(team(s) * 100); mid(12, 296, 478 + i * 22, sg(s) + (i ? 'SHARD LUCK ' : 'MAGIC FIRE ') + plus(v, v), v ? '#fff' : '#8f88b4'); });
+  const b = sums[hk] || {}; [['atk', 'ATK'], ['hp', 'HP'], ['speed', 'SPEED'], ['mana', 'MANA'], ['heal', 'HEAL'], ['skill', 'SKILL']].forEach(([s, t], i) => ln(18 + i % 2 * 142, 378 + Math.floor(i / 2) * 21, sg(s) + t + ' ' + plus(b[s] || 0, !!b[s]), b[s] ? '#fff' : '#8f88b4')); // what it all adds up to
+  { const v = ['token', 'shard'].map((s) => Math.round(team(s) * 100)), e = mid(12, 296, 444, 'TEAM ' + ['token', 'shard'].map((s, i) => sg(s) + (v[i] >= X.CAP ? '<span style="color:#ffd84a">MAX ' + X.CAP + '%</span>' : plus(v[i], v[i]))).join(' &nbsp;'), '#b8b0dc'); e.title = 'MAGIC FIRE and Shard luck count for the whole team, ' + X.CAP + '% at most'; }
+  if (items.length) [[d.name, () => [hk]], ['WHOLE TEAM', () => S.team.filter((k) => S.owned[k])]].forEach(([t, who], i) => { const b = button(14 + i * 148, 468, 144, 56, '<span class="two"><span style="display:block;color:#fff">' + sg('auto') + 'AUTO EQUIP</span><span style="display:block;color:#eaffd8">' + t + '</span></span>', i ? 'blue' : 'green', () => auto(who()), box); b.id = i ? 'itAutoT' : 'itAuto'; b.title = i ? 'Share out the best items among the heroes in your team' : 'The best free items for ' + d.name + '. Items on other heroes stay there'; if (busy || !known || mode() === 'out') b.disabled = true; });
   const L = items.filter((i) => slot === 'all' || BY[i.k].slot === slot).sort((p, q) => RK.indexOf(BY[q.k].rar) - RK.indexOf(BY[p.k].rar) || BY[p.k].i - BY[q.k].i || q.v - p.v);
   grid(L, (i) => (i.w ? '<span style="color:#ffd84a">ON ITS WAY</span>' : sg(BY[i.k].stat) + plus(i.v)), !known ? 'LOADING...' : (items.length ? 'NOTHING FOR THIS SLOT YET.' : 'YOUR BAG IS EMPTY.') + '<br><br>ITEMS COME OUT OF THE<br>ARENA CHEST. YOU PAY WITH<br>MAGIC FIRE OR ARENA MEDALS.');
   if (!L.length && known) button(404, 360, 200, 54, sg('chest') + 'TO THE CHEST', 'gold', () => go('chest'), box).id = 'itGo';
@@ -292,6 +293,27 @@ async function wear(i, k) {
   if (busy) return; if (mode() === 'local') { if (k) { const w = wears(k, BY[i.k].slot); if (w) delete w.h; i.h = k; } else delete i.h; take(loc); render(); }
   else if (!(await tell(async () => { let r = await PXCloud.itemWear(i.id, k); if (r.no === 'hero') { saveGame(); await cloudSettle(); r = await PXCloud.itemWear(i.id, k); } return r; }))) return; // a hero just summoned is not in the server's save yet
   sfx(k ? 'star' : 'tap');
+}
+// AUTO EQUIP. How much an item is worth to a hero: its bonuses measured against the best there are, so a rarer item nearly always wins.
+// A skill bonus of another element is worth nothing, healing counts half for a hero who does not heal
+const TOP = (s) => STATS[s].v.C[1], USE = { hp: .9, mana: .9, shard: .8 };
+const worth = (i, k) => [[BY[i.k].stat, i.v], [i.t, i.tv]].reduce((a, [s, v]) => a + (fits(s, k) ? v / TOP(s) * (s === 'heal' ? (HEROES[k].heal ? 1 : .5) : USE[s] || 1) : 0), 0);
+// the best way to share out the items of every slot among these heroes: [item, hero], only what has to change.
+// Items for sale or on their way are left alone, and so is what heroes outside the list wear
+function best(H) {
+  const out = []; for (const s of SLOT) {
+    let T = new Map([[0, [0, []]]]); // which heroes have one already -> the best total so far
+    for (const i of items) { if (BY[i.k].slot !== s || i.p || i.w || (i.h && !H.includes(i.h))) continue; const N = new Map(T);
+      for (const [m, [v, L]] of T) H.forEach((k, n) => { const w = worth(i, k); if (m >> n & 1 || w <= 0) return; const t = v + w + (i.h === k ? .001 : 0), q = m | 1 << n; if (!(N.get(q)?.[0] >= t)) N.set(q, [t, [...L, [i, k]]]); }); T = N; }
+    out.push(...[...T.values()].reduce((a, b) => (b[0] > a[0] ? b : a))[1].filter(([i, k]) => i.h !== k));
+  } return out;
+}
+async function auto(H) {
+  if (busy || !H.length) return; const L = best(H); pick = null; bin = null; ask = false; selling = 0;
+  if (!L.length) { sfx('tap'); render(); return say(H.length > 1 ? 'Your team already wears the best you have' : HEROES[H[0]].name + ' already wears the best free items'); }
+  if (mode() === 'local') { for (const [i, k] of L) { const w = wears(k, BY[i.k].slot); if (w) delete w.h; i.h = k; } take(loc); render(); }
+  else if (!(await tell(async () => { let r = null; for (const [i, k] of L) { r = await PXCloud.itemWear(i.id, k); if (r.no === 'hero') { saveGame(); await cloudSettle(); r = await PXCloud.itemWear(i.id, k); } if (!r.ok) break; } return r; }))) return;
+  sfx('star'); say('AUTO EQUIP: ' + L.length + (L.length > 1 ? ' items' : ' item') + ' put on');
 }
 async function offer(i, p) {
   if (busy) return; if (mode() === 'local') { if (p) { i.p = p; i.at = Date.now(); delete i.h; } else { delete i.p; delete i.at; } selling = 0; take(loc); paint(); } else if (!(await tell(() => PXCloud.itemSell(i.id, p)))) return false;

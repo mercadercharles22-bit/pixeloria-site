@@ -2503,7 +2503,7 @@ function renderDetail(){const k=heroSel,el=$('hd');if(!k){el.innerHTML='';return
   const pips=(n,col)=>'<div class="pips">'+[0,1,2,3,4].map(i=>`<b style="${i<n?'background:'+col:''}"></b>`).join('')+'</div>';
   // 1. LEVEL — tokens
   const c=lvCost(k),cap=maxLv(k),lvMax=own>=cap,capped=lvMax&&cap<100;
-  track('#7dff8a','⚡LEVEL','LV '+own+' / '+cap,`<div class="tb"><i style="width:${Math.min(1,own/cap)*100}%;background:${capped?'#ce4af9':'#3fbf5a'}"></i></div>`,
+  track('#7dff8a','LEVEL','LV '+own+' / '+cap,`<div class="tb"><i style="width:${Math.min(1,own/cap)*100}%;background:${capped?'#ce4af9':'#3fbf5a'}"></i></div>`,
     capped?'<span style="color:#e3a6ff">ASCEND TO GO PAST LV '+cap+'</span>':'+8% STATS EACH',[btn(capped?'🔒 NEED<br>ASCEND':lvMax?'MAX LEVEL':'LEVEL UP<br>⚡'+fmtT(c),capped?'#6b4a8a':'#3fbf5a',lvMax||ecoBal()<c,()=>levelUp(k))]);
   // 2. STAR UP — duplicates
   const need=starNeed(k),stMax=sr>=5;
@@ -3215,12 +3215,12 @@ POOL ${fmtT(e.T.bal)}   STREAK ${e.streak}`;}
 }
 </script>
 <script src="look/arena-rules.js?v=f7fb5d6a"></script>
-<script src="look/arena.js?v=d7479946"></script>
+<script src="look/arena.js?v=25b178c8"></script>
 <script src="look/arena-shop.js?v=14f22ad3"></script>
 <script src="look/farm-time.js?v=97d7f640"></script>
 <script src="look/item-data.js?v=59aee9ec"></script>
 <script src="look/item-win.js?v=1ddb4180"></script>
-<script src="look/items.js?v=cfce1717"></script>
+<script src="look/items.js?v=c68c40dd"></script>
 <script src="look/sol-pay.js?v=6b3e9c7d"></script>
 <script src="look/pioneer.js?v=e2ff1f67"></script>
 </body>
