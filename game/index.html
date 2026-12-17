@@ -929,7 +929,7 @@ const ECO_CFG={
   withdrawFee:.05,        // of every withdrawal, back to the treasury
   sinkBack:1,             // every in-game spend goes back to the treasury (nothing burned)
   compound:.10,           // bonus for keeping what you earned in the game (all of it, any time)
-  streakPer:.02,streakMax:.20, // +2% drops per day without taking out, up to +20%
+  streakPer:0,streakMax:0, // the daily STREAK bonus is gone (since 2026-12-18; it was +2% drops a day, up to +20%)
   baseAvg:30000,          // average daily SORA per player at which the numbers below are exact (scale 1)
   // no daily earning limit: drops stop only when the Game Bank is empty
   worldCut:.5,            // World 2 and World 3 pay half (since 2026-12-18)
@@ -2611,7 +2611,7 @@ const poolFor=day=>{for(const [until,p] of ECO_CFG.schedule)if(day+1<=until)retu
 const ecoScale=()=>1; // drops are the same for everyone, however many people play
 const waveMul=w=>ECO_CFG.dropStart*Math.pow(ECO_CFG.dropGrow,Math.max(1,w)-1)*(worldOf(Math.max(1,w))>1?ECO_CFG.worldCut:1); // drops grow as you climb the stages
 const ecoPrice=days=>Math.max(1,Math.round(ECO_CFG.baseAvg*days)); // fixed: 0.3 day = 3,000
-const streakBonus=()=>Math.min(ECO_CFG.streakMax,S.eco.streak*ECO_CFG.streakPer);
+const streakBonus=()=>0; // no STREAK any more (ECO_CFG.streakPer)
 // game: kept in the game (can't be withdrawn) · free: everything earned · mkt: market sales · locked: the second half of a withdrawal, on its way
 const ecoBal=()=>S.eco.game+S.eco.free+(S.eco.mkt||0);
 // take tokens out of the buckets: game-only, market sales (24 h lock, newest first), then what was earned
@@ -2631,18 +2631,18 @@ function ecoEarn(base){const E=S.eco,T=E.T,C=ECO_CFG;
   const give=Math.max(0,Math.min(base*C.drop*ecoScale()*(1+streakBonus()+premTok()+teamGear('token')),T.bal));
   if(give<=0){if(S.t-capToast>20||S.t<capToast){capToast=S.t;toast('🏦 The Reward Pool is empty — no more ⚡ MAGIC FIRE drops');}return 0;}
   T.bal-=give;T.out+=give;E.today+=give;E.free+=give;return give;}
-// daily reset: send the second half of yesterday's withdrawal, roll the streak
+// daily reset: send the second half of yesterday's withdrawal
 function ecoDay(){const E=S.eco,T=E.T,C=ECO_CFG;
   if(E.locked>0){const fee=Math.round(E.locked*C.withdrawFee);E.wallet+=E.locked-fee;T.bal+=fee;T.fee+=fee;E.backT+=fee;E.locked=0;}
   if(BETA)T.bal=Math.max(T.bal,C.treasury0); // beta: the pool refills every day
-  E.streak=E.wdToday?0:Math.min(Math.round(C.streakMax/C.streakPer),E.streak+1);
+  E.streak=0;
   E.last={day:E.day+1,me:E.today};
   T.hist.push({day:E.day+1,out:E.today,back:E.backT,me:E.today});if(T.hist.length>14)T.hist.shift();
   const got=E.today;E.today=0;E.backT=0;E.wdToday=false;E.day++;return got;}
 function ecoCheckDay(){const E=S.eco,today=new Date().toDateString();if(E.dayKey===today)return;
   const missed=Math.min(30,Math.max(1,Math.round((new Date(today)-new Date(E.dayKey))/864e5)));
   for(let i=0;i<missed;i++)ecoDay();E.dayKey=today;
-  toast('☀ New day! Streak '+E.streak+' · +'+Math.round(streakBonus()*100)+'% ⚡ drops');saveGame();}
+  toast('☀ New day!'+(BETA?' The Reward Pool is full again':''));saveGame();}
 // spend in the game: game-only first, then market sales, then what was earned; all of it goes back to the treasury
 function ecoSpend(cost){const E=S.eco,T=E.T;if(ecoBal()<cost){toast('Not enough ⚡ MAGIC FIRE ('+fmtT(cost)+')');sfx('no');return false;}
   ecoTake(cost);T.spent=(T.spent||0)+cost; // spent: whoever invited this player gets 2% of it (the server checks)
@@ -2690,8 +2690,7 @@ function renderEco(){const E=S.eco,T=E.T,C=ECO_CFG,pool=poolFor(E.day),rw=ecoRun
      <div>🔓 <b>3. IT'S ALL YOURS.</b> Everything you earn can be used in the game right away.</div>
      <div>⚡ <b>4. KEEP IT IN.</b> KEEP IN GAME adds 10% to all you earned, but it can't be withdrawn. Withdrawals are split: half now, half tomorrow.</div>
      <div>🔥 <b>5. SPENDING HELPS.</b> Everything you spend goes back to the Reward Pool.</div>
-     <div>📅 <b>6. STREAK.</b> Your drops grow +2% every day, up to +20%.</div>
-     <div>🏦 <b>7. ALWAYS FULL.</b> During the beta the Reward Pool refills every day.</div>
+     <div>🏦 <b>6. ALWAYS FULL.</b> During the beta the Reward Pool refills every day.</div>
      <div style="color:#8f88c0">OPEN BETA: MAGIC FIRE is game points. It is not on a blockchain, has no money value and can't be withdrawn.</div></div>
      <div class="ecr"><button class="btn ol" style="background:#3d86e8" id="eGd">◀ BACK</button></div>`;
     $('ecoBody').innerHTML=ic($('ecoBody').innerHTML);$('eGd').onclick=()=>{ecoGuide=false;renderEco();};return;}
@@ -2705,7 +2704,6 @@ function renderEco(){const E=S.eco,T=E.T,C=ECO_CFG,pool=poolFor(E.day),rw=ecoRun
     ${E.locked>=1?`<div>To my wallet tomorrow <b style="color:#9fe7ff">${fmtT(E.locked)}</b></div>`:''}
     ${BETA?'':`<div>In my wallet <b style="color:#9fe7ff">${fmtT(E.wallet)} $MAGIC</b></div>`}
     <div class="sep">Earned today <b>${fmtT(E.today)}</b></div>
-    <div>Streak <b>${E.streak}d · +${Math.round(streakBonus()*100)}%</b></div>
     ${E.last?`<div style="color:#aaa">Yesterday you earned <b>${fmtT(E.last.me)}</b></div>`:''}
     ${bl}</div>
    <div class="ecb inset ol"><div class="eh">🏦 REWARD POOL · DAY ${E.day+1}</div>
@@ -2949,10 +2947,10 @@ const TV_CH=[
     if(s.bank){tvI('bank',272,6,3);tvT('REWARD POOL',296,60,'#ffd84a');}
     if(s.c1>=0){tvF('chest',s.c1<.3?1:2+Math.floor(TV.t*4)%2,32,28,226,100,2);tvT(s.c2?'NOW':'ALL YOURS',258,168,'#7dff8a');}
     if(s.c2){tvF('chest',4,32,28,336,100,2);tvI('cal',360,74);tvT('TOMORROW',368,168,'#ffd84a');}
-    if(s.bonus){tvT('+10%',258,92,'#7dff8a',8);tvT('STREAK',430,98,'#ffd84a');tvT('+2% / DAY',430,110,'#ffd84a');}},
+    if(s.bonus){tvT('+10%',258,92,'#7dff8a',8);}},
   lines:[["I'm HIKARI. ⚡ MAGIC FIRE comes from the 🏦 REWARD POOL.",s=>{s.bank=1;s.rain=1;sfx('cash');}],
    ["EVERYTHING you earn is yours to use in the game right away!",s=>{s.c1=0;sfx('coin');}],
-   ["Press KEEP IN GAME: all of it grows +10%. And your drops grow +2% a day!",s=>{s.bonus=1;tvFx(s,{k:'num',x:258,y:80,s:'+10%',col:'#7dff8a',size:16});sfx('up');}],
+   ["Press KEEP IN GAME: all of it grows +10%!",s=>{s.bonus=1;tvFx(s,{k:'num',x:258,y:80,s:'+10%',col:'#7dff8a',size:16});sfx('up');}],
    ["Only a WITHDRAWAL is split: half NOW, half TOMORROW. It is off in the beta.",s=>{s.c2=1;s.bonus=0;sfx('no');}],
    ["Away? Get ⏳ OFFLINE FARM in the shop and we keep fighting for you! 🌙",s=>{s.sleep=1;}]]},
  {title:'MARKET',ic:'🏪',who:'sora',bg:'market',
@@ -3255,7 +3253,7 @@ ENEMIES ${alive}   HEROES ${S.heroes.filter(h=>!h.ko).length}/${S.heroes.length}
 TOKENS ${fmtT(ecoBal())}  (game ${fmtT(e.game)} · leaving ${fmtT(e.locked)} · market ${fmtT(e.mkt||0)} · earned ${fmtT(e.free)})
 TODAY ${fmtT(e.today)}   SHARDS ${S.shard}
 DAY ${e.day+1}   DROP SCALE ${ecoScale().toFixed(2)}
-POOL ${fmtT(e.T.bal)}   STREAK ${e.streak}`;}
+POOL ${fmtT(e.T.bal)}`;}
   setInterval(devInfo,250);
 }
 </script>
