@@ -204,6 +204,7 @@ b{font-weight:700}
 .mkBar .btn.on{background:#8a4cff;color:#ffd84a}
 .mkBar .rr{width:32px;padding:0;text-align:center}
 .mkBar .gap{flex:1}
+#game.turned,#game.turned *{touch-action:none}#game{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#game input,#game textarea{-webkit-user-select:auto;user-select:auto}
 .mkScroll{flex:1;overflow-y:auto;padding:4px 8px 8px 4px;background:url(sprites/ui/mk-floor.png) 0 0/64px 64px;box-shadow:inset 0 0 0 2px #0e0716;scrollbar-color:#1f9e8a #181232}
 .mkScroll::-webkit-scrollbar{width:10px}.mkScroll::-webkit-scrollbar-track{background:#181232}.mkScroll::-webkit-scrollbar-thumb{background:#1f9e8a;border:2px solid #181232}
 .mkSec{display:flex;align-items:baseline;gap:10px;margin:8px 2px 4px;color:#ffd84a;white-space:nowrap;overflow:hidden}.mkSec small{font-size:inherit;color:#9a92c8}
@@ -644,7 +645,7 @@ const $=id=>document.getElementById(id);
 // WIDE STAGE (PC): when the window is wider or taller than 16:9 the scene itself goes on to the edge of the window.
 // The game still thinks in 480x270; VIEW.E and VIEW.F are the extra art pixels on each side and above/below (0 on 16:9 and on phones).
 // wide(ctx): x 0 stays where it was, whole-scene fills and clips reach the edges, and whole-scene pictures go on as their mirror image.
-const VIEW={E:0,F:0,all:new Set(),then:[],at(e,c){const r=c.getBoundingClientRect();return [(e.clientX-r.left)/r.width*c.width-VIEW.E,(e.clientY-r.top)/r.height*c.height-VIEW.F];},
+const VIEW={E:0,F:0,all:new Set(),then:[],at(e,c){const r=c.getBoundingClientRect();if(TURNED())return [(e.clientY-r.top)/r.height*c.width-VIEW.E,(r.right-e.clientX)/r.width*c.height-VIEW.F];return [(e.clientX-r.left)/r.width*c.width-VIEW.E,(e.clientY-r.top)/r.height*c.height-VIEW.F];},
   size(g){const c=g.canvas;c.width=480+2*VIEW.E;c.height=270+2*VIEW.F;g.setTransform(1,0,0,1,0,0);g.imageSmoothingEnabled=false;},
   set(E,F){for(const g of VIEW.all)if(!g.canvas.isConnected)VIEW.all.delete(g);if(E===VIEW.E&&F===VIEW.F)return;VIEW.E=E;VIEW.F=F;VIEW.all.forEach(VIEW.size);VIEW.then.forEach(f=>f());}};
 function wide(g){if(VIEW.all.has(g))return g;VIEW.all.add(g);if(g.wideOn){VIEW.size(g);return g;}g.wideOn=true;
@@ -658,6 +659,8 @@ function wide(g){if(VIEW.all.has(g))return g;VIEW.all.add(g);if(g.wideOn){VIEW.s
     const s=a.length===8?a.slice(0,4):[0,0,i.width,i.height];
     for(const u of X?[-1,0,1]:[0])for(const v of Y?[-1,0,1]:[0]){if(!u&&!v)continue;g.save();g.translate(u?(u>0?960:0):0,v?(v>0?540:0):0);g.scale(u?-1:1,v?-1:1);P.drawImage.call(g,i,...s,x,y,w,h);g.restore();}};
   VIEW.size(g);return g;}
+// a phone held upright: the game is turned a quarter to the right, so the finger's way down the screen is the game's way to the right
+const TURNED=()=>PHONE.matches&&innerHeight>innerWidth&&innerWidth<600;
 const game=$('game'),cv=$('c'),ctx=wide(cv.getContext('2d'));
 // On a phone held upright the game turns a quarter to the right, so a phone always plays it in landscape:
 // turn the phone sideways (or let it rotate) and it fills the screen.
@@ -672,6 +675,19 @@ function fit(){const d=devicePixelRatio||1,W=innerWidth,H=innerHeight,turn=PHONE
   VIEW.set(E,F);s('--wx',E*2);s('--wy',F*2);s('--ex',pc?Math.min(E*2,2*Math.floor(x/k/2)):0);const ey=pc?Math.min(F*2,2*Math.floor(y/k/2)):0;s('--ey',ey);s('--es',2*Math.floor(ey/5));
   game.classList.toggle('narrow',!(pc&&Math.min(E*2,2*Math.floor(x/k/2))>=66));} // no free space beside the four hero cards: they get narrower, so the INVENTORY fits next to them
 addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,300));fit();
+// SCROLLING ON A TURNED GAME: browsers scroll lists along the screen, not along the turned game, so a list would not move under the finger.
+// While the game is turned this moves the lists itself, with a little glide after a flick. Held sideways the browser does it as always.
+{const turned=()=>game.classList.toggle('turned',TURNED());addEventListener('resize',turned);addEventListener('orientationchange',()=>setTimeout(turned,300));turned();
+  let d=null,glide=0,eat=0;const can=(e,x)=>{if(x?e.scrollWidth<=e.clientWidth+1:e.scrollHeight<=e.clientHeight+1)return false;const o=getComputedStyle(e)[x?'overflowX':'overflowY'];return o==='auto'||o==='scroll';};
+  const move=(e,x,by)=>{const k=x?'scrollLeft':'scrollTop',was=e[k];e[k]=was+by;return e[k]!==was;};
+  game.addEventListener('pointerdown',e=>{cancelAnimationFrame(glide);eat=0;d=null;if(e.pointerType==='mouse'||!e.isPrimary||!TURNED()||e.target.closest('input,select,textarea'))return;d={id:e.pointerId,from:e.target,x:e.clientX,y:e.clientY,t:e.timeStamp,v:0,el:null};},true);
+  addEventListener('pointermove',e=>{if(!d||e.pointerId!==d.id)return;const dx=(e.clientY-d.y)/SIDE.k,dy=(d.x-e.clientX)/SIDE.k; // in the game's own directions
+    if(!d.el){if(Math.hypot(dx,dy)*SIDE.k<8)return;d.side=Math.abs(dx)>Math.abs(dy);let n=d.from;while(n&&n!==game&&!can(n,d.side))n=n.parentElement;if(!n||n===game){d=null;return;}d.el=n;eat=1;}
+    const by=d.side?-dx:-dy,dt=Math.max(1,e.timeStamp-d.t);move(d.el,d.side,by);d.v=d.v*.4+by/dt*.6;d.x=e.clientX;d.y=e.clientY;d.t=e.timeStamp;},true);
+  const up=e=>{if(!d||e.pointerId!==d.id)return;const q=d;d=null;if(!q.el)return;setTimeout(()=>{eat=0;},350);if(e.timeStamp-q.t>80)return;let v=Math.max(-4,Math.min(4,q.v)),last=performance.now();
+    const go=now=>{const dt=Math.min(40,now-last);last=now;if(Math.abs(v)<.03||(dt&&!move(q.el,q.side,v*dt)&&Math.abs(v*dt)>1))return;v*=Math.pow(.996,dt);glide=requestAnimationFrame(go);};glide=requestAnimationFrame(go);};
+  addEventListener('pointerup',up,true);addEventListener('pointercancel',up,true);
+  game.addEventListener('click',e=>{if(eat){eat=0;e.stopPropagation();e.preventDefault();}},true);} // the end of a drag is not a tap
 
 /* =================== PIXEL SPRITE GENERATOR =================== */
 const SW=60,SH=48,AX=25,AY=43;
@@ -1873,7 +1889,7 @@ $('rankB').onclick=openRanks;
    moment (never in an Arena match, a summon, a chest opening, a Pioneer payment or a cloud save; a window or the Arena
    screen holds it back for 3 minutes at most), counts down 10 seconds, saves to the cloud and loads the new game.
    On localhost nothing happens unless ?updTest=1, which pretends a new version is out after 5 seconds. */
-const GAME_VER='e3de670c845a';
+const GAME_VER='a8b150e09d6e';
 const RELOAD_ALL=1;   // raise this and publish to send every open game the newest page, even with nothing else changed
 const UPD={next:null,since:0,left:0,el:null,tries:+(sessionStorage.getItem('pixeloria.updTries')||0)};
 function updHard(){return !!((window.ArenaDraft?.A?.on&&ArenaDraft.A.M)||(typeof SUMC!=='undefined'&&SUMC.on)||$('itGot')||window.Pioneer?.coming||window.Packs?.coming||CLOUD.busy);}
@@ -3312,7 +3328,7 @@ POOL ${fmtT(e.T.bal)}`;}
 }
 </script>
 <script src="look/arena-rules.js?v=f7fb5d6a"></script>
-<script src="look/arena.js?v=25b178c8"></script>
+<script src="look/arena.js?v=d6b7ee09"></script>
 <script src="look/arena-shop.js?v=14f22ad3"></script>
 <script src="look/farm-time.js?v=c0061d5b"></script>
 <script src="look/item-data.js?v=911de6c8"></script>

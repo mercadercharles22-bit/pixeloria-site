@@ -11,7 +11,7 @@ const CLIP = { idle: [0, 6, 8, 1], run: [6, 6, 15, 1], windup: [12, 2, 16], stri
 const ORDER = ['ren', 'mika', 'taro', 'kai', 'yuki', 'kuro', 'goro', 'aka', 'sora', 'rin', 'hikari', 'ryu'], ELS = ['fire', 'water', 'wind', 'light', 'dark'], RARS = ['R', 'E', 'L', 'M'];
 const MINI = { hp: 0, atk: 1, spd: 2, en: 3, dice: 4, swap: 5, ai: 6, flag: 7, x: 8, clock: 9, crown: 10, lock: 11, crit: 12 }, WEAP = { sword: 0, scythe: 1, fist: 2, bow: 3, staff: 4 };
 const SHEET = { skills: [32, 32, 12], acts: [32, 32, 6], faces: [32, 32, 12], heads: [24, 24, 12], elem: [13, 13, 5], mini: [13, 13, 13], status: [11, 11, 4], plate: [50, 16, 3], ring: [64, 24, 10], mark: [17, 16, 8], num: [8, 12, 72], queue: [250, 42, 1], cell: [28, 28, 2], round: [84, 33, 1], deck: [480, 60, 1], gem: [9, 11, 3],
-  'card-a': [94, 44, 3], 'card-s': [160, 44, 3], 'card-g': [94, 44, 3], head: [480, 24, 1], roster: [244, 98, 1], detail: [228, 98, 1], frame: [38, 44, 6], stage: [76, 88, 5], result: [408, 186, 1], words: [256, 44, 7], cut: [480, 76, 5], vs: [300, 270, 2] };
+  'card-a': [94, 44, 3], 'card-s': [160, 44, 3], 'card-g': [94, 44, 3], head: [480, 24, 1], roster: [244, 98, 1], detail: [228, 98, 1], frame: [38, 44, 6], stage: [76, 88, 5], result: [408, 186, 1], words: [256, 44, 7], cut: [480, 76, 5], vs: [300, 270, 2], hcard: [340, 200, 1], grow: [15, 15, 3], pip: [13, 13, 6], look: [15, 15, 1] };
 const IMG = {}; let ready = null;
 // decode() can stay silent in a window that is not being painted: a picture that has arrived counts after half a second anyway
 const load = () => (ready ??= Promise.all([...K.map((k) => 'a-' + k), ...['sky', 'cloud', 'stage', 'crowd', 'banner-a', 'banner-b', 'flame', 'petal'].map((n) => 'ar-' + n), ...Object.keys(SHEET).map((n) => 'u-' + n), ...['green', 'violet', 'blue', 'orange', 'grey', 'gold'].flatMap((n) => ['u-b-' + n, 'u-b-' + n + '-dn']), 'u-ribbon'].map((n) => { const i = IMG[n] = new Image(); i.src = DIR + n + '.png'; return Promise.race([i.decode(), new Promise((r) => { i.onload = () => setTimeout(r, 500); })]).catch(() => console.warn('Arena picture missing: ' + n)); })));
@@ -36,9 +36,10 @@ css.textContent = `
 #arBar .act b{position:absolute;left:88px;top:12px;font-weight:normal;line-height:20px;white-space:nowrap}#arBar .act span{position:absolute;left:88px;line-height:20px;white-space:nowrap}
 #arT{position:absolute;left:244px;top:6px;height:4px;width:0;background:#7dff8a}
 #arEnd{position:absolute;inset:0;background:rgba(10,4,22,.62);display:none}#arEnd.show{display:block}
-#arCard{position:absolute;inset:0;background:rgba(10,4,22,.6);z-index:3}#arCard .more{position:absolute;left:254px;top:336px;width:452px;height:58px;box-sizing:border-box;background:#1d1440;border:2px solid #e0a83a;box-shadow:0 0 0 2px #0e0716}
+#arCard{position:absolute;inset:0;background:rgba(10,4,22,.6);z-index:3}#arCard .more{position:absolute;left:142px;top:462px;width:676px;height:40px;box-sizing:border-box;background:#1d1440;border:2px solid #e0a83a;box-shadow:0 0 0 2px #0e0716}
 #arHow{position:absolute;inset:0;background:rgba(10,4,22,.7);display:none;z-index:3}#arHow.show{display:block}
 #ar .row{position:absolute;left:200px;width:600px;height:28px;line-height:28px}#ar .row span{position:absolute;white-space:nowrap}
+#ar canvas,#ar .hcard{touch-action:none}#arCard .box{position:absolute;left:140px;top:50px;width:680px;height:400px;animation:arIn .2s steps(5) both}#arCard .box .lv{position:absolute;left:330px;top:60px;height:16px;background:#4fd35c;box-shadow:inset 0 4px 0 #9dff9a,inset 0 -4px 0 #1f7a4a}#ar .up{animation:arPip .3s steps(4) both}@keyframes arPip{from{opacity:0;transform:translateY(-10px)}}
 #ar .fade{animation:arIn .25s steps(5) both}@keyframes arIn{from{opacity:0;transform:translateY(12px)}}`;
 document.head.append(css);
 const root = document.createElement('div'); root.id = 'ar'; root.className = 'ol'; $('game').append(root);
@@ -74,7 +75,7 @@ async function findPlayers() {
   try { const t = A.team.filter((k) => k && S.owned[k]), l = t.length ? t : have(), L = await Promise.race([PXCloud.arenaRivals(R.teamMight(l, growOf(l))), new Promise((_, no) => setTimeout(no, 12000, new Error('no answer')))]);
     rivals.list = (L || []).filter(usable); rivals.state = rivals.list.length ? 'ok' : 'none'; rivals.at = Date.now(); }
   catch (e) { console.warn('arena players', e); if (!rivals.list.length) rivals.state = 'off'; rivals.at = Date.now() - 27e4; /* again in 30 seconds */ }
-  rivals.look = 0; if (A.on && !A.M && cv?.isConnected) { if (!A.riv && rivals.list.length) newFoe(); if (!$('arShop') && !$('arHow')?.classList.contains('show')) pick(); }
+  rivals.look = 0; if (A.on && !A.M && cv?.isConnected) { if (!A.riv && rivals.list.length) newFoe(); if (!$('arShop') && !$('arCard') && !$('arHow')?.classList.contains('show')) pick(); }
 }
 // on this PC there is no server: three made-up players, named TEST, to see how it looks
 const samples = () => [['TEST_1', 3, { frame: 'laurel', title: 'dragon' }], ['TEST_2', 0, {}], ['TEST_3', -4, { frame: 'frost', skin: { ren: true, kuro: true, ryu: true } }]].map(([name, d, o]) => { const t = shuffle(K).slice(0, NEED), m = have(), lv = Math.round(m.reduce((a, k) => a + mine(k).lv, 0) / m.length); return { name, team: t, w: Object.fromEntries(t.map((k, i) => [k, { lv: Math.max(1, Math.min(100, lv + d + i)), st: i % 3, asc: Math.ceil(Math.max(1, lv + d + i) / 20) - 1 }])), skin: {}, ...o }; });
@@ -82,7 +83,6 @@ const training = () => { A.riv = null; let best = null; for (let i = 0; i < 24; 
 const fairFoe = () => { A.team = A.team.map((k) => (k && S.owned[k] ? k : null)); if (A.foe.length !== NEED) newFoe(); else if (matchFoe().off > .07 && allIn() && !A.riv) newFoe(); };
 const foeName = () => (A.riv ? A.riv.name : 'TRAINING TEAM');
 const fill = (t) => { const l = line(t); return [0, 1, 2, 3].map((i) => l[i] || null); };
-const lvText = (w) => 'LV ' + w.lv + (w.st ? ic(' ★') + w.st : '') + (w.asc ? ' +' + w.asc : '');
 const say = (s) => { $('toast').style.zIndex = 40; toast(s); };
 const button = (x, y, w, h, t, col, fn, into = ui) => { const b = el(`<button class="ub ol" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;--u:url(${DIR}u-b-${col}.png);--d:url(${DIR}u-b-${col}-dn.png)">${t}</button>`); b.onclick = fn; into.append(b); return b; };
 const label = (x, y, t, c = '#fff', cls = '', into = ui) => { const e = el(`<div class="at ${cls}" style="left:${x}px;top:${y}px;color:${c}">${t}</div>`); into.append(e); return e; };
@@ -131,8 +131,10 @@ function tapSlot(i) {
   keep(); pick();
 }
 function setup() {
-  A.M = null; fairFoe(); if (!A.team.some(Boolean)) A.team = fill(S.team.filter((k) => S.owned[k])); if (!S.owned[A.focus]) { A.focus = A.team.find(Boolean) || have()[0]; A.fside = 0; } screen(); A.demo = T0;
+  A.M = null; A.ci = null; fairFoe(); if (!A.team.some(Boolean)) A.team = fill(S.team.filter((k) => S.owned[k])); if (!S.owned[A.focus]) { A.focus = A.team.find(Boolean) || have()[0]; A.fside = 0; } screen(); A.demo = T0;
   cv.onclick = (e) => { const [x, y] = VIEW.at(e, cv); if (y < 126 || y > 234) return; const i = SX.findIndex((s) => Math.abs(s - (x > 240 ? 480 - x : x)) < 26); if (i < 0) return; if (x < 240) tapSlot(i); else if (A.foe[i]) { A.focus = A.foe[i]; A.fside = 1; A.demo = T0; A.pick = -1; pick(); } };
+  // hold a hero on the stage: its whole card
+  held(cv, (e) => { const [x, y] = VIEW.at(e, cv), i = SX.findIndex((s) => Math.abs(s - (x > 240 ? 480 - x : x)) < 26), side = x > 240 ? 1 : 0, k = (side ? A.foe : A.team)[i]; if (y < 126 || y > 234 || !k) return false; info(k, side); });
   pick(); play(lineup);
 }
 // the panels over the picture; drawn again after every tap
@@ -141,29 +143,31 @@ function sheet(D, k, gw, q, top, foeSide) {
   const h = R.HEROES[k], d = HEROES[k], weak = Object.keys(R.BEATS).find((e) => R.BEATS[e] === h.elem);
   label(176, 12, d.name, RAR[d.rar].c, 'p16', D); label(176, 34, ei(h.elem) + ELEM[h.elem].n + ' · ' + (h.far ? 'RANGED' : 'MELEE'), '#d6d2e8', '', D);
   const be = label(0, 10, 'BEATS' + ei(R.BEATS[h.elem]), '#7dff8a', '', D), wk = label(0, 34, 'WEAK' + ei(weak), '#ff8a8a', '', D); for (const e of [be, wk]) { e.style.left = 'auto'; e.style.right = '12px'; }
-  label(18, 164, !foeSide && !S.owned[k] ? mi('lock') + 'LOCKED' : lvText(gw), foeSide ? '#ffb3b3' : '#ffd84a', '', D);
+  if (!foeSide && !S.owned[k]) label(18, 164, mi('lock') + 'LOCKED', '#ffd84a', '', D); else { label(18, 14, 'LV ' + gw.lv, foeSide ? '#ffb3b3' : '#ffd84a', '', D); D.append(el(`<div style="position:absolute;left:14px;top:134px;width:144px;height:50px;background:rgba(14,7,22,.72)"></div>`)); pips(D, gw, 21, 134, 26, 158); }
   [['hp', q.hp, top('hp'), q.hp < top('hp') * .25 && q.low ? '#ffb13b' : '#5fe36a'], ['atk', q.atk, top('atk'), '#ff9a4a']].forEach(([n, v, m, c], i) => { const y = 56 + i * 18; label(178, y + 1, mi(n) + ['HP', 'ATK'][i], '#d6d2e8', '', D).style.lineHeight = '14px'; D.append(el(`<div class="bar" style="left:254px;top:${y + 2}px;width:${Math.max(4, Math.round(v / m * 62) * 2)}px;background:${c}"></div>`)); label(388, y + 1, (v >= 1e4 ? (Math.floor(v / 100) / 10).toFixed(1) + 'K' : v.toLocaleString()), '#fff', '', D).style.lineHeight = '14px'; });
   for (const [x, n, t, c] of [[178, 'spd', 'SPD', h.spd], [312, 'crit', 'CRIT', h.crit + '%']]) label(x, 93, mi(n) + t + ' <span style="color:#fff">' + c + '</span>', '#d6d2e8', '', D).style.lineHeight = '14px';
   D.append(el(pic('skills', ORDER.indexOf(k), 'position:absolute;left:180px;top:118px'))); label(256, 114, h.sk.n, d.skill.c, '', D); const t = label(256, 133, SAY[k], '#d6d2e8', '', D); t.style.cssText += 'white-space:normal;width:190px;line-height:17px';
 }
+// five stars and five shards: lit for what the hero has
+function pips(into, w, x, y, dx, y2, cls = '') { for (let i = 0; i < 5; i++) for (const [n, f, top] of [[w.st, 0, y], [w.asc, 3, y2]]) into.append(el(pic('pip', f + (i >= n ? 0 : n >= 5 ? 2 : 1), `position:absolute;left:${x + i * dx}px;top:${top}px;animation-delay:${i * .05}s`).replace('"pic"', `"pic ${i < n ? cls : ''}"`))); }
 function pick() {
   fairFoe(); ui.innerHTML = ''; const put = (h) => { const e = el(h); ui.append(e); return e; };
   put(pic('head', 0, 'position:absolute;left:0;top:0').replace('"pic', '"wd pic')); label(20, 10, 'ARENA', '#ffd84a', 'p16'); if (rivals.state === 'look') label(118, 12, 'LOOKING FOR PLAYERS...', '#d6d2e8'); else { label(118, 12, 'VS', '#d6d2e8'); label(148, A.riv ? 10 : 12, foeName(), '#ff9aa8', A.riv && A.riv.name.length < 13 ? 'p16' : '').id = 'arFoe'; }
   button(736, 0, 158, 42, 'HOW TO PLAY', 'violet', () => $('arHow').classList.add('show')); button(900, 0, 54, 42, mi('x'), 'grey', close).id = 'arX'; SHOP()?.team(ui); FARM()?.team(ui);
   const ro = put(pic('roster', 0, 'position:absolute;left:8px;top:54px;display:block')); ro.id = 'arGrid';
-  ORDER.forEach((k, i) => { const d = HEROES[k], on = A.team.includes(k), no = !S.owned[k], c = el(`<div class="hcard${on ? ' in' : ''}${no ? ' no' : ''}${A.focus === k ? ' sel' : ''}" data-k="${k}" style="left:${10 + i % 6 * 78}px;top:${8 + Math.floor(i / 6) * 91}px">${face('faces', k, 'left:6px;top:6px').replace('"pic"', '"pic f"')}${pic('frame', RARS.indexOf(d.rar), 'left:0;top:0')}${pic('elem', ELS.indexOf(d.elem), 'left:-2px;top:-2px')}<div class="n">${d.name}</div>${on ? '<div class="ok">TEAM</div>' : no ? '<div class="ok">' + mi('lock') + '</div>' : ''}${A.focus === k ? pic('frame', 4, 'left:0;top:0').replace('"pic"', '"pic s"') : ''}</div>`); c.onclick = () => tapHero(k); ro.append(c); });
+  ORDER.forEach((k, i) => { const d = HEROES[k], on = A.team.includes(k), no = !S.owned[k], c = el(`<div class="hcard${on ? ' in' : ''}${no ? ' no' : ''}${A.focus === k ? ' sel' : ''}" data-k="${k}" style="left:${10 + i % 6 * 78}px;top:${8 + Math.floor(i / 6) * 91}px">${face('faces', k, 'left:6px;top:6px').replace('"pic"', '"pic f"')}${pic('frame', RARS.indexOf(d.rar), 'left:0;top:0')}${pic('elem', ELS.indexOf(d.elem), 'left:-2px;top:-2px')}<div class="n">${d.name}</div>${on ? '<div class="ok">TEAM</div>' : no ? '<div class="ok">' + mi('lock') + '</div>' : ''}${A.focus === k ? pic('frame', 4, 'left:0;top:0').replace('"pic"', '"pic s"') : ''}</div>`); c.onclick = () => tapHero(k); if (!no) { label(0, 6, mine(k).lv, '#ffd84a', '', c).style.cssText += 'left:auto;right:7px;line-height:14px'; held(c, () => info(k, 0)); } ro.append(c); });
   // the chosen hero
   const k = A.focus, h = R.HEROES[k], d = HEROES[k], D = put(pic('detail', 0, 'position:absolute;left:500px;top:54px;display:block')); D.id = 'arInfo';
-  A.dm = el('<canvas width="76" height="88" style="position:absolute;left:10px;top:10px;width:152px;height:176px;cursor:pointer"></canvas>'); A.dm.onclick = () => { A.demo = T0 - 2; }; D.append(A.dm);
+  A.dm = el('<canvas width="76" height="88" style="position:absolute;left:10px;top:10px;width:152px;height:176px;cursor:pointer"></canvas>'); A.dm.onclick = () => info(k, A.fside && A.foe.includes(k)); D.append(A.dm);
   const foeSide = A.fside && A.foe.includes(k), gw = foeSide ? A.fm.g[k] : mine(k), q = R.statsOf(k, gw), top = (n) => Math.max(q[n], ...K.map((z) => R.statsOf(z, mine(z))[n]));
-  sheet(D, k, gw, q, top, foeSide);
+  sheet(D, k, gw, q, top, foeSide); D.append(el(pic('look', 0, 'position:absolute;left:128px;top:14px;pointer-events:none')));
   // the buttons
   button(8, 480, 198, 54, mi('dice') + 'RANDOM TEAM', 'blue', () => { A.team = fill(shuffle(have()).slice(0, 4)); A.focus = A.team[0]; A.fside = 0; A.demo = T0; A.pick = -1; keep(); sfx('tap'); pick(); });
   const full = allIn(), go = button(350, 474, 240, 62, !full ? 'PICK 4 HEROES' : rivals.state === 'look' ? 'ONE MOMENT...' : '<span class="p16">FIGHT!</span>', 'gold', fight); if (!full || rivals.state === 'look') go.disabled = true; go.id = 'arGo';
   button(596, 480, 174, 54, mi('swap') + (rivals.list.length ? 'NEXT PLAYER' : 'NEW TEAM'), 'orange', () => { newFoe(); findPlayers(); sfx('tap'); pick(); }); button(776, 480, 176, 54, mi('atk') + (A.level ? 'NORMAL' : 'EASY'), A.level ? 'violet' : 'green', () => { A.level = 1 - A.level; keep(); sfx('tap'); pick(); SHOP()?.level(A.level); });
   // the rules, short
   const H = put('<div id="arHow"></div>'); H.onclick = () => H.classList.remove('show'); const P = el(`<div style="position:absolute;left:236px;top:150px;width:488px;height:196px;background:url(${DIR}u-roster.png) 0 0/488px 196px"></div>`); H.append(P); label(24, 18, 'HOW TO PLAY', '#ffd84a', 'p16', P);
-  [['FIGHT THE TEAMS OF REAL PLAYERS', '#ffd84a'], ['THE GAME MOVES THEIR HEROES FOR THEM', '#fff'], ['THE FRONT ROW BLOCKS MELEE ATTACKS', '#fff'], [mi('en') + 'ATTACK OR GUARD GIVES 1 ENERGY', '#9fe7ff'], [mi('en') + 'A SKILL COSTS 3 ENERGY', '#c9a6ff'], ['RIGHT ELEMENT: +30% · CRIT: +50%', '#ffb13b'], [mi('clock') + 'AFTER 15 ROUNDS, MOST HP WINS', '#7dff8a'], ['IN A FIGHT, TAP A FACE ON TOP FOR STATS', '#d6d2e8']].forEach(([s, c], i) => label(24, 42 + i * 18, s, c, '', P));
+  [['FIGHT THE TEAMS OF REAL PLAYERS', '#ffd84a'], ['THE GAME MOVES THEIR HEROES FOR THEM', '#fff'], ['THE FRONT ROW BLOCKS MELEE ATTACKS', '#fff'], [mi('en') + 'ATTACK OR GUARD GIVES 1 ENERGY', '#9fe7ff'], [mi('en') + 'A SKILL COSTS 3 ENERGY', '#c9a6ff'], ['RIGHT ELEMENT: +30% · CRIT: +50%', '#ffb13b'], [mi('clock') + 'AFTER 15 ROUNDS, MOST HP WINS', '#7dff8a'], ['HOLD ANY HERO TO SEE EVERYTHING ABOUT IT', '#d6d2e8']].forEach(([s, c], i) => label(24, 42 + i * 18, s, c, '', P));
 }
 function lineup(dt) {
   T0 += dt; stage(T0); g.fillStyle = 'rgba(12,6,32,.6)'; g.fillRect(0, 0, 480, 128); g.fillStyle = 'rgba(12,6,32,.18)'; g.fillRect(0, 128, 480, 142);
@@ -172,10 +176,12 @@ function lineup(dt) {
     if (!k && Math.floor(T0 * 2) % 2) g.globalAlpha = .55; spr('ring', sel ? 2 + Math.floor(T0 * 8) % 4 : side, x - 32, FEET - 12); g.globalAlpha = 1;
     if (!k) { txt('+', x, FEET + 4, '#9fc8ff', 16); continue; }
     hero(k, frameOf('idle', T0 + i * .37 + side * .2), x, FEET, side); if (sel) spr('mark', 4 + Math.floor(T0 * 8) % 4, x - 8, FEET - 98);
+    { const w = side ? A.fm.g[k] : mine(k); txt('LV ' + w.lv, x, FEET + 11, side ? '#ffd0d0' : '#ffe9a0'); }
     txt(HEROES[k].name, x, FEET + 22, fo ? '#ffd84a' : side ? '#ffb3b3' : '#cfe6ff'); }
   for (const [x, s, c] of [[62, 'BACK ROW', '#7fb0f0'], [166, 'FRONT ROW', '#7fb0f0'], [314, 'FRONT ROW', '#f09a9a'], [418, 'BACK ROW', '#f09a9a']]) { tag(x, 48, s, c); }
-  spr('words', 5, 112, 152); txt('LV ' + A.fm.lv, 240, 200, '#ffb3b3'); if (A.fm.even) txt('EVENED', 240, 211, '#b8b0dc'); drift(T0);
+  spr('words', 5, 112, 152); if (A.fm.even) txt('EVENED', 240, 204, '#b8b0dc'); drift(T0);
   // the chosen hero shows its moves
+  if (A.ci) portrait(A.ci.c, A.ci.k, T0 - A.ci.t, A.ci.foe);
   if (A.dm) portrait(A.dm, A.focus, T0 - A.demo, A.fside && A.foe.includes(A.focus));
 }
 function portrait(c, k, t, foe) { const q = c.getContext('2d'), d = HEROES[k], sh = t % 5.2, st = IMG['u-stage']; q.imageSmoothingEnabled = false; q.drawImage(st, ELS.indexOf(d.elem) * 76, 0, 76, 88, 0, 0, 76, 88);
@@ -202,27 +208,46 @@ function fight() {
   play((dt) => { if (A.M !== me) return; step(dt); draw(); }); run(me).catch((e) => console.error(e));
 }
 const under = (e, side) => { const [x, y] = VIEW.at(e, cv); let best = null, bd = 1e9; for (const u of M.s.u) { if (u.hp <= 0 || (side !== undefined && u.side !== side)) continue; const v = M.vis[u.id], dx = Math.abs(v.x - x), dy = Math.abs(v.y - 34 - y); if (dx < 30 && dy < 56 && dx * 1.8 + dy < bd) { bd = dx * 1.8 + dy; best = u; } } return best; };
-// the stats card of one hero: the whole fight waits (also the turn timer) until it closes
-function card(u) {
-  if (!u || !M || M.vs || M.quit) return; $('arCard')?.remove(); sfx('tap'); M.hold = true; const w = M.gw[u.side][u.k], o = el('<div id="arCard"></div>'); ui.append(o);
-  const D = el(pic('detail', 0, 'position:absolute;left:254px;top:140px;display:block')); D.id = 'arInfo'; o.append(D);
-  M.dm = el('<canvas width="76" height="88" style="position:absolute;left:10px;top:10px;width:152px;height:176px"></canvas>'); D.append(M.dm); M.dk = u.k; M.ds = u.side; M.dt = 0;
-  sheet(D, u.k, w, { hp: Math.max(0, u.hp), atk: Math.round(u.atk), low: 1 }, (n) => (n === 'hp' ? u.max : Math.max(...M.s.u.map((z) => z.atk))), u.side);
-  const b = el('<div class="more"></div>'); o.append(b); label(12, 8, u.side ? 'ENEMY' : 'YOUR TEAM', u.side ? '#ffb3b3' : '#9fd0ff', '', b); label(130, 8, 'MAX HP ' + u.max.toLocaleString(), '#7dff8a', '', b);
-  for (let i = 0; i < R.CFG.maxEnergy; i++) b.append(el(pic('gem', i < u.en ? (u.en >= R.CFG.skillCost ? 2 : 1) : 0, `position:absolute;left:${316 + i * 24}px;top:6px`)));
-  const st = [u.hp <= 0 && ['K.O.', '#ff6b6b'], u.guard && ['GUARD: HALF DAMAGE', '#9cd0ff'], u.stun && ['LOSES ITS NEXT TURN', '#9fe7ff'], u.bind && ['NO SKILL NEXT TURN', '#c77dff'], u.burn > 0 && ['BURNING ' + u.burn + (u.burn > 1 ? ' TURNS' : ' TURN'), '#ff8a4a']].filter(Boolean);
-  label(12, 32, st.length ? st.map(([s, c]) => `<span style="color:${c}">${s}</span>`).join(' · ') : 'READY TO FIGHT', '#d6d2e8', '', b);
-  const shut = () => { o.remove(); M.hold = false; M.dm = null; }; o.onclick = shut; button(660, 98, 46, 40, mi('x'), 'grey', shut, o).id = 'arCardX';
+// THE HERO CARD: level, stars and ascends with what each one gives, the stats, the skill. In a fight also the health, the energy and the state.
+// k = hero, foe = on the other side, w = how far it has grown, u = its fighter (only in a fight)
+function heroCard(k, foe, w, u, shut) {
+  $('arCard')?.remove(); sfx('tap'); const o = el('<div id="arCard"><div class="box"></div></div>'), B = o.firstChild, h = R.HEROES[k], d = HEROES[k], weak = Object.keys(R.BEATS).find((e) => R.BEATS[e] === h.elem); ui.append(o);
+  B.append(el(pic('hcard', 0, 'position:absolute;left:0;top:0'))); const c = el('<canvas width="76" height="88" style="position:absolute;left:18px;top:16px;width:152px;height:176px"></canvas>'); B.append(c);
+  const right = (x, y, s, col, cls = '') => { const e = label(0, y, s, col, cls, B); e.style.left = 'auto'; e.style.right = x + 'px'; return e; }, plus = (v) => '+' + Math.round(v * 100) + '%';
+  // who it is
+  label(194, 18, d.name, RAR[d.rar].c, 'p16', B); right(18, 20, RAR[d.rar].n + ' · ' + (u ? (foe ? 'ENEMY' : 'YOUR TEAM') : foe ? 'ENEMY' : 'YOUR HERO'), foe ? '#ffb3b3' : '#d6d2e8');
+  label(18, 200, ei(h.elem) + ELEM[h.elem].n + ' · ' + (h.far ? 'RANGED' : 'MELEE'), '#d6d2e8', '', B).style.letterSpacing = '-1px'; for (const [x, n, e, c] of [[14, 'BEATS', R.BEATS[h.elem], '#7dff8a'], [102, 'WEAK', weak, '#ff8a8a']]) label(x, 224, n + ei(e), c, '', B).style.letterSpacing = '-2px';
+  if (u) for (let i = 0; i < R.CFG.maxEnergy; i++) B.append(el(pic('gem', i < u.en ? (u.en >= R.CFG.skillCost ? 2 : 1) : 0, `position:absolute;left:${34 + i * 25}px;top:254px`))); else label(18, 252, 'POWER x' + R.growth(w).toFixed(2), '#ffd84a', '', B);
+  // how far it has grown
+  const cap = Math.min(100, Math.max(20 * (w.asc + 1), w.lv)), G = R.GROW;
+  [['LEVEL', '#9dff9a', G.lv * (w.lv - 1)], ['STAR', '#ffe27a', G.star * w.st], ['ASCEND', '#e0b0ff', G.asc * w.asc]].forEach(([n, col, v], i) => { const y = 50 + i * 40; B.append(el(pic('grow', i, `position:absolute;left:204px;top:${y + 3}px`))); label(242, y + 8, n, col, '', B); right(26, y + 8, v ? plus(v) + ' STATS' : 'NOT YET', v ? '#ffffff' : '#8f88b8'); });
+  B.append(el(`<div class="lv" style="width:${Math.max(4, Math.round(Math.min(1, w.lv / cap) * 82) * 2)}px"></div>`)); label(330, 58, w.lv + ' / ' + cap, '#fff', '', B).style.cssText += 'width:164px;text-align:center'; pips(B, w, 334, 96, 32, 136, 'up');
+  // what it can do
+  const q = R.statsOf(k, w), hp = u ? Math.max(0, u.hp) : q.hp, max = u ? u.max : q.hp, atk = u ? Math.round(u.atk) : q.atk, best = (n) => Math.max(q[n], ...K.map((z) => R.statsOf(z, w)[n]));
+  [['hp', 'HP', u ? hp / max : hp / best('hp'), u && hp < max * .25 ? '#ffb13b' : '#5fe36a', hp.toLocaleString()], ['atk', 'ATK', Math.min(1, atk / best('atk')), '#ff9a4a', atk.toLocaleString()]].forEach(([n, t, v, col, s], i) => { const y = 178 + i * 26; label(194, y - 1, mi(n) + t, '#d6d2e8', '', B); if (v > 0) B.append(el(`<div class="bar" style="left:282px;top:${y + 2}px;height:14px;width:${Math.max(2, Math.round(v * 122) * 2)}px;background:${col}"></div>`)); right(18, y - 1, s, '#fff').style.letterSpacing = '-1px'; });
+  [[194, 'spd', 'SPD', h.spd], [330, 'crit', 'CRIT', h.crit + '%']].forEach(([x, n, t, v]) => label(x, 234, mi(n) + t + ' <span style="color:#fff">' + v + '</span>', '#d6d2e8', '', B)); label(194, 260, u ? 'MAX HP ' + max.toLocaleString() : 'AT LV 1: HP ' + R.statsOf(k).hp.toLocaleString() + ' · ATK ' + R.statsOf(k).atk.toLocaleString(), u ? '#7dff8a' : '#9a92c8', '', B);
+  // its skill
+  B.append(el(pic('skills', ORDER.indexOf(k), 'position:absolute;left:22px;top:308px'))); label(106, 304, h.sk.n, d.skill.c, 'p16', B); right(18, 306, 'COSTS ' + R.CFG.skillCost + mi('en') + ' · ' + REACH[h.sk.to], '#e0d0ff'); label(106, 334, SAY[k], '#ffffff', '', B).style.cssText += 'white-space:normal;width:550px;line-height:20px';
+  // below the card: how it is right now, or where to make it stronger
+  const st = u && [u.hp <= 0 && ['K.O.', '#ff6b6b'], u.guard && ['GUARD: HALF DAMAGE', '#9cd0ff'], u.stun && ['LOSES ITS NEXT TURN', '#9fe7ff'], u.bind && ['NO SKILL NEXT TURN', '#c77dff'], u.burn > 0 && ['BURNING ' + u.burn + (u.burn > 1 ? ' TURNS' : ' TURN'), '#ff8a4a']].filter(Boolean);
+  const b = el('<div class="more"></div>'); o.append(b); label(0, 9, st?.length ? st.map(([s, col]) => `<span style="color:${col}">${s}</span>`).join(' · ') : foe && A.fm.even ? 'EVENED: THIS TEAM GOT ONE LEVEL TO MATCH YOURS' : u ? 'READY TO FIGHT' : foe ? 'THESE ARE THE REAL LEVELS OF THIS PLAYER' : 'MAKE IT STRONGER IN THE HEROES MENU', '#d6d2e8', '', b).style.cssText += 'width:672px;text-align:center';
+  const end = () => { o.remove(); shut(); }; let fresh = false; o.onclick = end;
+  o.addEventListener('pointerdown', () => { fresh = true; }, true); o.addEventListener('click', (e) => { if (!fresh) e.stopImmediatePropagation(); }, true); // lifting the finger that opened the card is not a tap on it
+  button(826, 50, 50, 46, mi('x'), 'grey', end, o).id = 'arCardX'; return c;
 }
-// hold (or right-click) any hero to read its stats
-function holds() {
-  let t = 0, p = null; const stop = () => { clearTimeout(t); p = null; };
-  cv.addEventListener('pointerdown', (e) => { M.held = false; if (e.button) return; p = e; t = setTimeout(() => { const u = p && M && under(p); if (u) { M.held = true; card(u); } }, 420); });
-  cv.addEventListener('pointermove', (e) => { if (p && Math.hypot(e.clientX - p.clientX, e.clientY - p.clientY) > 12) stop(); }); for (const n of ['pointerup', 'pointercancel', 'pointerleave']) cv.addEventListener(n, stop);
-  cv.addEventListener('contextmenu', (e) => { e.preventDefault(); stop(); if (!M.held) card(under(e)); });
+// before a fight
+function info(k, foe) { if (!foe && !S.owned[k]) return; A.ci = { c: heroCard(k, foe, foe ? A.fm.g[k] : mine(k), null, () => { A.ci = null; }), k, foe, t: T0 }; }
+// in a fight: everything waits (also the turn timer) until the card closes
+function card(u) { if (!u || !M || M.vs || M.quit) return; M.hold = true; M.dm = heroCard(u.k, u.side, M.gw[u.side][u.k], u, () => { M.hold = false; M.dm = null; }); M.dk = u.k; M.ds = u.side; M.dt = 0; }
+// hold a finger (or the mouse) on something: fn runs once, and letting go is then not a tap. fn returns false when nothing was there
+function held(n, fn) {
+  let t = 0, p = null, done = false; const stop = () => { clearTimeout(t); p = null; };
+  n.addEventListener('pointerdown', (e) => { done = false; if (e.button) return; clearTimeout(t); p = e; t = setTimeout(() => { if (p && n.isConnected && fn(p) !== false) done = true; }, 420); });
+  n.addEventListener('pointermove', (e) => { if (p && Math.hypot(e.clientX - p.clientX, e.clientY - p.clientY) > 14) stop(); }); for (const q of ['pointerup', 'pointercancel', 'pointerleave']) n.addEventListener(q, stop);
+  n.addEventListener('contextmenu', (e) => { e.preventDefault(); stop(); if (!done && !$('arCard')) fn(e); }); n.addEventListener('click', (e) => { if (done) { done = false; e.stopImmediatePropagation(); } }, true);
 }
+const holds = () => held(cv, (e) => { const u = M && under(e); if (!u) return false; card(u); });
 function tapScene(e) {
-  if (M.held) { M.held = false; return; }
   if (M.vs) { M.vs.t = Math.max(M.vs.t, 1.75); return; }
   if (M.s.over) return; const own = under(e, 0), best = under(e, 1);
   // your own hero: its stats. An enemy: your attack on your turn, its stats while AUTO plays
