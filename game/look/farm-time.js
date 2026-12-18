@@ -84,7 +84,7 @@ function board(at, rest) {
 const info = () => { box.classList.add('show'); board(box); hud(); };
 box.onclick = (e) => { if (e.target === box) { box.classList.remove('show'); hud(); } };
 // the first time the clock runs, the rule is shown once: after the fight, never over another window
-const calm = () => !window.Pioneer?.coming && !S.paused && S.tut && !TV.on && !SUMC.on && !ArenaDraft.A.on && !document.querySelector('.modal.show') && $('toast').style.opacity !== '1';
+const calm = () => !window.Pioneer?.coming && !window.Packs?.coming && !S.paused && S.tut && !TV.on && !SUMC.on && !ArenaDraft.A.on && !document.querySelector('.modal.show') && $('toast').style.opacity !== '1';
 setInterval(() => { hud(); if (fresh && calm()) { fresh = false; info(); sfx('star'); } }, 250);
 
 // the camp fire stands in the middle of the team

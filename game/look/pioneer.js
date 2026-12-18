@@ -12,6 +12,7 @@ const { el } = D.kit, DIR = 'look/pack-art/', mode = SH.mode, nap = (ms) => new 
 const TREASURY = 'f0ce7e6c9402614f4080afe00a989d97c0d0b8b005f2befb6d12f7692c8b3f55', MOST = 1500000000, KEY = 'pixeloria.pioneer';
 const print = async (a) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(a))))].map((b) => b.toString(16).padStart(2, '0')).join('');
 const cut = (a) => a.slice(0, 4) + '..' + a.slice(-4), sol = (n) => +(n / 1e9).toFixed(4) + ' SOL';
+const SOL = (z = 32) => `<img src="sprites/ui/i-sol.png" alt="SOL" style="width:${z}px;height:${z}px;image-rendering:pixelated">`; // the SOL logo next to every price
 
 /* ---------- what the server knows ---------- */
 const NONE = { on: false, price: MOST, stock: 20, free: 20, launched: false, no: null, paid: false, given: false, open: false, left: 0 };
@@ -66,7 +67,7 @@ css.textContent = `
 .piBob{position:absolute;animation:piBob 2.4s steps(1) infinite;filter:drop-shadow(0 0 10px #ffb04acc)}
 .piS{position:absolute;width:18px;image-rendering:pixelated;pointer-events:none;animation:piTw 1.6s steps(4) infinite}
 .piU{position:absolute;box-sizing:border-box;border:14px solid transparent;background:none;color:#fff;font:inherit;font-size:16px;line-height:18px;padding:0 0 4px;white-space:nowrap;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;border-image:var(--u) 7 fill/14px stretch;image-rendering:pixelated}
-.piU>*{margin:0 -6px;pointer-events:none}.piU:hover{filter:brightness(1.12)}.piU:active{border-image-source:var(--d);padding:2px 0 0}.piU[disabled]{filter:grayscale(.9) brightness(.6);cursor:default}.piU.px{font-family:'Press Start 2P',monospace}.piU.buy{animation:piBuy 1.1s steps(2) infinite}
+.piU>*{margin:0 -6px;pointer-events:none}.piU>img+span{margin-left:12px}.piU:hover{filter:brightness(1.12)}.piU:active{border-image-source:var(--d);padding:2px 0 0}.piU[disabled]{filter:grayscale(.9) brightness(.6);cursor:default}.piU.px{font-family:'Press Start 2P',monospace}.piU.buy{animation:piBuy 1.1s steps(2) infinite}
 #mPio{z-index:6}.piP{position:relative;flex:none;width:944px;height:524px;text-align:left}.piP .win{position:absolute;left:18px;top:80px;width:434px;height:364px;overflow:hidden}
 .piD{position:absolute;inset:0;z-index:8;background:rgba(12,2,10,.82);display:flex;align-items:center;justify-content:center}
 .piD .in{position:relative;width:560px;min-height:150px;box-sizing:border-box;padding:22px 24px 20px;background:#2a0a20;border:4px solid #f6b93c;box-shadow:0 0 0 4px #0e0716,inset 0 0 0 4px #5a2c10;text-align:center;line-height:20px}
@@ -101,7 +102,7 @@ function card(g) {
   if (!show()) return;
   const c = el(`<div class="piC ol">${pic('card', 'left:0;top:0')}<div class="sc">${rays(138, 104)}${pic('heap', 'left:0;top:160px')}${dragon(138, 104, 3)}</div>${sparks([[30, 30, 0], [250, 24, .5], [60, 170, .9], [238, 150, .3]])}${pic('title', 'left:326px;top:14px', 1, 1.6)}
     ${T(312, 62, 'DRAGON CROWN', '#ffd84a', 'px')}${T(312, 88, '5 SHARDS · 10 SUMMONS')}${T(312, 108, '1 MYTHIC GUARANTEED', '#ff9a8a')}${T(312, 128, '7 DAYS PREMIUM · 3 DAYS OFFLINE')}${T(312, 148, st.paid ? 'COMES BY ITSELF ON LAUNCH DAY' : st.free > 0 ? 'ONLY ' + st.stock + ' EXIST · ' + st.free + ' LEFT' : 'ALL ' + st.stock + ' ARE GONE', st.paid ? '#9fe0ff' : '#ffd84a')}</div>`);
-  const at = 'left:312px;top:172px;width:334px;height:50px;'; c.append(st.paid ? btn('YOU ARE PIONEER #' + st.no, 'green', () => open(), at) : !(st.free > 0) && !st.open ? btn('SOLD OUT', 'grey', () => open(), at) : btn('GET IT · ' + sol(st.price), 'gold', () => open(), at, 'buy'));
+  const at = 'left:312px;top:172px;width:334px;height:50px;'; c.append(st.paid ? btn('YOU ARE PIONEER #' + st.no, 'green', () => open(), at) : !(st.free > 0) && !st.open ? btn('SOLD OUT', 'grey', () => open(), at) : btn(SOL() + '<span>GET IT · ' + sol(st.price) + '</span>', 'gold', () => open(), at, 'buy'));
   c.onclick = () => { sfx('tap'); open(); }; g.append(c);
 }
 
@@ -122,7 +123,7 @@ function open(promo) {
   if (st.paid) { line(st.launched ? 'YOUR PACK IS ON ITS WAY INTO THE GAME' : 'YOUR PACK COMES BY ITSELF ON LAUNCH DAY'); p.append(btn('YOU ARE PIONEER #' + st.no, 'green', () => { close(); celebrate({ again: true }); }, at(R, st.sig ? 330 : 460))); if (st.sig) p.append(btn('RECEIPT', 'blue', receipt, at(R + 336, 124))); }
   else if (st.open || pending()) { line('A PAYMENT IS ON ITS WAY'); p.append(btn('CHECK MY PAYMENT', 'blue', () => { chain(); watch(pending()?.sig); }, at(R, 460))); }
   else if (!(st.free > 0)) { line('EVERY PACK FOUND ITS PIONEER'); p.append(btn('SOLD OUT', 'grey', () => { sfx('tap'); close(); }, at(R, 460), 'px')); }
-  else { line(st.launched ? 'YOU GET IT RIGHT AFTER THE PAYMENT' : 'PRE-ORDER: ARRIVES BY ITSELF ON LAUNCH DAY'); p.append(btn('BUY · ' + sol(st.price), 'gold', confirm, at(R, promo ? 300 : 460), 'px buy')); if (promo) p.append(btn('MAYBE LATER', 'violet', () => { sfx('tap'); close(); }, at(R + 306, 154))); }
+  else { line(st.launched ? 'YOU GET IT RIGHT AFTER THE PAYMENT' : 'PRE-ORDER: ARRIVES BY ITSELF ON LAUNCH DAY'); p.append(btn(SOL() + '<span>BUY · ' + sol(st.price) + '</span>', 'gold', confirm, at(R, promo ? 300 : 460), 'px buy')); if (promo) p.append(btn('MAYBE LATER', 'violet', () => { sfx('tap'); close(); }, at(R + 306, 154))); }
   box.replaceChildren(p); box.classList.add('show');
   if (mode() === 'server' && Date.now() - asked > 10e3) { const n = st.free, at = step; refresh().then(() => { if (st.free !== n && step === at && !dlg && p.isConnected) open(promo); }); }
 }
@@ -136,7 +137,7 @@ function confirm() {
   if (!(st.free > 0)) return no('sold');
   sfx('tap'); const L = mode() === 'local' ? ['TEST WALLET'] : PAY.wallets(), last = localStorage.getItem('pixeloria.walletName') || ''; L.sort((a, b) => (b === last) - (a === last));
   const pay = L.slice(0, 3).map((n, i) => btn((PAY.icon(n) ? `<img src="${PAY.icon(n)}" alt="">` : '') + '<span>PAY WITH ' + named(n) + '</span>', i ? 'violet' : 'gold', () => go(n)));
-  ask(`<h3>PIONEER PACK</h3>${row('YOU PAY', sol(st.price))}${row('FROM YOUR WALLET', key(mine()))}${row('TO', 'PIXELORIA TREASURY')}${row('YOU GET IT', st.launched ? 'RIGHT AWAY' : 'ON LAUNCH DAY')}<p style="margin-top:12px">${L.length ? 'YOUR WALLET ASKS YOU TO APPROVE IT. A PAYMENT ON SOLANA CAN NOT BE TAKEN BACK.' : 'NO WALLET FOUND HERE. OPEN THE GAME IN THE BROWSER THAT HAS YOUR WALLET, OR INSIDE YOUR WALLET APP.'}</p>`, ...pay, back());
+  ask(`<h3>PIONEER PACK</h3>${row('YOU PAY', SOL(24) + ' ' + sol(st.price))}${row('FROM YOUR WALLET', key(mine()))}${row('TO', 'PIXELORIA TREASURY')}${row('YOU GET IT', st.launched ? 'RIGHT AWAY' : 'ON LAUNCH DAY')}<p style="margin-top:12px">${L.length ? 'YOUR WALLET ASKS YOU TO APPROVE IT. A PAYMENT ON SOLANA CAN NOT BE TAKEN BACK.' : 'NO WALLET FOUND HERE. OPEN THE GAME IN THE BROWSER THAT HAS YOUR WALLET, OR INSIDE YOUR WALLET APP.'}</p>`, ...pay, back());
 }
 const WHY = {
   sold: 'THE LAST PACK WAS JUST SOLD. NOTHING WAS PAID.', held: 'THE LAST PACKS ARE KEPT FOR PLAYERS WHO ARE PAYING RIGHT NOW. NOTHING WAS PAID, TRY AGAIN IN 3 MINUTES.', late: 'THIS PAYMENT CAME AFTER THE LAST PACK WAS SOLD. WRITE TO US ON DISCORD WITH YOUR PAYMENT NUMBER.',

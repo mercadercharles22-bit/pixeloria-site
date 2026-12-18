@@ -1,0 +1,214 @@
+// PIXELORIA — the HERO PACKS: STARTER PACK (0.5 SOL: 10 summons, 2 Shards, 3 days of OFFLINE FARM) and WARRIOR PACK (1 SOL: 10 summons with a LEGENDARY
+// in them, 3 Shards, 3 days of OFFLINE FARM, 7 days of PREMIUM). Sold during the beta, handed over by themselves on launch day. A wallet may buy each as often
+// as it likes, until they are gone (supabase/packs.sql). Works like the Pioneer Pack (pioneer.js), whose look and payment it shares:
+//   the player's wallet sends the SOL straight to the treasury (look/sol-pay.js); the server finds the payment on the blockchain and only then says "paid".
+// Where players see it: a little ad on the battle screen, a big ad once a day, the HERO PACKS shelf in the SHOP. Modes are the Arena Shop's
+// ('server' signed in · 'out' the website without a connection: nothing is sold · 'local' this PC: a pretend wallet, no SOL).
+// All pictures: tools/packs-art.mjs, baked by Pixelorama into look/packs-art/.
+(() => {
+const D = window.ArenaDraft, SH = window.ArenaShop, PAY = window.SolPay, PIO = window.Pioneer;
+if (!D?.kit || !SH || !PAY || !PIO) return console.warn('HERO PACKS left out: something they need is not loaded');
+const { el } = D.kit, DIR = 'look/packs-art/', mode = SH.mode, nap = (ms) => new Promise((r) => setTimeout(r, ms));
+// the treasury is the Pioneer Pack's: only its fingerprint is here. MOST: the highest price the game agrees to pay for each
+const TREASURY = 'f0ce7e6c9402614f4080afe00a989d97c0d0b8b005f2befb6d12f7692c8b3f55', KEY = 'pixeloria.packs';
+const KINDS = ['starter', 'warrior'], MOST = { starter: 500000000, warrior: 1000000000 }, NAME = { starter: 'STARTER PACK', warrior: 'WARRIOR PACK' };
+const print = async (a) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(a))))].map((b) => b.toString(16).padStart(2, '0')).join('');
+const cut = (a) => a.slice(0, 4) + '..' + a.slice(-4), sol = (n) => +(n / 1e9).toFixed(4) + ' SOL';
+const SOL = (z = 32) => `<img src="sprites/ui/i-sol.png" alt="SOL" style="width:${z}px;height:${z}px;image-rendering:pixelated">`;
+
+/* ---------- what the server knows, per pack ---------- */
+const NONE = (k) => ({ on: false, price: MOST[k], stock: k === 'starter' ? 50 : 30, free: k === 'starter' ? 50 : 30, launched: false, mine: 0, given: 0, open: false, left: 0, no: null, sig: null });
+let st = { starter: NONE('starter'), warrior: NONE('warrior') }, known = false, asked = 0, tries = 0; const watching = {};
+if (mode() === 'local') { known = true; for (const k of KINDS) st[k].on = true; try { const s = JSON.parse(localStorage.getItem(KEY) || '{}'); for (const k of KINDS) Object.assign(st[k], s[k] || {}); } catch {} }
+const keepLocal = () => { if (mode() === 'local' && !S.noSave) try { localStorage.setItem(KEY, JSON.stringify(st)); } catch {} };
+// a payment that was sent and not seen yet: { w: wallet, sig, at }
+const PEND = (k) => KEY + '.' + k + '.sent', pending = (k) => { try { const p = JSON.parse(localStorage.getItem(PEND(k)) || 'null'); return p && p.w === WALLET ? p : null; } catch { return null; } };
+const remember = (k, sig) => { try { sig ? localStorage.setItem(PEND(k), JSON.stringify({ w: WALLET, sig, at: Date.now() })) : localStorage.removeItem(PEND(k)); } catch {} };
+const selling = (k) => known && mode() !== 'out' && st[k].on && st[k].free > 0;
+const show = () => known && mode() !== 'out' && KINDS.some((k) => st[k].on || st[k].mine > st[k].given);
+const sees = () => JSON.stringify(KINDS.map((k) => [st[k].on, st[k].mine, st[k].given, st[k].open, st[k].launched, st[k].free, st[k].price]));
+function take(s) {
+  if (!s || typeof s !== 'object') return; const was = sees(); for (const k of KINDS) if (s[k]) { st[k] = { ...NONE(k), ...s[k] }; if (st[k].mine && !st[k].open) remember(k, null); } known = true;
+  if (was !== sees()) { hud(); if ($('mShop').classList.contains('show')) renderShop(); if (box.classList.contains('show') && !dlg) open(); }
+}
+const soon = (p, ms = 15000) => Promise.race([p, nap(ms).then(() => { throw new Error('no answer'); })]);
+async function refresh() {
+  if (mode() !== 'server' || !PXCloud.packState) return; asked = Date.now(); tries++;
+  try { take(await soon(PXCloud.packState())); for (const k of KINDS) if (st[k].open || pending(k)) watch(k, pending(k)?.sig); } catch (e) { console.warn('packs', e?.message || e); }
+}
+setInterval(() => { if (mode() === 'server' && !document.hidden && Date.now() - asked > (known ? (KINDS.some((k) => !watching[k] && (st[k].open || pending(k))) ? 20e3 : 300e3) : tries < 5 ? 5e3 : 120e3)) refresh(); }, 1000);
+
+/* ---------- pictures ---------- */
+const SZ = { card: [150, 216, 1], open: [200, 180, 30], ad: [106, 34, 8], title: [300, 44, 8] }, FILE = { card: (k) => 'k-' + k, open: (k) => 'o-' + k, ad: () => 'h-ad', title: () => 'h-title' };
+for (const n of ['h-ad', 'h-title', 'k-starter', 'k-warrior', 'k-pioneer']) new Image().src = DIR + n + '.png';
+// one sheet, z times as big; s = it plays all its frames in s seconds; f = the frame shown
+const pic = (n, k, css = '', z = 2, s = 0, f = 0, cls = '') => { const [w, h, c] = SZ[n]; return `<i class="piI ${cls}" style="width:${w * z}px;height:${h * z}px;background-image:url(${DIR}${FILE[n](k)}.png);background-size:${w * c * z}px ${h * z}px;background-position:-${f * w * z}px 0;${s ? `--b:-${w * c * z}px;animation:piRun ${s}s steps(${c}) infinite;` : ''}${css}"></i>`; };
+const T = (x, y, t, c = '#fff', k = '', css = '') => `<div class="piT ${k}" style="left:${x}px;top:${y}px;color:${c};${css}">${t}</div>`;
+const rays = (x, y, css = '') => `<i class="piI" style="left:${x - 300}px;top:${y - 300}px;width:600px;height:600px;background:url(look/item-art/i-wrays-L.png) 0 0/4800px 600px;--b:-4800px;animation:piRun 1.4s steps(8) infinite;${css}"></i>`;
+const sparks = (L) => L.map(([x, y, d]) => `<img class="piS" src="sprites/ui/s-sparkle.png" style="left:${x}px;top:${y}px;animation-delay:${d}s" alt="">`).join('');
+const btn = (t, col, fn, style = '', cls = '') => { const b = el(`<button class="piU ol ${cls}" style="${style}--u:url(look/art/u-b-${col}.png);--d:url(look/art/u-b-${col}-dn.png)">${t}</button>`); b.onclick = (e) => { e.stopPropagation(); fn(b); }; return b; };
+
+const css = document.createElement('style');
+css.textContent = `
+@keyframes pkGlow{0%,100%{filter:drop-shadow(0 0 6px #ff8a3a99)}50%{filter:drop-shadow(0 0 16px #ffb04aee)}}
+@keyframes pkLift{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes pkIn{0%{transform:translateY(40px) scale(.9);opacity:0}100%{transform:none;opacity:1}}
+.pkP{position:relative;flex:none;width:944px;height:524px;text-align:left;background:#160a1c;box-shadow:0 0 0 4px #0e0716,0 0 0 8px #f6b93c,0 0 0 12px #0e0716,inset 0 0 0 4px #3a1a30}
+.pkP .bg{position:absolute;inset:4px;overflow:hidden;background:repeating-linear-gradient(135deg,#1c0c22 0 12px,#190a1f 12px 24px)}
+.pkC{position:absolute;width:300px;height:432px;cursor:pointer;animation:pkIn .4s steps(6) both}.pkC:hover{filter:brightness(1.08)}
+.pkC.hot{animation:pkIn .4s steps(6) both,pkGlow 1.6s steps(4) infinite .4s}.pkC.hot .lift{animation:pkLift 2.4s steps(6) infinite}
+.pkC .lift{position:absolute;inset:0}
+.pkLeft{position:absolute;right:-10px;top:-12px;z-index:2;background:#e0304a;color:#fff;padding:5px 8px 3px;box-shadow:0 0 0 2px #0e0716,0 0 0 4px #ffd84a;line-height:16px;font:12px/16px 'Press Start 2P',monospace}
+.pkLeft.out{background:#4a4258}.pkMine{position:absolute;left:10px;top:-12px;z-index:2;background:#1f8a4a;color:#fff;padding:5px 8px 3px;box-shadow:0 0 0 2px #0e0716,0 0 0 4px #9fe0ff;font:12px/16px 'Press Start 2P',monospace}
+.pkC .piU{left:14px;top:380px;width:272px;height:44px}.pkP>.btn.x{right:-14px!important;top:-18px!important;z-index:9}.pkP>.piTest{top:auto;bottom:-34px}
+#pkAd{position:absolute;left:100px;top:152px;width:212px;height:68px;margin:calc(-1*var(--ey)) 0 0 calc(-1*var(--ex));cursor:pointer;z-index:2}#pkAd:hover{filter:brightness(1.15)}
+#pkAd .piN{position:absolute;left:166px;top:-8px;box-shadow:0 0 0 2px #0e0716;background:#e0304a;color:#fff;line-height:18px;padding:0 4px;letter-spacing:-1px;animation:piBuy .9s steps(2) infinite}
+.pkShelf{grid-column:1/-1;position:relative;height:452px;margin:6px 0 4px}
+#mPk{z-index:6}#pkWin{position:absolute;inset:0;z-index:30;background:rgba(14,3,12,.93);box-shadow:0 0 0 1000px rgba(14,3,12,.93);cursor:pointer}
+#pkWin>*{z-index:3}#pkWin .pop{animation:piPop .34s steps(6) both}
+.shNav .btn.nPACKS{background:#1f7a6a;color:#ffe9a0;animation:piBuy 1.1s steps(2) infinite}
+@media(prefers-reduced-motion:reduce){.pkC.hot,.pkC.hot .lift,#pkAd .piN,.shNav .btn.nPACKS{animation:none}}`;
+document.head.append(css);
+
+/* ---------- a card: the picture, how many are left, the BUY button with the server's price ---------- */
+function card(k, x, y, onBuy) {
+  const s = st[k], hot = k === 'warrior', c = el(`<div class="pkC ol${hot ? ' hot' : ''}" style="left:${x}px;top:${y}px"><div class="lift">${pic('card', k, 'left:0;top:0')}</div></div>`), lift = c.firstChild;
+  if (k === 'pioneer') {
+    const p = PIO.st, n = p.free > 0; lift.append(el(`<div class="pkLeft${n ? '' : ' out'}">${n ? p.free + ' LEFT' : 'SOLD OUT'}</div>`));
+    lift.append(btn(p.paid ? 'YOU OWN IT' : SOL() + '<span>' + (n ? sol(p.price) : 'SOLD OUT') + '</span>', p.paid ? 'green' : n ? 'gold' : 'grey', () => { sfx('tap'); close(); PIO.open(); }, '', 'px' + (n && !p.paid ? ' buy' : '')));
+    c.onclick = () => { sfx('tap'); close(); PIO.open(); }; return c;
+  }
+  const n = s.free > 0; lift.append(el(`<div class="pkLeft${n ? '' : ' out'}">${n ? s.free + (s.mine ? '' : ' OF ' + s.stock) + ' LEFT' : 'SOLD OUT'}</div>`));
+  if (s.mine) lift.append(el(`<div class="pkMine">YOU HAVE ${s.mine}</div>`));
+  const busy = s.open || pending(k);
+  lift.append(btn(busy ? 'CHECKING...' : n ? SOL() + '<span>' + sol(s.price) + '</span>' : 'SOLD OUT', busy ? 'blue' : n ? 'gold' : 'grey', () => (busy ? (chain(k), watch(k, pending(k)?.sig)) : n ? onBuy(k) : sfx('no')), '', 'px' + (n && !busy ? ' buy' : '')));
+  c.onclick = () => (n && !busy ? onBuy(k) : null); return c;
+}
+
+/* ---------- the little ad on the battle screen ---------- */
+const ad = el('<div id="pkAd" class="ol" title="HERO PACKS"></div>'); $('menu').before(ad); ad.onclick = () => { sfx('tap'); open(); };
+function hud() {
+  const on = KINDS.some(selling) && !!S.tut; ad.style.display = on ? '' : 'none';
+  ad.style.top = $('pioAd') && $('pioAd').style.display !== 'none' ? '152px' : '80px';
+  if (on && !ad.firstChild) ad.innerHTML = pic('ad', '', 'left:0;top:0', 2, 0.9) + T(88, 10, 'HERO', '#ffe27a', 'px') + T(88, 31, 'PACKS', '#ffe27a', 'px') + '<span class="piN">SALE</span>';
+}
+// the big ad, once a day (after the Pioneer Pack's day). 'wait' = the server was not asked yet
+function promo() {
+  if (mode() === 'server' ? !known && tries < 4 : mode() === 'out' && performance.now() < 12e3) return 'wait';
+  const day = new Date().toDateString(); try { if (!KINDS.some(selling) || !S.tut || S.best < 3 || localStorage.getItem(KEY + '.ad') === day) return false; localStorage.setItem(KEY + '.ad', day); } catch { return false; } return true;
+}
+
+/* ---------- the HERO PACKS shelf in the SHOP ---------- */
+function shelf(g) {
+  if (!show()) return; const d = el('<div class="pkShelf"></div>'); g.append(d);
+  const w = g.clientWidth || 690, x0 = Math.max(0, Math.round((w - 614) / 2));
+  KINDS.forEach((k, i) => d.append(card(k, x0 + i * 314, 12, (q) => { sfx('tap'); open(); confirm(q); })));
+}
+
+/* ---------- the big ad: every pack side by side ---------- */
+const box = el('<div id="mPk" class="modal"></div>'); $('mStage').after(box); box.onclick = (e) => { if (e.target === box && !dlg) close(); };
+const close = () => { shut(); box.classList.remove('show'); box.replaceChildren(); };
+function open() {
+  const list = [...KINDS, ...(PIO.show() && !PIO.st.given ? ['pioneer'] : [])], gap = 16, W = list.length * 300 + (list.length - 1) * gap, x0 = Math.round((944 - W) / 2);
+  const p = el(`<div class="pkP ol"><div class="bg">${rays(472, 300, 'opacity:.55')}${sparks([[40, 120, 0], [890, 140, .5], [60, 420, .9], [880, 400, .3], [472, 60, 1.2]])}</div>
+    ${pic('title', '', 'left:172px;top:-34px', 2, 1.6)}${T(0, 504, 'PAID STRAIGHT FROM YOUR WALLET · EVERYTHING ARRIVES ON LAUNCH DAY', '#c8a8b8', 'c', 'width:944px')}
+    ${mode() === 'local' ? '<div class="piTest">TEST ON THIS PC: NO REAL SOL</div>' : ''}</div>`);
+  list.forEach((k, i) => p.append(card(k, x0 + i * (300 + gap), 62, confirm)));
+  const x = el('<button class="btn x ol" style="left:auto">✕</button>'); x.onclick = () => { sfx('tap'); close(); }; p.append(x);
+  box.replaceChildren(p); box.classList.add('show');
+  if (mode() === 'server' && Date.now() - asked > 10e3) refresh();
+}
+
+/* ---------- paying (the same steps as the Pioneer Pack) ---------- */
+let dlg = null, step = 0; const shut = () => { dlg?.remove(); dlg = null; step++; };
+function ask(html, ...buttons) { shut(); if (!box.classList.contains('show')) open(); dlg = el(`<div class="piD ol"><div class="in">${html}</div></div>`); dlg.firstChild.append(...buttons); box.firstChild.append(dlg); return step; }
+const key = (a) => `<span class="piK">${a}</span>`, row = (a, b) => `<div class="r"><span>${a}</span><b>${b}</b></div>`, two = (...b) => { const d = el('<div class="two"></div>'); d.append(...b); return d; };
+const back = (t = 'BACK', col = 'violet') => btn(t, col, () => { sfx('tap'); shut(); });
+const named = (n) => n.toUpperCase().replace(/[^A-Z0-9 ]/g, '').slice(0, 20), mine = () => cut(mode() === 'local' ? '7XF3demo9CQA' : WALLET);
+const GET = { starter: '10 MINTS · 2 SHARDS · 3 DAYS OFFLINE FARM', warrior: '10 MINTS WITH A LEGENDARY · 3 SHARDS · 3 DAYS OFFLINE FARM · 7 DAYS PREMIUM' };
+function confirm(k) {
+  if (!(st[k].free > 0)) return no(k, 'sold');
+  sfx('tap'); const L = mode() === 'local' ? ['TEST WALLET'] : PAY.wallets(), last = localStorage.getItem('pixeloria.walletName') || ''; L.sort((a, b) => (b === last) - (a === last));
+  const pay = L.slice(0, 3).map((n, i) => btn((PAY.icon(n) ? `<img src="${PAY.icon(n)}" alt="">` : '') + '<span>PAY WITH ' + named(n) + '</span>', i ? 'violet' : 'gold', () => go(k, n)));
+  ask(`<h3>${NAME[k]}</h3><p style="color:#ffe27a">${GET[k]}</p>${row('YOU PAY', SOL(24) + ' ' + sol(st[k].price))}${row('FROM YOUR WALLET', key(mine()))}${row('TO', 'PIXELORIA TREASURY')}${row('YOU GET IT', st[k].launched ? 'RIGHT AWAY' : 'ON LAUNCH DAY')}<p style="margin-top:12px">${L.length ? 'YOUR WALLET ASKS YOU TO APPROVE IT. A PAYMENT ON SOLANA CAN NOT BE TAKEN BACK.' : 'NO WALLET FOUND HERE. OPEN THE GAME IN THE BROWSER THAT HAS YOUR WALLET, OR INSIDE YOUR WALLET APP.'}</p>`, ...pay, back());
+}
+const WHY = {
+  sold: 'THE LAST PACK WAS JUST SOLD. NOTHING WAS PAID.', held: 'THE LAST PACKS ARE KEPT FOR PLAYERS WHO ARE PAYING RIGHT NOW. NOTHING WAS PAID, TRY AGAIN IN 3 MINUTES.', late: 'THIS PAYMENT CAME AFTER THE LAST PACK WAS SOLD. WRITE TO US ON DISCORD WITH YOUR PAYMENT NUMBER.',
+  closed: 'THIS PACK IS NOT ON SALE RIGHT NOW.', treasury: 'THIS WALLET IS THE TREASURY ITSELF. USE ANOTHER ONE.', wallet: 'YOUR WALLET WAS NOT FOUND. SIGN IN AGAIN AND TRY ONCE MORE.', slow: 'ONE MOMENT, THEN TRY AGAIN.',
+  node: 'SOLANA DOES NOT ANSWER RIGHT NOW. NOTHING WAS PAID, TRY AGAIN IN A MINUTE.', server: 'THE SERVER DID NOT ANSWER. NOTHING WAS PAID, TRY AGAIN.', price: 'THE PRICE CHANGED. CLOSE THIS PAGE AND OPEN IT AGAIN.',
+  refused: 'YOU DID NOT APPROVE IT. NOTHING WAS PAID.', unsure: 'THE WALLET DID NOT FINISH. IF YOU DO SEE A PAYMENT IN IT, DO NOT PAY AGAIN: WAIT A MINUTE AND THE PACK SHOWS UP HERE.',
+  failed: 'THE PAYMENT FAILED ON SOLANA. THE SOL STAYED IN YOUR WALLET. CHECK THAT YOU HAVE ENOUGH, THEN TRY AGAIN.', other: 'THIS PAYMENT DOES NOT MATCH THE PACK. WRITE TO US ON DISCORD WITH YOUR RECEIPT.',
+};
+const no = (k, why) => { sfx('no'); ask(`<h3 style="color:#ff9aa8">NOT PAID</h3><p>${why === 'account' ? 'YOUR WALLET APP IS ON ANOTHER ACCOUNT. SWITCH TO ' + key(mine()) + ' AND TRY AGAIN.' : WHY[why] || WHY.server}</p>`, two(back('CLOSE'), btn('TRY AGAIN', 'gold', () => confirm(k)))); };
+async function go(k, name) {
+  const me = ask('<h3>ONE MOMENT</h3><div class="load"><i style="width:30%"></i></div><p>GETTING THE PAYMENT READY...</p>'); let order, sig;
+  if (mode() === 'local') { await nap(500); if (step === me) pretend(k); return; }
+  try { order = await PXCloud.packOrder(k); } catch (e) { console.warn('packs', e); if (step === me) no(k, 'server'); return; }
+  if (step !== me) return; if (order.state) take(order.state); if (order.no === 'wait') { chain(k); watch(k); return; } if (!order.ok) return no(k, order.no);
+  if (await print(order.to) !== TREASURY || order.lamports !== st[k].price || order.lamports > MOST[k]) return no(k, 'price'); if (step !== me) return; if (order.from !== WALLET) return no(k, 'wallet');
+  const at = ask(`<h3>LOOK AT YOUR WALLET</h3><div class="load"><i style="width:60%"></i></div><p>APPROVE <span style="color:#ffe27a">${sol(order.lamports)}</span> IN ${named(name)}. IF NOTHING OPENED, CLICK THE ICON OF YOUR WALLET.</p>`);
+  try { sig = await PAY.pay(name, order); } catch (e) { console.warn('packs', e); const said = e?.why || (e?.code === 4001 || /reject|denied|declin|cancel/i.test(e?.message || '') ? 'refused' : 'unsure'); if (step === at) no(k, said); if (said === 'unsure') setTimeout(() => watch(k, null, 6), 8000); return; }
+  remember(k, sig); st[k].open = true; hud(); chain(k); watch(k, sig);
+}
+const chain = (k) => { sfx('up'); ask('<h3>PAYMENT SENT!</h3><div class="load"><i style="width:100%;animation:piBar 28s linear"></i></div><p>SOLANA IS CONFIRMING IT. THIS TAKES ABOUT HALF A MINUTE.</p><p style="color:#9fe0ff">YOU CAN CLOSE THIS AND KEEP PLAYING: THE PACK IS YOURS AS SOON AS IT IS CONFIRMED.</p>', btn('KEEP PLAYING', 'blue', () => { sfx('tap'); close(); })); dlg.dataset.k = 'chain'; };
+// ask the server until it has seen the payment; it looks at the blockchain itself
+async function watch(k, sig, most = 60) {
+  if (watching[k] || mode() === 'local') return; watching[k] = true; let r = null; const had = st[k].mine;
+  try { for (let i = 0; i < most && st[k].mine <= had; i++) {
+    try { r = await soon(PXCloud.packCheck(k, sig)); take(r.state); } catch (e) { r = null; console.warn('packs', e?.message || e); }
+    if (r?.see === 'ok') break;
+    if (['failed', 'other', 'late'].includes(r?.see)) { remember(k, null); st[k].open = false; hud(); if (dlg?.dataset.k === 'chain') no(k, r.see); return; }
+    if (r?.see === 'none' && !sig && i > 1 && !st[k].open) break; await nap(i < 20 ? 3000 : 8000);
+  } } finally { watching[k] = false; }
+  if (st[k].mine > had || r?.see === 'ok') { remember(k, null); return won(k); }
+  if (pending(k) && Date.now() - pending(k).at > 240e3 && r && r.see !== 'ok') { remember(k, null); st[k].open = false; hud(); }
+  if (dlg?.dataset.k === 'chain') ask('<h3>NOT SEEN YET</h3><p>WE KEEP LOOKING. IF THE SOL LEFT YOUR WALLET, YOUR PACK IS SAFE: IT SHOWS UP HERE BY ITSELF. DO NOT PAY AGAIN.</p>', back('OK', 'blue'));
+}
+const calm = () => !S.paused && !TV.on && !SUMC.on && !D.A.on && !$('itGot') && !$('pioWin') && !$('pkWin') && !PIO.coming && (box.classList.contains('show') || !document.querySelector('.modal.show'));
+async function won(k) { keepLocal(); hud(); while (!calm()) await nap(500); close(); celebrate(k); if (st[k].launched && mode() === 'server') cloudPush(true); }
+
+/* ---------- the big moment: the pack charges up, bursts open and shows what was inside ---------- */
+let coming = false;
+async function celebrate(k, { kit = null, got = [] } = {}) {
+  $('pkWin')?.remove(); const o = el('<div id="pkWin" class="ol"></div>'); box.after(o); const add = (h) => { const e = typeof h === 'string' ? el(h) : h; o.append(e); return e; };
+  let skip = false; o.onclick = () => (skip = true);
+  add(rays(480, 190, 'opacity:.35'));
+  const film = add(`<div style="position:absolute;left:280px;top:6px">${pic('open', k, 'position:static', 2)}</div>`).firstChild;
+  const SOUND = { 3: 'winKnock0', 6: 'winKnock1', 9: 'winKnock2', 10: 'winC', 14: 'winPop', 16: 'winPop', 18: 'winPop', 20: 'winPop' };
+  for (let f = 0; f < 30; f++) { film.style.backgroundPosition = `-${f * 400}px 0`; if (!skip && SOUND[f] && (k === 'warrior' || f !== 20)) sfx(SOUND[f]); if (f === 10) { S.flash = .5; S.shake = .3; } if (!skip) await nap(f < 10 ? 90 : 70); }
+  let loop = 22; const spin = setInterval(() => { film.style.backgroundPosition = `-${loop * 400}px 0`; loop = loop >= 29 ? 22 : loop + 1; }, 90);
+  if (!o.isConnected) return clearInterval(spin);
+  const s = st[k];
+  add(T(0, 380, kit ? `YOUR ${NAME[k]} IS HERE!` : `PAYMENT CONFIRMED · ${NAME[k]} <span style="color:#ffe27a">#${s.no || s.mine}</span>`, '#fff', 'px c pop', 'width:960px'));
+  add(T(0, 410, kit ? 'EVERYTHING IS IN YOUR GAME NOW. THANK YOU!' : s.launched ? 'YOUR PACK DROPS INTO THE GAME IN A MOMENT' : 'YOUR PACK ARRIVES BY ITSELF ON LAUNCH DAY. NOTHING ELSE TO DO!', '#9fe0ff', 'c pop', 'width:960px'));
+  const end = () => { sfx('tap'); clearInterval(spin); o.remove(); coming = false; };
+  if (kit && got.length) add(btn('SEE MY 10 SUMMONS', 'gold', () => { end(); openSummon(); $('res').innerHTML = ''; $('feat').style.display = 'none'; sumPlay(got, () => showRes(got)); }, 'left:330px;top:450px;width:300px;height:56px;', 'buy'));
+  else add(btn(kit ? "LET'S GO!" : 'AWESOME!', 'gold', end, 'left:380px;top:450px;width:200px;height:56px;', 'buy'));
+  o.onclick = null;
+}
+// launch day: the server handed a pack over and the save has it already (takeRolls in index.html). got: the 10 summons, when they came with it
+async function arrive(kits, got = []) {
+  coming = true; for (const kit of kits) { const k = kit.kit; if (st[k]) st[k].given++; } keepLocal(); hud(); if ($('mShop').classList.contains('show')) renderShop();
+  await nap(1200); for (const [i, kit] of kits.entries()) { while (!calm()) await nap(500); close(); await celebrate(kit.kit, { kit, got: i ? [] : got }); while ($('pkWin')) await nap(300); }
+  coming = false; refresh();
+}
+
+/* ---------- this PC only: a pretend wallet ---------- */
+function pretend(k) {
+  ask(`<h3 style="color:#8cf07a">TEST WALLET</h3><p>THIS STANDS IN FOR PHANTOM. NO REAL SOL MOVES.</p>${row('SEND', sol(st[k].price))}${row('TO', 'PIXELORIA TREASURY')}`, two(btn('REJECT', 'grey', () => no(k, 'refused')), btn('APPROVE', 'green', async () => {
+    chain(k); dlg.querySelector('.load i').style.animationDuration = '3.2s'; await nap(3300); const s = st[k]; s.mine++; s.free--; s.no = s.stock - s.free; won(k); })));
+}
+if (mode() === 'local') {
+  const dev = el('<div style="display:flex;gap:6px;margin:6px 10px 0"></div>'), B = (t, f) => { const b = el(`<button class="btn ol" style="position:static;flex:1;height:34px;background:#1f7a6a">${t}</button>`); b.onclick = f; dev.append(b); };
+  B('PACKS RESET', () => { st = { starter: { ...NONE('starter'), on: true }, warrior: { ...NONE('warrior'), on: true } }; keepLocal(); localStorage.removeItem(KEY + '.ad'); hud(); toast('DEV Hero Packs: none bought'); });
+  B('PACKS AD', () => { $('devP').classList.remove('show'); open(); });
+  B('PACKS LAUNCH', () => {
+    const k = KINDS.find((q) => st[q].mine > st[q].given); if (!k) return toast('Buy a Hero Pack first (no real SOL here)');
+    const got = rollHere(10), id = (S.sid || 0) + 1; if (k === 'warrior' && !got.some((g) => g.r === 'L' || g.r === 'M')) got[9] = { k: Math.random() < .5 ? 'yuki' : 'hikari', r: 'L', tag: null };
+    takeRolls([{ id, n: 10, cost: 0, got, pity: S.pity }, { id: id + 1, n: 0, cost: 0, got: [k === 'starter' ? { kit: 'starter', no: st[k].no, s: 2, farm: 3, prem: 0 } : { kit: 'warrior', no: st[k].no, s: 3, farm: 3, prem: 7 }], pity: S.pity }]);
+  });
+  $('devBody').before(dev);
+}
+setInterval(hud, 1000); hud();
+window.Packs = { get coming() { return coming || !!$('pkWin'); }, show, shelf, open, promo, arrive, celebrate, refresh, get st() { return st; } };
+})();
