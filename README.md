@@ -2,30 +2,23 @@
 
 The open-beta page for Pixeloria and its optional web3 layer (top heroes minted as in-game assets on the Solana testnet). A static site: `index.html` plus `assets/`. Open it through any web server (for example `py -3 -m http.server 8090` in this folder, then http://localhost:8090).
 
-The page, top to bottom:
+The page, top to bottom (remade on 2026-12-19):
 
-1. **Home**: the logo over the animated Sakura District, Play for Free (goes to How to Play) and Summon Now (goes to the Hero Showcase).
-2. **How to Play** (`#howto`): the five steps of the beta.
-3. **Hero Showcase + Trailer** (`#heroes`, `#trailer`): the hero roster sorted Rare, Epic, Legendary, Mythic, the five elements, and the trailer frame.
-4. **Bestiary + Map Info** (`#bestiary`, `#maps`): the monsters, the bosses in their own group, then the three worlds.
+1. **Home** (`#home`): a live fight on the bridge at dusk, one sentence about the game, Play for free and How it works. Under the buttons: the countdown to the end of the beta. After it ends the line and the buttons change by themselves.
+2. **How to play** (`#howto`): three steps, each with an **Example** on indigo cloth.
+3. **Who beats who?**: pick two elements and see the damage.
+4. **Meet the heroes**: the twelve heroes, one at a time.
+5. **The Arena, Items, Friends**: three short cards.
+6. **Hero Packs** (`#packs`): the three packs of the pre-sale. They are bought inside the game only.
+7. **Questions**, **The developers** (`#developers`) and the footer.
 
-Top left of the home screen: **Wiki** opens `wiki.html` (the game wiki) in a new tab; **Help Center** is shown greyed out and is not a link yet.
-
-## Trailer
-
-The trailer frame plays `assets/trailer.mp4`, the 60-second Pixeloria cinematic trailer (1280 × 720, about 30 MB), with `assets/trailer-poster.png` (the logo shot) showing before it plays. Both are made by `py -3 build.py video` in the `trailer` folder, which writes them here.
-
-To show a different trailer, change one place at the top of the `<script>` in `index.html`: a video file in this folder or a YouTube link. Leave it empty for an empty frame marked "Coming soon".
-
-```js
-const TRAILER='assets/trailer.mp4';
-const TRAILER_POSTER='assets/trailer-poster.png';
-```
+The trailer is not on the page any more. The page before the remake is in `backups/before-site-remake-2026-12-19/`.
 
 ## Art made in Pixelorama
 
 | Pixelorama project | Exported to | What it is |
 |---|---|---|
+| `art/k/*.pxo` | `assets/k/*.png` | Every picture of the new page: sky, moon, mountains, town, gate, bridge, scroll, paper, cloth, buttons, gems. Run `node tools/site-art.mjs` in the game folder to export them all, or add names (`node tools/site-art.mjs gate moon`). It also writes the wiki's pictures, `wiki/k-*.png`. |
 | `art/logo.pxo` | `assets/logo.png`, `assets/logo-anim.png` | The PIXELORIA logo, 136 × 46, 24 frames at 12 fps (tag `shine`): a thick block font (every stroke 5 px, all letters the same size; the glyphs are in `BLOCK` in `art/make_art.py`) in soft gold with a 2 px indigo extrusion and a navy outline, and a small gold crown with pearls and a lilac gem sitting tilted on the P (drawn in `CROWN_ART`, tilted by `LOGO_TILT`). A glint sweeps across the word and the crown in frames 1–10, then three small sparkles twinkle. Layers: `word`, `crown`, `shine`, `sparkles`. The footer uses frame 1; the big logo plays the sheet. |
 | `art/icon.png` | `assets/favicon.png`, `assets/icon-180.png`, `favicon.ico` | The icon of the website, the game and the wiki: the crowned P on a night sky, 400 × 400. Tabs get a closer crop, phones the whole picture. After replacing it run `node tools/favicon-art.mjs` in the game folder. (`make_art.py` still has an old favicon: skip it there.) |
 | `art/keyart.pxo` | `assets/keyart.png` | The homepage background, 480 × 270, 8 frames (tag `petals`): the Sakura District with drifting sakura petals and no characters, so nothing hides behind the buttons. Layers: `bg`, `petals`. To bring the battle back, change `keyart(G)` to `keyart(G, characters=True)` in `art/make_art.py` and rerun it for `keyart`. |
@@ -82,10 +75,13 @@ The translations were written by Claude. Before publishing, have a native speake
 
 ## Wiki
 
-`wiki.html` is the PIXELORIA wiki, a page of its own (the home screen's **Wiki** link opens it in a new tab). Its banner shows the site's own animated logo (`assets/logo-anim.png`, the same sheet as the home screen), and a **Back to Home** button in its top left goes back to `index.html`. Enemies are called monsters throughout. It loads its other pictures from two folders next to it:
+The wiki is `wiki.html` in the game folder (not in this one). `publish/build-site.ps1` puts it on the website. It has a front page with wooden plaques and one sheet per topic, opened by its name: `wiki.html#summon`. Every sheet reads the same way: the answer in one line, a few points, an Example, a picture, then the exact numbers.
 
-- `sprites/`: the game sprites it uses (heroes, enemies, backgrounds, auras, UI icons, the token art), copied from the game's `sprites/` folder with the same paths (plus `ui/s-left.png` for the Back to Home arrow). When a sprite changes in the game, copy it here again.
-- `wiki/`: 960 × 540 screenshots of the game (`arena`, `arena-team`, `info`, `hud`, `stages`, `heroes`, `summon`, `shop`, `prem`, `pool`, `market`). The numbered pins on the battle screen in the wiki are placed for `wiki/hud.png`; if you take a new one, keep the same layout.
+- **A new topic**: add an `<article class="topic paper" id="…" data-g="group" data-n="short name">`, and its name to `ICONS` in the script at the same place as its picture in `wiki/k-ico.png`.
+- **What's new**: add the date and the change at the top of `#new`.
+- **The item list** is written by `node tools/wiki-items.mjs`, between the two `items` comments.
+- **Numbers in headings** stand in `<span class="d">`: in the heading font a 5 looks like an 8.
+- **Screenshots** are `wiki/*.png`, 960 × 540. The numbered pins on the battle screen are placed for `wiki/hud.png`.
 
 ## The game
 
