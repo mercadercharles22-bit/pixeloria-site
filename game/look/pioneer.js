@@ -6,7 +6,7 @@
 // and a pretend blockchain, so everything can be seen without any SOL. All pictures: tools/pioneer-art.mjs, baked by Pixelorama into look/pack-art/.
 (() => {
 const D = window.ArenaDraft, SH = window.ArenaShop, PAY = window.SolPay; if (!D?.kit || !SH || !PAY || !window.ItemWin) return console.warn('PIONEER PACK left out: something it needs is not loaded');
-const { el } = D.kit, DIR = 'look/pack-art/', mode = SH.mode, nap = (ms) => new Promise((r) => setTimeout(r, ms));
+const { el } = D.kit, DIR = 'look/pack-art/', mode = () => (BC.shop ? 'server' : SH.mode()), nap = (ms) => new Promise((r) => setTimeout(r, ms));
 // The treasury's address is not shown and not written here, only its fingerprint (SHA-256). The server sends the address with an order; if it does not
 // fit the fingerprint, or the price is not the one on the page, the game refuses to pay
 const TREASURY = 'f0ce7e6c9402614f4080afe00a989d97c0d0b8b005f2befb6d12f7692c8b3f55', MOST = 1500000000, KEY = 'pixeloria.pioneer';
@@ -116,7 +116,7 @@ function open(promo) {
     ${tile(0, `left:${R}px;top:84px`)}${tile(1, `left:${R + 232}px;top:84px`)}${tile(2, `left:${R}px;top:162px`)}${tile(3, `left:${R + 232}px;top:162px`)}
     ${T(R, 246, 'WHERE YOUR SOL GOES', '#ffd84a')}${pic('bar', `left:${R}px;top:268px`)}${T(R + 8, 273, '80%')}${T(R + 416, 273, '20%')}
     ${T(R, 302, '80% BUYS $MAGIC FOR THE TREASURY', '#ffe27a')}${T(R, 322, '20% PAYS FOR DEVELOPMENT', '#8ad0ff')}${T(R, 342, 'THE TEAM TAKES NOTHING ELSE. EVERY TAX', '#e8ccd8')}${T(R, 360, 'GOES TO THE TREASURY TOO.', '#e8ccd8')}
-    ${T(24, 458, '+6% MAGIC FIRE', '#8cf07a')}${T(24, 478, '+6% ATTACK', '#8cf07a')}${T(200, 458, 'ANY CROWN ITEM: ONLY', '#e8ccd8')}${T(200, 478, '0.3% OF ARENA CHESTS', '#e8ccd8')}
+    ${T(24, 458, '+3% MAGIC FIRE', '#8cf07a')}${T(24, 478, '+3% ATTACK', '#8cf07a')}${T(200, 458, 'ANY CROWN ITEM: ONLY', '#e8ccd8')}${T(200, 478, '0.3% OF ARENA CHESTS', '#e8ccd8')}
     ${T(R, 466, 'ONE PER WALLET. PAID STRAIGHT FROM YOUR', '#c8a8b8')}${T(R, 484, 'OWN WALLET TO THE TREASURY.', '#c8a8b8')}${mode() === 'local' ? '<div class="piTest">TEST ON THIS PC: NO REAL SOL</div>' : ''}</div>`);
   const x = el('<button class="btn x ol" style="left:auto;right:14px;top:14px;z-index:6">✕</button>'); x.onclick = () => { sfx('tap'); close(); }; p.append(x);
   const at = (x, w) => `left:${x}px;top:404px;width:${w}px;height:58px;`, line = (t) => p.append(el(T(R, 383, t, '#9fe0ff')));
@@ -157,7 +157,7 @@ async function go(name) {
   try { sig = await PAY.pay(name, order); } catch (e) { console.warn('pioneer', e); const said = e?.why || (e?.code === 4001 || /reject|denied|declin|cancel/i.test(e?.message || '') ? 'refused' : 'unsure'); if (step === at) no(said); if (said === 'unsure') setTimeout(() => watch(null, 6), 8000); return; }
   remember(sig); st.open = true; hud(); chain(); watch(sig);
 }
-const chain = () => { if (st.paid) return; sfx('up'); ask('<h3>PAYMENT SENT!</h3><div class="load"><i style="width:100%;animation:piBar 28s linear"></i></div><p>SOLANA IS CONFIRMING IT. THIS TAKES ABOUT HALF A MINUTE.</p><p style="color:#9fe0ff">YOU CAN CLOSE THIS AND KEEP PLAYING: THE PACK IS YOURS AS SOON AS IT IS CONFIRMED.</p>', btn('KEEP PLAYING', 'blue', () => { sfx('tap'); close(); })); dlg.dataset.k = 'chain'; };
+const chain = () => { if (st.paid) return; sfx('up'); ask('<h3>PAYMENT SENT!</h3><div class="load"><i style="width:100%;animation:piBar 28s linear"></i></div><p>SOLANA IS CONFIRMING IT. THIS TAKES ABOUT HALF A MINUTE.</p><p style="color:#9fe0ff">YOU CAN CLOSE THIS AND GO ON: THE PACK IS YOURS AS SOON AS IT IS CONFIRMED.</p>', btn(BC.done ? 'OK' : 'KEEP PLAYING', 'blue', () => { sfx('tap'); close(); })); dlg.dataset.k = 'chain'; };
 // ask the server until it has seen the payment. It looks at the blockchain itself
 async function watch(sig, most = 60) {
   if (watching || mode() === 'local') return; watching = true; let r = null;
@@ -170,7 +170,7 @@ async function watch(sig, most = 60) {
   if (pending() && Date.now() - pending().at > 240e3 && r && r.see !== 'ok') { remember(null); st.open = false; hud(); } // minutes later, a payment that is not there never will be
   if (dlg?.dataset.k === 'chain') ask('<h3>NOT SEEN YET</h3><p>WE KEEP LOOKING. IF THE SOL LEFT YOUR WALLET, YOUR PACK IS SAFE: IT SHOWS UP HERE BY ITSELF. DO NOT PAY AGAIN.</p>', back('OK', 'blue'));
 }
-const calm = () => !S.paused && !TV.on && !SUMC.on && !D.A.on && !$('itGot') && !$('pioWin') && (box.classList.contains('show') || !document.querySelector('.modal.show'));
+const calm = () => (BC.done || (!S.paused && !TV.on)) && !SUMC.on && !D.A.on && !$('itGot') && !$('pioWin') && (box.classList.contains('show') || !document.querySelector('.modal.show:not(#mClosed)'));
 async function won() { remember(null); keepLocal(); hud(); while (!calm()) await nap(500); close(); celebrate(); if (st.launched && mode() === 'server') cloudPush(true); }
 
 /* ---------- the big moment ---------- */

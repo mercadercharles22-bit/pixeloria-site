@@ -8,7 +8,7 @@
 (() => {
 const D = window.ArenaDraft, SH = window.ArenaShop, PAY = window.SolPay, PIO = window.Pioneer;
 if (!D?.kit || !SH || !PAY || !PIO) return console.warn('HERO PACKS left out: something they need is not loaded');
-const { el } = D.kit, DIR = 'look/packs-art/', mode = SH.mode, nap = (ms) => new Promise((r) => setTimeout(r, ms));
+const { el } = D.kit, DIR = 'look/packs-art/', mode = () => (BC.shop ? 'server' : SH.mode()), nap = (ms) => new Promise((r) => setTimeout(r, ms));
 // the treasury is the Pioneer Pack's: only its fingerprint is here. MOST: the highest price the game agrees to pay for each
 const TREASURY = 'f0ce7e6c9402614f4080afe00a989d97c0d0b8b005f2befb6d12f7692c8b3f55', KEY = 'pixeloria.packs';
 const KINDS = ['starter', 'warrior'], MOST = { starter: 500000000, warrior: 1000000000 }, NAME = { starter: 'STARTER PACK', warrior: 'WARRIOR PACK' };
@@ -157,7 +157,7 @@ async function go(k, name) {
   try { sig = await PAY.pay(name, order); } catch (e) { console.warn('packs', e); const said = e?.why || (e?.code === 4001 || /reject|denied|declin|cancel/i.test(e?.message || '') ? 'refused' : 'unsure'); if (step === at) no(k, said); if (said === 'unsure') setTimeout(() => watch(k, null, 6), 8000); return; }
   remember(k, sig); st[k].open = true; hud(); chain(k); watch(k, sig);
 }
-const chain = (k) => { sfx('up'); ask('<h3>PAYMENT SENT!</h3><div class="load"><i style="width:100%;animation:piBar 28s linear"></i></div><p>SOLANA IS CONFIRMING IT. THIS TAKES ABOUT HALF A MINUTE.</p><p style="color:#9fe0ff">YOU CAN CLOSE THIS AND KEEP PLAYING: THE PACK IS YOURS AS SOON AS IT IS CONFIRMED.</p>', btn('KEEP PLAYING', 'blue', () => { sfx('tap'); close(); })); dlg.dataset.k = 'chain'; };
+const chain = (k) => { sfx('up'); ask('<h3>PAYMENT SENT!</h3><div class="load"><i style="width:100%;animation:piBar 28s linear"></i></div><p>SOLANA IS CONFIRMING IT. THIS TAKES ABOUT HALF A MINUTE.</p><p style="color:#9fe0ff">YOU CAN CLOSE THIS AND GO ON: THE PACK IS YOURS AS SOON AS IT IS CONFIRMED.</p>', btn(BC.done ? 'OK' : 'KEEP PLAYING', 'blue', () => { sfx('tap'); close(); })); dlg.dataset.k = 'chain'; };
 // ask the server until it has seen the payment; it looks at the blockchain itself
 async function watch(k, sig, most = 60) {
   if (watching[k] || mode() === 'local') return; watching[k] = true; let r = null; const had = st[k].mine;
@@ -171,7 +171,7 @@ async function watch(k, sig, most = 60) {
   if (pending(k) && Date.now() - pending(k).at > 240e3 && r && r.see !== 'ok') { remember(k, null); st[k].open = false; hud(); }
   if (dlg?.dataset.k === 'chain') ask('<h3>NOT SEEN YET</h3><p>WE KEEP LOOKING. IF THE SOL LEFT YOUR WALLET, YOUR PACK IS SAFE: IT SHOWS UP HERE BY ITSELF. DO NOT PAY AGAIN.</p>', back('OK', 'blue'));
 }
-const calm = () => !S.paused && !TV.on && !SUMC.on && !D.A.on && !$('itGot') && !$('pioWin') && !$('pkWin') && !PIO.coming && (box.classList.contains('show') || !document.querySelector('.modal.show'));
+const calm = () => (BC.done || (!S.paused && !TV.on)) && !SUMC.on && !D.A.on && !$('itGot') && !$('pioWin') && !$('pkWin') && !PIO.coming && (box.classList.contains('show') || !document.querySelector('.modal.show:not(#mClosed)'));
 async function won(k) { keepLocal(); hud(); while (!calm()) await nap(500); close(); celebrate(k); if (st[k].launched && mode() === 'server') cloudPush(true); }
 
 /* ---------- the big moment: the pack charges up, bursts open and shows what was inside ---------- */

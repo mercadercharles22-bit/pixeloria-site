@@ -142,6 +142,7 @@ b{font-weight:700}
   border-image:url(sprites/ui/f-toast.png) 3 fill / 6px;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap;z-index:7}
 /* modals */
 .modal{position:absolute;inset:0;background:rgba(10,4,16,.8);display:none;align-items:center;justify-content:center;z-index:5}
+.bEnd #mRank,.bEnd #mPk,.bEnd #mPio{z-index:71}.bEnd #pkWin,.bEnd #pioWin{z-index:72}
 .modal.show{display:flex}
 .mbox{position:relative;width:620px;min-height:300px;padding:6px 10px 10px;text-align:center}
 .x{right:2px;top:2px;width:36px;height:36px;background:#e0354f;z-index:3}
@@ -1872,7 +1873,7 @@ $('rankB').onclick=openRanks;
    moment (never in an Arena match, a summon, a chest opening, a Pioneer payment or a cloud save; a window or the Arena
    screen holds it back for 3 minutes at most), counts down 10 seconds, saves to the cloud and loads the new game.
    On localhost nothing happens unless ?updTest=1, which pretends a new version is out after 5 seconds. */
-const GAME_VER='b377f3191428';
+const GAME_VER='e3de670c845a';
 const RELOAD_ALL=1;   // raise this and publish to send every open game the newest page, even with nothing else changed
 const UPD={next:null,since:0,left:0,el:null,tries:+(sessionStorage.getItem('pixeloria.updTries')||0)};
 function updHard(){return !!((window.ArenaDraft?.A?.on&&ArenaDraft.A.M)||(typeof SUMC!=='undefined'&&SUMC.on)||$('itGot')||window.Pioneer?.coming||window.Packs?.coming||CLOUD.busy);}
@@ -1902,20 +1903,22 @@ if(ON_SITE||UPD.test){setTimeout(updCheck,UPD.test?5000:60000);setInterval(updCh
    The official beta closes at BC.at: the server refuses every save after it (supabase/close.sql), so the leaderboards stay as they are
    until the launch. The last two days show a countdown under the stage. Just before the end the game saves once more, then it stops
    and shows the closing screen with the leaderboards. The time comes from the server; on localhost only with ?closeIn=SECONDS */
-const BC={at:ON_SITE?Date.parse('2026-12-19T00:00:00Z'):0,done:false,saved:false,warned:false,el:null};
+const BC={at:ON_SITE?Date.parse('2026-12-19T00:00:00Z'):0,done:false,saved:false,warned:false,el:null,shop:false};   // shop: the beta is over and this wallet is signed in, so the packs (look/packs.js, pioneer.js) can still be bought
 {const q=new URLSearchParams(location.search).get('closeIn');if(!ON_SITE&&q!==null)BC.at=Date.now()+(+q||0)*1000;}
 if(ON_SITE)(async()=>{try{if(!window.PXCloud)return;await PXCloud.ready?.();const t=await PXCloud.betaClose();BC.at=t?Date.parse(t):0;}catch(e){console.warn('beta close',e);}})();
 function betaEnd(){if(BC.done)return;BC.done=true;BC.el?.remove();
-  try{saveGame();}catch(e){}CLOUD.on=false;S.noSave=true;S.paused=true;   // kept on this device; the server already has the last save it could take
+  BC.shop=CLOUD.on;if(!BC.shop&&ON_SITE&&WALLET&&window.PXCloud?.hasSession())PXCloud.user().then(u=>{BC.shop=!!u;}).catch(e=>console.warn('packs after the end',e));
+  try{saveGame();}catch(e){}CLOUD.on=false;S.noSave=true;S.paused=true;if(TV.on)TV.play=false;game.classList.add('bEnd');   // kept on this device; the server already has the last save it could take
   const m=document.createElement('div');m.className='modal show';m.id='mClosed';m.style.zIndex=70;
   m.innerHTML='<div class="mbox pnl" style="width:600px;min-height:0;text-align:center"><div class="mt ol">THE BETA HAS ENDED</div>'+
     '<div class="ol" style="line-height:22px;margin-bottom:16px">Thank you for playing PIXELORIA!<br>The leaderboards are final. The top 3 earners win<br><span style="color:#ffe27a">free summons at the official launch</span>.<br>Your progress is saved.<br>Watch our Discord for the launch date.</div>'+
     '<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn sbtn ol" id="clRank" style="background:#b8700e">SEE THE RANKING</button>'+
-    '<button class="btn sbtn ol" id="clDisc" style="background:#5865f2">DISCORD</button>'+(window.Pioneer?.show()?'<button class="btn sbtn ol" id="clPio" style="background:#c8283c">PIONEER PACK</button>':'')+'</div></div>';
+    '<button class="btn sbtn ol" id="clDisc" style="background:#5865f2">DISCORD</button></div><div id="clShop" style="display:none;margin-top:18px"><div class="ol" style="line-height:22px;margin-bottom:8px;color:#ffe27a">The pre-sale is still open</div><button class="btn sbtn ol" id="clPk" style="background:#c8283c"></button></div></div>';
   game.appendChild(m);
-  $('clRank').onclick=()=>{$('mRank').style.zIndex=71;openRanks();};
+  $('clRank').onclick=()=>openRanks();
   $('clDisc').onclick=()=>window.open('https://discord.com/invite/39CkzbxaQW','_blank','noopener');
-  if($('clPio'))$('clPio').onclick=()=>{Pioneer.open();const w=$('mPio');if(w)w.style.zIndex=71;};}
+  // the packs stay on sale after the end. What is left comes from the server a moment later, so keep looking
+  const shop=()=>{const pk=window.Packs?.show(),pio=window.Pioneer?.show();$('clShop').style.display=pk||pio?'':'none';$('clPk').textContent=pk?'HERO PACKS':'PIONEER PACK';$('clPk').onclick=()=>{sfx('tap');(pk?Packs:Pioneer).open();};};shop();setInterval(shop,700);}
 setInterval(()=>{if(!BC.at||BC.done)return;const left=BC.at-Date.now();
   if(left<=0)return betaEnd();
   if(left<20000&&!BC.saved&&CLOUD.on){BC.saved=true;saveGame();cloudPush(true);}            // the last save the server takes
@@ -3316,7 +3319,7 @@ POOL ${fmtT(e.T.bal)}`;}
 <script src="look/item-win.js?v=1ddb4180"></script>
 <script src="look/items.js?v=d9946e9c"></script>
 <script src="look/sol-pay.js?v=6b3e9c7d"></script>
-<script src="look/pioneer.js?v=34b125da"></script>
-<script src="look/packs.js?v=8f559c26"></script>
+<script src="look/pioneer.js?v=e98a1499"></script>
+<script src="look/packs.js?v=e808ab2e"></script>
 </body>
 </html>
