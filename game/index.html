@@ -118,9 +118,9 @@ b{font-weight:700}
 #soraB{padding:0 4px;display:flex;align-items:center;justify-content:center}#soraB .ii{width:24px;height:24px;margin:-4px 2px -4px 0}
 #inviteB{left:784px;top:106px;width:164px;height:44px;background:#c2347a;padding:0 4px}#inviteB .ii{width:32px;height:32px;margin:-8px 6px -8px 0;vertical-align:middle}
 #inviteB.ready{animation:plGlow 1s steps(2) infinite}@keyframes plGlow{50%{background:#e0a21a}}
-#today{position:absolute;right:12px;top:156px;color:#cfc8ff}
+#today{position:absolute;right:12px;top:156px;color:#cfc8ff;display:none}   /* hidden: Discord and X took its place; the game still writes the number into it */
 #today span{color:#ffd84a}
-#socP{position:absolute;right:12px;top:190px;display:flex;flex-direction:column;gap:4px}   /* our Discord and X, under TODAY */
+#socP{position:absolute;right:12px;top:152px;display:flex;gap:4px}   /* our Discord and X, side by side where TODAY was */
 #socP .btn{position:static;display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:46px;height:48px;padding:0 0 4px;text-decoration:none}
 #socP img{width:32px;height:32px;image-rendering:pixelated}#socD{background:#5865f2}#socX{background:#24222e}
 /* left menu */
@@ -496,7 +496,7 @@ b{font-weight:700}
 #devP .is{width:9px;height:9px;vertical-align:-1px}
 #devP .ii{width:16px;height:16px;margin:-4px 1px -3px 0}
 </style>
-<link rel="stylesheet" href="look/look.css?v=51be09a2">
+<link rel="stylesheet" href="look/look.css?v=edab2982">
 </head>
 <body>
 <canvas id="side" aria-hidden="true"></canvas>
@@ -1872,7 +1872,7 @@ $('rankB').onclick=openRanks;
    moment (never in an Arena match, a summon, a chest opening, a Pioneer payment or a cloud save; a window or the Arena
    screen holds it back for 3 minutes at most), counts down 10 seconds, saves to the cloud and loads the new game.
    On localhost nothing happens unless ?updTest=1, which pretends a new version is out after 5 seconds. */
-const GAME_VER='8fe3c721823b';
+const GAME_VER='44ae1ab2b678';
 const RELOAD_ALL=1;   // raise this and publish to send every open game the newest page, even with nothing else changed
 const UPD={next:null,since:0,left:0,el:null,tries:+(sessionStorage.getItem('pixeloria.updTries')||0)};
 function updHard(){return !!((window.ArenaDraft?.A?.on&&ArenaDraft.A.M)||(typeof SUMC!=='undefined'&&SUMC.on)||$('itGot')||window.Pioneer?.coming||CLOUD.busy);}
