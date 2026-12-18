@@ -53,11 +53,17 @@ css.textContent = `
 @keyframes pkGlow{0%,100%{filter:drop-shadow(0 0 6px #ff8a3a99)}50%{filter:drop-shadow(0 0 16px #ffb04aee)}}
 @keyframes pkLift{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
 @keyframes pkIn{0%{transform:translateY(40px) scale(.9);opacity:0}100%{transform:none;opacity:1}}
-.pkP{position:relative;flex:none;width:944px;height:524px;text-align:left;background:#160a1c;box-shadow:0 0 0 4px #0e0716,0 0 0 8px #f6b93c,0 0 0 12px #0e0716,inset 0 0 0 4px #3a1a30}
+.pkP{position:relative;flex:none;width:720px;height:412px;text-align:left;background:#160a1c;box-shadow:0 0 0 4px #0e0716,0 0 0 8px #f6b93c,0 0 0 12px #0e0716,inset 0 0 0 4px #3a1a30}
 .pkP .bg{position:absolute;inset:4px;overflow:hidden;background:repeating-linear-gradient(135deg,#1c0c22 0 12px,#190a1f 12px 24px)}
 .pkC{position:absolute;width:300px;height:432px;cursor:pointer;animation:pkIn .4s steps(6) both}.pkC:hover{filter:brightness(1.08)}
 .pkC.hot{animation:pkIn .4s steps(6) both,pkGlow 1.6s steps(4) infinite .4s}.pkC.hot .lift{animation:pkLift 2.4s steps(6) infinite}
 .pkC .lift{position:absolute;inset:0}
+.pkZ{position:absolute;width:300px;height:432px}.pkZ>.pkC{left:0;top:0}
+@keyframes pkSweep{0%,45%{background-position:160% 0}100%{background-position:-60% 0}}
+@keyframes pkGold{0%,100%{filter:drop-shadow(0 0 8px #ffc04acc) brightness(1)}50%{filter:drop-shadow(0 0 22px #ffe27a) brightness(1.12)}}
+.pkZ.shine>.pkC{animation:pkIn .4s steps(6) both,pkGold 1.4s steps(5) infinite .4s}.pkZ.shine .lift{animation:pkLift 2.4s steps(6) infinite}
+.pkZ.shine .lift::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(110deg,#fff0 42%,#fff7 48%,#fffd 50%,#fff7 52%,#fff0 58%) 160% 0/300% 100% no-repeat;mix-blend-mode:overlay;animation:pkSweep 2.6s linear infinite}
+.pkZ.shine .pkLeft,.pkZ.shine .pkMine,.pkZ.shine .piU{z-index:2}
 .pkLeft{position:absolute;right:-10px;top:-12px;z-index:2;background:#e0304a;color:#fff;padding:5px 8px 3px;box-shadow:0 0 0 2px #0e0716,0 0 0 4px #ffd84a;line-height:16px;font:12px/16px 'Press Start 2P',monospace}
 .pkLeft.out{background:#4a4258}.pkMine{position:absolute;left:10px;top:-12px;z-index:2;background:#1f8a4a;color:#fff;padding:5px 8px 3px;box-shadow:0 0 0 2px #0e0716,0 0 0 4px #9fe0ff;font:12px/16px 'Press Start 2P',monospace}
 .pkC .piU{left:14px;top:380px;width:272px;height:44px}.pkP>.btn.x{right:-14px!important;top:-18px!important;z-index:9}.pkP>.piTest{top:auto;bottom:-34px}
@@ -72,7 +78,7 @@ document.head.append(css);
 
 /* ---------- a card: the picture, how many are left, the BUY button with the server's price ---------- */
 function card(k, x, y, onBuy) {
-  const s = st[k], hot = k === 'warrior', c = el(`<div class="pkC ol${hot ? ' hot' : ''}" style="left:${x}px;top:${y}px"><div class="lift">${pic('card', k, 'left:0;top:0')}</div></div>`), lift = c.firstChild;
+  const s = st[k], hot = false, c = el(`<div class="pkC ol${hot ? ' hot' : ''}" style="left:${x}px;top:${y}px"><div class="lift">${pic('card', k, 'left:0;top:0')}</div></div>`), lift = c.firstChild;
   if (k === 'pioneer') {
     const p = PIO.st, n = p.free > 0; lift.append(el(`<div class="pkLeft${n ? '' : ' out'}">${n ? p.free + ' LEFT' : 'SOLD OUT'}</div>`));
     lift.append(btn(p.paid ? 'YOU OWN IT' : SOL() + '<span>' + (n ? sol(p.price) : 'SOLD OUT') + '</span>', p.paid ? 'green' : n ? 'gold' : 'grey', () => { sfx('tap'); close(); PIO.open(); }, '', 'px' + (n && !p.paid ? ' buy' : '')));
@@ -92,10 +98,10 @@ function hud() {
   ad.style.top = $('pioAd') && $('pioAd').style.display !== 'none' ? '152px' : '80px';
   if (on && !ad.firstChild) ad.innerHTML = pic('ad', '', 'left:0;top:0', 2, 0.9) + T(88, 10, 'HERO', '#ffe27a', 'px') + T(88, 31, 'PACKS', '#ffe27a', 'px') + '<span class="piN">SALE</span>';
 }
-// the big ad, once a day (after the Pioneer Pack's day). 'wait' = the server was not asked yet
+// the pre-sale ad, every time the game opens while a pack is for sale. 'wait' = the server was not asked yet
 function promo() {
   if (mode() === 'server' ? !known && tries < 4 : mode() === 'out' && performance.now() < 12e3) return 'wait';
-  const day = new Date().toDateString(); try { if (!KINDS.some(selling) || !S.tut || S.best < 3 || localStorage.getItem(KEY + '.ad') === day) return false; localStorage.setItem(KEY + '.ad', day); } catch { return false; } return true;
+  return !!S.tut && (KINDS.some(selling) || (PIO.show() && !PIO.st.paid && PIO.st.free > 0));
 }
 
 /* ---------- the HERO PACKS shelf in the SHOP ---------- */
@@ -109,12 +115,13 @@ function shelf(g) {
 const box = el('<div id="mPk" class="modal"></div>'); $('mStage').after(box); box.onclick = (e) => { if (e.target === box && !dlg) close(); };
 const close = () => { shut(); box.classList.remove('show'); box.replaceChildren(); };
 function open() {
-  const list = [...KINDS, ...(PIO.show() && !PIO.st.given ? ['pioneer'] : [])], gap = 16, W = list.length * 300 + (list.length - 1) * gap, x0 = Math.round((944 - W) / 2);
-  const p = el(`<div class="pkP ol"><div class="bg">${rays(472, 300, 'opacity:.55')}${sparks([[40, 120, 0], [890, 140, .5], [60, 420, .9], [880, 400, .3], [472, 60, 1.2]])}</div>
-    ${pic('title', '', 'left:172px;top:-34px', 2, 1.6)}${T(0, 504, 'PAID STRAIGHT FROM YOUR WALLET · EVERYTHING ARRIVES ON LAUNCH DAY', '#c8a8b8', 'c', 'width:944px')}
+  const pio = PIO.show() && !PIO.st.given, list = ['starter', ...(pio ? ['pioneer'] : []), 'warrior'].filter((k) => k === 'pioneer' || st[k].on || st[k].mine > st[k].given);
+  const Z = (k) => (k === 'pioneer' ? 0.76 : 0.68), gap = 14, W = list.reduce((a, k) => a + 300 * Z(k), 0) + gap * (list.length - 1); let x = Math.round((720 - W) / 2);
+  const p = el(`<div class="pkP ol"><div class="bg">${rays(360, 230, 'opacity:.6')}${sparks([[30, 90, 0], [680, 110, .5], [40, 330, .9], [672, 320, .3], [250, 60, 1.2], [462, 70, .7]])}</div>
+    ${pic('title', '', 'left:135px;top:-30px', 1.5, 1.6)}${T(0, 386, 'PAID STRAIGHT FROM YOUR WALLET · EVERYTHING ARRIVES ON LAUNCH DAY', '#c8a8b8', 'c', 'width:720px')}
     ${mode() === 'local' ? '<div class="piTest">TEST ON THIS PC: NO REAL SOL</div>' : ''}</div>`);
-  list.forEach((k, i) => p.append(card(k, x0 + i * (300 + gap), 62, confirm)));
-  const x = el('<button class="btn x ol" style="left:auto">✕</button>'); x.onclick = () => { sfx('tap'); close(); }; p.append(x);
+  for (const k of list) { const z = Z(k), w = el(`<div class="pkZ${k === 'pioneer' ? ' shine' : ''}" style="left:${Math.round(x / z)}px;top:${Math.round((44 + (0.76 - z) * 432) / z)}px;zoom:${z}"></div>`); w.append(card(k, 0, 0, confirm)); p.append(w); x += 300 * z + gap; }
+  const X = el('<button class="btn x ol" style="left:auto">✕</button>'); X.onclick = () => { sfx('tap'); close(); }; p.append(X);
   box.replaceChildren(p); box.classList.add('show');
   if (mode() === 'server' && Date.now() - asked > 10e3) refresh();
 }
