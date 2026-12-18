@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- The invite link players share: pixeloria.xyz/invite/?ref=CODE. Link previews (Discord, X, Telegram...) read the tags below and
+     do not run scripts, so this page exists only to give the invite its own preview. A visitor is sent straight on to the website
+     with the code (pixeloria.xyz/?ref=CODE), which keeps it in the browser until the first cloud save (index.html, RF). -->
+<title>You're invited to PIXELORIA!</title>
+<meta name="description" content="A friend invited you to PIXELORIA, a free pixel-art auto-battler in your browser. Summon heroes, slay yokai and earn MAGIC FIRE.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="PIXELORIA">
+<meta property="og:url" content="https://pixeloria.xyz/invite/">
+<meta property="og:title" content="You're invited to PIXELORIA!">
+<meta property="og:description" content="A friend invited you to a free pixel-art auto-battler. Summon heroes, slay yokai and earn MAGIC FIRE, then invite your own friends and get 2% of every MAGIC FIRE they spend.">
+<meta property="og:image" content="https://pixeloria.xyz/embed-v3.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="PIXELORIA: invite a friend and earn 2% of every MAGIC FIRE they spend">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#c8283c">
+<link rel="icon" type="image/png" href="../assets/favicon.png?v=4">
+<style>html,body{margin:0;height:100%;background:#12061a;color:#ffe9b0;font:16px/1.5 system-ui,sans-serif}body{display:flex;align-items:center;justify-content:center;text-align:center}a{color:#ffe27a}</style>
+<script>
+(function(){var c='';try{c=(new URLSearchParams(location.search).get('ref')||'').trim();}catch(e){}
+  if(!/^[A-Za-z0-9]{4,12}$/.test(c))c='';
+  try{if(c)localStorage.setItem('pixeloria.ref',c);}catch(e){}
+  location.replace('../'+(c?'?ref='+encodeURIComponent(c):''));})();
+</script>
+</head>
+<body><p>Opening PIXELORIA&hellip;<br><a href="../">Go to pixeloria.xyz</a></p></body>
+</html>
