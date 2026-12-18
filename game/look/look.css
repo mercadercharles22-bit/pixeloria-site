@@ -56,7 +56,7 @@ canvas.lkFace{image-rendering:pixelated}
 #wallet,#rankB{left:650px;width:134px}#soraB,#inviteB{left:786px;width:164px}
 #soraB{letter-spacing:-1px}#wallet,#soraB{top:54px}#rankB,#inviteB{top:100px}
 #wallet.on{background:#2f9a5a}#inviteB.ready{background:#e09a28}
-#today{right:14px;top:149px}#socP{right:14px;top:186px}
+#today{display:none!important}#socP{right:14px;top:146px}   /* TODAY is gone: Discord and X sit beside the farm plate */
 
 /* ---------- left: the menu ---------- */
 .mb,.mb.pmb,.mb.pmb.got{left:10px;width:84px;height:72px;padding:0;gap:0;justify-content:flex-start;border:0;border-image:none;clip-path:none;animation:none;background:url(art/g-tile.png) 0 0/336px 72px!important;line-height:16px}
