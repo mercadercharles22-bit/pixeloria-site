@@ -120,6 +120,9 @@ b{font-weight:700}
 #inviteB.ready{animation:plGlow 1s steps(2) infinite}@keyframes plGlow{50%{background:#e0a21a}}
 #today{position:absolute;right:12px;top:156px;color:#cfc8ff}
 #today span{color:#ffd84a}
+#socP{position:absolute;right:12px;top:190px;display:flex;flex-direction:column;gap:4px}   /* our Discord and X, under TODAY */
+#socP .btn{position:static;display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:46px;height:48px;padding:0 0 4px;text-decoration:none}
+#socP img{width:32px;height:32px;image-rendering:pixelated}#socD{background:#5865f2}#socX{background:#24222e}
 /* left menu */
 .mb{left:12px;width:84px;height:76px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
 .mb .ii{margin:0}
@@ -493,7 +496,7 @@ b{font-weight:700}
 #devP .is{width:9px;height:9px;vertical-align:-1px}
 #devP .ii{width:16px;height:16px;margin:-4px 1px -3px 0}
 </style>
-<link rel="stylesheet" href="look/look.css?v=85f2d564">
+<link rel="stylesheet" href="look/look.css?v=51be09a2">
 </head>
 <body>
 <canvas id="side" aria-hidden="true"></canvas>
@@ -515,6 +518,7 @@ b{font-weight:700}
   <button id="soraB" class="btn ol"><img class="ii" src="sprites/ui/i-bank.png" alt="">REWARD POOL</button>
   <button id="inviteB" class="btn ol"><img class="ii" src="sprites/ui/i-invite.png" alt="">INVITE</button>
   <div id="today" class="ol">TODAY +<span id="gold">0</span></div>
+  <div id="socP"><a id="socD" class="btn ol" href="https://discord.com/invite/39CkzbxaQW" target="_blank" rel="noopener" title="Join our Discord" aria-label="Discord"><img src="sprites/ui/i-discord.png" alt=""></a><a id="socX" class="btn ol" href="https://x.com/pixeloriasol" target="_blank" rel="noopener" title="Follow us on X" aria-label="X"><img src="sprites/ui/i-x.png" alt=""></a></div>
 
   <div id="menu"></div>
   <div id="cards"></div>
@@ -1868,7 +1872,7 @@ $('rankB').onclick=openRanks;
    moment (never in an Arena match, a summon, a chest opening, a Pioneer payment or a cloud save; a window or the Arena
    screen holds it back for 3 minutes at most), counts down 10 seconds, saves to the cloud and loads the new game.
    On localhost nothing happens unless ?updTest=1, which pretends a new version is out after 5 seconds. */
-const GAME_VER='c3b7240e390b';
+const GAME_VER='8fe3c721823b';
 const RELOAD_ALL=1;   // raise this and publish to send every open game the newest page, even with nothing else changed
 const UPD={next:null,since:0,left:0,el:null,tries:+(sessionStorage.getItem('pixeloria.updTries')||0)};
 function updHard(){return !!((window.ArenaDraft?.A?.on&&ArenaDraft.A.M)||(typeof SUMC!=='undefined'&&SUMC.on)||$('itGot')||window.Pioneer?.coming||CLOUD.busy);}

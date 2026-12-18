@@ -56,7 +56,7 @@ canvas.lkFace{image-rendering:pixelated}
 #wallet,#rankB{left:650px;width:134px}#soraB,#inviteB{left:786px;width:164px}
 #soraB{letter-spacing:-1px}#wallet,#soraB{top:54px}#rankB,#inviteB{top:100px}
 #wallet.on{background:#2f9a5a}#inviteB.ready{background:#e09a28}
-#today{right:14px;top:149px}
+#today{right:14px;top:149px}#socP{right:14px;top:186px}
 
 /* ---------- left: the menu ---------- */
 .mb,.mb.pmb,.mb.pmb.got{left:10px;width:84px;height:72px;padding:0;gap:0;justify-content:flex-start;border:0;border-image:none;clip-path:none;animation:none;background:url(art/g-tile.png) 0 0/336px 72px!important;line-height:16px}
@@ -230,7 +230,7 @@ canvas.lkFace{image-rendering:pixelated}
 .narrow .card .hp,.narrow .card .en{width:60px}.narrow .card .hp b{left:6px}.narrow .lvw{display:none}.narrow .card .lv .is{margin:0 -2px}.narrow .card.ready::after{background:url(art/g-cardon-s.png) 0 0/340px 96px;animation-name:lkRs}@keyframes lkRs{50%{background-position-x:-170px}}
 .narrow .card.ready .en{width:84px;background:url(art/g-skill-s.png) 0 0/672px 20px;animation-name:lkSs}@keyframes lkSs{to{background-position-x:-672px}}
 #curP,#wallet,#soraB,#rankB,#inviteB{margin-left:var(--ex);margin-top:calc(-1*var(--ey))}
-#today,#devP{margin-right:calc(-1*var(--ex));margin-top:calc(-1*var(--ey))}
+#today,#socP,#devP{margin-right:calc(-1*var(--ex));margin-top:calc(-1*var(--ey))}
 #devB{margin-left:calc(-1*var(--ex))!important;margin-top:calc(-1*var(--ey))!important}
 #tv,#ar{overflow:visible!important}#tv{box-shadow:0 0 0 1000px #0d0608}#ar{box-shadow:0 0 0 1000px #0c0620}
 #arEnd{box-shadow:0 0 0 1000px rgba(10,4,22,.62)}#arCard{box-shadow:0 0 0 1000px rgba(10,4,22,.6)}#arHow{box-shadow:0 0 0 1000px rgba(10,4,22,.7)}#arGot{box-shadow:0 0 0 1000px rgba(10,4,22,.82)}
