@@ -219,7 +219,7 @@ canvas.lkFace{image-rendering:pixelated}
 /* the MARKET is a page of the SHOP: the same window, with its own tabs over the stalls */
 #mMkt .mbox.mk{height:524px;padding:6px 10px 10px}#mMkt .mkPage{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column}#mMkt .mkBody{min-height:0}
 #mkTabs{flex:none;display:flex;gap:5px;margin-bottom:6px}#mkTabs .btn{position:relative;flex:1 1 auto;height:42px;padding:0 4px 4px;background:#3c3288;white-space:nowrap}#mkTabs .btn.on{background:#1f9e8a;color:#fff1a8}#mkTabs .btn.sell{background:#b8700e}#mkTabs .btn.sell.on{background:#e0a21a}
-.shNav .btn.nMARKET.on{background:#1f9e8a;color:#fff1a8}.flip .modal.show>.mbox{animation:none}.flip .modal{background:rgba(9,4,20,.84)}
+.shNav .btn.nMARKET.on{background:#1f9e8a;color:#fff1a8}.modal.still>.mbox{animation:none}
 #res{gap:6px;margin:6px 0}#mSum .mbox:has(#res .rc) .mt{margin-bottom:2px}#mSum .mbox:has(#res .rc){padding:2px 8px 4px}#mSum .mbox:has(#res .rc) .sbtn{margin-top:2px}
 /* even pixels: the twin of a full-screen canvas (LOOK.fit) */
 .lkTwin{position:absolute;left:0;top:0;width:960px;height:540px;image-rendering:auto;pointer-events:none}

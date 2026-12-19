@@ -123,7 +123,7 @@ function cardHp(c, h) { const W = game.classList.contains("narrow") ? 30 : 47, f
   for (const q of ['.hp i', '.hp u']) c.querySelector(q).style.width = n * 2 + 'px'; c.querySelector('.en i').style.width = (m < 2 ? 0 : m * 2) + 'px'; c.classList.toggle('mid', f <= .5 && f > .25); c.classList.toggle('low', f <= .25 && f > 0); }
 const menu = (n) => '<i class="lkM" style="background-position-x:' + -56 * MENU_N.indexOf(n) + 'px"></i><span class="n">' + n + '</span>';
 // a word that does not fit its button (another language, a long name) gets closer, then smaller letters. It waits a moment, so the translation is in
-const snug = (L) => setTimeout(() => { for (const e of L) { e.style.letterSpacing = e.style.fontSize = ''; const out = () => e.scrollWidth > e.clientWidth; for (let i = 0; i > -3 && out(); i--) e.style.letterSpacing = i + 'px'; for (let f = 15; f > 9 && out(); f--) e.style.fontSize = f + 'px'; } });
+const snug = (L) => requestAnimationFrame(() => { for (const e of L) { e.style.letterSpacing = e.style.fontSize = ''; const out = () => e.scrollWidth > e.clientWidth; for (let i = 0; i > -3 && out(); i--) e.style.letterSpacing = i + 'px'; for (let f = 15; f > 9 && out(); f--) e.style.fontSize = f + 'px'; } });
 // a word on the corner of a button on the left: NEW, SALE, SOON. Without a word it goes away
 function tag(id, t, c = '') { const b = document.getElementById(id); if (!b) return; let s = b.querySelector('.mkBdg'); if (!t) return void s?.remove(); if (!s) { s = document.createElement('span'); b.append(s); } if (s.dataset.t === t) return; s.dataset.t = t; s.className = 'mkBdg ol ' + c; s.textContent = t; }
 const el = (e) => '<i class="lkE ' + e + '"></i>';
