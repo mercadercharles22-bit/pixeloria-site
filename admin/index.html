@@ -168,10 +168,10 @@ function drawEcon(){const T=E.totals,K=T.by_kind||{},M=E.market,ec=$('ecoC'),mc=
   tiles('ecoN',[['Earned in play',fmt(T.earned)],['Spent in the game',fmt(T.spent)],['Held by players now',fmt(T.balance)],['10M gifts given',fmt(K.gift||0)],['Invite rewards',fmt(K.ref||0)],['Paid to market sellers',fmt(K.sold||0)]]);
   let c=card(ec,'Earned and spent, per hour','From the saves since '+(E.tracked_since?hr(E.tracked_since):'now')+'. Before that the server kept only totals.',[{n:'Earned',c:C1},{n:'Spent',c:C2}]);
   lines(c,fill(E.hours,['earned','spent','saves']),[{k:'earned',n:'Earned',c:C1},{k:'spent',n:'Spent',c:C2}]);
-  c=card(ec,'Where the MAGIC FIRE goes','All of the beta, summed over every player.');
+  c=card(ec,'Where the MAGIC FIRE goes','This season, summed over every player.');
   hbars(c,[{label:'Level ups, boosts, shop',v:T.in_browser},{label:'Summons',v:K.summon||0},{label:'Arena Chests',v:K.chest||0},{label:'Market buys',v:K.buy||0}].sort((a,b)=>b.v-a.v),[{k:'v',n:'Spent',c:C2}]);
   const S=[{k:'summon',n:'Summons',c:C1},{k:'chest',n:'Arena Chests',c:C2},{k:'buy',n:'Market buys',c:C3}];
-  c=card(ec,'Summons, chests and market buys, per hour','Every hour of the beta. Level ups and boosts are not in here: the server only sees them as totals.',S);columns(c,fill(E.roll_hours,['summon','chest','buy']),S);
+  c=card(ec,'Summons, chests and market buys, per hour','Every hour of this season. Level ups and boosts are not in here: the server only sees them as totals.',S);columns(c,fill(E.roll_hours,['summon','chest','buy']),S);
   c=card(ec,'Top 15 earners: earned and spent','Earned in play, and everything they spent.',[{n:'Earned',c:C1},{n:'Spent',c:C2}]);
   hbars(c,E.players.map(p=>({label:p.w,e:p.earned,s:p.spent})),[{k:'e',n:'Earned',c:C1},{k:'s',n:'Spent',c:C2}]);
   tiles('mktN',[['Sales',fmt(M.sales)],['Waiting for payment',fmt(M.waiting)],['Traded',fmt(M.volume)],['Fees kept (10%)',fmt(M.fees)],['Buyers',fmt(M.buyers)],['Sellers',fmt(M.sellers)],['For sale now',fmt(M.listed.reduce((a,r)=>a+r.n,0))]]);

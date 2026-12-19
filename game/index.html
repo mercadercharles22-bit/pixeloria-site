@@ -22,12 +22,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PIXELORIA — Demo</title>
-<meta name="description" content="PIXELORIA: a pixel auto-battler. Summon heroes, clear waves of yokai, climb three worlds and earn MAGIC FIRE. Open beta, free to play.">
+<meta name="description" content="PIXELORIA: a pixel auto-battler. Summon heroes, clear waves of yokai, climb three worlds and earn MAGIC FIRE. Free to play.">
 <link rel="icon" type="image/png" href="sprites/favicon.png?v=4"><link rel="apple-touch-icon" href="sprites/icon-180.png?v=4">
 <script src="cloud.js?v=719057d5"></script>
 <meta property="og:type" content="website">
-<meta property="og:title" content="PIXELORIA — Open beta">
-<meta property="og:description" content="Summon heroes, clear waves of yokai, climb three worlds and earn MAGIC FIRE. Open beta, free to play in your browser.">
+<meta property="og:title" content="PIXELORIA — Pixel auto-battler">
+<meta property="og:description" content="Summon heroes, clear waves of yokai, climb three worlds and earn MAGIC FIRE. Free to play in your browser.">
 <meta property="og:image" content="https://pixeloria.xyz/embed-v3.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -566,7 +566,7 @@ b{font-weight:700}
 
   <div id="mRank" class="modal"><div class="mbox pnl">
     <button class="btn x ol" data-close>✕</button>
-    <div class="rkP ol" id="rkP"><div class="rkPt">THE BETA WINNERS<br><b>FREE SUMMONS</b></div><div class="rkPf">GIVEN AT THE OFFICIAL LAUNCH</div></div>
+    <div class="rkP ol" id="rkP"><div class="rkPt">PRE-SEASON WINNERS<br><b>FREE SUMMONS</b></div><div class="rkPf">GIVEN AT THE OFFICIAL LAUNCH</div></div>
     <div class="rkC"><div class="mt ol">LEADERBOARDS</div>
     <div class="rkTabs" id="rkTabs"></div><div class="rkSub ol" id="rkSub"></div>
     <div id="rkL" class="inset ol"></div><div id="rkMe" class="inset ol"></div></div>
@@ -1892,7 +1892,7 @@ $('rankB').onclick=openRanks;
    moment (never in an Arena match, a summon, a chest opening, a Pioneer payment or a cloud save; a window or the Arena
    screen holds it back for 3 minutes at most), counts down 10 seconds, saves to the cloud and loads the new game.
    On localhost nothing happens unless ?updTest=1, which pretends a new version is out after 5 seconds. */
-const GAME_VER='3fac73fbef7b';
+const GAME_VER='3ae2262174b1';
 const RELOAD_ALL=1;   // raise this and publish to send every open game the newest page, even with nothing else changed
 const UPD={next:null,since:0,left:0,el:null,tries:+(sessionStorage.getItem('pixeloria.updTries')||0)};
 function updHard(){return !!((window.ArenaDraft?.A?.on&&ArenaDraft.A.M)||(typeof SUMC!=='undefined'&&SUMC.on)||$('itGot')||window.Pioneer?.coming||window.Packs?.coming||CLOUD.busy);}
@@ -1932,8 +1932,8 @@ function betaEnd(){if(BC.done)return;BC.done=true;BC.el?.remove();
   const m=document.createElement('div');m.className='modal show';m.id='mClosed';m.style.zIndex=70;
   // the scene and the buttons are pictures (tools/rank-art.mjs end); the styles are in look/look.css
   const clB=(id,art,t,s='')=>'<button id="'+id+'" class="clB '+art+'" aria-label="'+t+'">'+(s?'<small class="ol">'+s+'</small>':'')+'<b class="ol">'+t+'</b></button>';
-  m.innerHTML='<div id="clBox" role="dialog" aria-label="The beta has ended">'+['2ND PLACE','1ST PLACE','3RD PLACE'].map((x,i)=>'<div class="clW ol w'+[2,1,3][i]+'"><b>'+x+'</b><span></span></div>').join('')+
-    '<div id="clT"><div class="ol h">THE GAME LAUNCHES IN</div><div class="ol" id="clC">--:--:--</div><div class="ol"><i>DECEMBER 21, 2026 · 00:00 UTC</i><br>Everyone starts fresh. Paid packs and prizes are safe.</div></div>'+
+  m.innerHTML='<div id="clBox" role="dialog" aria-label="Launching soon">'+['MeD','jddddd','98luky'].map((x,i)=>'<div class="clW ol w'+[2,1,3][i]+'"><b>'+x+'</b><span>'+['4.03M ⚡','4.75M ⚡','2.83M ⚡'][i]+'</span></div>').join('')+
+    '<div id="clT"><div class="ol h">THE GAME LAUNCHES IN</div><div class="ol" id="clC">--:--:--</div><div class="ol"><i>DECEMBER 21, 2026 · 00:00 UTC</i><br>Fresh start! Paid packs are safe.</div></div>'+
     clB('clPk','pk','HERO PACKS','THE PRE-SALE IS OPEN')+clB('clRank','rk','RANKING')+clB('clDisc','dc','DISCORD')+
     '<div id="clN" class="ol">TOP 3 EARNERS WIN FREE SUMMONS: OPEN A TICKET ON OUR DISCORD</div></div>';
   game.appendChild(m);
@@ -1942,18 +1942,16 @@ function betaEnd(){if(BC.done)return;BC.done=true;BC.el?.remove();
   // counts down to the launch; from then on it asks the server every 15 seconds and opens the game as soon as the server is open
   let ask=0;const tick=()=>{const left=LAUNCH-Date.now(),s=Math.max(0,Math.ceil(left/1000)),p=n=>String(n).padStart(2,'0'),d=Math.floor(s/86400);$('clC').textContent=s?(d?d+'D ':'')+p(Math.floor(s/3600)%24)+':'+p(Math.floor(s/60)%60)+':'+p(s%60):'OPENING...';
     if(!s&&ON_SITE&&window.PXCloud&&Date.now()-ask>15000&&!document.querySelector('#mPk.show,#mPio.show')&&!window.Pioneer?.coming&&!window.Packs?.coming){ask=Date.now();PXCloud.betaClose().then(c=>{if(!c||Date.parse(c)>Date.now())location.reload();}).catch(e=>console.warn('launch',e));}};tick();setInterval(tick,1000);
-  // the winners stand on their steps as soon as the server tells who they are
-  const win=async(n=0)=>{try{if(!window.PXCloud)return;await PXCloud.ready?.();if(!PXCloud.hasSession())return;const d=await PXCloud.leaderboard();for(const r of (d.earned||[]).slice(0,3)){const e=m.querySelector('.w'+r.pos);e.firstChild.textContent=r.w;{const b=e.firstChild,k=122/b.scrollWidth;if(b.scrollWidth>130){b.style.overflow="visible";b.style.transformOrigin="0 50%";b.style.transform="translateX(4px) scaleX("+k+")";}}e.lastChild.textContent=fmtT(r.v);e.classList.toggle('me',!!r.me);}}catch(e){console.warn('winners',e);if(n<3)setTimeout(()=>win(n+1),4000);}};win();
   // the packs stay on sale after the end. What is left comes from the server a moment later, so keep looking
   const shop=()=>{const pk=window.Packs?.show(),pio=window.Pioneer?.show(),B=$('clPk'),n=pk?'HERO PACKS':'PIONEER PACK';$('clBox').classList.toggle('noPk',!(pk||pio));if(B.lastChild.textContent!==n){B.lastChild.textContent=n;B.setAttribute('aria-label',n);}B.onclick=()=>{sfx('tap');(pk?Packs:Pioneer).open();};};shop();setInterval(shop,700);}
 setInterval(()=>{if(!BC.at||BC.done)return;const left=BC.at-Date.now();
   if(left<=0)return betaEnd();
   if(left<20000&&!BC.saved&&CLOUD.on){BC.saved=true;saveGame();cloudPush(true);}            // the last save the server takes
-  if(left<600000&&!BC.warned){BC.warned=true;toast('⏳ The beta ends in 10 minutes. Your progress is saved by itself');}
+  if(left<600000&&!BC.warned){BC.warned=true;toast('⏳ The game closes in 10 minutes. Your progress is saved by itself');}
   if(left>172800000){BC.el?.remove();BC.el=null;return;}
   if(!BC.el){BC.el=document.createElement('div');BC.el.className='ol bcT';$('waveP').appendChild(BC.el);}
   const s=Math.ceil(left/1000),p=n=>String(n).padStart(2,'0');
-  BC.el.textContent='BETA ENDS IN '+p(Math.floor(s/3600))+':'+p(Math.floor(s/60)%60)+':'+p(s%60);BC.el.classList.toggle('end',left<60000);},1000);
+  BC.el.textContent='CLOSES IN '+p(Math.floor(s/3600))+':'+p(Math.floor(s/60)%60)+':'+p(s%60);BC.el.classList.toggle('end',left<60000);},1000);
 /* =================== INVITE FRIENDS ===================
    pixeloria.xyz/?ref=CODE keeps the code in this browser; the first cloud save after signing in joins the inviter.
    The server counts what friends spend and hands out the 2% (supabase/referrals.sql). */
@@ -2338,7 +2336,7 @@ function mkBuy(L,n){const now=Date.now();if(L.gone||L.until<=now){toast('Too lat
   else{const had=mkGive(L);S.mkt.lockH[L.k]=now+MKT.lock;L.gone=true;
     toast(had?'★ '+HEROES[L.k].name+' upgraded · +1 duplicate':'✨ NEW HERO: '+HEROES[L.k].name+'! Add them to your team in HEROES');}
   mkHist('buy',name,cost,L.who);mkTickAdd(mkTradeLine('YOU',{...L,n:L.t==='shard'?n:L.n,price:cost}));sfx('cash');sfx('star');saveGame();return true;}
-function mkList(h,price){const M=S.mkt,now=Date.now(),k=h.k;if(!S.eco.merchant){toast('🔒 Become a MERCHANT (free in the beta) to sell');sfx('no');return false;}
+function mkList(h,price){const M=S.mkt,now=Date.now(),k=h.k;if(!S.eco.merchant){toast('🔒 Become a MERCHANT (free) to sell');sfx('no');return false;}
   if(h.t==='hero'){if(!S.owned[k])return false;
     if(Object.keys(S.owned).length<=1){toast("You can't sell your last hero");sfx('no');return false;}
     if(M.lockH[k]>now){toast('🔒 Trade lock: '+mkLeft(M.lockH[k]-now)+' left');sfx('no');return false;}
@@ -2452,7 +2450,7 @@ function mkRender(keep){const M=S.mkt,b=$('mkBody'),sc0=keep&&$('mkScroll')?$('m
     mkSec(sc,'✨ JUST LISTED','');const g=document.createElement('div');g.className='mkGrid';sc.appendChild(g);mkGrid([...live].sort(MK_SORT.NEW),'buy',g);}
   else if(MK.tab==='HEROES'||MK.tab==='SHARDS'){const sh=MK.tab==='SHARDS',arr=live.filter(L=>sh?L.t==='shard':L.t==='hero'&&(MK.rar==='ALL'||HEROES[L.k].rar===MK.rar)).sort(MK_SORT[sh?MK.ssort:MK.sort]);
     const g=document.createElement('div');g.className='mkGrid';sc.appendChild(g);mkGrid(arr,'buy',g);}
-  else if(MK.tab==='SELL'){if(!S.eco.merchant){sc.insertAdjacentHTML('beforeend',ic('<div class="mkMer ol"><img src="sprites/ui/i-market.png" alt=""><div class="mt2"><b>BECOME A MERCHANT</b><br>Open your own stall and SELL heroes and 🔷 Shards on the market.<br><small>FREE during the beta · no SOL is charged</small></div><button class="btn ol" id="mkMerB">'+(S.wallet?'CLAIM FREE':'🦊 CONNECT WALLET')+'</button></div>'));document.getElementById('mkMerB').onclick=mkMerchant;}
+  else if(MK.tab==='SELL'){if(!S.eco.merchant){sc.insertAdjacentHTML('beforeend',ic('<div class="mkMer ol"><img src="sprites/ui/i-market.png" alt=""><div class="mt2"><b>BECOME A MERCHANT</b><br>Open your own stall and SELL heroes and 🔷 Shards on the market.<br><small>FREE · no SOL is charged</small></div><button class="btn ol" id="mkMerB">'+(S.wallet?'CLAIM FREE':'🦊 CONNECT WALLET')+'</button></div>'));document.getElementById('mkMerB').onclick=mkMerchant;}
     mkSec(sc,'🔷 SELL SHARDS','you can sell '+mkFreeShards()+(mkLockedShards()?' · '+mkLockedShards()+' trade locked':''));
     const g1=document.createElement('div');g1.className='mkGrid';sc.appendChild(g1);const n=mkFreeShards();g1.appendChild(mkCard({t:'shard',n,avg:MKT.shard*Math.max(1,n),price:0},'sell'));
     mkSec(sc,'⚔ SELL A HERO','its duplicates stay with you');const g=document.createElement('div');g.className='mkGrid';sc.appendChild(g);
@@ -2583,7 +2581,7 @@ function premCard(mode){const on=premOn(),C=ECO_CFG.prem,big=mode==='modal',el=d
       <div class="psub ol">${on?'<span class="pon">✔ ACTIVE · '+leftStr(S.eco.premUntil-Date.now())+' left</span>':'EVERY BOOST IN ONE PASS'}</div>
       <div class="pperks ol">${PERKS.map(([i,n,d])=>`<div class="pk">${i}<span><b>${n}</b>${big?'<small>'+d+'</small>':''}</span></div>`).join('')}</div></div>
     <div class="pbuy"><div class="pprice ol">FREE</div><div class="pdays ol">FOR ${C.days} DAYS</div><div class="pbtns"></div>
-      <div class="pnote ol">No SOL is charged in the beta</div></div>`);
+      <div class="pnote ol">No SOL is charged</div></div>`);
   const t=el.querySelector('.ptitle');
   if(supReady()){const w=sumWord('PREMIUM PASS',RAR.L.c),c=document.createElement('canvas'),z=2;c.width=w.width;c.height=20;c.getContext('2d').drawImage(w,0,0);
     c.style.width=w.width*z+'px';c.style.height=20*z+'px';t.appendChild(c);}
@@ -2736,7 +2734,7 @@ function ecoCheckDay(){const E=S.eco,today=new Date().toDateString();if(E.dayKey
 function ecoSpend(cost){const E=S.eco,T=E.T;if(ecoBal()<cost){toast('Not enough ⚡ MAGIC FIRE ('+fmtT(cost)+')');sfx('no');return false;}
   ecoTake(cost);T.spent=(T.spent||0)+cost; // spent: whoever invited this player gets 2% of it (the server checks)
   const back=cost*ECO_CFG.sinkBack;T.bal+=back;T.sink+=back;T.burn+=cost-back;E.backT+=back;return true;}
-function ecoWithdraw(amt){if(BETA){toast('Withdrawing is off during the beta: $MAGIC is not on a blockchain');sfx('no');return false;}const E=S.eco,T=E.T;amt=Math.floor(Math.min(amt,E.free));
+function ecoWithdraw(amt){if(BETA){toast('Withdrawing is off: $MAGIC is not on a blockchain');sfx('no');return false;}const E=S.eco,T=E.T;amt=Math.floor(Math.min(amt,E.free));
   if(!S.wallet){toast('Connect your wallet first');sfx('no');return false;}
   if(amt<=0){toast('No MAGIC FIRE ready to withdraw');sfx('no');return false;}
   const now=Math.ceil(amt*ECO_CFG.unlockNow),fee=Math.round(now*ECO_CFG.withdrawFee);E.free-=amt;E.locked+=amt-now;E.wallet+=now-fee;T.bal+=fee;T.fee+=fee;E.backT+=fee; // half now, half at the next reset (ecoDay)
@@ -2779,8 +2777,8 @@ function renderEco(){const E=S.eco,T=E.T,C=ECO_CFG,pool=poolFor(E.day),rw=ecoRun
      <div>🔓 <b>3. IT'S ALL YOURS.</b> Everything you earn can be used in the game right away.</div>
      <div>⚡ <b>4. KEEP IT IN.</b> KEEP IN GAME adds 10% to all you earned, but it can't be withdrawn. Withdrawals are split: half now, half tomorrow.</div>
      <div>🔥 <b>5. SPENDING HELPS.</b> Everything you spend goes back to the Reward Pool.</div>
-     <div>🏦 <b>6. ALWAYS FULL.</b> During the beta the Reward Pool refills every day.</div>
-     <div style="color:#8f88c0">OPEN BETA: MAGIC FIRE is game points. It is not on a blockchain, has no money value and can't be withdrawn.</div></div>
+     <div>🏦 <b>6. ALWAYS FULL.</b> The Reward Pool refills every day.</div>
+     <div style="color:#8f88c0">MAGIC FIRE is game points. It is not on a blockchain, has no money value and can't be withdrawn.</div></div>
      <div class="ecr"><button class="btn ol" style="background:#3d86e8" id="eGd">◀ BACK</button></div>`;
     $('ecoBody').innerHTML=ic($('ecoBody').innerHTML);$('eGd').onclick=()=>{ecoGuide=false;renderEco();};return;}
   $('ecoBody').innerHTML=`
@@ -2806,10 +2804,10 @@ function renderEco(){const E=S.eco,T=E.T,C=ECO_CFG,pool=poolFor(E.day),rw=ecoRun
     <div>Pool lasts about <b style="color:${rw.days<60?'#ff6b6b':'#7dff8a'}">${rw.days===Infinity?'10+ years':rw.days+' days'}</b></div>`}</div>
   </div>
   <div class="ecr">
-   <button class="btn ol" style="background:${BETA?'#4a4568':'#3fbf5a'}" id="eWd">${BETA?'WITHDRAW<br><small>off during the beta</small>':`WITHDRAW ${fmtT(E.free)}<br><small>${fmtT(wNow)} now · ${fmtT(Math.floor(E.free)-wNow)} tomorrow · 5% fee</small>`}</button>
+   <button class="btn ol" style="background:${BETA?'#4a4568':'#3fbf5a'}" id="eWd">${BETA?'WITHDRAW<br><small>off for now</small>':`WITHDRAW ${fmtT(E.free)}<br><small>${fmtT(wNow)} now · ${fmtT(Math.floor(E.free)-wNow)} tomorrow · 5% fee</small>`}</button>
    <button class="btn ol" style="background:#9945ff" id="eCp">KEEP IN GAME +10%<br><small>${fmtT(E.free)} > ${fmtT(Math.floor(E.free*(1+C.compound)))}</small></button>
   </div>
-  <div class="ecs"><div class="ecn ol"><span style="color:#ffb454">⚠ KEPT MAGIC FIRE CAN'T BE WITHDRAWN.</span><br>OPEN BETA: game points, no money value.</div>
+  <div class="ecs"><div class="ecn ol"><span style="color:#ffb454">⚠ KEPT MAGIC FIRE CAN'T BE WITHDRAWN.</span><br>Game points, no money value.</div>
    <button class="btn ol" id="eHow" style="position:relative;background:#3d86e8;height:44px;width:220px">❓ HOW IT WORKS</button></div>`;
   $('ecoBody').innerHTML=ic($('ecoBody').innerHTML);
   $('eHow').onclick=()=>{ecoGuide=true;renderEco();};
@@ -3040,7 +3038,7 @@ const TV_CH=[
   lines:[["I'm HIKARI. ⚡ MAGIC FIRE comes from the 🏦 REWARD POOL.",s=>{s.bank=1;s.rain=1;sfx('cash');}],
    ["EVERYTHING you earn is yours to use in the game right away!",s=>{s.c1=0;sfx('coin');}],
    ["Press KEEP IN GAME: all of it grows +10%!",s=>{s.bonus=1;tvFx(s,{k:'num',x:258,y:80,s:'+10%',col:'#7dff8a',size:16});sfx('up');}],
-   ["Only a WITHDRAWAL is split: half NOW, half TOMORROW. It is off in the beta.",s=>{s.c2=1;s.bonus=0;sfx('no');}],
+   ["Only a WITHDRAWAL is split: half NOW, half TOMORROW. It is off for now.",s=>{s.c2=1;s.bonus=0;sfx('no');}],
    ["Away? Get ⏳ OFFLINE FARM in the shop and we keep fighting for you! 🌙",s=>{s.sleep=1;}]]},
  {title:'MARKET',ic:'🏪',who:'sora',bg:'market',
   init:s=>{s.A=[tvA('sora',66)];Object.assign(s,{deal:0,bought:0,merch:0,split:null});},
@@ -3059,7 +3057,7 @@ const TV_CH=[
       if(t>.5&&!s.split.f){s.split.f=1;tvFx(s,{k:'coin',x:330,y:52,tx:246,ty:104,dur:.6,arc:20});tvFx(s,{k:'coin',x:330,y:52,tx:414,ty:104,dur:.6,arc:20});sfx('coin');}}},
   lines:[["SORA here! In the 🏪 MARKET you buy and sell heroes.",null],
    ["Buy heroes and 🔷 SHARDS. Look for DEALS: cheaper than usual!",s=>{s.deal=1;tvHand(s,[460,24],[316,92],()=>{s.bought=1;sfx('cash');tvBurst(s,316,90,'#ffd84a',16);});}],
-   ["To SELL, become a MERCHANT once. It's FREE in the beta!",s=>{s.merch=1;sfx('up');}],
+   ["To SELL, become a MERCHANT once. It's FREE!",s=>{s.merch=1;sfx('up');}],
    ["A sale pays 10% to the Reward Pool. Your money opens after 24 h.",s=>{s.split={t:0};}]]},
  {title:"LET'S PLAY",ic:'★',who:'ren',bg:'w0',
   init:s=>{s.A=['ren','taro','mika','yuki','hikari','kuro'].map((k,i)=>tvA(k,95+i*58,{sc:1.3,aura:1}));s.cheer=0;s.ct=0;},
