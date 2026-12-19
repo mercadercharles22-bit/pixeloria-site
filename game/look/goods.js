@@ -12,7 +12,7 @@ const full = (h) => ({ ...h, g: 1, id: 'g' + h.id, no: h.id, price: h.p * (h.t =
 const hero = (h) => h.t === 'hero', off = (L) => Math.round((1 - L.price / L.avg) * 100), rarOf = (L) => (hero(L) ? HEROES[L.k].rar : 'S'), coin = '<i class="coinA"></i>';
 const nameOf = (h) => (hero(h) ? `<span style="color:${RAR[HEROES[h.k].rar].c}">${HEROES[h.k].name}</span> LV ${h.lv}${h.st ? ' ★' + h.st : ''}` : `<span style="color:#e3a6ff">${h.n} SHARD${h.n > 1 ? 'S' : ''}</span>`);
 const locked = (k) => Math.max(0, (locks.heroes[k] || 0) - Date.now()), lockN = () => (locks.until > Date.now() ? locks.n : 0), canShards = () => Math.max(0, S.shard - lockN()), open = () => shop.filter((L) => !L.me);
-const NO = { pending: 'One moment, try again', gone: 'You do not have this any more', last: "You can't sell your last hero", changed: 'This has changed, look at it again', locked: 'What you bought can be sold again after 24 hours', price: 'This price is not allowed', name: 'Pick a username first',
+const NO = { pending: 'One moment, try again', gone: 'You do not have this any more', last: "You can't sell your last hero", first: "Your first hero stays with you: it can't be sold", changed: 'This has changed, look at it again', locked: 'What you bought can be sold again after 24 hours', price: 'This price is not allowed', name: 'Pick a username first',
   new: 'Trading opens after 1 hour of play', full: '20 heroes and Shard offers at once is the most', sold: 'Too late: somebody was faster', own: 'This is your own offer', poor: 'Not enough ⚡ MAGIC FIRE', closed: 'The market is closed for this account' };
 
 /* ---------- what the server or this PC knows ---------- */
@@ -38,6 +38,7 @@ async function deal(f) {
   X.busy = false; await refresh(true); window.PxItems?.refresh(true); if (why) { sfx('no'); toast(why); } return !!r?.ok;
 }
 async function sell(h, p) {
+  if (hero(h) && h.k === S.first) { toast(NO.first); sfx('no'); return false; } // the free hero of a new game is never sold
   if (X.mode() === 'local') { if (hero(h) && Object.keys(S.owned).length < 2) { toast(NO.last); sfx('no'); return false; } mkTake(h); if (hero(h)) X.unwear(h.k); loc.mine.unshift({ ...h, id: loc.id++, p, born: Date.now() }); local(); saveGame(); }
   else if (!(await deal(() => PXCloud.goodsSell(h, p)))) return false;
   sfx('coin'); toast('🏪 FOR SALE: ' + mkName(h) + ' for ⚡' + fmtT(p * (hero(h) ? 1 : h.n))); return true;
@@ -66,9 +67,9 @@ function card(L, w) {
     sub = 'BY ' + L.who; price = (o >= 10 && H ? `<s>${mkK(L.avg)}</s>` : '') + `<b>${coin}${mkK(need)}</b>` + (H ? '' : '<span class="each">EACH</span>');
     b = can ? `<button class="btn ol mcBuy can${o >= 10 ? ' deal' : ''}">🛒 BUY</button>` : `<button class="btn ol mcBuy dim">NEED ⚡${mkK(need - ecoBal())}</button>`;
   } else if (w === 'sell') {
-    const t = H && locked(L.k), last = H && Object.keys(S.owned).length < 2; if (H && S.team.includes(L.k)) tag = '<div class="mcTag mine ol">IN TEAM</div>'; if (t) time = `<div class="mcTime ol">🔒${mkLeft(t)}</div>`;
+    const t = H && locked(L.k), last = H && Object.keys(S.owned).length < 2, first = H && L.k === S.first; if (H && S.team.includes(L.k)) tag = '<div class="mcTag mine ol">IN TEAM</div>'; if (t) time = `<div class="mcTime ol">🔒${mkLeft(t)}</div>`;
     sub = H ? 'SUGGESTED PRICE' : lockN() ? lockN() + ' LOCKED · ' + mkLeft(locks.until - Date.now()) : 'SUGGESTED, EACH'; price = `<b>${coin}${mkK(H ? L.avg : MKT.shard)}</b>`;
-    b = last || t || (!H && L.n < 1) ? `<button class="btn ol mcBuy dim">${last ? 'LAST HERO' : t ? 'TRADE LOCKED' : 'NO SHARDS'}</button>` : '<button class="btn ol mcBuy sl">🪙 SELL</button>';
+    b = last || first || t || (!H && L.n < 1) ? `<button class="btn ol mcBuy dim">${last ? 'LAST HERO' : first ? 'FIRST HERO' : t ? 'TRADE LOCKED' : 'NO SHARDS'}</button>` : '<button class="btn ol mcBuy sl">🪙 SELL</button>';
   } else { tag = `<div class="mcTag mine ol">${L.w ? 'ON ITS WAY' : 'ON SALE'}</div>`; sub = 'YOU GET ' + mkK(L.price * (1 - FEE)); price = `<b>${coin}${mkK(L.price)}</b>`; b = L.w ? '<button class="btn ol mcBuy dim">ONE MOMENT</button>' : '<button class="btn ol mcBuy cx">TAKE BACK</button>'; }
   a.insertAdjacentHTML('beforeend', ic(tag + time + (H ? `<div class="mcNft ol">${ELEM[d.elem].i}</div>` : '')));
   c.insertAdjacentHTML('beforeend', ic(`<div class="mcNm ol">${H ? `<span style="color:${RAR[r].c}">${d.name}</span> <small style="color:#9a92c8">${r === 'L' ? 'LEGEND' : RAR[r].n}</small>` : '<span style="color:#e3a6ff">🔷 SHARDS</span>'}</div><div class="mcSt ol">`

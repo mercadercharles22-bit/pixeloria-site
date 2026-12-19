@@ -1011,7 +1011,7 @@ if(/\/game\/(index\.html)?$/.test(location.pathname))try{if(localStorage.getItem
   window.caches?.keys().then(L=>L.forEach(n=>caches.delete(n))).catch(()=>{});
   localStorage.setItem('pixeloria.clean',String(CLEAN));}}catch(e){}
 const DEV={god:false,ohk:false,shard100:false,speed:false}; // dev testing switches (see the DEV panel)
-const SAVE_FIELDS=['wave','best','gold','gems','shard','lvl','xp','xpNeed','speed','auto','owned','stars','dupes','pity','team','mute','tut','eco','mkt','sid','reset']; // reset: the last reset of this wallet by the team (see cloudSync)
+const SAVE_FIELDS=['wave','best','gold','gems','shard','lvl','xp','xpNeed','speed','auto','owned','stars','dupes','pity','team','mute','tut','eco','mkt','sid','reset','first']; // first: the free RARE hero a new game starts with, which can never be sold (look/goods.js, goods_sell in supabase/goods.sql) · reset: the last reset of this wallet by the team (see cloudSync)
 let lastAt=0; // when the player was last here (for the OFFLINE FARM report)
 let ranAt=Date.now(); // when the game last really ran: it keeps fighting in the background, so this only stops when the game is closed or the device sleeps
 function saveGame(){
@@ -1904,7 +1904,7 @@ $('rankB').onclick=openRanks;
    moment (never in an Arena match, a summon, a chest opening, a Pioneer payment or a cloud save; a window or the Arena
    screen holds it back for 3 minutes at most), counts down 10 seconds, saves to the cloud and loads the new game.
    On localhost nothing happens unless ?updTest=1, which pretends a new version is out after 5 seconds. */
-const GAME_VER='0b0d32b75321';
+const GAME_VER='885cce2f9339';
 const RELOAD_ALL=1;   // raise this and publish to send every open game the newest page, even with nothing else changed
 const UPD={next:null,since:0,left:0,el:null,tries:+(sessionStorage.getItem('pixeloria.updTries')||0)};
 function updHard(){return !!((window.ArenaDraft?.A?.on&&ArenaDraft.A.M)||(typeof SUMC!=='undefined'&&SUMC.on)||$('itGot')||window.Pioneer?.coming||window.Packs?.coming||CLOUD.busy);}
@@ -2359,6 +2359,7 @@ function mkBuy(L,n){const now=Date.now();if(L.gone||L.until<=now){toast('Too lat
 function mkList(h,price){const M=S.mkt,now=Date.now(),k=h.k;if(!S.eco.merchant){toast('🔒 Become a MERCHANT (free) to sell');sfx('no');return false;}
   if(h.t==='hero'){if(!S.owned[k])return false;
     if(Object.keys(S.owned).length<=1){toast("You can't sell your last hero");sfx('no');return false;}
+    if(k===S.first){toast("Your first hero stays with you: it can't be sold");sfx('no');return false;}
     if(M.lockH[k]>now){toast('🔒 Trade lock: '+mkLeft(M.lockH[k]-now)+' left');sfx('no');return false;}
     delete S.owned[k];delete S.stars[k];delete S.eco.asc[k]; // the hero waits in the market until it sells or you take it back (duplicates stay with you)
     if(S.team.includes(k)){S.team=S.team.filter(x=>x!==k);if(!S.team.length)S.team=[Object.keys(S.owned)[0]];buildTeam();}}
@@ -3235,7 +3236,7 @@ window.tick=tick;
 const loaded=loadGame();
 if(stageOf(S.wave)>STAGES)S.wave=LOOP_WAVE; // old saves past the last stage (the old ENDLESS mode)
 // a new player starts with one free random RARE hero
-if(!loaded){const rs=Object.keys(HEROES).filter(k=>HEROES[k].rar==='R'),k=rs[Math.floor(Math.random()*rs.length)];S.owned={[k]:1};S.team=[k];}
+if(!loaded){const rs=Object.keys(HEROES).filter(k=>HEROES[k].rar==='R'),k=rs[Math.floor(Math.random()*rs.length)];S.owned={[k]:1};S.team=[k];S.first=k;}
 if(!loaded&&DEMO){const v=2e6;S.eco.game+=v;S.eco.T.bal-=v;S.eco.T.out+=v;} // the demo starts with enough pretend MAGIC FIRE for one x10 summon
 passCheck();hudLabels();sndLabel();
 buildTeam();spawnWave();loadSheets();loadBgs();
@@ -3379,7 +3380,7 @@ POOL ${fmtT(e.T.bal)}`;}
 <script src="look/farm-time.js?v=c0061d5b"></script>
 <script src="look/item-data.js?v=911de6c8"></script>
 <script src="look/item-win.js?v=1ddb4180"></script>
-<script src="look/goods.js?v=0e54b2d2"></script>
+<script src="look/goods.js?v=08933879"></script>
 <script src="look/items.js?v=8ff9c989"></script>
 <script src="look/sol-pay.js?v=6b3e9c7d"></script>
 <script src="look/pioneer.js?v=83514252"></script>
