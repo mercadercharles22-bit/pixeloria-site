@@ -100,5 +100,22 @@
   "w.waitd": "Menghubungkan {w}…",
   "w.okd": "Terhubung (demo): {a}",
   "soon": "Segera hadir",
-  "aria.lang": "Bahasa"
+  "aria.lang": "Bahasa",
+  "inv.t": "Undang teman",
+  "inv.go": "Ambil link",
+  "inv.bar": "Undang teman, dapat 2%",
+  "inv.h": "Undang teman, dapat 2%",
+  "inv.p": "Saat pemain baru masuk lewat link kamu, kamu dapat 2% dari semua MAGIC FIRE yang mereka pakai, selama mereka bermain. Mereka tidak bayar lebih.",
+  "inv.x": "Temanmu memakai 1.000.000 MAGIC FIRE. <strong>Kamu dapat 20.000.</strong>",
+  "inv.out": "Hubungkan wallet untuk mendapat link kamu sendiri.",
+  "inv.con": "Hubungkan wallet",
+  "inv.copy": "Salin link",
+  "inv.ok": "Tersalin!",
+  "inv.sx": "Bagikan di X",
+  "inv.more": "Bagikan",
+  "inv.n": "Teman yang bergabung: {n}",
+  "inv.wait": "Sudah bisa dibagikan sekarang. Teman dihitung sejak game pertamanya setelah peluncuran.",
+  "inv.load": "Mengambil link kamu…",
+  "inv.err": "Link tidak bisa diambil. Coba lagi sebentar.",
+  "inv.msg": "Ayo main PIXELORIA, auto-battler piksel! Panggil hero, kalahkan yokai, dan taklukkan dunia. @pixeloriasol"
 }

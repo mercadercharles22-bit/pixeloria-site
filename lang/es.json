@@ -100,5 +100,22 @@
   "w.waitd": "Conectando {w}…",
   "w.okd": "Conectado (demo): {a}",
   "soon": "Próximamente",
-  "aria.lang": "Idioma"
+  "aria.lang": "Idioma",
+  "inv.t": "Invita amigos",
+  "inv.go": "Mi enlace",
+  "inv.bar": "Invita amigos y gana el 2%",
+  "inv.h": "Invita amigos y gana el 2%",
+  "inv.p": "Cuando un jugador nuevo entra con tu enlace, recibes el 2% de todo el MAGIC FIRE que gaste, mientras siga jugando. No paga nada extra.",
+  "inv.x": "Tu amigo gasta 1.000.000 de MAGIC FIRE. <strong>Tú recibes 20.000.</strong>",
+  "inv.out": "Conecta tu wallet para tener tu propio enlace.",
+  "inv.con": "Conectar wallet",
+  "inv.copy": "Copiar enlace",
+  "inv.ok": "¡Copiado!",
+  "inv.sx": "Compartir en X",
+  "inv.more": "Compartir",
+  "inv.n": "Amigos que entraron: {n}",
+  "inv.wait": "Ya puedes compartirlo. Un amigo cuenta desde su primera partida después del lanzamiento.",
+  "inv.load": "Buscando tu enlace…",
+  "inv.err": "No se pudo obtener tu enlace. Inténtalo en un momento.",
+  "inv.msg": "¡Juega conmigo a PIXELORIA, un auto-battler de píxeles! Invoca héroes, vence yokai y sube de mundo. @pixeloriasol"
 }

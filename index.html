@@ -93,6 +93,18 @@ section{position:relative}
 .say p{font-size:22px;line-height:1.5;font-weight:700;margin:16px 0 22px;text-shadow:0 2px 0 var(--ink);text-wrap:pretty}
 .say .go{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
 .state{display:table;max-width:100%;box-sizing:border-box;margin-top:16px;padding:7px 12px;background:rgba(20,8,32,.86);box-shadow:0 0 0 2px #f6b93c,0 0 0 4px var(--ink);font-size:16px;color:#ffe3c8;text-shadow:0 2px 0 var(--ink)}.state b{font:15px var(--nu);color:var(--gold);margin-left:4px}
+/* the invite plaque (tools/invite-art.mjs) hangs in the gate; on narrow pages there is a button under the text instead */
+.ema{--d:12;position:absolute;z-index:3;left:min(calc(50% + 72px*var(--z)),calc(100% - 104px*var(--z) - 18px));bottom:calc(84px*var(--z) + 4px);width:calc(104px*var(--z));height:calc(74px*var(--z));border:0;padding:0;background:url(assets/k/invite.png) 0 0/800% 100%;image-rendering:pixelated;cursor:pointer;translate:calc(var(--mx)*var(--d)*1px) 0;transform-origin:50% 0;animation:emaF 1s steps(8) infinite,emaS 5s ease-in-out infinite;transition:filter .15s}
+@keyframes emaF{to{background-position-x:-800%}}@keyframes emaS{0%,100%{rotate:-1.2deg}50%{rotate:1.2deg}}
+.ema:hover{filter:brightness(1.1);animation-play-state:running,paused}.ema:active{filter:brightness(.92)}
+.ema b,.ema i{position:absolute;left:calc(6px*var(--z));right:calc(6px*var(--z));font:700 calc(8px*var(--z))/1 var(--px);font-style:normal;text-align:center;white-space:nowrap}
+.ema b{top:calc(17px*var(--z));color:#5a1c14;text-shadow:0 1px 0 #ffe9c0}.ema i{top:calc(56px*var(--z));color:#fff;text-shadow:0 2px 0 #5a0c22}
+.invm{display:none!important}
+.ibox{width:min(560px,100%)}.ibox .iban{height:136px;margin:-4px 0 14px;box-shadow:0 0 0 2px var(--ink),0 0 0 4px #c98a28,0 0 0 6px var(--ink);position:relative;overflow:hidden}.iban i{position:absolute;top:0;left:50%;width:864px;height:136px;margin-left:-600px;background:url(assets/k/invite-banner.png) 0 0/800% 100%;image-rendering:pixelated;animation:emaF 1s steps(8) infinite}
+.ibox .wx{z-index:2}
+@media (max-width:560px){.ibox .iban{height:68px}.iban i{width:432px;height:68px;margin-left:-276px}.ibox .ilink{font-size:13px;padding:10px 2px}.ibt .btn{font-size:18px}}
+.ilink{display:block;width:100%;box-sizing:border-box;margin:0 0 12px;padding:10px 12px;border:2px solid #b98a4a;background:#fffaf0;color:#3a1d2b;font:700 16px/1.3 ui-monospace,Consolas,monospace;text-align:center}
+.ibt{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}.ibox .ex{text-align:left;margin:0 0 14px}.ibox .wmsg{font-weight:500}
 .lane{position:absolute;z-index:2;inset:0;overflow:hidden}.lane .u{--s:calc((var(--z) + 1)/2)}.lane .foe{--s:var(--z)}
 .u{--s:2;--fx:-11;--fy:9;position:absolute;bottom:calc(46px*var(--z) - var(--fy)*var(--s)*1px - var(--y,0px));left:0;will-change:transform}.foe{--fy:4}   /* --fx, --fy: where the feet are in the picture */
 button.u{border:0;background:none;padding:0;cursor:pointer}
@@ -226,7 +238,7 @@ body.noscroll{overflow:hidden}
 @media (min-width:1900px) and (min-height:1000px){:root{--z:4}}
 @media (max-height:780px){:root{--z:2}.logo{--s:3}.say p{margin:12px 0 16px;font-size:20px}.hero{height:max(560px,100svh)}}
 @media (max-width:1160px){.pickh{grid-template-columns:minmax(0,1fr)}.room{max-width:640px}.top nav{gap:18px}.top .in{gap:18px}.more{grid-template-columns:minmax(0,1fr)}.row{gap:16px}.pack,.pack img{width:225px}.pack img{height:324px}.devs{grid-template-columns:minmax(0,1fr)}.scroll{border-width:48px 60px;border-image-width:48px 90px;margin:44px -14px 0}.steps>li{padding:10px 14px 8px}}
-@media (max-width:900px){:root{--z:2}.top nav a:not(.w){display:none}.hero{height:max(680px,min(100svh,860px))}.hero::after{inset:0;background:linear-gradient(rgba(10,6,24,.55),rgba(10,6,24,0) 60%)}.say{left:24px;right:24px;width:auto;top:104px;transform:none;text-align:center}.logo{--s:3;margin:0 auto}.say .go{justify-content:center}.say p{max-width:22em;margin-inline:auto}.moon{left:calc(50% - 84px*var(--z))}.gate{left:calc(50% - 90px*var(--z))}.tip{left:0;right:0;text-align:center;bottom:calc(14px*var(--z))}
+@media (max-width:900px){.ema{display:none}.invm{display:inline-flex!important;margin-top:14px}:root{--z:2}.top nav a:not(.w){display:none}.hero{height:max(680px,min(100svh,860px))}.hero::after{inset:0;background:linear-gradient(rgba(10,6,24,.55),rgba(10,6,24,0) 60%)}.say{left:24px;right:24px;width:auto;top:104px;transform:none;text-align:center}.logo{--s:3;margin:0 auto}.say .go{justify-content:center}.say p{max-width:22em;margin-inline:auto}.moon{left:calc(50% - 84px*var(--z))}.gate{left:calc(50% - 90px*var(--z))}.tip{left:0;right:0;text-align:center;bottom:calc(14px*var(--z))}
  .scroll{margin:40px auto 0;max-width:520px;border-width:60px 24px;border-image:url(assets/k/scrollv.png) 30 12 fill/60px 24px round}.steps{grid-template-columns:minmax(0,1fr);gap:38px}.steps>li{padding:0 8px}.steps>li+li{border-left:0;border-top:3px dashed #d3b582;padding-top:34px}.lant{top:-44px;left:0}.steps>li+li .lant{top:-12px}.steps>li+li .shot{margin-top:0}
  .duel{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.ring{grid-column:1/-1;order:3;height:380px}.picks{padding:0;align-content:start}.ring .u{--s:2}.ring .foe{--s:3}
  .qs{grid-template-columns:minmax(0,1fr)}.packs,.ask,.heroes{padding-top:90px}}
@@ -259,7 +271,9 @@ body.noscroll{overflow:hidden}
     <p data-t="hero.p">Your heroes fight by themselves. You choose the team and make it stronger.</p>
     <div class="go"><a class="btn big" href="#play"><span data-t="hero.play">Play for free</span></a><a class="btn big ink" href="#howto" data-t="hero.how">How it works</a></div>
     <span class="state" id="state"></span>
+    <button type="button" class="btn red invm" data-inv><img src="assets/ui/i-token.png" alt=""><span data-t="inv.bar">Invite friends, get 2%</span></button>
   </div>
+  <button type="button" class="ema" data-inv><b data-t="inv.t">Invite friends</b><i data-t="inv.go">Get my link</i></button>
   <span class="tip" data-t="hero.tip">Tap a hero to use its skill</span>
 </section>
 
@@ -371,6 +385,19 @@ body.noscroll{overflow:hidden}
     <p class="wmsg" id="wmsg" role="status" aria-live="polite"></p>
   </div>
 </div>
+<div class="play" id="inv" hidden role="dialog" aria-modal="true" aria-labelledby="invH">
+  <div class="paper wbox ibox">
+    <button type="button" class="wx" id="invX" data-ta="aria.close" aria-label="Close"><img src="assets/ui/i-close.png" alt=""></button>
+    <div class="iban"><i></i></div>
+    <h2 id="invH" data-t="inv.h">Invite friends, get 2%</h2>
+    <p data-t="inv.p">When a new player joins with your link, you get 2% of all the MAGIC FIRE they spend, for as long as they play. They pay nothing extra.</p>
+    <div class="ex"><b data-t="ex">Example</b><span data-t="inv.x">Your friend spends 1,000,000 MAGIC FIRE. <strong>You get 20,000.</strong></span></div>
+    <input class="ilink" id="invL" readonly hidden aria-label="Invite link">
+    <div class="ibt" id="invB" hidden><button type="button" class="btn" id="invC"></button><a class="btn ink" id="invS" target="_blank" rel="noopener" data-t="inv.sx">Share on X</a><button type="button" class="btn red" id="invM" data-t="inv.more">Share</button></div>
+    <button type="button" class="btn big" id="invW" hidden data-t="inv.con">Connect wallet</button>
+    <p class="wmsg" id="invN" role="status" aria-live="polite"></p>
+  </div>
+</div>
 <div class="intro" id="intro" hidden><video id="introV" src="assets/play-intro.mp4" muted playsinline preload="none"></video></div>
 
 <script src="game/cloud.js"></script>
@@ -398,6 +425,7 @@ const EN={
  'st.left':'Open now. It closes in {t}.','st.open':'Plays in your browser, on PC or phone.','st.closed':'The official launch is in {t} (21 December, 00:00 UTC).','st.wait':'The launch is starting. Try again in a moment.','st.live':'PIXELORIA is out! Plays in your browser, on PC or phone.','hero.enter':'Open the game',
  'w.connect':'Connect','w.get':'Install','w.open':'Open app','w.wait':'Approve the sign-in in {w}…','w.ok':'Connected: {a}','w.no':'The connection was cancelled. Try again.',
  'w.pd':'Demo for now: pick any wallet to continue. No wallet app is needed, and nothing is signed or sent.','w.waitd':'Connecting {w}…','w.okd':'Connected (demo): {a}',
+ 'inv.out':'Connect your wallet to get your own link.','inv.copy':'Copy link','inv.ok':'Copied!','inv.n':'Friends who joined: {n}','inv.wait':'You can share it now. A friend counts from their first game after the launch.','inv.load':'Getting your link…','inv.err':'Could not get your link. Try again in a moment.','inv.msg':'Join me in PIXELORIA, a pixel auto-battler! Summon heroes, beat yokai and climb the worlds. @pixeloriasol',
  'soon':'Coming soon','aria.lang':'Language'
 };
 let LANG='en',DICT={};
@@ -490,7 +518,7 @@ function social(){document.querySelectorAll('[data-social]').forEach(a=>{const u
 function render(){
   document.querySelectorAll('[data-t]').forEach(el=>{el.innerHTML=t(el.dataset.t);});
   document.querySelectorAll('[data-ta]').forEach(el=>{el.setAttribute('aria-label',t(el.dataset.ta));});
-  social();duelUI();heroUI();langUI();state();if(!play.hidden)wallets();
+  social();duelUI();heroUI();langUI();state();if(!play.hidden)wallets();if(!inv.hidden)invUI();
 }
 
 /* language picker */
@@ -529,7 +557,7 @@ const WALLETS=[
   'https://metamask.io/download',u=>`https://link.metamask.io/dapp/${u.replace(/^https?:\/\//,'')}`]];
 /* an invite link, pixeloria.xyz/?ref=CODE: the game joins the inviter after signing in. A wallet's own browser starts empty, so its link carries the code */
 let REF='';try{const c=(new URLSearchParams(location.search).get('ref')||'').trim();if(/^[A-Za-z0-9]{4,12}$/.test(c))localStorage.setItem('pixeloria.ref',c);REF=localStorage.getItem('pixeloria.ref')||'';}catch(err){}
-const play=$('play'),wlist=$('wlist'),wmsg=$('wmsg'),introV=$('introV');
+const inv=$('inv'),play=$('play'),wlist=$('wlist'),wmsg=$('wmsg'),introV=$('introV');
 let playFrom=null,busy=false;
 /* a wallet in this browser: Connect. None, on a phone: open this page inside the wallet's app. Else: Install */
 const lab=(id,name)=>`<span class="wn"><img class="wl" src="assets/ui/w-${id}.svg" alt="">${name}</span>`;
@@ -566,6 +594,22 @@ function connected(key,name,msg){
 function intro(){const box=$('intro');let gone=false;const go=()=>{if(gone)return;gone=true;location.href='game/';};
   play.hidden=true;box.hidden=false;introV.onended=go;introV.onerror=go;introV.currentTime=0;
   introV.play().catch(go);setTimeout(go,9000);}
+/* INVITE: the player's own link. The server keeps the codes (supabase/referrals.sql), also while the game is closed */
+let INV=null,invErr=false,invFrom=null;
+const invLink=()=>'https://pixeloria.xyz/invite/?ref='+INV.code;
+function invUI(){const inn=!!window.PXCloud?.hasSession?.()&&invErr!=='out',ok=inn&&!!INV;$('invL').hidden=$('invB').hidden=!ok;$('invW').hidden=inn;$('invM').hidden=!navigator.share;$('invC').textContent=t('inv.copy');
+  if(ok){$('invL').value=invLink();$('invS').href='https://x.com/intent/post?text='+encodeURIComponent(t('inv.msg'))+'&url='+encodeURIComponent(invLink());}
+  const soon=CLOSES!==null&&CLOSES<=Date.now();$('invN').textContent=!inn?t('inv.out'):ok?(INV.friends?t('inv.n',{n:INV.friends})+'. ':'')+(soon?t('inv.wait'):''):t(invErr?'inv.err':'inv.load');}
+async function openInv(){invFrom=document.activeElement;invErr=false;inv.hidden=false;document.body.classList.add('noscroll');invUI();$('invX').focus();
+  if(window.PXCloud?.hasSession?.())try{if(!await PXCloud.user())invErr='out';else INV=await PXCloud.referralInfo();}catch(err){console.warn('invite',err);invErr=true;}
+  invUI();}
+function closeInv(){inv.hidden=true;document.body.classList.remove('noscroll');invFrom?.focus?.();}
+document.querySelectorAll('[data-inv]').forEach(b=>b.addEventListener('click',openInv));
+$('invX').addEventListener('click',closeInv);inv.addEventListener('click',e=>{if(e.target===inv)closeInv();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!inv.hidden)closeInv();});
+$('invW').addEventListener('click',()=>{closeInv();openPlay();});
+$('invC').addEventListener('click',async()=>{let ok=false;try{await navigator.clipboard.writeText(invLink());ok=true;}catch(err){$('invL').select();try{ok=document.execCommand('copy');}catch(e){}}if(ok){$('invC').textContent=t('inv.ok');setTimeout(()=>{$('invC').textContent=t('inv.copy');},1600);}});
+$('invM').addEventListener('click',()=>navigator.share({title:'PIXELORIA',text:t('inv.msg'),url:invLink()}).catch(()=>{}));
 if(WALLET_DEMO)$('wp').dataset.t='w.pd';
 if(location.hash==='#play')openPlay();
 

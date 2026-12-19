@@ -100,5 +100,22 @@
   "w.waitd": "{w} bağlanıyor…",
   "w.okd": "Bağlandı (demo): {a}",
   "soon": "Yakında",
-  "aria.lang": "Dil"
+  "aria.lang": "Dil",
+  "inv.t": "Arkadaş davet et",
+  "inv.go": "Bağlantımı al",
+  "inv.bar": "Davet et, %2 kazan",
+  "inv.h": "Davet et, %2 kazan",
+  "inv.p": "Yeni bir oyuncu bağlantınla katılınca, oynadığı sürece harcadığı tüm MAGIC FIRE’ın %2’si senin olur. O fazladan bir şey ödemez.",
+  "inv.x": "Arkadaşın 1.000.000 MAGIC FIRE harcar. <strong>Sen 20.000 alırsın.</strong>",
+  "inv.out": "Kendi bağlantını almak için cüzdanını bağla.",
+  "inv.con": "Cüzdanı bağla",
+  "inv.copy": "Bağlantıyı kopyala",
+  "inv.ok": "Kopyalandı!",
+  "inv.sx": "X’te paylaş",
+  "inv.more": "Paylaş",
+  "inv.n": "Katılan arkadaşlar: {n}",
+  "inv.wait": "Şimdi paylaşabilirsin. Arkadaşın, çıkıştan sonraki ilk oyunuyla sayılır.",
+  "inv.load": "Bağlantın alınıyor…",
+  "inv.err": "Bağlantın alınamadı. Birazdan tekrar dene.",
+  "inv.msg": "PIXELORIA’da bana katıl, piksel otomatik savaş oyunu! Kahraman çağır, yokai’leri yen. @pixeloriasol"
 }

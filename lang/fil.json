@@ -100,5 +100,22 @@
   "w.waitd": "Kumokonekta sa {w}…",
   "w.okd": "Naka-connect (demo): {a}",
   "soon": "Malapit na",
-  "aria.lang": "Wika"
+  "aria.lang": "Wika",
+  "inv.t": "Mag-invite",
+  "inv.go": "Kunin ang link",
+  "inv.bar": "Mag-invite, may 2% ka",
+  "inv.h": "Mag-invite, may 2% ka",
+  "inv.p": "Kapag may bagong player na sumali gamit ang link mo, may 2% ka sa lahat ng MAGIC FIRE na gagastusin nila, hangga’t naglalaro sila. Wala silang dagdag na babayaran.",
+  "inv.x": "Gumastos ang kaibigan mo ng 1,000,000 MAGIC FIRE. <strong>May 20,000 ka.</strong>",
+  "inv.out": "Ikonekta ang wallet mo para makuha ang sarili mong link.",
+  "inv.con": "Ikonekta ang wallet",
+  "inv.copy": "Kopyahin ang link",
+  "inv.ok": "Nakopya na!",
+  "inv.sx": "I-share sa X",
+  "inv.more": "I-share",
+  "inv.n": "Mga kaibigang sumali: {n}",
+  "inv.wait": "Puwede mo na itong i-share ngayon. Mabibilang ang kaibigan mo sa unang laro niya pagkatapos ng launch.",
+  "inv.load": "Kinukuha ang link mo…",
+  "inv.err": "Hindi makuha ang link mo. Subukan ulit mamaya.",
+  "inv.msg": "Laro tayo ng PIXELORIA, isang pixel auto-battler! Mag-summon ng heroes, talunin ang mga yokai. @pixeloriasol"
 }

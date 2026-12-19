@@ -251,15 +251,17 @@ canvas.lkFace{image-rendering:pixelated}
 @keyframes clS{to{background-position-x:-7360px}}@keyframes clIn{0%{transform:scale(.86);opacity:0}}
 .clW{position:absolute;width:130px;margin-left:-65px;text-align:center;line-height:20px;white-space:nowrap;pointer-events:none}.clW b{display:block;font-weight:400;overflow:hidden;color:#fff}.clW span{color:#ffe27a}
 .clW.w1{left:240px;top:360px}.clW.w2{left:104px;top:388px}.clW.w3{left:376px;top:408px}.clW.me b{color:#7dff8a}
-#clT{position:absolute;left:480px;top:112px;width:412px;text-align:center;line-height:22px;color:#e8e0ff}#clT .h{color:#e8e0ff}#clC{font-size:32px;line-height:36px;color:#ffd84a}#clT i{font-style:normal;color:#ffe27a}
+#clT{position:absolute;left:480px;top:106px;width:412px;text-align:center;line-height:22px;color:#e8e0ff}#clT .h{color:#e8e0ff}#clC{font-size:32px;line-height:36px;color:#ffd84a}#clT i{font-style:normal;color:#ffe27a}
 .clB{position:absolute;box-sizing:border-box;border:0;padding:0;margin:0;background:none 0 0 no-repeat;image-rendering:pixelated;font:inherit;color:#fff;cursor:pointer;animation:clB 1.6s steps(8) infinite;transition:transform .12s,filter .12s;touch-action:manipulation}
 .clB b,.clB small{position:absolute;display:block;text-align:center;font-weight:400;font-size:inherit;white-space:nowrap}
 .clB:hover{filter:brightness(1.15);transform:translateY(-2px)}.clB:active{transform:translateY(3px);filter:brightness(.88)}.clB:focus-visible{outline:2px solid #ffe27a;outline-offset:2px}
-.clB.pk{left:488px;top:216px;width:396px;height:96px;--w:-3168px;background-image:url(art/g-end-packs.png);background-size:3168px 96px}
-.clB.rk,.clB.dc{top:328px;width:194px;height:84px;--w:-1552px;background-size:1552px 84px}.clB.rk{left:488px;background-image:url(art/g-end-rank.png)}.clB.dc{left:690px;background-image:url(art/g-end-disc.png);animation-delay:-.8s}
+.clB.pk{left:488px;top:206px;width:396px;height:96px;--w:-3168px;background-image:url(art/g-end-packs.png);background-size:3168px 96px}
+.clB.iv{left:488px;top:306px;width:396px;height:72px;--w:-3168px;background-image:url(art/g-end-invite.png);background-size:3168px 72px;animation-delay:-.4s}
+.clB.iv small{left:128px;right:12px;top:34px;color:#ffe27a}.clB.iv b{left:128px;right:12px;top:8px;font-size:24px;line-height:26px}
+.clB.rk,.clB.dc{top:382px;width:194px;height:54px;--w:-1552px;background-size:1552px 54px}.clB.rk{left:488px;background-image:url(art/g-end-rank.png)}.clB.dc{left:690px;background-image:url(art/g-end-disc.png);animation-delay:-.8s}
 @keyframes clB{to{background-position-x:var(--w)}}
 .clB.pk small{left:110px;right:56px;top:20px;color:#ffe27a}.clB.pk b{left:110px;right:56px;top:42px;font-size:24px;line-height:26px}
-.clB.rk b{left:74px;right:10px;top:27px}.clB.dc b{left:66px;right:10px;top:27px}
-#clBox.noPk .pk{display:none}#clBox.noPk .rk,#clBox.noPk .dc{top:270px}#clBox.noPk #clT{top:140px}
+.clB.rk b{left:68px;right:10px;top:14px}.clB.dc b{left:60px;right:10px;top:14px}
+#clBox.noPk .pk{display:none}#clBox.noPk .iv{top:262px}#clBox.noPk .rk,#clBox.noPk .dc{top:346px}#clBox.noPk #clT{top:136px}
 #clN{position:absolute;left:24px;right:24px;top:466px;text-align:center;color:#ffe9b0}
 @media (prefers-reduced-motion:reduce){#clBox,.clB{animation:none}}

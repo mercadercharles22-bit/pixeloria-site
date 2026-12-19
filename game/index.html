@@ -142,7 +142,7 @@ b{font-weight:700}
   border-image:url(sprites/ui/f-toast.png) 3 fill / 6px;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap;z-index:7}
 /* modals */
 .modal{position:absolute;inset:0;background:rgba(10,4,16,.8);display:none;align-items:center;justify-content:center;z-index:5}
-.bEnd #mRank,.bEnd #mPk,.bEnd #mPio{z-index:71}.bEnd #pkWin,.bEnd #pioWin{z-index:72}
+.bEnd #mRank,.bEnd #mRef,.bEnd #mPk,.bEnd #mPio{z-index:71}.bEnd #pkWin,.bEnd #pioWin{z-index:72}
 .modal.show{display:flex}
 .mbox{position:relative;width:620px;min-height:300px;padding:6px 10px 10px;text-align:center}
 .x{right:2px;top:2px;width:36px;height:36px;background:#e0354f;z-index:3}
@@ -498,7 +498,7 @@ b{font-weight:700}
 #devP .is{width:9px;height:9px;vertical-align:-1px}
 #devP .ii{width:16px;height:16px;margin:-4px 1px -3px 0}
 </style>
-<link rel="stylesheet" href="look/look.css?v=1cb8d7ec">
+<link rel="stylesheet" href="look/look.css?v=a2df7f9b">
 </head>
 <body>
 <canvas id="side" aria-hidden="true"></canvas>
@@ -1892,7 +1892,7 @@ $('rankB').onclick=openRanks;
    moment (never in an Arena match, a summon, a chest opening, a Pioneer payment or a cloud save; a window or the Arena
    screen holds it back for 3 minutes at most), counts down 10 seconds, saves to the cloud and loads the new game.
    On localhost nothing happens unless ?updTest=1, which pretends a new version is out after 5 seconds. */
-const GAME_VER='3ae2262174b1';
+const GAME_VER='fa9345dec945';
 const RELOAD_ALL=1;   // raise this and publish to send every open game the newest page, even with nothing else changed
 const UPD={next:null,since:0,left:0,el:null,tries:+(sessionStorage.getItem('pixeloria.updTries')||0)};
 function updHard(){return !!((window.ArenaDraft?.A?.on&&ArenaDraft.A.M)||(typeof SUMC!=='undefined'&&SUMC.on)||$('itGot')||window.Pioneer?.coming||window.Packs?.coming||CLOUD.busy);}
@@ -1934,9 +1934,10 @@ function betaEnd(){if(BC.done)return;BC.done=true;BC.el?.remove();
   const clB=(id,art,t,s='')=>'<button id="'+id+'" class="clB '+art+'" aria-label="'+t+'">'+(s?'<small class="ol">'+s+'</small>':'')+'<b class="ol">'+t+'</b></button>';
   m.innerHTML='<div id="clBox" role="dialog" aria-label="Launching soon">'+['MeD','jddddd','98luky'].map((x,i)=>'<div class="clW ol w'+[2,1,3][i]+'"><b>'+x+'</b><span>'+['4.03M ⚡','4.75M ⚡','2.83M ⚡'][i]+'</span></div>').join('')+
     '<div id="clT"><div class="ol h">THE GAME LAUNCHES IN</div><div class="ol" id="clC">--:--:--</div><div class="ol"><i>DECEMBER 21, 2026 · 00:00 UTC</i><br>Fresh start! Paid packs are safe.</div></div>'+
-    clB('clPk','pk','HERO PACKS','THE PRE-SALE IS OPEN')+clB('clRank','rk','RANKING')+clB('clDisc','dc','DISCORD')+
+    clB('clPk','pk','HERO PACKS','THE PRE-SALE IS OPEN')+clB('clInv','iv','INVITE FRIENDS','2% OF ALL THEY SPEND')+clB('clRank','rk','RANKING')+clB('clDisc','dc','DISCORD')+
     '<div id="clN" class="ol">TOP 3 EARNERS WIN FREE SUMMONS: OPEN A TICKET ON OUR DISCORD</div></div>';
   game.appendChild(m);
+  $('clInv').onclick=()=>{sfx('tap');$('inviteB').onclick();};   // codes work while the game is closed: a friend's browser keeps the code until their first game
   $('clRank').onclick=()=>{sfx('tap');openRanks();};
   $('clDisc').onclick=()=>{sfx('tap');window.open('https://discord.com/invite/39CkzbxaQW','_blank','noopener');};
   // counts down to the launch; from then on it asks the server every 15 seconds and opens the game as soon as the server is open
@@ -1958,7 +1959,7 @@ setInterval(()=>{if(!BC.at||BC.done)return;const left=BC.at-Date.now();
 const RF={d:null,err:'',busy:false,KEY:'pixeloria.ref'},refLink=()=>'https://pixeloria.xyz/invite/?ref='+RF.d.code;   // site/invite/ gives the link its own preview, then opens the website with the code
 try{const c=(new URLSearchParams(location.search).get('ref')||'').trim();if(/^[A-Za-z0-9]{4,12}$/.test(c))localStorage.setItem(RF.KEY,c);}catch(e){}
 function refRender(){const d=RF.d,v=d?d.claimable:0,ok=v>=100;
-  $('rfCode').textContent=d?d.code:'......';$('rfBy').textContent=d&&d.by?'Invited by '+d.by:'';
+  $('rfCode').textContent=d?d.code:'......';$('rfBy').textContent=BC.done?'It works now: share it!':d&&d.by?'Invited by '+d.by:'';
   $('rfReady').innerHTML=ic(fmtT(v)+' ⚡');$('rfCh').classList.toggle('on',ok);$('rfClaim').disabled=!ok||RF.busy;$('rfClaim').textContent=RF.busy?'WAIT...':'CLAIM';
   $('rfCopy').disabled=$('rfX').disabled=!d;$('inviteB').classList.toggle('ready',ok);
   $('rfN').textContent=d?fmtT(d.friends):0;$('rfS').innerHTML=ic(fmtT(d?d.spent:0)+' ⚡');$('rfE').innerHTML=ic('+'+fmtT(d?d.earned:0)+' ⚡');
@@ -1968,7 +1969,7 @@ function refRender(){const d=RF.d,v=d?d.claimable:0,ok=v>=100;
   else if(!d.list.length)L.innerHTML='<div class="rfHow"><div class="s"><em></em><b>1. SHARE</b><br>Send them your link</div><img src="sprites/ui/i-right.png" alt=""><div class="s"><em style="background-position-x:50%"></em><b>2. THEY JOIN</b><br>They sign in and play</div><img src="sprites/ui/i-right.png" alt=""><div class="s"><em style="background-position-x:100%"></em><b>3. YOU EARN</b><br>2% of what they spend</div></div>';
   else{const row=(a,c='')=>{const r=document.createElement('div');r.className='rfR '+c;['span','i','u','b'].forEach((t,i)=>{const e=document.createElement(t);if(i>1&&!c)e.innerHTML=ic(a[i]);else e.textContent=a[i];r.appendChild(e);});L.appendChild(r);};
     row(['FRIEND','BEST STAGE','SPENT','YOUR 2%'],'hd');for(const f of d.list)row([f.w,worldOf(f.best)+'-'+((stageOf(f.best)-1)%10+1),fmtT(f.spent)+' ⚡','+'+fmtT(f.reward)+' ⚡']);}
-  const J=$('rfJ');if(!d||!d.can_join){J.innerHTML='';J.style.display='none';}
+  const J=$('rfJ');if(!d||!d.can_join||BC.done){J.innerHTML='';J.style.display='none';}
   else if(!J.firstChild){J.style.display='';J.innerHTML='<span>GOT A CODE FROM A FRIEND?</span><input id="rfI" maxlength="12" aria-label="Invite code" autocomplete="off" spellcheck="false"><button class="btn ol" id="rfU">USE</button>';
     $('rfI').onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')$('rfU').onclick();};
     $('rfU').onclick=async()=>{const c=$('rfI').value.trim();if(!c)return;await refJoin(c,true);refLoad();};}}
