@@ -977,11 +977,11 @@ const ECO_CFG={
   summon:[200000,2000000], // summon x1 / x10, at scale 1
   starter:0,              // game-only tokens for a new player: none, they start with 1 free RARE hero only
   convert:{gold:.1,gems:10}, // old saves: gold and gems become game-only SORA
-  blessPrice:200000,blessMul:1.25, // Shrine blessing: 200,000 tokens for 24 h of +25% boss shard chance
+  blessPrice:150000,blessMul:1.25, // Shrine blessing: 150,000 tokens for 24 h of +25% boss shard chance
   clearMul:.3,
   speedEarn:.8, // while battles run at x2 (x2 SPEED pass or PREMIUM), each kill and clear pays 80%: x2 speed = 1.6x tokens per hour, not 2x // the WAVE CLEAR / STAGE CLEAR bonus is cut by 70%
-  speedPrice:500000,autoPrice:200000, // x2 SPEED 500,000 a day, the other day boosts 200,000 (all of them come with the PREMIUM PASS)
-  farm:{d1:200000,d3:500000,mul:2,bossMin:15}, // OFFLINE FARM: 1 day / 3 days. The ONLY way to earn while away: time it covers pays at the x2 idle rate with no cap, and a boss is beaten every 15 min (it can drop a Shard). Without it, nothing is earned offline
+  speedPrice:300000,autoPrice:100000, // day boosts (2026-12-19, were 500,000 / 200,000 / 200,000): x2 SPEED 300,000 pays for itself for a player who makes 500,000+ a day at 1x (it adds 60% tokens), AUTO SKILL 100,000 is only comfort, SHRINE BLESSING 150,000 (all of them come with the PREMIUM PASS)
+  farm:{d1:100000,d3:250000,mul:2,bossMin:15}, // OFFLINE FARM: 1 day / 3 days (2026-12-19, were 200,000 / 500,000; the server counts a farm day as 80,000 in private.worth, never more than the cheapest day). The ONLY way to earn while away: time it covers pays at the x2 idle rate with no cap, and a boss is beaten every 15 min (it can drop a Shard). Without it, nothing is earned offline
   prem:{sol:.5,days:7,tok:.10}, // PREMIUM PASS: 0.5 SOL (web3 demo, nothing is charged) for 7 days of x2 SPEED + AUTO SKILL + SHRINE BLESSING and +10% token earnings // day passes: x2 battle speed / auto skills, 24 h each (without them: 1x, tap cards to cast)
 };
 function ecoDefault(){const st=ECO_CFG.starter;return{day:0,dayKey:new Date().toDateString(),today:0,backT:0,free:0,locked:0,game:st,wallet:0,
@@ -1904,7 +1904,7 @@ $('rankB').onclick=openRanks;
    moment (never in an Arena match, a summon, a chest opening, a Pioneer payment or a cloud save; a window or the Arena
    screen holds it back for 3 minutes at most), counts down 10 seconds, saves to the cloud and loads the new game.
    On localhost nothing happens unless ?updTest=1, which pretends a new version is out after 5 seconds. */
-const GAME_VER='365d78f92937';
+const GAME_VER='70a8ed973bbe';
 const RELOAD_ALL=1;   // raise this and publish to send every open game the newest page, even with nothing else changed
 const UPD={next:null,since:0,left:0,el:null,tries:+(sessionStorage.getItem('pixeloria.updTries')||0)};
 function updHard(){return !!((window.ArenaDraft?.A?.on&&ArenaDraft.A.M)||(typeof SUMC!=='undefined'&&SUMC.on)||$('itGot')||window.Pioneer?.coming||window.Packs?.coming||CLOUD.busy);}
