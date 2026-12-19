@@ -26,7 +26,7 @@ function changed() {
   if (known) { const w = worn().map(({ k, v, t, tv, h }) => ({ k, v, t, tv, h })); if (JSON.stringify(w) !== JSON.stringify(S.eco.it || [])) S.eco.it = w; }
   if (!sum()) return; if (S.heroes?.length) { refreshStats(); buildCards(); } if (mode() !== 'out') saveGame();
 }
-function take(r) { if (!r?.items) return; items = r.items.filter((i) => BY[i.k]); hist = (r.hist || []).filter((h) => BY[h.k]); known = true; keepLocal(); changed(); if (pick && page !== 'chest' && !items.some((i) => i.id === pick)) pick = null; hud(); }
+function take(r) { if (!r?.items) return; items = r.items.filter((i) => BY[i.k]); hist = (r.hist || []).filter((h) => BY[h.k]); known = true; keepLocal(); changed(); if (pick && page !== 'chest' && !items.some((i) => i.id === pick)) pick = null; hud(); if (!busy) drawInv(); }
 const idle = () => box && !busy && !$('itGot');
 async function refresh(force) { if (mode() !== 'server' || (!force && Date.now() - askedAt < 5000)) return; askedAt = Date.now(); try { take(await PXCloud.itemsState()); if (idle()) render(); if (!busy && shopOn()) drawShop(true); } catch (e) { console.warn('items', e); } }
 async function market(force) { G.refresh(force); if (mode() !== 'server' || (!force && Date.now() - shopAt < 5000)) return; shopAt = Date.now(); try { shop = (await PXCloud.itemMarket()).filter((i) => BY[i.k]); knownShop = true; if (!busy && shopOn()) drawShop(true); } catch (e) { console.warn('item market', e); } }
@@ -66,25 +66,35 @@ css.textContent = `
 #itS .ln{position:absolute;height:20px;line-height:20px;white-space:nowrap}
 #itGot{position:absolute;inset:0;background:rgba(10,4,22,.9);z-index:2;box-shadow:0 0 0 1000px rgba(10,4,22,.9);cursor:pointer}#itGot .pop{animation:arPop .35s steps(6) both}#itGot .shake{animation:itSh .12s steps(2) infinite}@keyframes itSh{0%{transform:translate(-4px,0)}50%{transform:translate(4px,-2px)}}
 #itGot .mid{left:0;width:960px;z-index:3}#itGot .ub{z-index:6}#itGot .rise{z-index:2;width:176px;height:176px;filter:brightness(0) drop-shadow(4px 0 0 var(--rc)) drop-shadow(-4px 0 0 var(--rc)) drop-shadow(0 4px 0 var(--rc)) drop-shadow(0 -4px 0 var(--rc));animation:itRise .7s steps(14) both}@keyframes itRise{0%{transform:translateY(120px) scale(.12)}70%{transform:translateY(-14px) scale(.8)}100%{transform:translateY(0) scale(.94)}}#itGot .slam{z-index:2;animation:itSlam .32s steps(7) both}#itGot .slam.word{z-index:3;animation-delay:.12s;animation-duration:.36s}@keyframes itSlam{0%{transform:scale(2.6);opacity:0}30%{opacity:1}70%{transform:scale(.92)}100%{transform:scale(1)}}#itGot .in{animation:itIn .24s steps(4) both}@keyframes itIn{0%{transform:translateY(14px);opacity:0}}#itGot .blink{animation:itBl 1s steps(2) infinite}@keyframes itBl{50%{opacity:.45}}#itGot .knock{animation:itKn .18s steps(4)}@keyframes itKn{0%{transform:scale(1)}40%{transform:translateY(-16px) scale(1.14)}100%{transform:scale(1)}}#itGot .one{position:absolute;width:140px;height:136px;animation:arPop .3s steps(5) both}#itGot .one .t{position:absolute;left:-6px;right:-6px;top:90px;text-align:center;white-space:nowrap;line-height:20px;letter-spacing:-1px}
-#invP{position:absolute;right:10px;top:394px;width:152px;height:140px;margin-right:calc(-1*var(--ex));margin-top:var(--ey);cursor:pointer;z-index:3}#invP:hover{filter:brightness(1.1)}#invP .pic{display:inline-block;font-style:normal;image-rendering:pixelated}#invP .h{position:absolute;left:0;right:0;text-align:center;top:12px;line-height:20px;letter-spacing:-1px;color:#ffe08a;white-space:nowrap}#invP .n{position:absolute;left:-4px;top:-12px;background:#5a48c8}#invP .w{position:absolute;width:44px;height:44px;overflow:hidden}#invP .w:hover{filter:brightness(1.25)}#invP .m{position:absolute;left:10px;right:10px;top:44px;height:86px;background:#130d2c;display:flex;align-items:center;justify-content:center;text-align:center;line-height:20px;color:#b8b0dc}#invP .new{position:absolute;right:-4px;top:-12px;background:#e0354f;animation:itNew .8s steps(2) infinite}#invP .new,#invP .n{height:24px;line-height:21px;padding:0 6px;box-sizing:border-box;border:0 solid transparent;border-image:url(look/art/g-tag.png) 3 fill/6px}@keyframes itNew{50%{filter:brightness(1.4)}}
+#mInv .mbox{width:924px;height:524px;box-sizing:border-box;padding:4px 8px;text-align:left}#mInv .top{display:flex;align-items:center;gap:8px;height:44px;padding-right:44px}#mInv .mt{margin:0 auto 0 -2px}#mInv .pic{display:inline-block;font-style:normal;image-rendering:pixelated}
+#mInv .chip{box-sizing:border-box;height:38px;line-height:28px;padding:0 10px;white-space:nowrap;color:#cfc8ff}#mInv .chip b{font-weight:400;color:#fff}#mInv .btn:not(.x){position:relative;box-sizing:border-box;margin:0}#mInv #ivSort{height:40px;background:#3c3288;padding:0 8px 4px}
+#mInv .bd{display:grid;grid-template-columns:164px 484px 228px;gap:6px;height:402px;margin-top:6px}#mInv .nv{display:flex;flex-direction:column;gap:6px}#mInv .nv .btn{height:52px;display:flex;align-items:center;gap:8px;text-align:left;padding:0 8px 4px;background:#3c3288}#mInv .nv .btn.on{background:#7d4fe6;color:#ffe9a0}#mInv .nv em{margin-left:auto;font-style:normal;color:#ffd84a}
+#ivG{box-sizing:border-box;height:402px;overflow-y:auto;overflow-x:hidden;padding:4px;display:grid;grid-template-columns:repeat(5,88px);gap:4px;align-content:start;touch-action:pan-y;scrollbar-color:#6a5cff #181232}#ivG::-webkit-scrollbar{width:10px}#ivG::-webkit-scrollbar-track{background:#181232}#ivG::-webkit-scrollbar-thumb{background:#6a5cff;border:2px solid #181232}
+#ivG .c{position:relative;width:88px;height:88px;cursor:pointer}#ivG .c:hover{filter:brightness(1.15)}#ivG .c.no{opacity:.4}#ivG .gr{position:absolute;right:8px;top:4px;line-height:20px}#ivG .who{position:absolute;right:2px;bottom:2px;width:32px;height:32px;box-shadow:0 0 0 2px #0e0716}#ivG .bye{position:absolute;inset:0;background:rgba(120,10,34,.62);box-shadow:inset 0 0 0 4px #ff5a6a;display:flex;align-items:center;justify-content:center}
+#ivG .none{grid-column:1/-1;padding-top:96px;text-align:center;line-height:24px;color:#b8b0dc}#ivG .none .btn{width:220px;height:54px;margin-top:20px;background:#c8862a}
+#ivD{box-sizing:border-box;height:402px;padding:4px;display:flex;flex-direction:column;align-items:center;text-align:center;line-height:20px}#ivD .big{position:relative;flex:none;width:132px;height:132px;margin:2px 0 6px}#ivD .l{width:100%;white-space:nowrap;letter-spacing:-1px}#ivD .w{line-height:19px;color:#cfc8ff;margin-bottom:8px}#ivD .h16{font-family:'Press Start 2P',monospace;font-size:16px;color:#ffd84a;margin:8px 0}
+#ivD .ac{width:100%;margin-top:auto;display:grid;grid-template-columns:1fr 1fr;gap:4px}#ivD .ac .btn{height:44px;min-width:0;padding:0 2px 4px;grid-column:1/-1;white-space:nowrap}#ivD .ac .btn.half{grid-column:auto;letter-spacing:-1px}#ivD .ac .btn .pic{margin-left:-4px!important}
+#ivD .hs{width:100%;display:grid;grid-template-columns:repeat(3,64px);justify-content:space-between;gap:6px 0;padding:2px;box-sizing:border-box}#ivD .hs>div{position:relative;width:64px;height:64px;box-shadow:0 0 0 2px var(--rc);cursor:pointer}#ivD .hs>div:hover{filter:brightness(1.2)}#ivD .hs canvas{width:64px;height:64px}#ivD .hs .off canvas{filter:grayscale(.8) brightness(.55)}#ivD .hs .has{position:absolute;right:-2px;bottom:-2px;width:44px;height:44px;transform:scale(.75);transform-origin:100% 100%}#ivD .hs .me{box-shadow:0 0 0 2px #7dff8a,0 0 0 4px #0e0716}
+#mInv .ft{display:flex;gap:8px;margin-top:6px}#mInv .ft .act{flex:1;min-width:0;overflow:hidden;text-align:right}#mInv .ft .act b{color:#8cf07a;margin-left:2px}
+#game:has(#mMkB.show) #toast{z-index:40}
 .chB{grid-column:1/-1;position:relative;height:240px;box-sizing:border-box;text-align:left}.chB>.in{position:absolute;inset:0;overflow:hidden;background:radial-gradient(circle at 17% 52%,#e0912c99 0,#8a2c3c88 20%,transparent 42%),linear-gradient(#3a1430,#1b0d2c)}.chB .pic{display:inline-block;font-style:normal;image-rendering:pixelated}.chB .ch{position:absolute;left:4px;top:6px;width:224px;height:200px;cursor:pointer}.chB .ch:hover{filter:brightness(1.1)}.chB .ti{position:absolute;left:238px;top:8px;color:#ffd84a;font-family:'Press Start 2P',monospace;font-size:16px;line-height:20px}.chB .tx{position:absolute;left:238px;top:32px;right:4px;line-height:19px;color:#e0d8f0;white-space:nowrap;letter-spacing:-1px}.chB .od{position:absolute;left:238px;right:14px;top:76px;line-height:18px;display:flex;justify-content:space-between;text-align:center}.chB .ro{position:absolute;left:238px;right:8px;display:flex;gap:6px}.chB .ro .btn{position:relative;flex:1 1 0;min-width:0;padding:0 0 4px;height:50px;line-height:18px;white-space:nowrap}.chB .ro .btn.dim{background:#5a5474!important}
 @keyframes itShine{from{background-position-x:var(--a)}to{background-position-x:var(--b)}}
 .gr{font-weight:normal}.grS{color:#ff86f0}.grA{color:#ffd84a}.grB{color:#7dff8a}.grC{color:#7cc0ff}#itS .c .gr{position:absolute;right:8px;top:4px;line-height:20px}
 #mMkt.its{z-index:26}#mMkB.its{z-index:27}body.itMk #toast{z-index:40}
 .its .mc.r-C,.its .mkPrev.r-C{border-image-source:url(${DIR}i-card.png)}.its .mc.r-C{animation:itC 1.6s steps(2) infinite}@keyframes itC{50%{filter:drop-shadow(0 0 8px #d8b0ff)}}
 .its .r-C .mcArt{background:radial-gradient(circle at 50% 60%,#8a6ae0aa,#1a1040 74%)}.its .mcArt::before,.its .mcArt::after{display:none!important}
-.its .mcArt .pic,.its .mkNav .pic,.its .mkBar .pic,.its .mcSt .pic,.its .mkRow .pic{display:inline-block;font-style:normal;image-rendering:pixelated}.its .mcSt b{padding:0 6px 0 2px;white-space:nowrap}.its .mcSt .pic{zoom:1}
-.its .mcSl{letter-spacing:-1px}.its .mkNav .btn .pic{margin:-8px 4px -6px -2px!important}.its .mkBar .btn.ic1{width:44px;padding:0}.its .mkBar .btn.ic1 .pic{margin:-6px 0!important}
+.its .mcArt .pic,.its .mkBar .pic,.its .mcSt .pic,.its .mkRow .pic{display:inline-block;font-style:normal;image-rendering:pixelated}.its .mcSt b{padding:0 6px 0 2px;white-space:nowrap}.its .mcSt .pic{zoom:1}
+.its .mcSl{letter-spacing:-1px}.its .mkBar .btn.ic1{width:44px;padding:0}.its .mkBar .btn.ic1 .pic{margin:-6px 0!important}
 .its .mcArt{height:124px}.its .itA{position:absolute;left:50%;top:26px;width:88px;height:88px;margin-left:-44px}.its .mc.r-L,.its .mc.r-M{animation:itL 1.6s steps(2) infinite}@keyframes itL{50%{filter:drop-shadow(0 0 6px #ffb84a)}}.its .mc.r-M{animation-name:itM}@keyframes itM{50%{filter:drop-shadow(0 0 7px #ff4864)}}
-.its .mkNav .btn .cnt{color:#ffd84a}.its .mkSec{align-items:center;gap:4px}.its .mkSec .ii{width:24px;height:24px;margin:0}.its .mkSec small{margin-left:6px}.its .mkGo{background-color:#3fbf5a}.its .mkGo.dim{background-color:#5a5870}.its .mcBuy.can.deal{animation:itB .8s steps(2) infinite}@keyframes itB{50%{background-color:#62e07c}}
-.its .mkPrev{overflow:hidden}.its .mkStep .btn{min-width:44px}.its .mkNav{gap:5px}.its .mkNav .btn{height:40px;flex:none}.its .mkNote{line-height:16px}`;
+.its .mkSec{align-items:center;gap:4px}.its .mkSec .ii{width:24px;height:24px;margin:0}.its .mkSec small{margin-left:6px}.its .mkGo{background-color:#3fbf5a}.its .mkGo.dim{background-color:#5a5870}.its .mcBuy.can.deal{animation:itB .8s steps(2) infinite}@keyframes itB{50%{background-color:#62e07c}}
+.its .mkPrev{overflow:hidden}.its .mkStep .btn{min-width:44px}.its .mkNote{line-height:16px}`;
 document.head.append(css);
 
 /* ---------- the screen ---------- */
 const heroes = () => [...new Set([...S.team, ...Object.keys(HEROES)])].filter((k) => S.owned[k]);
 function open(p = 'bag', k, id) {
   if (p === 'market') return openShop();
-  if (box || !heroes().length) return; if (!root.classList.contains('show')) { solo = true; root.innerHTML = ''; root.classList.add('show'); inspClose(); $('devP').classList.remove('show'); }
+  shutInv(); if (box || !heroes().length) return; if (!root.classList.contains('show')) { solo = true; root.innerHTML = ''; root.classList.add('show'); inspClose(); $('devP').classList.remove('show'); }
   hk = S.owned[k] ? k : heroes().includes(hk) ? hk : heroes()[0]; page = p; clean(); if (id && items.some((i) => i.id === id)) { pick = id; const h = items.find((i) => i.id === id).h; if (h && S.owned[h]) hk = h; } if (p === 'bag') viewed(); sfx('tap');
   box = el('<div id="itS" class="ol"></div>'); root.append(box); label(400, 260, 'LOADING...', '#ffd84a', 'p16', box); window.ItemWin?.load(); refresh(true); SH.refresh(); load().then(() => box && !$('itGot') && render());
 }
@@ -133,8 +143,7 @@ const tap = (f) => () => { f(); ask = false; selling = 0; sfx('tap'); render(); 
 function render() {
   if (!box) return; const key = [page, slot, rar, sort, mine].join(), top = seen === key ? $('itG')?.scrollTop || 0 : 0; seen = key; box.innerHTML = ''; put = (h) => { const e = el(h); box.append(e); return e; };
   if (page === 'spy') return spyPage();
-  put(pic('head', 0, 'position:absolute;left:0;top:0').replace('"pic', '"wd pic')); label(16, 10, 'ITEMS', '#ffd84a', 'p16', box); if (mode() === 'local') label(102, 12, DEMO ? 'DEMO' : 'TEST', '#ff9a3d', '', box);
-  for (const [p, n, i, x, w] of [['bag', 'MY ITEMS', 'bag', 150, 150], ['chest', 'CHEST', 'chest', 302, 118], ['market', 'MARKET', 'sale', 422, 130]]) { const b = button(x, 0, w, 42, sg(i) + n, page === p ? 'gold' : 'violet', () => { if (busy) return; if (p === 'market') openShop(); else if (page !== p) go(p); }, box); b.classList.add('tab'); b.id = 'itT-' + p; }
+  put(pic('head', 0, 'position:absolute;left:0;top:0').replace('"pic', '"wd pic')); label(16, 10, page === 'chest' ? 'ARENA CHEST' : 'HERO ITEMS', '#ffd84a', 'p16', box); if (mode() === 'local') label(214, 12, DEMO ? 'DEMO' : 'TEST', '#ff9a3d', '', box);
   put(`<div style="${at(556, 1)}width:176px;height:40px">${art('purse', 0, at(0, 0))}${art('sign', 5, at(10, 7))}<div class="at p16" style="right:14px;top:10px;color:#ffd84a">${price(ecoBal())}</div></div>`); put(SH.purse('left:738px;top:1px'));
   button(900, 0, 54, 42, mi('x'), 'grey', close, box).id = 'itX';
   ['all', ...SLOT].forEach((s, i) => { const b = button(328 + i * 50, 60, 52, 38, sg(s, 'margin:-4px 0'), slot === s ? 'gold' : 'grey', tap(() => { slot = s; pick = null; }), box); b.classList.add('sq'); b.title = s === 'all' ? 'EVERYTHING' : SLOTS[s]; b.dataset.s = s; }); // filters by slot, over the grid
@@ -220,7 +229,7 @@ const shut2 = () => (mode() === 'out' ? (WALLET ? 'NOT CONNECTED' : 'SIGN IN FIR
 // the closed chest, with a light that runs over it now and then
 function alive(c) { let f = 0; const beat = () => { if (!c.isConnected) return; f++; const n = f % 26; c.firstElementChild.style.backgroundPositionX = -224 * (n < 23 ? 0 : n - 22) + 'px'; setTimeout(beat, 110); }; setTimeout(beat, 110); return c; }
 function chest() {
-  mid(12, 296, 64, 'ARENA CHEST', '#ffd84a', 'p16'); const c = alive(put(`<div id="itCh" style="${at(48, 80)}width:224px;height:200px;cursor:pointer">${art('chest')}</div>`)); c.onclick = () => buy(1);
+  const c = alive(put(`<div id="itCh" style="${at(48, 80)}width:224px;height:200px;cursor:pointer">${art('chest')}</div>`)); c.onclick = () => buy(1);
   RK.forEach((r, i) => { mid(13 + i * 59, 59, 288, `<span style="letter-spacing:-2px">${IR[r].n}</span>`, IR[r].c); mid(13 + i * 59, 59, 306, IR[r].chance / 10 + '%', '#fff'); });
   const no = shut2(); ['token', 'medal'].forEach((p, j) => MANY.forEach((n, i) => { const b = button(14 + i * 98, 334 + j * 64, 96, 62, `<span>OPEN ${n}x<br>${coin(p)}${price(cost(n, p))}</span>`, has(p) < cost(n, p) || no ? 'grey' : j ? 'violet' : 'gold', () => buy(n, p), box); b.classList.add('two'); b.id = 'itOpen-' + p + '-' + n; b.disabled = !!no; }));
   mid(12, 296, 470, no || 'YOU HAVE ' + medal() + num(medals()) + ' MEDALS', no ? '#ffd84a' : '#d6d2e8'); mid(12, 296, 496, no ? '' : 'BAG ' + items.length + '/' + X.BAG, '#8f88c0');
@@ -302,18 +311,72 @@ async function winShow(L, o, c, st, txt, add, after) {
   if (alive()) after();
 }
 
-/* ---------- INVENTORY: the panel at the bottom right of the battle ---------- */
-const SEEN = 'pixeloria.itemsSeen'; let seenId = 0, inv = null, invKey = ''; try { seenId = +localStorage.getItem(SEEN) || 0; } catch {}
+/* ---------- INVENTORY: everything in the bag in one window, behind the ITEMS button of the battle ----------
+   One tap shows an item, EQUIP asks which hero, SELL opens the market's own price window, THROW AWAY marks one or many.
+   The six slots of one hero are in HEROES, under ITEMS (the screen above). */
+const SEEN = 'pixeloria.itemsSeen'; let seenId = 0; try { seenId = +localStorage.getItem(SEEN) || 0; } catch {}
 const newest = () => items.reduce((a, i) => Math.max(a, i.id), 0);
 function viewed() { const n = newest(); if (n !== seenId) { seenId = n; try { localStorage.setItem(SEEN, n); } catch {} } hud(); }
-function hud() {
-  if (!inv) { inv = el('<div id="invP" class="ol" title="INVENTORY"></div>'); $('cards').after(inv); inv.onclick = (e) => { const w = e.target.closest('.w'); if (mode() !== 'out' && known && !items.length) open('chest'); else open('bag', null, w ? +w.dataset.id : 0); }; }
-  const L = items.filter((i) => !i.p && !i.w).sort((a, b) => RK.indexOf(BY[b.k].rar) - RK.indexOf(BY[a.k].rar) || X.quality(b) - X.quality(a) || b.id - a.id).slice(0, 6), fresh = known && newest() > seenId, msg = mode() === 'out' && !known ? (WALLET ? 'NOT<br>CONNECTED' : 'SIGN IN<br>FIRST') : !known ? 'LOADING...' : items.length ? '' : 'EMPTY<br><br>OPEN A CHEST', key = [L.map((i) => i.id + i.k + (i.h || '')), items.length, fresh, msg].join(); if (key === invKey) return; invKey = key;
-  inv.innerHTML = art('inv', 0, at(0, 0)) + `<div class="h">INVENTORY</div>${items.length ? `<div class="n">${items.length}</div>` : ''}` + L.map((i, n) => `<div class="w" data-id="${i.id}" title="${BY[i.k].n}" style="left:${8 + (n % 3) * 46}px;top:${42 + Math.floor(n / 3) * 46}px">${icon(i.k, 0, 0, 1)}</div>`).join('') + (msg ? `<div class="m"><span>${msg}</span></div>` : '') + (fresh ? '<div class="new">NEW</div>' : '');
+const hud = () => LOOK.tag('itemB', known && newest() > seenId ? 'NEW' : ''); // NEW on the ITEMS button until the bag was looked at
+let V = null; // the open window. how: '' = one item, 'wear' = which hero, 'bin' = throwing away (bin = the marked ones, sure = the first of two taps)
+const rare = (i) => RK.indexOf(BY[i.k].rar), ORDER = { best: ['BEST FIRST', (a, b) => rare(b) - rare(a) || X.quality(b) - X.quality(a) || b.id - a.id], new: ['NEWEST FIRST', (a, b) => b.id - a.id], worn: ['WORN FIRST', (a, b) => !!b.h - !!a.h || rare(b) - rare(a) || b.id - a.id] };
+const mInv = el(`<div id="mInv" class="modal"><div class="mbox pnl ol"><button class="btn x ol">✕</button><div class="top"><div class="mt ol">INVENTORY</div><div class="chip inset" id="ivN"></div><button class="btn ol" id="ivSort"></button></div><div class="bd"><div class="nv" id="ivF"></div><div class="inset" id="ivG"></div><div class="inset" id="ivD"></div></div><div class="ft"><div class="chip inset" id="ivS"></div><div class="chip inset" id="ivM"></div><div class="chip inset act" id="ivA"></div></div></div></div>`);
+$('mStage').after(mInv); mInv.innerHTML = ic(mInv.innerHTML); mInv.querySelector('.x').onclick = () => { if (busy) return; sfx('tap'); shutInv(); };
+function openInv() { if (V || box) return; V = { slot: 'all', sort: 'best', pick: 0, how: '', bin: new Set(), sure: false, top: 0 }; inspClose(); sfx('tap'); mInv.classList.add('show'); drawInv(); viewed(); refresh(true); SH.refresh(); if (!heads) load().then(() => { heads = true; drawInv(); }); }
+let heads = false;
+function shutInv() { if (!V) return; V = null; mInv.classList.remove('show'); $('ivG').innerHTML = $('ivD').innerHTML = ''; }
+const doInv = (f) => () => { if (busy || !V) return; V.sure = false; f(); sfx('tap'); drawInv(); };
+function drawInv() {
+  if (!V) return; const at0 = [V.slot, V.sort].join(), g = $('ivG'), top = V.key === at0 ? g.scrollTop : 0; V.key = at0;
+  for (const id of V.bin) if (!items.some((i) => i.id === id && canBin(i))) V.bin.delete(id);
+  $('ivN').innerHTML = sg('bag') + `BAG <b style="color:${items.length >= X.BAG ? '#ff9aa8' : '#ffd84a'}">${known ? items.length : '...'}</b>/${X.BAG}`;
+  $('ivSort').textContent = 'SORT: ' + ORDER[V.sort][0] + ' ▼'; $('ivSort').onclick = doInv(() => { const k = Object.keys(ORDER); V.sort = k[(k.indexOf(V.sort) + 1) % k.length]; });
+  const nv = $('ivF'); nv.innerHTML = ''; for (const s of ['all', ...SLOT]) { const b = el(`<button class="btn ol${V.slot === s ? ' on' : ''}" data-s="${s}">${sg(s, 'margin:0')}<span>${s === 'all' ? 'ALL' : SLOTS[s]}</span><em>${s === 'all' ? items.length : items.filter((i) => BY[i.k].slot === s).length}</em></button>`); b.onclick = doInv(() => { V.slot = s; }); nv.append(b); }
+  const L = items.filter((i) => V.slot === 'all' || BY[i.k].slot === V.slot).sort(ORDER[V.sort][1]); if (V.how !== 'bin' && !L.some((i) => i.id === V.pick)) { V.pick = L[0]?.id || 0; V.how = ''; }
+  g.innerHTML = ''; if (!L.length) { const none = mode() === 'out' && !known ? (WALLET ? 'NOT CONNECTED.' : 'SIGN IN TO SEE YOUR ITEMS.') : !known ? 'LOADING...' : items.length ? 'NOTHING OF THIS KIND YET.' : ''; g.append(el(`<div class="none">${none || 'YOUR BAG IS EMPTY.<br>ITEMS COME OUT OF THE ARENA CHEST.'}</div>`)); if (!none) { const b = el(`<button class="btn ol">${sg('chest')}TO THE CHEST</button>`); b.onclick = () => open('chest'); g.firstChild.append(el('<br>'), b); } }
+  for (const i of L) { const bins = V.how === 'bin', no = bins && !canBin(i), c = el(`<div class="c${no ? ' no' : ''}" title="${BY[i.k].n}">${icon(i.k, 0, 0)}${!bins && V.pick === i.id ? art('tile', 6, at(0, 0)) : ''}${i.p ? art('sign', 16, at(8, 6)) : ''}${i.t ? grade(i) : ''}${V.bin.has(i.id) ? '<div class="bye">' + art('sign', SIGN.indexOf('trash'), '', 3) + '</div>' : ''}</div>`); c.dataset.id = i.id;
+    if (i.h) { const f = document.createElement('canvas'); f.className = 'who'; portrait(i.h, f); c.append(f); }
+    c.onclick = () => { if (busy) return; if (no) { sfx('no'); return toast(i.h ? HEROES[i.h].name + ' wears this one' : 'Take it out of the market first'); } doInv(() => { if (bins) V.bin.has(i.id) ? V.bin.delete(i.id) : V.bin.add(i.id); else { V.pick = i.id; V.how = ''; } })(); }; g.append(c); }
+  g.scrollTop = top; side(L); foot();
 }
+// the right side: the item, the heroes to choose from, or the marked ones
+function side(L) {
+  const d = $('ivD'), i = items.find((q) => q.id === V.pick); d.innerHTML = ''; const add = (h) => { const e = el(h); d.append(e); return e; }, ac = el('<div class="ac"></div>');
+  const b = (t, col, fn, id, half) => { const e = el(`<button class="btn ol${half ? ' half' : ''}" id="${id}" style="background:${col}">${t}</button>`); e.onclick = fn; if (busy) e.disabled = true; ac.append(e); return e; };
+  if (V.how === 'bin') {
+    const M = items.filter((q) => V.bin.has(q.id)), n = M.length, good = M.filter((q) => BY[q.k].rar in SHINE).length;
+    add('<div class="h16">THROW AWAY</div>'); add('<div class="w">TAP THE ITEMS YOU DO NOT NEED. THEY ARE GONE FOR GOOD.</div>'); add(`<div class="w" style="color:#9fe7ff">EACH ONE HAS A ${X.TRASH * 100}% CHANCE TO LEAVE ${lucky}</div>`);
+    add(`<div class="l" style="margin-top:6px;color:${n ? '#fff' : '#8f88c0'}">${n ? n + (n > 1 ? ' ITEMS MARKED' : ' ITEM MARKED') : 'NOTHING MARKED YET'}</div>`); if (good) add(`<div class="l" style="color:#ff9aa8">${good} OF THEM LEGEND OR BETTER!</div>`);
+    for (const r of ['R', 'E']) { const K = L.filter((q) => BY[q.k].rar === r && canBin(q)).slice(0, X.BAG), on = K.length && K.every((q) => V.bin.has(q.id)), e = b((on ? 'NO ' : 'ALL ') + IR[r].n, on ? '#c8862a' : '#565070', doInv(() => K.forEach((q) => (on ? V.bin.delete(q.id) : V.bin.add(q.id)))), 'ivAll' + r, 1); if (!K.length) e.disabled = true; } LOOK.snug(ac.children);
+    const go = b(busy ? 'ONE MOMENT...' : V.sure ? 'SURE? TAP AGAIN' : 'THROW AWAY' + (n ? ' ' + n : ''), n ? '#c8324e' : '#565070', async () => { if (!V.sure) { V.sure = true; sfx('tap'); return drawInv(); } V.sure = false; await trash(M); if (V && !M.some((q) => items.includes(q))) { V.how = ''; drawInv(); } }, 'ivBinGo'); if (!n) go.disabled = true;
+    b('KEEP THEM', '#4a3fa6', doInv(() => { V.how = ''; V.bin.clear(); }), 'ivBinNo'); d.append(ac); return;
+  }
+  if (!i) return void add(`<div class="w" style="margin-top:160px;color:#8f88c0">${known ? 'NO ITEM CHOSEN' : ''}</div>`);
+  const q = BY[i.k], R = IR[q.rar];
+  if (V.how === 'wear') {
+    add('<div class="h16">WHO WEARS IT?</div>'); add(`<div class="l" style="color:${R.c};margin-bottom:6px">${q.n}</div>`); const hs = add('<div class="hs"></div>');
+    for (const k of heroes()) { const w = wears(k, q.slot), bad = [q.stat, i.t].find((s) => !fits(s, k)), e = el(`<div class="${i.h === k ? 'me' : bad ? 'off' : ''}" data-h="${k}" style="--rc:${RAR[HEROES[k].rar].c}" title="${HEROES[k].name}${bad ? ': no ' + bad + ' hero, part of it does nothing' : ''}"><canvas></canvas>${w && w !== i ? `<div class="has">${icon(w.k, 0, 0, 1)}</div>` : ''}</div>`); portrait(k, e.querySelector('canvas')); e.onclick = () => { if (busy) return; V.how = ''; if (i.h === k) { sfx('tap'); return drawInv(); } wear(i, k); }; hs.append(e); }
+    b('BACK', '#565070', doInv(() => { V.how = ''; }), 'ivBack'); d.append(ac); return;
+  }
+  add(`<div class="big">${icon(i.k, 0, 0, 3)}</div>`); add(`<div class="l" style="color:${R.c}">${q.n}</div>`); add(`<div class="l" style="color:#b8b0dc">${R.n === SLOTS[q.slot] ? 'RAREST' : R.n} · ${SLOTS[q.slot]}</div>`);
+  add(`<div class="l">${sg(q.stat) + STATS[q.stat].n} ${plus(X.pct(i.v))}</div>`); add(`<div class="l">${sg(i.t) + STATS[i.t].n} ${plus(X.pct(i.tv))}</div>`); add(`<div class="l" style="color:#b8b0dc">GRADE ${grade(i)} · ${X.quality(i)}%</div>`);
+  if (mode() === 'out' || !known) { b(WALLET ? 'NOT CONNECTED' : 'SIGN IN FIRST', '#565070', null, 'ivOff').disabled = true; d.append(ac); return; }
+  if (i.w) { b('ON ITS WAY', '#565070', null, 'ivOff').disabled = true; d.append(ac); return; } // paid, and waiting for the next save
+  if (i.p) { add(`<div class="l" style="margin-top:8px;color:#ffd84a">FOR SALE: ${sg('token') + price(i.p)}</div>`); b('TAKE IT BACK', '#7d4fe6', () => offer(i, null), 'ivTake'); d.append(ac); return; }
+  if (i.h) { b('TAKE OFF', '#7d4fe6', () => wear(i, null), 'ivOffB', 1); b('MOVE', '#2f9a5a', doInv(() => { V.how = 'wear'; }), 'ivWear', 1); LOOK.snug(ac.children); } else b('EQUIP', '#2f9a5a', doInv(() => { V.how = 'wear'; }), 'ivWear');
+  b('SELL', '#1f9e8a', () => { $('mMkB').classList.add('its'); sheet(i, 'sell'); }, 'ivSell');
+  b('THROW AWAY', '#565070', () => { if (!canBin(i)) { sfx('no'); return toast('Take it off first'); } doInv(() => { V.how = 'bin'; V.bin = new Set([i.id]); })(); }, 'ivBin'); d.append(ac);
+}
+// the line at the bottom: Shards, Medals, and the boosts that run now
+function foot() {
+  if (!V) return; $('ivS').innerHTML = sg('shard') + `SHARDS <b>${num(S.shard)}</b>`; $('ivM').innerHTML = medal() + `MEDALS <b>${SH.known ? num(SH.st.medals) : '...'}</b>`;
+  const T = (ms) => leftStr(ms).replace(/^(\d+[dh]).*/, '$1').toUpperCase(), run = (premOn() ? [['PREMIUM', S.eco.premUntil]] : [['x2 SPEED', untilOf('speed')], ['AUTO', untilOf('auto')], ['BLESSING', untilOf('bless')]]).concat([['OFFLINE FARM', S.eco.farmUntil || 0]]).filter((q) => q[1] > Date.now());
+  const h = run.length ? run.map(([n, u]) => `${n} <b>${T(u - Date.now())}</b>`).join(' &nbsp;') : 'NO BOOSTS ON', a = $('ivA'); if (a.__h === h && a.innerHTML) return; a.__h = h; a.innerHTML = h; a.style.letterSpacing = ''; for (let n = 1; n < 4 && a.scrollWidth > a.clientWidth; n++) a.style.letterSpacing = -n + 'px';
+}
+setInterval(foot, 1000);
 
 /* ---------- wearing and offering ---------- */
-const paint = () => { if (box && !$('itGot')) render(); if (shopOn()) drawShop(true); }, tellU = (s) => (box && !shopOn() ? say : toast)(s);
+const paint = () => { if (box && !$('itGot')) render(); if (shopOn()) drawShop(true); drawInv(); }, tellU = (s) => (box && !shopOn() ? say : toast)(s);
 const NO = { gone: 'This item is not yours any more', waiting: 'The payment for this item is on its way', listed: 'Take it out of the market first', hero: 'You need this hero first', price: 'This price is not allowed', name: 'Pick a username first', full: '20 items for sale is the most', sold: 'Too late: somebody was faster', own: 'This is your own item', changed: 'The price has changed', poor: 'Not enough ⚡ MAGIC FIRE', new: 'Trading opens after 1 hour of play', closed: 'The market is closed for this account', pending: 'One moment, try again' };
 async function tell(f) {
   busy = true; ask = false; selling = 0; paint(); let r = null, why = '';
@@ -356,8 +419,7 @@ const G = window.PxGoods, Q = { tab: 'HOT', sell: 'HEROES', list: [], shown: 0, 
 const usual = (i) => IR[BY[i.k].rar].fair, off = (i) => Math.round((1 - i.p / usual(i)) * 100), forSale = () => shop.filter((i) => !i.me), mineFor = () => items.filter((i) => i.p), free = () => items.filter((i) => !i.p && !i.w);
 const SORT = { new: ['NEWEST', () => 0], low: ['CHEAPEST', (a, b) => a.p - b.p], deal: ['BEST DEAL', (a, b) => a.p / usual(a) - b.p / usual(b)], best: ['RAREST', (a, b) => RK.indexOf(BY[b.k].rar) - RK.indexOf(BY[a.k].rar) || a.p - b.p] };
 function openShop(tab) {
-  if (tab) Q.tab = tab; const m = $('mMkt'), s = $('mMkB'), t = $('mkTitle'); m.classList.add('its'); s.classList.add('its'); m.querySelector('.mkSub').textContent = 'TRADE WITH PLAYERS';
-  if (supReady() && !t.querySelector('canvas')) { const w = sumWord('MARKETPLACE', RAR.L.c), c = document.createElement('canvas'); c.width = w.width; c.height = 20; c.getContext('2d').drawImage(w, 0, 0); c.style.width = w.width * 2 + 'px'; t.innerHTML = ''; t.appendChild(c); }
+  shutInv(); if (tab) Q.tab = tab; const m = $('mMkt'); m.classList.add('its'); $('mMkB').classList.add('its');
   inspClose(); m.classList.add('show'); sfx('coin'); if (mode() === 'local') stock(), G.stock(); drawShop(); mkAnim(); refresh(); market(true);
 }
 new MutationObserver(() => { const on = shopOn(); if (document.body.classList.contains('itMk') === on) return; document.body.classList.toggle('itMk', on); if (!on) { shut(); if (box) render(); } }).observe($('mMkt'), { attributes: true, attributeFilter: ['class'] });
@@ -386,10 +448,8 @@ function more() {
 }
 function drawShop(quiet) {
   if (!shopOn()) return; const old = quiet && Q.drawn === Q.tab ? $('mkScroll')?.scrollTop || 0 : 0, rows = quiet ? [...document.querySelectorAll('#mkScroll .mkHot')].map((s) => s.scrollLeft) : [], want = quiet ? Q.shown : 0, all = forSale(), deals = all.filter((i) => off(i) >= 10).sort(SORT.deal[1]); Q.drawn = Q.tab; Q.quiet = quiet; Q.grid = null;
-  $('mkBal').innerHTML = ic(`<span class="inset">⚡<b class="px">${fmtT(ecoBal())}</b></span><span class="inset">🔷<b class="px">${S.shard}</b></span>`);
-  const say2 = [...G.ticks(), ...all.slice(0, 10).map((i) => `<b>${i.who}</b> sells <em>${BY[i.k].n}</em> for ⚡${mkK(i.p)}`)].join('&nbsp;&nbsp;&nbsp;✦&nbsp;&nbsp;&nbsp;') || 'Welcome to the market! Players sell heroes, Shards and items here.'; if (Q.tick !== say2) { Q.tick = say2; $('mkTick').innerHTML = ic(say2); }
-  const nav = $('mkNav'); nav.innerHTML = ''; for (const [k, n, c] of [['HOT', ic('🔥') + ' DEALS', deals.length + G.deals().length], ['HEROES', ic('⚔') + ' HEROES', G.heroes().length], ['SHARDS', ic('🔷') + ' SHARDS', G.shards().length], ['ALL', sg('all') + 'ITEMS', all.length], ['SELL', sg('sale') + 'SELL', ''], ['MINE', ic('📊') + ' MY SALES', ''], ['BAG', sg('bag') + 'MY ITEMS', '']]) { const b = el(`<button class="btn ol${Q.tab === k ? ' on' : ''}" data-n="${k}">${n}${c ? `<span class="cnt">${c}</span>` : ''}</button>`); b.onclick = () => { if (busy) return; if (k === 'BAG') { $('mMkt').classList.remove('show'); if (box) go('bag'); else open('bag'); return; } Q.tab = k; sfx('tap'); drawShop(); }; nav.append(b); }
-  nav.insertAdjacentHTML('beforeend', '<div class="mkNote ol">SALE FEE: 10%<br>THE SELLER GETS<br>90% AT ONCE</div>');
+  $('mkBal').innerHTML = shopBal(); shopNav($('mkNav'), 'MARKET', () => !busy); $('mkNav').insertAdjacentHTML('beforeend', '<div class="mkNote ol">SALE FEE: 10%<br>THE SELLER GETS<br>90% AT ONCE</div>');
+  const tabs = $('mkTabs'); tabs.innerHTML = ''; for (const [k, n] of [['HOT', 'DEALS'], ['HEROES', 'HEROES'], ['SHARDS', 'SHARDS'], ['ALL', 'ITEMS'], ['SELL', 'SELL'], ['MINE', 'MY SALES']]) { const b = el(`<button class="btn ol${k === 'SELL' ? ' sell' : ''}${Q.tab === k ? ' on' : ''}" data-n="${k}">${n}</button>`); b.onclick = () => { if (busy) return; Q.tab = k; sfx('tap'); drawShop(); }; tabs.append(b); } LOOK.snug(tabs.children);
   const btn = (a, v, on, h, css = '') => `<button class="btn ol${on ? ' on' : ''}${a === 'sl' ? ' ic1' : ''}" data-${a}="${v}" style="${css}">${h}</button>`, body = $('mkBody');
   body.innerHTML = (Q.tab === 'HOT' ? `<div class="mkBar"><span class="ol">${ic('🔥')} THE BEST PRICES ON THE BOARD RIGHT NOW</span></div>` : Q.tab === 'ALL' ? '<div class="mkBar">' + btn('rr', 'all', rar === 'all', 'ALL') + RK.map((r) => btn('rr', r, rar === r, IR[r].n, 'color:' + IR[r].c)).join('') + '</div><div class="mkBar">' + ['all', ...SLOT].map((s) => btn('sl', s, slot === s, sg(s))).join('') + '<span class="gap"></span>' + btn('so', 1, 0, 'SORT: ' + SORT[sort][0] + ' ▼', 'background:#3a3480') + '</div>'
     : Q.tab === 'HEROES' || Q.tab === 'SHARDS' ? `<div class="mkBar">${G.bar(Q.tab)}</div>`
@@ -445,6 +505,6 @@ setInterval(() => { if (mode() !== 'local') return; const i = loc.items.find((q)
 const count = (k) => worn().filter((i) => i.h === k).length;
 document.addEventListener('click', (e) => { const b = e.target.closest?.('.gearB'); if (b) open('bag', b.dataset.k); }); // on the hero page (LOOK.sheet)
 G.join({ mode, get busy() { return busy; }, set busy(v) { busy = v; }, draw: () => { if (shopOn() && !busy) drawShop(true); }, redraw: () => drawShop(), shut, sold, unwear: (k) => { for (const i of loc.items) if (i.h === k) delete i.h; take(loc); } });
-window.PxItems = { spy: openSpy, gift: (i) => { if (mode() === 'local') { loc.items.unshift({ id: loc.id++, ...i }); take(loc); } }, openShop, banner, chest: buy, trash, item, of, team, open, close, refresh, soon, take, count, sign: sg, medal, get box() { return box; }, get items() { return items; }, get hist() { return hist; }, get shop() { return shop; }, get known() { return known; } };
+window.PxItems = { bag: openInv, spy: openSpy, gift: (i) => { if (mode() === 'local') { loc.items.unshift({ id: loc.id++, ...i }); take(loc); } }, openShop, banner, chest: buy, trash, item, of, team, open, close, refresh, soon, take, count, sign: sg, medal, get box() { return box; }, get items() { return items; }, get hist() { return hist; }, get shop() { return shop; }, get known() { return known; } };
 sum(); if (known) changed(); if (S.heroes?.length) { refreshStats(); buildCards(); } mkBadge(); hud(); refresh(true);
 })();

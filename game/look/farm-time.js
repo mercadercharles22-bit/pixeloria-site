@@ -32,7 +32,7 @@ function camp() { const w = worldOf(S.wave) - 1; if (w !== S.world) setWorld(w);
 function earn() { const a = left(); set(a + MATCH); saveGame(); hud(); return left() - a; }
 
 /* ---------- pictures ---------- */
-const SH = { glass: [44, 56, 28], mini: [15, 17, 5], bar: [71, 4, 3], 'bar-s': [41, 4, 3], plate: [98, 22, 2], tag: [66, 22, 1], slot: [23, 14, 6], board: [236, 116, 2], strip: [302, 30, 1], badge: [30, 13, 2], camp: [60, 56, 6] }, PIC = {};
+const SH = { glass: [44, 56, 28], mini: [15, 17, 5], 'bar-s': [41, 4, 3], tag: [66, 22, 1], slot: [23, 14, 6], board: [236, 116, 2], strip: [302, 30, 1], badge: [30, 13, 2], camp: [60, 56, 6] }, PIC = {};
 for (const n in SH) (PIC[n] = new Image()).src = DIR + 'f-' + n + '.png';
 const el = (h) => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstElementChild; };
 // frame f of a sheet at 2x. run = [frames, seconds] plays from f on, w = show only the first w pixels (game pixels)
@@ -49,25 +49,24 @@ css.textContent = `
 @keyframes fmRun{from{background-position-x:var(--a)}to{background-position-x:var(--b)}}
 .fmI{position:absolute;display:block;background-repeat:no-repeat;image-rendering:pixelated;pointer-events:none}
 .fmT{position:absolute;white-space:nowrap;line-height:18px}.fmT.px{font-size:16px;line-height:20px}
-#farmB{margin:calc(-1*var(--ey)) 0 0 var(--ex);position:absolute;left:650px;top:146px;width:196px;height:44px;cursor:pointer}#farmB:hover{filter:brightness(1.15)}#farmB.low .fmT.t{animation:fmLow 1s steps(1) infinite}@keyframes fmLow{50%{opacity:.35}}
-#today{top:147px;text-align:right}#devB{left:252px;top:56px;height:30px}
+#farmB{position:absolute;left:8px;right:8px;top:102px;height:30px;cursor:pointer;letter-spacing:-1px}#farmB:hover{filter:brightness(1.25)}#farmB.low .fmT.t{animation:fmLow 1s steps(1) infinite}@keyframes fmLow{50%{opacity:.35}}
+#farmB .sg{position:absolute;top:20px;width:20px;height:6px;background:#2c2358}#farmB .sg i{display:block;height:6px;background:linear-gradient(var(--a) 50%,var(--b) 50%)}
 .fmB{position:relative;width:472px;height:232px;text-align:left;background:url(${DIR}f-board.png) 0 0/944px 232px;image-rendering:pixelated}.fmB.red{background-position-x:-472px}
 .fmB .btn{position:absolute;top:174px;height:46px}.fmB .x{left:auto;right:8px;top:8px;height:36px}
-#farmS{position:absolute;left:478px;top:196px;display:none}#farmS.show{display:block;animation:lkUp .2s steps(5)}
-#arenaB .fmI{left:12px;top:6px;z-index:2}`;
+#farmS{position:absolute;left:478px;top:146px;display:none}#farmS.show{display:block;animation:lkUp .2s steps(5)}
+#arenaB>.fmI{left:-8px;top:-12px;z-index:2}`;
 document.head.append(css);
 
-/* ---------- the HUD: the plate, the camp sign, the tag on the ARENA button ---------- */
+/* ---------- the HUD: the floor of the ARENA panel, the camp sign, the tag on the ARENA ---------- */
 const btn = el('<div id="farmB" class="ol" title="FARM TIME"></div>'), sign = el('<div id="farmS"></div>'), box = el('<div id="mFarm" class="modal"></div>');
-$('today').before(btn); $('menu').before(sign); $('mStage').after(box); btn.onclick = () => { sfx('tap'); info(); };
-$('today').innerHTML = 'TODAY<br>+<span id="gold">' + $('gold').textContent + '</span>'; // two short lines beside the plate
+$('arenaB').append(btn); $('menu').before(sign); $('mStage').after(box); btn.onclick = (e) => { e.stopPropagation(); sfx('tap'); info(); };
 let drawn = '', fresh = false;
 function hud() {
   const ms = left(), run = on(), key = [say(ms), run, resting(), S.paused, box.classList.contains('show')].join();
-  if (key === drawn) return; drawn = key; const t = run ? tone(ms) : 0, go = run && !S.paused && ms > 0 && !resting();
+  if (key === drawn) return; drawn = key; const t = run ? tone(ms) : 0;
   btn.className = 'ol' + (run && t === 2 && ms > 0 ? ' low' : '');
-  btn.innerHTML = pic('plate', out() ? 1 : 0, 'left:0;top:0') + pic('mini', ms > 0 ? 0 : 4, 'left:7px;top:5px', go ? [4, .6] : null) + `<div class="fmT" style="left:46px;top:5px;color:#cfc8ff">FARM</div><div class="fmT t" style="right:10px;top:5px;color:${['#ffffff', '#ffd84a', '#ff9aa8'][t]}">${ms > 0 ? say(ms) : 'EMPTY'}</div>` + pic('bar', t, 'left:46px;top:26px', null, full(ms, 11, 1));
-  const a = $('arenaB'); a?.querySelector('.fmI')?.remove(); if (a && run && ms <= MATCH) a.append(el(pic('badge', 0, '', [2, .8])));
+  btn.innerHTML = `<div class="fmT" style="left:4px;top:0;color:#cfc8ff">FARM</div><div class="fmT t" style="right:4px;top:0;color:${['#ffffff', '#ffd84a', '#ff9aa8'][t]}">${ms > 0 ? say(ms) : 'EMPTY'}</div>` + Array.from({ length: 6 }, (_, i) => `<div class="sg" style="left:${3 + i * 22}px"><i style="width:${2 * Math.ceil(Math.max(0, Math.min(1, ms / MATCH - i)) * 10)}px;--a:${['#8cf07a', '#ffe27a', '#ff9aa8'][t]};--b:${['#3fae4e', '#d8921e', '#d8324e'][t]}"></i></div>`).join(''); // six parts of 4 hours: one Arena match fills one
+  const a = $('arenaB'); a?.querySelector(':scope>.fmI')?.remove(); if (a && run && ms <= MATCH) a.append(el(pic('badge', 0, '', [2, .8])));
   const show = resting(); if (show && !sign.classList.contains('show')) board(sign, true); sign.classList.toggle('show', show);
   if (box.classList.contains('show')) board(box);
 }

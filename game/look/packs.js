@@ -72,13 +72,11 @@ css.textContent = `
 .pkLeft{position:absolute;right:-10px;top:-12px;z-index:2;background:#e0304a;color:#fff;padding:5px 8px 3px;box-shadow:0 0 0 2px #0e0716,0 0 0 4px #ffd84a;line-height:16px;font:12px/16px 'Press Start 2P',monospace}
 .pkLeft.out{background:#4a4258}.pkMine{position:absolute;left:10px;top:-12px;z-index:2;background:#1f8a4a;color:#fff;padding:5px 8px 3px;box-shadow:0 0 0 2px #0e0716,0 0 0 4px #9fe0ff;font:12px/16px 'Press Start 2P',monospace}
 .pkC .piU{left:14px;top:380px;width:272px;height:44px}.pkP>.btn.x{right:-14px!important;top:-18px!important;z-index:9}.pkP>.piTest{top:auto;bottom:-34px}
-#pkAd{position:absolute;left:100px;top:152px;width:212px;height:68px;margin:calc(-1*var(--ey)) 0 0 calc(-1*var(--ex));cursor:pointer;z-index:2}#pkAd:hover{filter:brightness(1.15)}
-#pkAd .piN{position:absolute;left:166px;top:-8px;box-shadow:0 0 0 2px #0e0716;background:#e0304a;color:#fff;line-height:18px;padding:0 4px;letter-spacing:-1px;animation:piBuy .9s steps(2) infinite}
 .pkShelf{grid-column:1/-1;position:relative;height:452px;margin:6px 0 4px}
 #mPk{z-index:6}#pkWin{position:absolute;inset:0;z-index:30;background:rgba(14,3,12,.93);box-shadow:0 0 0 1000px rgba(14,3,12,.93);cursor:pointer}
 #pkWin>*{z-index:3}#pkWin .pop{animation:piPop .34s steps(6) both}
 .shNav .btn.nPACKS{background:#1f7a6a;color:#ffe9a0;animation:piBuy 1.1s steps(2) infinite}
-@media(prefers-reduced-motion:reduce){.pkC.hot,.pkC.hot .lift,#pkAd .piN,.shNav .btn.nPACKS{animation:none}}`;
+@media(prefers-reduced-motion:reduce){.pkC.hot,.pkC.hot .lift,.shNav .btn.nPACKS{animation:none}}`;
 document.head.append(css);
 
 /* ---------- a card: the picture, how many are left, the BUY button with the server's price ---------- */
@@ -96,14 +94,9 @@ function card(k, x, y, onBuy) {
   c.onclick = () => (n && !busy ? onBuy(k) : null); return c;
 }
 
-/* ---------- the little ad on the battle screen ---------- */
-const ad = el('<div id="pkAd" class="ol" title="HERO PACKS"></div>'); $('menu').before(ad); ad.onclick = () => { sfx('tap'); open(); };
-function hud() {
-  const on = KINDS.some(selling) && !!S.tut; ad.style.display = on ? '' : 'none';
-  ad.style.top = $('pioAd') && $('pioAd').style.display !== 'none' ? '152px' : '80px';
-  if (on && !ad.firstChild) ad.innerHTML = pic('ad', '', 'left:0;top:0', 2, 0.9) + T(88, 10, 'HERO', '#ffe27a', 'px') + T(88, 31, 'PACKS', '#ffe27a', 'px') + '<span class="piN">SALE</span>';
-}
-// the pre-sale ad, every time the game opens while a pack is for sale. 'wait' = the server was not asked yet
+/* ---------- the battle screen: SALE on the SHOP button while a pack is for sale ---------- */
+const hud = () => LOOK.tag('shopB', !!S.tut && (KINDS.some(selling) || PIO.selling()) ? 'SALE' : '');
+// the pre-sale ad, the first time the game opens on a day (premPromo in index.html). 'wait' = the server was not asked yet
 function promo() {
   if (mode() === 'server' ? !known && tries < 4 : mode() === 'out' && performance.now() < 12e3) return 'wait';
   return !!S.tut && (KINDS.some(selling) || (PIO.show() && !PIO.st.paid && PIO.st.free > 0));

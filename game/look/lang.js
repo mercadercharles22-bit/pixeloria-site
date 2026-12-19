@@ -188,7 +188,7 @@
     const cur = LANGS.find((l) => l[0] === LANG);
     btn.querySelector('.pxlF').src = BASE + 'flag-' + LANG + '-mini.png';
     btn.setAttribute('aria-label', (one('Language') || 'Language') + ': ' + cur[1]);
-    btn.title = cur[1];
+    btn.title = cur[1]; const n = btn.querySelector('.pxlN'); if (n) n.textContent = cur[1].replace('Bahasa ', '').toUpperCase();
     list.querySelectorAll('[data-lang]').forEach((b) => b.setAttribute('aria-current', b.dataset.lang === LANG));
   }
   function mount(parent, cls, before) {
@@ -199,18 +199,20 @@
       + '.pxlL{position:absolute;z-index:60;margin:0;padding:6px;list-style:none;background:#1d0f2a;border:3px solid #f3c64a;box-shadow:0 0 0 3px #0b0614;min-width:230px}'
       + '.pxlL button{display:flex;align-items:center;gap:10px;width:100%;min-height:38px;padding:4px 8px;background:none;border:0;color:#f4ecff;font:14px "Silkscreen","Press Start 2P",monospace;text-align:left;cursor:pointer}'
       + '.pxlL button:hover,.pxlL button:focus-visible{background:#34204a}.pxlL button[aria-current=true]{color:#f3c64a}.pxlL img{width:30px;height:22px;image-rendering:pixelated}'
-      + '#game>#langB{position:absolute;left:188px;top:60px;width:50px;height:34px;padding:0;background-color:#4a3fa6;z-index:3;margin-left:calc(-1*var(--ex,0px));margin-top:calc(-1*var(--ey,0px))}'
+      // the game: a row of the MENU, and the list covers the menu
+      + '#langRow>#langB{position:absolute;inset:0;width:auto;height:auto;margin:0;padding:0 8px;justify-content:flex-end;gap:8px;background:none;border:0;color:#ffe08a;font:inherit;text-shadow:inherit}#langRow .pxlF{width:30px;height:21px}#langRow .pxlG{display:none}.pxlN{font-weight:400}'
+      + '#hudM>.pxlL{left:4px!important;right:4px;top:4px!important;bottom:4px;min-width:0;display:grid;align-content:space-evenly;box-shadow:none}#hudM>.pxlL[hidden]{display:none}#hudM>.pxlL button{font:inherit;text-shadow:inherit}'
       + '.top .in{position:relative}.top .in>#langB{flex:none;width:58px;height:40px;background:#1d0f2a;border:3px solid #f3c64a;box-shadow:0 0 0 2px #0b0614}'   // the wiki: in its top bar
-      + '.top .in>#langB .pxlG{width:20px;height:20px}';   // the game: under the sound and ? buttons
+      + '.top .in>#langB .pxlG{width:20px;height:20px}';
     document.head.appendChild(st);
     btn = document.createElement('button');
     btn.type = 'button'; btn.className = 'pxlB ' + (cls || ''); btn.id = 'langB'; btn.setAttribute('translate', 'no');
     btn.setAttribute('aria-haspopup', 'true'); btn.setAttribute('aria-expanded', 'false');
-    btn.innerHTML = '<img class="pxlG" src="' + BASE + 'i-globe.png" alt=""><img class="pxlF" alt="">';
+    btn.innerHTML = '<img class="pxlG" src="' + BASE + 'i-globe.png" alt=""><img class="pxlF" alt="">' + (parent.id === 'langRow' ? '<b class="pxlN"></b>' : '');
     list = document.createElement('ul');
     list.className = 'pxlL'; list.hidden = true; list.setAttribute('translate', 'no');
     list.innerHTML = LANGS.map(([c, n]) => '<li><button type="button" data-lang="' + c + '" lang="' + c + '"><img src="' + BASE + 'flag-' + c + '.png" alt="">' + n + '</button></li>').join('');
-    parent.insertBefore(btn, before || null); parent.appendChild(list);
+    parent.insertBefore(btn, before || null); (parent.id === 'langRow' ? parent.parentElement : parent).appendChild(list);
     const place = () => {   // under the button, kept inside its box (offsets ignore the zoom of the game)
       list.style.top = btn.offsetTop + btn.offsetHeight + 6 + 'px';
       list.style.left = Math.max(4, Math.min(btn.offsetLeft, parent.clientWidth - list.offsetWidth - 4)) + 'px'; };
@@ -235,7 +237,7 @@
   const start = () => {
     const g = document.getElementById('game');
     const w = !g && document.querySelector('header.top .in');
-    if (g && !document.getElementById('langB')) mount(g, 'btn ol');
+    if (g && !document.getElementById('langB')) mount(document.getElementById('langRow') || g, document.getElementById('langRow') ? 'ol' : 'btn ol');
     else if (w) { const play = w.querySelector('.btn'); if (play) play.style.marginLeft = 'auto'; mount(w, '', play ? play.nextSibling : null); }
     if (first !== 'en') load(first, false); else ui();
   };

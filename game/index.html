@@ -103,8 +103,6 @@ b{font-weight:700}
 .ptime.low{color:#ff6b81;animation:plow 1s steps(2) infinite}
 @keyframes plow{50%{color:#ffd84a}}
 #speedT{left:61px}#autoT{left:139px}
-#snd{left:220px;top:12px;width:48px;height:44px;background:#3a3480}
-#snd .ii{margin:0}
 /* top centre: stage plate */
 #waveP{left:330px;top:8px;width:300px;height:76px;text-align:center}
 #waveT{color:#ffd84a;margin-top:2px;height:18px;line-height:18px}
@@ -119,21 +117,11 @@ b{font-weight:700}
 #curP{position:absolute;left:648px;top:12px;width:300px;height:40px;display:flex;align-items:center;padding:0 10px}
 #curP b{margin-left:4px}
 #curP .gap{flex:1}
-#wallet{left:648px;top:58px;width:132px;height:44px;background:#7b5cff}
-#wallet.demo,#wallet.demo.on{background:#e8862a;letter-spacing:0}#mDemo .mbox{width:620px;min-height:0;padding-bottom:16px}#mDemo .dmT{text-align:left;line-height:24px;margin:4px 14px 14px}#mDemo .dmT p{margin:6px 0 0;padding-left:22px;text-indent:-22px}#mDemo .dmB{display:flex;gap:12px;justify-content:center}
-#wallet.on{background:#2f9e4a;letter-spacing:-1px;padding:0 4px;white-space:nowrap}#wallet.on .is{margin:0 1px 0 0}
+#mDemo .mbox{width:620px;min-height:0;padding-bottom:16px}#mDemo .dmT{text-align:left;line-height:24px;margin:4px 14px 14px}#mDemo .dmT p{margin:6px 0 0;padding-left:22px;text-indent:-22px}#mDemo .dmB{display:flex;gap:12px;justify-content:center}
 .bcT.upd{color:#7fd8ff}.bcT+.bcT.upd{margin-top:30px}
 .bcT{position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:4px;background:#1a0a18;color:#ffe27a;padding:4px 10px 2px;white-space:nowrap;box-shadow:0 0 0 2px #0e0716,0 0 0 4px #b8700e;font-size:14px;line-height:18px;pointer-events:none;z-index:3}.bcT.end{color:#fff;background:#c8283c}
-#rankB{left:648px;top:106px;width:132px;height:44px;background:#b8700e;padding:0 4px}#rankB .ii{width:24px;height:24px;margin:-4px 4px -4px 0;vertical-align:middle}
-#soraB{left:784px;top:58px;width:164px;height:44px;background:#3d86e8}
-#soraB{padding:0 4px;display:flex;align-items:center;justify-content:center}#soraB .ii{width:24px;height:24px;margin:-4px 2px -4px 0}
-#inviteB{left:784px;top:106px;width:164px;height:44px;background:#c2347a;padding:0 4px}#inviteB .ii{width:32px;height:32px;margin:-8px 6px -8px 0;vertical-align:middle}
-#inviteB.ready{animation:plGlow 1s steps(2) infinite}@keyframes plGlow{50%{background:#e0a21a}}
-#today{position:absolute;right:12px;top:156px;color:#cfc8ff;display:none}   /* hidden: Discord and X took its place; the game still writes the number into it */
+#today{display:none}   /* hidden: the game still writes the number into it */
 #today span{color:#ffd84a}
-#socP{position:absolute;right:12px;top:152px;display:flex;gap:4px}   /* our Discord and X, side by side where TODAY was */
-#socP .btn{position:static;display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:46px;height:48px;padding:0 0 4px;text-decoration:none}
-#socP img{width:32px;height:32px;image-rendering:pixelated}#socD{background:#5865f2}#socX{background:#24222e}
 /* left menu */
 .mb{left:12px;width:84px;height:76px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
 .mb .ii{margin:0}
@@ -286,9 +274,6 @@ b{font-weight:700}
 .mkHist{display:flex;justify-content:space-between;gap:8px;padding:4px 8px;margin:4px 2px;background:#0d0919cc;box-shadow:0 0 0 2px #0e0716;line-height:20px}
 .mkHist .g{color:#7dff8a}.mkHist .r{color:#ff9a8a}
 .mb .mkBdg{position:absolute;right:2px;top:0;padding:0 4px;background:#e0354f;color:#fff;box-shadow:0 0 0 2px #0e0716;animation:ppb .6s steps(2) infinite;font-size:16px}
-.mb .mkBdg.hot{background:#e0a21a}
-.mb .mkBdg.soon{right:8px;top:-6px;background:#3a3480;color:#ffe36e;animation:none}
-#mktB.shut{background:#3d4658!important}#mktB.shut .ii{filter:grayscale(1) brightness(.75)}
 /* MERCHANT unlock panel (SELL tab) */
 .mkMer{display:flex;align-items:center;gap:12px;padding:10px 12px;margin:6px 2px 8px;background:linear-gradient(90deg,#4a3410,#1a1238 70%);box-shadow:0 0 0 2px #0e0716,inset 0 0 0 2px #ffc93c;line-height:20px;animation:mcm 1.6s steps(2) infinite}
 .mkMer>img{width:64px;height:64px;image-rendering:pixelated;flex:none}.mkMer .mt2{flex:1;color:#e8e2ff}.mkMer b{color:#ffd84a;font-weight:normal;font-family:'Press Start 2P',monospace;font-size:16px}.mkMer small{color:#9a92c8;font-size:inherit}
@@ -431,11 +416,6 @@ b{font-weight:700}
 .shNav .btn.pnav{background:#b8700e;color:#fff1a8;animation:pnav 1.2s steps(2) infinite}
 @keyframes pnav{50%{background:#e0a21a;color:#fff}}
 .shNav .btn.pnav.on{background:#e0a21a;color:#fff;animation:none}
-/* the PREMIUM button heads the left menu: gold, blinking a glow until it is bought */
-.mb.pmb{background:#b8700e;letter-spacing:-1px;animation:pmb 1.2s steps(2) infinite}
-@keyframes pmb{50%{background:#e0a21a;filter:drop-shadow(0 0 6px #ffd84a)}}
-.mb.pmb small{font-size:16px;color:#fff1a8;letter-spacing:-1px}
-.mb.pmb.got{background:#e0a21a;animation:none;filter:drop-shadow(0 0 4px #ffd84a)}
 /* stages */
 .stw{margin:4px 0 10px}.stw .wn{margin-bottom:6px;text-align:left}
 .stg{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px}
@@ -460,8 +440,6 @@ b{font-weight:700}
 .ecw .h{color:#ffb454;font-size:24px;line-height:32px}
 .ecw .n{font-size:24px;line-height:40px;color:#cfc8ff}.ecw .n b{color:#7dff8a}
 .ecw .w{margin-top:10px;padding:8px 12px;background:#4a1226;box-shadow:0 0 0 2px #0e0716,inset 0 0 0 2px #e0354f;color:#ffd0d8}
-#helpB{left:272px;top:12px;width:48px;height:44px;background:#3a3480}
-#fullB{left:272px;top:60px;width:48px;height:44px;background:#3a3480;display:none}#fullB .ii{margin:0}
 /* HOW TO PLAY video tutorial (art: tools/tut-art.mjs) */
 #tv{position:absolute;inset:0;z-index:30;display:none;background:#0d0608;overflow:hidden}#tv.show{display:block}
 #tvC{position:absolute;left:0;top:0;width:960px;height:540px;image-rendering:pixelated;cursor:pointer}
@@ -490,7 +468,6 @@ b{font-weight:700}
 #tvAgain{background:#3a3480}
 #idleT{line-height:24px;margin-bottom:12px}
 /* dev panel (dev builds only; small print) */
-#devB{left:12px;top:496px;width:64px;height:32px;background:#2a2a3a;display:none;z-index:4}
 #devP{position:absolute;right:8px;top:8px;bottom:8px;width:330px;background:#0f0b1e;box-shadow:0 0 0 2px #3fbf5a,0 0 0 4px #0b0618;z-index:8;display:none;flex-direction:column;font-family:'Press Start 2P',monospace;font-size:8px;line-height:12px}
 #devP.show{display:flex}
 #devP .ol{text-shadow:1px 0 #0e0716,-1px 0 #0e0716,0 1px #0e0716,0 -1px #0e0716,1px 1px #0e0716,-1px 1px #0e0716,1px -1px #0e0716,-1px -1px #0e0716}
@@ -509,7 +486,7 @@ b{font-weight:700}
 #devP .is{width:9px;height:9px;vertical-align:-1px}
 #devP .ii{width:16px;height:16px;margin:-4px 1px -3px 0}
 </style>
-<link rel="stylesheet" href="look/look.css?v=a2df7f9b">
+<link rel="stylesheet" href="look/look.css?v=ca4b66ed">
 </head>
 <body>
 <canvas id="side" aria-hidden="true"></canvas>
@@ -519,25 +496,32 @@ b{font-weight:700}
   <button id="speed" class="btn ol px" title="Game speed">1x</button>
   <button id="auto" class="btn ol" title="Auto skills">AUTO</button>
   <div id="speedT" class="ptime ol"></div><div id="autoT" class="ptime ol"></div>
-  <button id="snd" class="btn ol" title="Sound on/off"><img class="ii" src="sprites/ui/i-sound.png" alt="sound"></button>
-<button id="helpB" class="btn ol" title="How to play">❓</button>
-  <button id="fullB" class="btn ol" title="Full screen"><img class="ii" src="sprites/ui/i-full.png" alt="full screen"></button>
 
   <div id="waveP" class="plate"><div id="waveT" class="px ol">STAGE 1-1</div><div id="waveW" class="ol"></div><div id="pips"></div></div>
 
-  <div id="curP" class="inset ol"><img class="it" src="sprites/token/magicfire-icon.png" alt="MAGIC FIRE"><b id="gems" class="px">0</b><span class="gap"></span><img class="is" src="sprites/ui/s-shard.png" alt="shard"><b id="shard" class="px">0</b></div>
-  <button id="wallet" class="btn ol"></button>
-  <button id="rankB" class="btn ol"><img class="ii" src="sprites/ui/i-crown.png" alt="">RANKS</button>
-  <button id="soraB" class="btn ol"><img class="ii" src="sprites/ui/i-bank.png" alt="">REWARD POOL</button>
-  <button id="inviteB" class="btn ol"><img class="ii" src="sprites/ui/i-invite.png" alt="">INVITE</button>
+  <div id="curP" class="inset ol" role="button" tabindex="0" title="REWARD POOL"><img class="it" src="sprites/token/magicfire-icon.png" alt="MAGIC FIRE"><b id="gems" class="px">0</b><span class="gap"></span><img class="is" src="sprites/ui/s-shard.png" alt="shard"><b id="shard" class="px">0</b></div>
+  <button id="menuB" class="btn ol" aria-haspopup="true" aria-expanded="false" aria-controls="hudM"><i></i>MENU</button><span id="menuN" class="ol">!</span>
   <div id="today" class="ol">TODAY +<span id="gold">0</span></div>
-  <div id="socP"><a id="socD" class="btn ol" href="https://discord.com/invite/39CkzbxaQW" target="_blank" rel="noopener" title="Join our Discord" aria-label="Discord"><img src="sprites/ui/i-discord.png" alt=""></a><a id="socX" class="btn ol" href="https://x.com/pixeloriasol" target="_blank" rel="noopener" title="Follow us on X" aria-label="X"><img src="sprites/ui/i-x.png" alt=""></a></div>
 
   <div id="menu"></div>
+  <div id="hudM" class="pnl ol noFull">
+    <div class="who"><canvas id="whoC" width="32" height="32"></canvas><div><b id="whoN"></b><b id="whoW"></b></div><button id="wallet" class="btn ol"></button></div>
+    <div class="g">
+      <button id="rankB" class="btn ol"><img src="sprites/ui/i-crown.png" alt=""><span>RANKS</span></button>
+      <button id="inviteB" class="btn ol"><img src="sprites/ui/i-invite.png" alt=""><span>INVITE</span><em>!</em></button>
+      <button id="helpB" class="btn ol"><img src="sprites/ui/i-question.png" alt=""><span>HOW TO PLAY</span></button>
+      <a id="socD" class="btn ol" href="https://discord.com/invite/39CkzbxaQW" target="_blank" rel="noopener" title="Join our Discord" aria-label="Discord"><img src="sprites/ui/i-discord.png" alt=""><span>DISCORD</span></a>
+      <a id="socX" class="btn ol" href="https://x.com/pixeloriasol" target="_blank" rel="noopener" title="Follow us on X" aria-label="X"><img src="sprites/ui/i-x.png" alt=""><span>X</span></a>
+      <button id="fullB" class="btn ol"><img src="sprites/ui/i-full.png" alt=""><span>FULL SCREEN</span></button>
+    </div>
+    <button id="snd" class="r ol" title="Sound on/off"><span>SOUND</span><b></b></button>
+    <div id="langRow" class="r ol"><span>LANGUAGE</span></div>
+    <button id="devB" class="r ol"><span>DEV TESTING</span><b>F2</b></button>
+  </div>
   <div id="cards"></div>
+  <div id="arenaB" class="ol" role="button" tabindex="0" title="ARENA"><div class="h">ARENA</div><div class="n"></div></div>
   <div id="toast" class="ol"></div>
   <canvas id="sumC" width="480" height="270"></canvas>
-  <button id="devB" class="btn ol">DEV</button>
   <div id="devP" class="ol"><div class="dh">DEV TESTING <button class="btn ol" id="devX">✕</button></div><div id="devBody"></div></div>
 
   <div id="mSum" class="modal"><div class="mbox pnl">
@@ -609,10 +593,9 @@ b{font-weight:700}
 
   <div id="mMkt" class="modal"><div class="mbox pnl mk">
     <button class="btn x ol" data-close>✕</button>
-    <div class="mkTop"><div class="mkAw"></div><div class="mkLan l1"></div><div class="mkLan l2"></div><div class="mkLan l3"></div><div class="mkLan l4"></div>
-      <div class="mkTitle plate ol" id="mkTitle">MARKETPLACE</div><div class="mkSub ol">HEROES &amp; SHARDS</div><div class="mkBal ol" id="mkBal"></div></div>
-    <div class="mkTick ol"><div id="mkTick"></div></div>
-    <div class="mkMain"><div class="mkNav" id="mkNav"></div><div class="mkBody" id="mkBody"></div></div>
+    <div class="shTop"><div class="mt ol">🛒 SHOP</div><div class="shBal ol" id="mkBal"></div></div>
+    <div hidden><div id="mkTitle"></div><div class="mkSub"></div><div id="mkTick"></div></div>
+    <div class="mkMain"><div class="shNav" id="mkNav"></div><div class="mkPage"><div id="mkTabs"></div><div class="mkBody" id="mkBody"></div></div></div>
   </div></div>
   <div id="mMkB" class="modal"><div class="mbox pnl"><button class="btn x ol" id="mkBX">✕</button><div id="mkSheet"></div></div></div>
 
@@ -631,7 +614,7 @@ b{font-weight:700}
   </div>
 </div>
 
-<script src="look/look.js?v=7094b06b"></script>
+<script src="look/look.js?v=3bac2145"></script>
 <script>
 // On the website (the game lives in its game/ folder) the game needs a wallet: Play for Free connects one and keeps its
 // address in this browser ('pixeloria.wallet'). Without one, go back to the site's Connect Wallet window (index.html#play).
@@ -684,7 +667,7 @@ function fit(){const d=devicePixelRatio||1,W=innerWidth,H=innerHeight,turn=PHONE
   LOOK.fit(k,d,turn,turn?Math.round((x+540*k)*d)/d:x,y);
   SIDE.x=x;SIDE.y=y;SIDE.k=k;SIDE.bg=null;
   const pc=!PHONE.matches,E=pc?Math.min(240,Math.max(0,Math.ceil((W/k/2-480)/2-.02))):0,F=pc?Math.min(45,Math.max(0,Math.ceil((H/k/2-270)/2-.02))):0,s=(n,v)=>game.style.setProperty(n,v+'px');
-  VIEW.set(E,F);s('--wx',E*2);s('--wy',F*2);s('--ex',pc?Math.min(E*2,2*Math.floor(x/k/2)):0);const ey=pc?Math.min(F*2,2*Math.floor(y/k/2)):0;s('--ey',ey);s('--es',2*Math.floor(ey/5));
+  VIEW.set(E,F);s('--wx',E*2);s('--wy',F*2);s('--ex',pc?Math.min(E*2,2*Math.floor(x/k/2)):0);const ey=pc?Math.min(F*2,2*Math.floor(y/k/2)):0;s('--ey',ey);s('--es',2*Math.floor(ey/4));
   game.classList.toggle('narrow',!(pc&&Math.min(E*2,2*Math.floor(x/k/2))>=66));} // no free space beside the four hero cards: they get narrower, so the INVENTORY fits next to them
 addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,300));fit();
 // SCROLLING ON A TURNED GAME: browsers scroll lists along the screen, not along the turned game, so a list would not move under the finger.
@@ -1749,14 +1732,17 @@ function bgmStart(){if(!AU.ctx||!BGM.buf||BGM.src)return;const c=AU.ctx;BGM.bus=
   BGM.src=c.createBufferSource();BGM.src.buffer=BGM.buf;BGM.src.loop=true;BGM.src.connect(BGM.bus);BGM.src.start();bgmTick();}
 function bgmTick(){if(!BGM.bus)return;const v=document.hidden?0:BGM.vol*(S.paused&&!TV.on?.3:1);BGM.bus.gain.setTargetAtTime(v,AU.ctx.currentTime,.6);}
 setTimeout(()=>bgmRender(),1200);
-const sndLabel=()=>{$('snd').innerHTML='<img class="ii" src="sprites/ui/i-'+(S.mute?'mute':'sound')+'.png" alt="">';};
+const sndLabel=()=>{const b=$('snd').lastElementChild;b.textContent=S.mute?'OFF':'ON';b.className=S.mute?'off':'';};
 $('snd').onclick=()=>{audioInit();S.mute=!S.mute;sndLabel();if(AU.master)AU.master.gain.value=S.mute?0:.5;saveGame();};
 
 /* =================== UI =================== */
 function toast(s){const t=$('toast');t.innerHTML=ic(s);t.style.opacity=1;clearTimeout(t._t);t._t=setTimeout(()=>t.style.opacity=0,1500);}
-const MENU=[['i-crown','PREMIUM','#b8700e',()=>openPrem()],['i-sword','STAGE','#e0533d',()=>openStages()],['i-heroes','HEROES','#6a4cff',()=>openHeroes()],['i-sword','ARENA','#a82c3c',()=>LOOK.arena()],['i-shop','SHOP','#e0389a',()=>openShop()],['i-market','MARKET','#1f9e8a',()=>openMkt()]];
-MENU.forEach(([img,n,col,go],i)=>{const b=document.createElement('button');b.className='btn mb ol'+(n==='PREMIUM'?' pmb':'');if(n==='PREMIUM')b.id='premB';if(n==='MARKET')b.id='mktB';if(n==='ARENA')b.id='arenaB';b.style.top=`calc(${80+i*74}px - var(--ey) + var(--es)*${i})`;b.style.background=col;
+// the five buttons on the left. PREMIUM and MARKET are in the SHOP, the ARENA is at the bottom right, everything else is in the MENU (look/hud.js)
+const MENU=[['STAGE','stageB',()=>openStages()],['HEROES','heroB',()=>openHeroes()],['ITEMS','itemB',()=>window.PxItems?PxItems.bag():toast('Your items are loading...')],['SHOP','shopB',()=>openShop()],
+  ['GAMES','gamesB',()=>{sfx('no');toast('🔒 GAMES: COMING SOON');}]]; // shut until the first one is ready
+MENU.forEach(([n,id,go],i)=>{const b=document.createElement('button');b.className='btn mb ol';b.id=id;b.style.top=i===4?'calc(462px + var(--ey))':`calc(${78+i*96}px - var(--ey) + var(--es)*${i})`;
   b.innerHTML=LOOK.menu(n);b.onclick=go;$('menu').appendChild(b);});
+LOOK.tag('gamesB','SOON','soon');
 function portrait(k,cnv,full){if(LOOK.portrait(k,cnv,full))return;const g=cnv.getContext('2d');g.imageSmoothingEnabled=false;g.clearRect(0,0,cnv.width,cnv.height);
   const s=sprite(HEROES[k].look,'0-idle');if(full)g.drawImage(s,0,0,cnv.width,cnv.height);else g.drawImage(s,12,-2,30,30,0,0,cnv.width,cnv.height);}
 function stars(r){return '★'.repeat(RAR[r].st>5?5:RAR[r].st)+(RAR[r].st>5?'+':'');}
@@ -1855,9 +1841,7 @@ const passOn=k=>Date.now()<untilOf(k);
 const leftStr=ms=>{const m=Math.floor(ms/6e4),h=Math.floor(m/60);return h>=24?Math.floor(h/24)+'d'+String(h%24).padStart(2,'0')+'h':h?h+'h'+String(m%60).padStart(2,'0')+'m':m+'m'+String(Math.floor(ms/1e3)%60).padStart(2,'0')+'s';}; // 29d23h, 23h59m, or 59m30s in the last hour
 const passLeft=k=>passOn(k)?leftStr(untilOf(k)-Date.now())+' left':'';
 function passTimers(){for(const k of ['speed','auto']){const el=$(k+'T'),on=passOn(k);el.style.display=on?'block':'none';if(!on)continue;
-  const ms=untilOf(k)-Date.now(),t=leftStr(ms);if(el.textContent!==t)el.textContent=t;el.classList.toggle('low',ms<36e5);}
-  const pb=$('premB');if(pb){const on=premOn(),t=on?leftStr(S.eco.premUntil-Date.now()):'';if(pb.dataset.t!==t||pb.classList.contains('got')!==on){pb.dataset.t=t;pb.classList.toggle('got',on);
-    pb.innerHTML=LOOK.menu('PREMIUM')+(on?'<small>'+t+'</small>':'');}}}
+  const ms=untilOf(k)-Date.now(),t=leftStr(ms);if(el.textContent!==t)el.textContent=t;el.classList.toggle('low',ms<36e5);}}
 const PASS={speed:{n:'x2 SPEED',i:'⏭',price:()=>ECO_CFG.speedPrice},auto:{n:'AUTO SKILL',i:'🔁',price:()=>ECO_CFG.autoPrice}},passWas={};
 function hudLabels(){const sp=passOn('speed'),au=passOn('auto');
   $('speed').innerHTML=ic(sp||DEV.speed?(DEV.speed?'» ':'')+S.speed+'x':'🔒1x');$('speed').classList.toggle('off',!sp&&!DEV.speed);
@@ -1877,7 +1861,7 @@ function buyPass(k){const P=PASS[k];if(!ecoSpend(P.price()))return false;
 function lockedPass(k){toast('🔒 '+PASS[k].n+' needs a day pass (⚡'+fmtT(PASS[k].price())+' / 24h)');sfx('no');openShop('BOOSTS');}
 $('speed').onclick=()=>{if(!passOn('speed')&&!DEV.speed)return lockedPass('speed');DEV.speed=false;S.speed=S.speed===2?1:2;hudLabels();saveGame();};
 $('auto').onclick=()=>{if(!passOn('auto'))return lockedPass('auto');S.auto=!S.auto;hudLabels();saveGame();toast(S.auto?'AUTO SKILL: ON':'AUTO OFF — click a card to use its skill');};
-$('soraB').onclick=openEco;
+$('curP').onclick=()=>openEco();$('curP').onkeydown=e=>{if(e.key==='Enter')openEco();}; // the purse opens the REWARD POOL
 // the leaderboards: the server counts and ranks (supabase/beta.sql)
 const RK={tab:'earned',d:null,win:p=>(4-p)+(p<3?' SUMMONS':' SUMMON'), // the prizes of the beta (private.prizes)
   T:{earned:['TOP EARNERS','Most MAGIC FIRE earned by playing. Gifts and market sales do not count',v=>fmtT(v)+' ⚡'],
@@ -1904,7 +1888,7 @@ $('rankB').onclick=openRanks;
    moment (never in an Arena match, a summon, a chest opening, a Pioneer payment or a cloud save; a window or the Arena
    screen holds it back for 3 minutes at most), counts down 10 seconds, saves to the cloud and loads the new game.
    On localhost nothing happens unless ?updTest=1, which pretends a new version is out after 5 seconds. */
-const GAME_VER='09dff7295632';
+const GAME_VER='68d806d95ca4';
 const RELOAD_ALL=1;   // raise this and publish to send every open game the newest page, even with nothing else changed
 const UPD={next:null,since:0,left:0,el:null,tries:+(sessionStorage.getItem('pixeloria.updTries')||0)};
 function updHard(){return !!((window.ArenaDraft?.A?.on&&ArenaDraft.A.M)||(typeof SUMC!=='undefined'&&SUMC.on)||$('itGot')||window.Pioneer?.coming||window.Packs?.coming||CLOUD.busy);}
@@ -1978,7 +1962,7 @@ try{const c=(new URLSearchParams(location.search).get('ref')||'').trim();if(/^[A
 function refRender(){const d=RF.d,v=d?d.claimable:0,ok=v>=100;
   $('rfCode').textContent=d?d.code:'......';$('rfBy').textContent=BC.done?'It works now: share it!':d&&d.by?'Invited by '+d.by:'';
   $('rfReady').innerHTML=ic(fmtT(v)+' ⚡');$('rfCh').classList.toggle('on',ok);$('rfClaim').disabled=!ok||RF.busy;$('rfClaim').textContent=RF.busy?'WAIT...':'CLAIM';
-  $('rfCopy').disabled=$('rfX').disabled=!d;$('inviteB').classList.toggle('ready',ok);
+  $('rfCopy').disabled=$('rfX').disabled=!d;$('inviteB').classList.toggle('ready',ok);$('menuN').classList.toggle('show',ok);
   $('rfN').textContent=d?fmtT(d.friends):0;$('rfS').innerHTML=ic(fmtT(d?d.spent:0)+' ⚡');$('rfE').innerHTML=ic('+'+fmtT(d?d.earned:0)+' ⚡');
   const L=$('rfL');L.innerHTML='';
   if(RF.err)L.textContent=RF.err;
@@ -2007,13 +1991,16 @@ $('rfClaim').onclick=async()=>{if(RF.busy)return;if(!CLOUD.on){toast('☁️ Cla
   try{saveGame();await cloudSettle();if(CLOUD.on){const r=await PXCloud.claimReferral();takeRolls(r.pending);}}
   catch(e){console.warn('claim',e);toast('☁️ The claim did not go through, try again. Nothing is lost');sfx('no');}
   RF.busy=false;await refLoad();};
-const walletLabel=()=>{$('wallet').innerHTML=DEMO?'🧪 DEMO':S.wallet?'<img class="is" src="sprites/ui/s-dot.png" alt="">'+(S.uname||S.wallet):'<img class="ii" src="sprites/ui/i-wallet.png" alt="">WALLET';
-  const w=$('wallet');w.style.fontSize='';for(let f=parseInt(getComputedStyle(w).fontSize);f>9&&w.scrollWidth>w.clientWidth;)w.style.fontSize=--f+'px';};walletLabel(); // a long username gets smaller letters
-let outAt=0;
+// the top of the MENU: who plays, and the button to sign out
+const walletLabel=()=>{const n=$('whoN'),a=$('whoW');$('wallet').textContent=DEMO?'ABOUT':S.wallet?(Date.now()-outAt<4000?'TAP AGAIN':'SIGN OUT'):'WALLET';
+  n.textContent=DEMO?'DEMO':S.uname||S.wallet||'GUEST';a.textContent=DEMO?'NOT SAVED ONLINE':S.uname&&S.wallet?S.wallet:S.wallet?'SIGNED IN':'NO WALLET';
+  n.translate=!DEMO&&!S.uname&&!S.wallet;a.translate=!(S.uname&&S.wallet); // names and addresses stay as they are
+  LOOK.snug([n,a]);};
+let outAt=0;walletLabel();
 $('wallet').onclick=async()=>{
   if(DEMO)return demoNote();
   if(WALLET){ // a real wallet, signed in on the website: the button signs out (two taps)
-    if(Date.now()-outAt>4000){outAt=Date.now();toast('Signed in as '+(S.uname?S.uname+' ('+W_ADDR+')':W_ADDR)+' · tap again to SIGN OUT');return;}
+    if(Date.now()-outAt>4000){outAt=Date.now();walletLabel();setTimeout(walletLabel,4100);toast('Signed in as '+(S.uname?S.uname+' ('+W_ADDR+')':W_ADDR)+' · tap again to SIGN OUT');return;}
     outAt=0;toast('Saving and signing out...');saveGame();
     try{await cloudPush(true);if(window.PXCloud&&PXCloud.hasSession())await PXCloud.signOut();}catch(e){console.warn('sign out',e);}
     try{localStorage.removeItem('pixeloria.wallet');}catch(e){}
@@ -2280,7 +2267,7 @@ $('sumC').onpointerdown=e=>{e.stopPropagation();sumTap();};
 addEventListener('keydown',e=>{if(SUMC.on&&(e.key===' '||e.key==='Enter'||e.key==='Escape')){e.preventDefault();sumTap();}});
 $('sBack').onclick=()=>{$('mSum').classList.remove('show');openShop('SUMMON');};
 // SHOP — one place to browse and buy: summons, shards, boosts and tokens
-const SHOP_CATS=[['ALL','★ALL'],['PREMIUM','👑PREMIUM'],['SUMMON','🌙SUMMON'],['ARENA','⚔ARENA SHOP'],['SHARDS','🔷SHARDS'],['BOOSTS','⛩BOOSTS'],['TOKENS','⚡TOKENS']];
+const SHOP_CATS=[['PREMIUM','👑PREMIUM'],['SUMMON','🌙SUMMON'],['ARENA','⚔ARENA SHOP'],['SHARDS','🔷SHARDS'],['BOOSTS','⛩BOOSTS'],['MARKET','🏪MARKET']]; // MARKET: the players' stalls, drawn by look/items.js in a window that looks the same (#mMkt)
 const SHOP=[
   {cat:'PREMIUM',prem:1,name:'PREMIUM PASS'},
   {cat:'SUMMON',name:'CRIMSON MOON · x1',desc:'One summon. RARE 62% · EPIC 27% · LEGEND 9% · MYTHIC 2%. A MYTHIC is guaranteed by summon 60.',
@@ -2304,8 +2291,6 @@ const SHOP=[
    art:'b-farm',bg:'radial-gradient(circle,#5aa8ff66,#0a1236 70%)',price:()=>ECO_CFG.farm.d1,buy:()=>buyFarm(1),status:()=>farmLeft()},
   {cat:'BOOSTS',name:'OFFLINE FARM · 3 DAYS',desc:'Three days of earning while the game is closed: ⚡ MAGIC FIRE and ✨ XP the whole time, bosses drop 🔷 Shards. Adds to the time you have.',
    art:'b-farm',bg:'radial-gradient(circle at 50% 40%,#c4f6ff55,#2a5ad855 35%,#0a1236 72%)',badge:'SAVE 17%',price:()=>ECO_CFG.farm.d3,buy:()=>buyFarm(3),status:()=>farmLeft()},
-  {cat:'TOKENS',name:'REWARD POOL',desc:'See the pool everyone earns from, and keep your MAGIC FIRE in the game for +10%.',
-   art:'i-bank',bg:'radial-gradient(circle,#3d8bff66,#0a1236 70%)',label:'OPEN REWARD POOL',buy:()=>{$('mShop').classList.remove('show');openEco();return false;}},
 ];
 /* =================== MARKETPLACE (art: tools/market-art.mjs) =================== */
 // The market of the first version, only in the browser. Since 2026-12-19 heroes and Shards are traded in look/goods.js, over the server; it uses
@@ -2369,8 +2354,7 @@ function mkList(h,price){const M=S.mkt,now=Date.now(),k=h.k;if(!S.eco.merchant){
 function mkReturn(L,ended){const M=S.mkt;M.my=M.my.filter(x=>x!==L);
   if(L.t==='shard')S.shard+=L.n;else mkGive(L);
   mkHist('back',mkName(L),0,'');if(ended)toast('⏳ Listing ended: '+mkName(L)+' is back with you');saveGame();}
-function mkBadge(){const b=$('mktB');if(!b)return;const items=window.PxItems;b.classList.toggle('shut',!MKT.open&&!items);let s=b.querySelector('.mkBdg');const t=!MKT.open?(items?'':'SOON'):S.mkt.unseen?'+'+S.mkt.unseen:'';
-  if(t){if(!s){s=document.createElement('span');s.className='mkBdg ol'+(MKT.open?'':' soon');b.appendChild(s);}if(s.textContent!==t)s.textContent=t;}else if(s)s.remove();}
+function mkBadge(){}
 // every second: ended listings come back (all of them while the market is closed), locks and sale money run out
 function mkTick(){const now=Date.now(),M=S.mkt,open=$('mMkt').classList.contains('show');M.last=now;
   if(!MKT.open){if(M.my.length){const n=M.my.map(mkName);for(const L of M.my.slice())mkReturn(L,false);
@@ -2544,8 +2528,13 @@ $('mkSheet').onclick=e=>{const b=e.target.closest('[data-q],[data-pf],[data-act]
       const price=h.t==='hero'?mkNice(L.avg*MK.pf):mkNice(MKT.shard*MK.pf)*MK.q;if(mkList(h,price)){mkClose();mkRender(true);}}
     else if(a==='cancel'){mkReturn(L,false);toast('✔ '+mkName(L)+' is back with you');mkClose();mkRender(true);}}};
 
-let shopCat='ALL';
-function openShop(cat){shopCat=cat||'ALL';renderShop();$('mShop').classList.add('show');$('shGrid').scrollTop=0;}
+let shopCat='PREMIUM';
+function openShop(cat){if(cat==='MARKET')return openMkt();shopCat=cat||'PREMIUM';renderShop();$('mShop').classList.add('show');$('shGrid').scrollTop=0;}
+// the menu on the left of the SHOP, also beside the MARKET. Going from one to the other changes the page, not the window
+const shopBal=()=>ic('<span class="inset">⚡<b class="px">'+fmtT(ecoBal())+'</b></span><span class="inset">🔷<b class="px">'+S.shard+'</b></span>')+(window.ArenaShop?ArenaShop.badge():'');
+function shopNav(nav,cur,can){nav.innerHTML='';SHOP_CATS.forEach(([k,l])=>{if((k==='ARENA'&&!window.ArenaShop)||(k==='MARKET'&&!window.PxItems))return;
+  const b=document.createElement('button');b.className='btn ol n'+k+(k===cur?' on':'')+(k==='PREMIUM'?' pnav':'');b.innerHTML=ic(l);
+  b.onclick=()=>{if(k===cur||(can&&!can()))return;sfx('up');game.classList.add('flip');$(cur==='MARKET'?'mMkt':'mShop').classList.remove('show');openShop(k);setTimeout(()=>game.classList.remove('flip'),250);};nav.appendChild(b);});LOOK.snug(nav.querySelectorAll('.btn'));}
 function shopArt(it,el){
   if(it.art==='banner1'||it.art==='banner10'){const ks=it.art==='banner1'?['ryu']:['hikari','ryu','kuro'];
     ks.forEach((k,i)=>{if(LOOK.on(k)){el.appendChild(LOOK.bustCv(k,i,ks.length));return;}const c=document.createElement('canvas');c.width=60;c.height=48;const big=ks.length===1||i===1;
@@ -2557,21 +2546,16 @@ function shopArt(it,el){
   else if(it.art==='b-farm'){const d=document.createElement('div');d.className='fart';d.style.width=d.style.height='96px';d.style.backgroundSize='768px 96px';d.style.animationName='pcr96';el.appendChild(d);}
   else{const im=new Image();im.src='sprites/ui/'+it.art+'.png';im.style.width='96px';im.style.height='96px';el.appendChild(im);}}
 function renderShop(){
-  $('shBal').innerHTML=ic('<span class="inset">⚡<b class="px">'+fmtT(ecoBal())+'</b></span><span class="inset">🔷<b class="px">'+S.shard+'</b></span>')+(window.ArenaShop?ArenaShop.badge():'');
-  const nav=$('shNav');nav.innerHTML='';
-  SHOP_CATS.forEach(([k,l])=>{if((k==='ARENA'&&!window.ArenaShop))return;const b=document.createElement('button');b.className='btn ol'+' n'+k+(k===shopCat?' on':'')+(k==='PREMIUM'?' pnav':'');
-    b.innerHTML=ic(l);
-    b.onclick=()=>{shopCat=k;sfx('up');renderShop();$('shGrid').scrollTop=0;};nav.appendChild(b);});
+  $('shBal').innerHTML=shopBal();shopNav($('shNav'),shopCat);
   const g=$('shGrid'),top=g.scrollTop;g.innerHTML='';
-  const cats=shopCat==='ALL'?SHOP_CATS.slice(1).map(c=>c[0]):[shopCat];
-  cats.forEach(cat=>{
-    if(cat==='ARENA'){if(window.ArenaShop)ArenaShop.shelf(g,shopCat==='ALL');return;} // Medals and the Arena Chest (arena-shop.js)
+  [shopCat].forEach(cat=>{
+    if(cat==='ARENA'){if(window.ArenaShop)ArenaShop.shelf(g,false);return;} // Medals and the Arena Chest (arena-shop.js)
     const items=SHOP.filter(i=>i.cat===cat);if(!items.length)return;
     if(cat==='PREMIUM'){window.Pioneer?.card(g);window.Packs?.shelf(g);g.appendChild(premCard('shop'));return;} // PREMIUM heads the shop: the pre-sale packs (look/pioneer.js, look/packs.js), then the glowing pass card
     if(cat==='BOOSTS'&&shopCat==='BOOSTS')g.appendChild(premCard('shop')); // and sits on top of the boosts it includes
     const lbl=SHOP_CATS.find(c=>c[0]===cat)[1],h=document.createElement('div');h.className='shSec ol';
     if(cat==='SUMMON')setTimeout(()=>{const pe=document.createElement('div');pe.className='pity shop ol';h.after(renderPity(pe));}); // after the section title
-    h.innerHTML=ic(lbl)+'<small>'+{SUMMON:'new heroes and dupes · with pity',SHARDS:'for ASCEND 1 to 5',BOOSTS:'timed bonuses and offline farming',TOKENS:'your $MAGIC'}[cat]+'</small>';g.appendChild(h);
+    h.innerHTML=ic(lbl)+'<small>'+{SUMMON:'new heroes and dupes · with pity',SHARDS:'for ASCEND 1 to 5',BOOSTS:'timed bonuses and offline farming'}[cat]+'</small>';g.appendChild(h);
     items.forEach(it=>{const c=document.createElement('div'),st=it.status&&it.status();c.className='pc rare c'+cat+(st?' own':'');
       c.innerHTML=`<div class="art" style="background:${it.bg}">${it.badge?'<span class="bdg ol">'+it.badge+'</span>':''}</div>
         <div class="nm ol">${it.name}</div><div class="ds ol">${st?'<span style="color:#ffb3d1">'+st+'</span><br>':''}${it.desc}</div>`;
@@ -2626,7 +2610,7 @@ function premFx(){const C=ECO_CFG.prem;
   showBanner('PREMIUM UNLOCKED!','#ffd84a');S.flash=.45;S.shake=.3;sfx('sumMythic');
   pfx('ui/level-up',240,190,{palette:['#5a3410','#d49a2c','#f6cf58','#fff1a8','#ffffff']});
   toast('👑 PREMIUM PASS · '+C.days+' days: x2 SPEED · AUTO SKILL · BLESSING · +10% ⚡');saveGame();}
-// the offer greets every session (once the tutorial / welcome-back screens are out of the way) until it is bought
+// the offer greets once a day (once the tutorial / welcome-back screens are out of the way) until it is bought
 /* the DEMO window: what the demo is. Opens once per visit, and from the DEMO button (where the wallet is in the real game) */
 function demoNote(){if($('mDemo'))return;try{sessionStorage.setItem('pixeloria.demoNote','1');}catch(e){}
   const was=S.paused,film=typeof TV!=='undefined'&&TV.on&&TV.play;S.paused=true;if(film)TV.play=false;
@@ -2634,9 +2618,11 @@ function demoNote(){if($('mDemo'))return;try{sessionStorage.setItem('pixeloria.d
   m.innerHTML='<div class="mbox pnl"><div class="mt ol">🧪 THIS IS THE DEMO</div><div class="ol dmT">Play PIXELORIA without a wallet.<p>• Your progress stays in this browser only: nothing is saved on the server and nothing counts on the leaderboards.</p><p>• You start with 2,000,000 pretend MAGIC FIRE: try a x10 summon!</p><p>• Nothing can be withdrawn or bought. MAGIC FIRE, Medals and sales here are pretend.</p></div><div class="dmB"><button class="btn sbtn ol" id="dmP" style="background:#3fbf5a">PLAY THE DEMO</button>'+(site?'<button class="btn sbtn ol" id="dmR" style="background:#7b5cff">PLAY FOR REAL</button>':'')+'</div></div>';
   game.appendChild(m);const go=()=>{m.remove();if(film)TV.play=true;S.paused=was;sfx('tap');};
   $('dmP').onclick=go;if(site)$('dmR').onclick=()=>{location.href='../#play';};}
-function premPromo(){let tries=0;const go=()=>{if(S.noSave)return;
-  const pk=window.Packs?Packs.promo():false; // every time the game opens: the pre-sale ad (Pioneer, Starter and Warrior Packs) while one is for sale
+function premPromo(){let tries=0;const K='pixeloria.promoDay',day=new Date().toDateString();try{if(localStorage.getItem(K)===day)return;}catch(e){}
+  const go=()=>{if(S.noSave)return;
+  const pk=window.Packs?Packs.promo():false; // the first time the game opens on a day: the pre-sale ad (Pioneer, Starter and Warrior Packs) while one is for sale
   if(pk==='wait'||document.querySelector('.modal.show')||SUMC.on||TV.on){if(++tries<300)setTimeout(go,1000);return;}
+  try{localStorage.setItem(K,day);}catch(e){}
   if(pk)Packs.open();else if(!premOn())openPrem(true);};setTimeout(go,1800);}
 
 
@@ -3066,7 +3052,7 @@ const TV_CH=[
     if(s.bonus){tvT('+10%',258,92,'#7dff8a',8);}},
   lines:[["I'm HIKARI. ⚡ MAGIC FIRE comes from the 🏦 REWARD POOL.",s=>{s.bank=1;s.rain=1;sfx('cash');}],
    ["EVERYTHING you earn is yours to use in the game right away!",s=>{s.c1=0;sfx('coin');}],
-   ["Press KEEP IN GAME: all of it grows +10%!",s=>{s.bonus=1;tvFx(s,{k:'num',x:258,y:80,s:'+10%',col:'#7dff8a',size:16});sfx('up');}],
+   ["Tap your ⚡ at the top, then KEEP IN GAME: all of it grows +10%!",s=>{s.bonus=1;tvFx(s,{k:'num',x:258,y:80,s:'+10%',col:'#7dff8a',size:16});sfx('up');}],
    ["Only a WITHDRAWAL is split: half NOW, half TOMORROW. It is off for now.",s=>{s.c2=1;s.bonus=0;sfx('no');}],
    ["Away? Get ⏳ OFFLINE FARM in the shop and we keep fighting for you! 🌙",s=>{s.sleep=1;}]]},
  {title:'MARKET',ic:'🏪',who:'sora',bg:'market',
@@ -3084,7 +3070,7 @@ const TV_CH=[
     if(s.split){const t=s.split.t;tg.fillStyle='rgba(8,4,16,.55)';tg.fillRect(150,0,330,176);tvI('bank',400,92,2);tvT('10%',416,136,'#ffd84a');tvF('chest',4,32,28,214,80,2);tvT('90%',246,144,'#7dff8a');tvT('OPENS IN 24 H',246,156,'#ffd84a');
       if(t<.5){tvI('mf',322,44,2);tvT('SALE',332,82,'#ffffff');}
       if(t>.5&&!s.split.f){s.split.f=1;tvFx(s,{k:'coin',x:330,y:52,tx:246,ty:104,dur:.6,arc:20});tvFx(s,{k:'coin',x:330,y:52,tx:414,ty:104,dur:.6,arc:20});sfx('coin');}}},
-  lines:[["SORA here! In the 🏪 MARKET you buy and sell heroes.",null],
+  lines:[["SORA here! In the 🏪 MARKET, inside the 🛒 SHOP, you buy and sell heroes.",null],
    ["Buy heroes and 🔷 SHARDS. Look for DEALS: cheaper than usual!",s=>{s.deal=1;tvHand(s,[460,24],[316,92],()=>{s.bought=1;sfx('cash');tvBurst(s,316,90,'#ffd84a',16);});}],
    ["To SELL, become a MERCHANT once. It's FREE!",s=>{s.merch=1;sfx('up');}],
    ["A sale pays 10% to the Reward Pool. Your money opens after 24 h.",s=>{s.split={t:0};}]]},
@@ -3092,7 +3078,7 @@ const TV_CH=[
   init:s=>{s.A=['ren','taro','mika','yuki','hikari','kuro'].map((k,i)=>tvA(k,95+i*58,{sc:1.3,aura:1}));s.cheer=0;s.ct=0;},
   upd:(s,dt)=>{if(s.cheer){s.ct-=dt;if(s.ct<=0){s.ct=.04;tvFx(s,{k:'spark',x:Math.random()*(480+2*VIEW.E)-VIEW.E,y:-4,vx:(Math.random()-.5)*30,vy:30,g:20,fade:.45,col:['#ff7eb6','#ffd84a','#9fe7ff','#7dff8a'][Math.random()*4|0]});}}},
   lines:[["That's it! Fight, grow, summon and climb!",s=>{s.A.forEach((a,i)=>a.jd=i*.14);sfx('star');}],
-   ["Watch this again any time with the ❓ button at the top.",null,'mika'],
+   ["Watch this again any time: open MENU and tap ❓ HOW TO PLAY.",null,'mika'],
    ["Now go and become a legend, hero!",s=>{s.cheer=1;s.A.forEach((a,i)=>a.jd=.2+i*.1);},'ren']]},
 ];
 if(!MKT.open)TV_CH.splice(TV_CH.findIndex(c=>c.title==='MARKET'),1); // no lesson about a closed market
@@ -3172,9 +3158,9 @@ $('tvGo').onclick=()=>{sfx('up');tvClose();};
 $('tvAgain').onclick=()=>{sfx('tap');tvJump(0);};
 // FULL SCREEN, on a PC
 const fullOn=()=>!!document.fullscreenElement;
-if(!PHONE.matches&&document.fullscreenEnabled){$('fullB').style.display='block';
+if(!PHONE.matches&&document.fullscreenEnabled){$('hudM').classList.remove('noFull');
   $('fullB').onclick=()=>{sfx('tap');$('fullB').blur();(fullOn()?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(e=>console.warn('full screen',e));};
-  document.addEventListener('fullscreenchange',()=>{$('fullB').innerHTML='<img class="ii" src="sprites/ui/i-'+(fullOn()?'fullx':'full')+'.png" alt="">';$('fullB').title=fullOn()?'Leave full screen (Esc)':'Full screen';fit();});}
+  document.addEventListener('fullscreenchange',()=>{$('fullB').firstElementChild.src='sprites/ui/i-'+(fullOn()?'fullx':'full')+'.png';$('fullB').title=fullOn()?'Leave full screen (Esc)':'Full screen';fit();});}
 $('helpB').onclick=()=>{audioInit();tvOpen(0);};
 addEventListener('keydown',e=>{if(!TV.on)return;const k=e.key;
   if(k===' '){e.preventDefault();TV.play=!TV.play;tvPlayIcon();}else if(k==='ArrowRight'){if(TV.ch<TV_CH.length-1)tvJump(TV.ch+1);}else if(k==='ArrowLeft')tvJump(TV.li<=0&&TV.ch>0?TV.ch-1:TV.ch);
@@ -3276,7 +3262,7 @@ let DEV_ON=DEV_BUILD||/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 if(DEV_ON)devPanel();
 else if(window.PXCloud&&PXCloud.hasSession())PXCloud.isDev().then(ok=>{if(ok){DEV_ON=true;devPanel();}}).catch(e=>console.warn('dev check failed',e));
 function devPanel(){
-  const P=$('devP'),B=$('devBody');$('devB').style.display='block';
+  const P=$('devP'),B=$('devBody');$('devB').style.display='flex';
   const toggle=()=>{P.classList.toggle('show');if(P.classList.contains('show'))devRender();};
   $('devB').onclick=toggle;$('devX').onclick=toggle;
   addEventListener('keydown',e=>{if(e.key==='F2'||e.key==='`'){e.preventDefault();toggle();}});
@@ -3375,17 +3361,18 @@ POOL ${fmtT(e.T.bal)}`;}
   setInterval(devInfo,250);
 }
 </script>
-<script src="look/lang.js?v=37f82131"></script>
+<script src="look/lang.js?v=b3dd10b3"></script>
 <script src="look/arena-rules.js?v=f7fb5d6a"></script>
-<script src="look/arena.js?v=d6b7ee09"></script>
+<script src="look/arena.js?v=3ff40a8d"></script>
 <script src="look/arena-shop.js?v=61e5a9e2"></script>
-<script src="look/farm-time.js?v=c0061d5b"></script>
+<script src="look/farm-time.js?v=ae02676e"></script>
 <script src="look/item-data.js?v=911de6c8"></script>
 <script src="look/item-win.js?v=1ddb4180"></script>
 <script src="look/goods.js?v=08933879"></script>
-<script src="look/items.js?v=8ff9c989"></script>
+<script src="look/items.js?v=861f339a"></script>
 <script src="look/sol-pay.js?v=6b3e9c7d"></script>
-<script src="look/pioneer.js?v=83514252"></script>
-<script src="look/packs.js?v=b16f22cb"></script>
+<script src="look/pioneer.js?v=fad4845c"></script>
+<script src="look/packs.js?v=7558080e"></script>
+<script src="look/hud.js?v=05449f5f"></script>
 </body>
 </html>

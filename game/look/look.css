@@ -30,12 +30,11 @@
 .lkE.water{background-position-x:-26px}.lkE.wind{background-position-x:-52px}.lkE.light{background-position-x:-78px}.lkE.dark{background-position-x:-104px}
 canvas.lkFace{image-rendering:pixelated}
 
-/* ---------- top left: speed, skills, sound, help, full screen ---------- */
-#speed,#auto,#snd,#helpB,#fullB{top:10px;height:44px;background:#4a3fa6}
-#speed{left:10px;width:76px;background:#3a72d0}#auto{left:92px;width:90px;background:#2f9a5a}#snd{left:188px;width:40px}#helpB{left:234px;width:40px}#fullB{left:280px;width:40px}
+/* ---------- top left: speed and skills ---------- */
+#speed,#auto{top:10px;height:44px;background:#4a3fa6}
+#speed{left:10px;width:76px;background:#3a72d0}#auto{left:92px;width:90px;background:#2f9a5a}
 #speed,#auto{padding-left:0;padding-right:0;white-space:nowrap}#speed .is,#auto .is{margin:0 1px 0 0}#auto{letter-spacing:-1px}
 #auto.off,#speed.off{background:#565070}
-#snd,#helpB,#fullB{padding:0}#snd .ii,#helpB .ii,#fullB .ii{position:absolute;margin:0;left:-2px;top:-2px}
 .ptime{top:56px;width:auto;height:18px;line-height:16px;padding:0 5px;letter-spacing:-1px;background:#0e0716;box-shadow:none;text-shadow:none!important}
 #speedT{left:8px;width:80px;padding:0}#autoT{left:97px;width:80px;padding:0}
 
@@ -48,27 +47,38 @@ canvas.lkFace{image-rendering:pixelated}
 .pip.done{background-position-x:-30px}.pip.cur{animation:lkN .7s steps(1) infinite}@keyframes lkN{0%{background-position-x:-60px}50%{background-position-x:-90px}}
 .pip.boss{background-position-x:-120px}.pip.boss.cur,.pip.boss.done{animation:lkB .5s steps(1) infinite}@keyframes lkB{0%{background-position-x:-150px}50%{background-position-x:-180px}}
 
-/* ---------- top right: tokens and buttons ---------- */
-#curP{left:650px;top:8px;width:300px;height:42px;padding:0;border:0;border-image:none;background:url(art/g-purse.png) 0 0/300px 42px}
+/* ---------- top right: the purse (a tap opens the REWARD POOL), and the MENU ---------- */
+#curP{left:650px;top:8px;width:300px;height:42px;padding:0;border:0;border-image:none;background:url(art/g-purse.png) 0 0/300px 42px;cursor:pointer}#curP:hover{filter:brightness(1.15)}#curP:active{transform:translateY(2px)}
 #curP img{position:absolute;margin:0}#curP .it{left:18px;top:9px}#curP .is{left:204px;top:12px}
 #curP b{position:absolute;top:12px;height:18px;line-height:18px;margin:0;text-align:right}#curP #gems{right:116px}#curP #shard{right:20px}
-#wallet,#soraB,#rankB,#inviteB{height:44px;background:#4a3fa6}
-#wallet,#rankB{left:650px;width:134px}#soraB,#inviteB{left:786px;width:164px}
-#soraB{letter-spacing:-1px}#wallet,#soraB{top:54px}#rankB,#inviteB{top:100px}
-#wallet.on{background:#2f9a5a}#inviteB.ready{background:#e09a28}
-#today{display:none!important}#socP{right:14px;top:146px}   /* TODAY is gone: Discord and X sit beside the farm plate */
-
+#menuB{left:816px;top:54px;width:134px;height:44px;background:#4a3fa6}#menuB i{display:inline-block;width:32px;height:32px;margin:-10px 4px -10px -6px;vertical-align:middle;background:url(art/h-lines.png) 0 0/32px 32px}#menuB.on{background:#7d4fe6}
+#menuN{position:absolute;left:934px;top:46px;display:none;pointer-events:none;z-index:1}#menuN.show{display:block;animation:lkGold .8s steps(2) infinite}
+#menuN,#hudM .g em{box-sizing:border-box;width:22px;height:24px;line-height:21px;text-align:center;font-style:normal;background:#e0354f;border:0 solid transparent;border-image:url(art/g-tag.png) 3 fill/6px}
+#hudM{position:absolute;left:606px;top:104px;width:344px;box-sizing:border-box;padding:4px;z-index:4;display:none}#hudM.show{display:block;animation:lkUp .14s steps(4)}
+#hudM .who{display:flex;align-items:center;gap:10px;height:48px;margin:0 0 8px 4px;text-align:left;line-height:18px}#hudM .who canvas{flex:none;width:44px;height:44px;image-rendering:pixelated;box-shadow:0 0 0 2px #0e0716,0 0 0 4px #e8b040}
+#hudM .who div{flex:1;min-width:0}#hudM .who b{display:block;font-weight:400;white-space:nowrap;overflow:hidden;padding-left:2px}#whoW{color:#b8b0dc}
+#hudM .btn{position:relative;margin:0}#wallet{flex:none;min-width:108px;height:40px;background:#c8324e;white-space:nowrap}
+#hudM .g{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}#hudM .g .btn{grid-column:span 2;height:64px;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 0 4px;background:#4a3fa6;line-height:18px;text-decoration:none}
+#hudM .g img{width:32px;height:32px;image-rendering:pixelated}#hudM .g span{display:block;max-width:100%;letter-spacing:-1px;white-space:nowrap}
+#hudM .g em{position:absolute;right:-6px;top:-6px;display:none}#inviteB.ready em{display:block}#hudM #inviteB.ready{background:#b8700e}
+#hudM.noFull #fullB{display:none}#hudM.noFull #socD,#hudM.noFull #socX{grid-column:span 3}
+#hudM .r{position:relative;display:flex;align-items:center;justify-content:space-between;box-sizing:border-box;width:100%;height:30px;margin:6px 0 0;padding:0 8px;border:0;background:#120a26;color:#fff;font:inherit;text-align:left;cursor:pointer}#hudM .r:hover{background:#1f1440}
+#hudM .r b{font-weight:400;color:#8cf07a}#hudM .r b.off{color:#ff9aa8}#hudM #devB{display:none}#hudM #devB b{color:#ffd84a}
 /* ---------- left: the menu ---------- */
-.mb,.mb.pmb,.mb.pmb.got{left:10px;width:84px;height:72px;padding:0;gap:0;justify-content:flex-start;border:0;border-image:none;clip-path:none;animation:none;background:url(art/g-tile.png) 0 0/336px 72px!important;line-height:16px}
-.mb.pmb{background-position-x:-84px!important;animation:lkGold 1.6s steps(2) infinite}.mb.pmb.got{background-position-x:-84px!important;animation:none;filter:none}
+.mb{left:10px;width:84px;height:72px;padding:0;gap:0;justify-content:flex-start;border:0;border-image:none;clip-path:none;animation:none;background:url(art/g-tile.png) 0 0/336px 72px!important;line-height:16px}
 @keyframes lkGold{50%{filter:brightness(1.18)}}
-.mb:hover,.mb.pmb:hover{filter:brightness(1.22);animation:none}.mb:active{padding:0;transform:translateY(2px)}
-.mb>.lkM{display:block;width:56px;height:52px;margin:2px 0 -4px;background:url(art/g-menu.png) 0 0/336px 52px}
-.mb>span.n{height:18px;line-height:17px;letter-spacing:-1px}
-.mb.pmb small{display:block;position:absolute;left:4px;right:4px;top:-8px;height:20px;line-height:17px;background:#7a2a10;border:0 solid transparent;border-image:url(art/g-tag.png) 3 fill/6px;letter-spacing:-1px}
-#mktB.shut{background:url(art/g-tile.png) -168px 0/336px 72px!important}#arenaB{background-position-x:-252px!important}#mktB.shut .lkM{filter:grayscale(.8) brightness(.6)}#arenaB.shut{filter:grayscale(.75) brightness(.8)}
-.mb .mkBdg.soon{left:10px;right:10px;top:16px;text-align:center;background:#5a3a9a;color:#ffe08a}
-#devB{left:886px;top:172px;width:64px;height:34px;background:#34304a}
+.mb:hover{filter:brightness(1.22)}.mb:active{padding:0;transform:translateY(2px)}
+.mb>.lkM{display:block;width:56px;height:52px;margin:2px 0 -4px;background:url(art/h-menu.png) 0 0/448px 52px}
+.mb>span.n{width:80px;text-align:center;white-space:nowrap;height:18px;line-height:17px;letter-spacing:-1px}
+.mb .mkBdg{right:-10px;top:-12px;z-index:1;background:#e0354f;letter-spacing:-1px;animation:none}
+/* not open yet: a grey tile with a padlock on it */
+#gamesB{background-position-x:-168px!important}#gamesB .lkM{filter:grayscale(.75) brightness(.5)}#gamesB .n{color:#a9a0cc}#gamesB .mkBdg{background:#5a3a9a;color:#ffe08a}
+#gamesB::after{content:'';position:absolute;left:26px;top:10px;width:32px;height:36px;background:url(art/h-lock.png) 0 0/32px 36px}
+
+/* ---------- bottom right: the ARENA, with the farm time under it (look/farm-time.js). Under 4 heroes it is shut ---------- */
+#arenaB{position:absolute;right:10px;top:394px;width:152px;height:140px;margin-right:calc(-1*var(--ex));margin-top:var(--ey);background:url(art/h-arena.png) 0 0/304px 140px;image-rendering:pixelated;cursor:pointer;z-index:3}
+#arenaB:hover{filter:brightness(1.12)}#arenaB:active{transform:translateY(2px)}#arenaB .h,#arenaB .n{position:absolute;left:0;right:0;top:12px;line-height:20px;text-align:center;color:#ffe08a}
+#arenaB .n{top:108px;color:#cfc8ff;display:none}#arenaB.shut{background-position-x:-152px}#arenaB.shut .h{color:#a9a0cc}#arenaB.shut .n{display:block}#arenaB.shut #farmB{display:none}
 
 /* ---------- the battle cards ---------- */
 .card{top:438px;width:204px;height:96px;background:url(art/g-card.png) 0 0/816px 96px}
@@ -201,12 +211,15 @@ canvas.lkFace{image-rendering:pixelated}
 #mPrem .mbox{border-color:transparent;border-image:none;background:none;clip-path:none}#mPrem .x{right:8px;top:8px;z-index:6}
 .pm{gap:8px}.pm .pbuy{width:232px;padding-top:26px}
 /* stepped corners, so a colour never shows past the ink */
-.btn:not(.mb):not(.stg .btn),.lkTag,.pc .bdg,.rc .new,.rc .ptag,.prem .pbdg,.mcTag,.mcTime,.mcOwn,.hc .up,.hc.in::after,.mb .mkBdg,.mb.pmb small,.trk .pips b,.ptime{clip-path:polygon(2px 0,calc(100% - 2px) 0,calc(100% - 2px) 2px,100% 2px,100% calc(100% - 2px),calc(100% - 2px) calc(100% - 2px),calc(100% - 2px) 100%,2px 100%,2px calc(100% - 2px),0 calc(100% - 2px),0 2px,2px 2px)}
+.btn:not(.mb):not(.stg .btn),.lkTag,.pc .bdg,.rc .new,.rc .ptag,.prem .pbdg,.mcTag,.mcTime,.mcOwn,.hc .up,.hc.in::after,.mb .mkBdg,.trk .pips b,.ptime{clip-path:polygon(2px 0,calc(100% - 2px) 0,calc(100% - 2px) 2px,100% 2px,100% calc(100% - 2px),calc(100% - 2px) calc(100% - 2px),calc(100% - 2px) 100%,2px 100%,2px calc(100% - 2px),0 calc(100% - 2px),0 2px,2px 2px)}
 /* shop: equal columns, and the two summons share the whole row */
 .shGrid{grid-template-columns:repeat(6,minmax(0,1fr))}.shGrid .pc{grid-column:span 2}.shGrid .pc.cSUMMON{grid-column:span 3}
 /* ten results: the odds make room for the cards */
 #mSum .mbox:has(#res .rc) .rates{display:none}
-#mkBal{right:52px;gap:4px}#mkBal .inset{padding:0 4px}#mkBal .inset .is{margin-right:2px}
+/* the MARKET is a page of the SHOP: the same window, with its own tabs over the stalls */
+#mMkt .mbox.mk{height:524px;padding:6px 10px 10px}#mMkt .mkPage{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column}#mMkt .mkBody{min-height:0}
+#mkTabs{flex:none;display:flex;gap:5px;margin-bottom:6px}#mkTabs .btn{position:relative;flex:1 1 auto;height:42px;padding:0 4px 4px;background:#3c3288;white-space:nowrap}#mkTabs .btn.on{background:#1f9e8a;color:#fff1a8}#mkTabs .btn.sell{background:#b8700e}#mkTabs .btn.sell.on{background:#e0a21a}
+.shNav .btn.nMARKET.on{background:#1f9e8a;color:#fff1a8}.flip .modal.show>.mbox{animation:none}.flip .modal{background:rgba(9,4,20,.84)}
 #res{gap:6px;margin:6px 0}#mSum .mbox:has(#res .rc) .mt{margin-bottom:2px}#mSum .mbox:has(#res .rc){padding:2px 8px 4px}#mSum .mbox:has(#res .rc) .sbtn{margin-top:2px}
 /* even pixels: the twin of a full-screen canvas (LOOK.fit) */
 .lkTwin{position:absolute;left:0;top:0;width:960px;height:540px;image-rendering:auto;pointer-events:none}
@@ -221,17 +234,16 @@ canvas.lkFace{image-rendering:pixelated}
 #game{--wx:0px;--wy:0px;--ex:0px;--ey:0px;--es:0px;--c0:100px;--cs:208px}#game.narrow{--cs:174px}
 #c,#sumC,#tvC,#ar canvas.sc,.lkTwin{left:calc(-1*var(--wx))!important;top:calc(-1*var(--wy))!important;right:auto!important;bottom:auto!important;width:calc(960px + 2*var(--wx))!important;height:calc(540px + 2*var(--wy))!important}
 .modal{inset:calc(-1*var(--wy)) calc(-1*var(--wx))}
-#speed,#auto,#snd,#helpB,#fullB,#speedT,#autoT,#insp{margin-left:calc(-1*var(--ex));margin-top:calc(-1*var(--ey))}
+#speed,#auto,#speedT,#autoT,#insp{margin-left:calc(-1*var(--ex));margin-top:calc(-1*var(--ey))}
 #menu .mb{margin-left:calc(-1*var(--ex))}
 #waveP{margin-top:calc(-1*var(--ey))}
 #cards .card{margin-left:calc(-1*var(--ex));margin-top:var(--ey)}
-/* narrow hero cards: 170 px, so the INVENTORY (items.js) fits next to four of them when the window has no room to spare */
+/* narrow hero cards: 170 px, so the ARENA fits next to four of them when the window has no room to spare */
 .narrow .card{width:170px;background-image:url(art/g-card-s.png);background-size:680px 96px}.narrow .card.c-E{background-position-x:-170px}.narrow .card.c-L{background-position-x:-340px}.narrow .card.c-M{background-position-x:-510px}
-.narrow .card .hp,.narrow .card .en{width:60px}.narrow .card .hp b{left:6px}.narrow .lvw{display:none}.narrow .card .lv .is{margin:0 -2px}.narrow .card.ready::after{background:url(art/g-cardon-s.png) 0 0/340px 96px;animation-name:lkRs}@keyframes lkRs{50%{background-position-x:-170px}}
+.narrow .card .nm{left:103px;right:3px;letter-spacing:-.5px}.narrow .card .hp,.narrow .card .en{width:60px}.narrow .card .hp b{left:6px}.narrow .lvw{display:none}.narrow .card .lv .is{margin:0 -2px}.narrow .card.ready::after{background:url(art/g-cardon-s.png) 0 0/340px 96px;animation-name:lkRs}@keyframes lkRs{50%{background-position-x:-170px}}
 .narrow .card.ready .en{width:84px;background:url(art/g-skill-s.png) 0 0/672px 20px;animation-name:lkSs}@keyframes lkSs{to{background-position-x:-672px}}
-#curP,#wallet,#soraB,#rankB,#inviteB{margin-left:var(--ex);margin-top:calc(-1*var(--ey))}
-#today,#socP,#devP{margin-right:calc(-1*var(--ex));margin-top:calc(-1*var(--ey))}
-#devB{margin-left:calc(-1*var(--ex))!important;margin-top:calc(-1*var(--ey))!important}
+#curP,#menuB,#menuN,#hudM{margin-left:var(--ex);margin-top:calc(-1*var(--ey))}
+#devP{margin-right:calc(-1*var(--ex));margin-top:calc(-1*var(--ey))}
 #tv,#ar{overflow:visible!important}#tv{box-shadow:0 0 0 1000px #0d0608}#ar{box-shadow:0 0 0 1000px #0c0620}
 #arEnd{box-shadow:0 0 0 1000px rgba(10,4,22,.62)}#arCard{box-shadow:0 0 0 1000px rgba(10,4,22,.6)}#arHow{box-shadow:0 0 0 1000px rgba(10,4,22,.7)}#arGot{box-shadow:0 0 0 1000px rgba(10,4,22,.82)}
 #arShop{box-shadow:0 0 0 1000px #140b2a}#itS{box-shadow:0 0 0 1000px #15102c}
@@ -239,8 +251,6 @@ canvas.lkFace{image-rendering:pixelated}
 #ar .wd.pic{overflow:visible;box-shadow:0 -100px 0 100px #1a1038}
 #ar .wd::before,#ar .wd::after,#arBar::before,#arBar::after,#arShop::before,#arShop::after{content:'';position:absolute;top:0;bottom:0;width:960px;background:inherit;transform:scaleX(-1);pointer-events:none}
 #ar .wd::before,#arBar::before,#arShop::before{left:-960px}#ar .wd::after,#arBar::after,#arShop::after{left:960px}
-/* the pass already shows its time under the speed and AUTO buttons */
-.mb.pmb.got small{display:none}
 /* beside the shop the wall goes on (not a second, empty panel); beside the battle deck its plain end */
 #arShop::after,#arBar::before{transform:none!important}
 #arBar{box-shadow:0 100px 0 100px #1a1038}

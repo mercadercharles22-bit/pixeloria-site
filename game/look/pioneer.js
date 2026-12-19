@@ -76,7 +76,6 @@ css.textContent = `
 .piD .piU{position:relative;width:100%;height:56px;margin-top:8px}.piD .piU img{width:28px;height:28px;margin:0}.piD .two{display:flex;gap:8px}
 .piD .load{height:20px;background:#0e0410;border:2px solid #5a2c10;margin:4px 0 12px;overflow:hidden}.piD .load i{display:block;height:100%;background:repeating-linear-gradient(115deg,#f6b93c 0 10px,#ffe27a 10px 20px)}
 .piTest{position:absolute;left:24px;top:500px;background:#1f8a4a;color:#fff;padding:2px 8px;letter-spacing:-1px;z-index:9;line-height:18px}
-#pioAd{position:absolute;left:100px;top:80px;width:212px;height:68px;margin:calc(-1*var(--ey)) 0 0 calc(-1*var(--ex));cursor:pointer;z-index:2}#pioAd .piN{position:absolute;left:160px;top:38px;background:#e0304a;color:#fff;line-height:18px;padding:0 4px;letter-spacing:-1px;animation:piBuy .9s steps(2) infinite}#pioAd:hover{filter:brightness(1.15)}#devB{z-index:3}
 .piLeft{left:28px;top:90px;background:#e0304a;color:#fff;padding:6px 10px 4px;box-shadow:0 0 0 2px #0e0716,0 0 0 4px #ffd84a;z-index:2}.piLeft.out{background:#4a4258}
 .piC{grid-column:1/-1;position:relative;width:662px;height:236px;margin:0 0 4px;text-align:left;cursor:pointer;justify-self:center}.piC .sc{position:absolute;left:10px;top:10px;width:290px;height:216px;overflow:hidden}.piC:hover{filter:brightness(1.06)}
 .shNav .btn.nPIONEER{background:#c8283a;color:#ffe9a0;animation:piBuy 1.1s steps(2) infinite}
@@ -88,9 +87,7 @@ const btn = (t, col, fn, style = '', cls = '') => { const b = el(`<button class=
 // the number of the player's own payment, to keep or to send us when something is wrong
 async function receipt() { sfx('tap'); let ok = true; try { await navigator.clipboard.writeText(st.sig); } catch { const t = el('<textarea style="position:fixed;opacity:0"></textarea>'); t.value = st.sig; document.body.append(t); t.select(); ok = document.execCommand('copy'); t.remove(); } toast(ok ? 'Payment number copied: keep it as your receipt' : 'Your payment: ' + st.sig.slice(0, 8) + '..' + st.sig.slice(-8)); $('toast').style.zIndex = 40; }
 
-/* ---------- the ad on the battle screen ---------- */
-const ad = el('<div id="pioAd" class="ol" title="PIONEER PACK"></div>'); $('menu').before(ad); ad.onclick = () => { sfx('tap'); open(); };
-function hud() { const on = selling() && !!S.tut; ad.style.display = on ? '' : 'none'; if (on && !ad.firstChild) ad.innerHTML = pic('ad', 'left:0;top:0', 2, 1.1) + T(88, 17, 'PIONEER', '#ffe27a', 'px') + T(88, 38, 'PACK', '#ffe27a', 'px') + '<span class="piN">NEW</span>'; }
+const hud = () => {}; // the SHOP button shows SALE (look/packs.js)
 // the offer that greets the player, once a day. 'wait' = the server was not asked yet
 function promo() {
   if (mode() === 'server' ? !known && tries < 4 : mode() === 'out' && performance.now() < 12e3) return 'wait';
@@ -212,5 +209,5 @@ if (mode() === 'local') {
   $('devBody').before(dev);
 }
 setInterval(hud, 1000); hud();
-window.Pioneer = { get coming() { return coming || !!$('pioWin'); }, show, card, open, promo, arrive, celebrate, refresh, get st() { return st; } };
+window.Pioneer = { selling, get coming() { return coming || !!$('pioWin'); }, show, card, open, promo, arrive, celebrate, refresh, get st() { return st; } };
 })();
