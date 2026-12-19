@@ -2,15 +2,14 @@
 
 The open-beta page for Pixeloria and its optional web3 layer (top heroes minted as in-game assets on the Solana testnet). A static site: `index.html` plus `assets/`. Open it through any web server (for example `py -3 -m http.server 8090` in this folder, then http://localhost:8090).
 
-The page, top to bottom (remade on 2026-12-19):
+The page, top to bottom (since 2026-12-19 only these four parts and the footer):
 
-1. **Home** (`#home`): a live fight on the bridge at dusk, one sentence about the game, Play for free and How it works. Under the buttons: the countdown to the end of the beta. After it ends the line and the buttons change by themselves.
-2. **How to play** (`#howto`): three steps, each with an **Example** on indigo cloth.
-3. **Who beats who?**: pick two elements and see the damage.
-4. **Meet the heroes**: the twelve heroes, one at a time.
-5. **The Arena, Items, Friends**: three short cards.
-6. **Hero Packs** (`#packs`): the three packs of the pre-sale. They are bought inside the game only.
-7. **Questions**, **The developers** (`#developers`) and the footer.
+1. **Main page** (`#home`): a live fight on the bridge at dusk, one sentence about the game, Play for free and How it works (opens `wiki.html#start`). Under the buttons: the countdown.
+2. **Hero Packs: the pre-sale** (`#packs`). They are bought inside the game only.
+3. **Questions** (`#questions`).
+4. **The developers** (`#developers`), with the footer right under them and the sunset at the very bottom.
+
+The pixel letters of the website and the wiki are Jersey 15 (27px) and Jersey 10 (37.333px or 56px): at those sizes every dot is a whole pixel.
 
 The trailer is not on the page any more. The page before the remake is in `backups/before-site-remake-2026-12-19/`.
 

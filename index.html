@@ -17,23 +17,25 @@
 <meta name="theme-color" content="#1d0f2a">
 <link rel="icon" type="image/png" href="assets/favicon.png?v=4"><link rel="apple-touch-icon" href="assets/icon-180.png?v=4">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&family=Pixelify+Sans:wght@500;700&family=Press+Start+2P&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Jersey+15&family=M+PLUS+Rounded+1c:wght@500;700;800&family=Press+Start+2P&display=swap" rel="stylesheet">
 <style>
 /* The page is one night in Pixeloria, from dusk at the top to dawn at the bottom. All pictures are Pixelorama projects
    (tools/site-art.mjs writes site/art/k/*.pxo and assets/k/*.png). --z = how big one art pixel is: always a whole number.
-   HOW TO PLAY is a picture scroll (emaki), EXAMPLES are indigo cloth with white stitches. */
+   One page: the first screen, the Hero Packs, the questions, the developers. EXAMPLES are indigo cloth with white stitches. */
 :root{color-scheme:dark;--z:3;--ink:#160b1c;--night:#150f33;--plum:#1d0b1f;--text:#fff4e2;--soft:#d9c8dc;--gold:#ffd35c;--red:#c8322c;--paper:#f8ebcd;--pink:#ffa8c0;--pt:#3a1d2b;--pm:#6d4a4c;--cloth:#1d2560;
  --R:#4ea8ff;--E:#b36bff;--L:#ffc93c;--M:#ff3d6e;--fire:#ff8f4a;--water:#6cc0ff;--wind:#7ae6a4;--light:#ffe07a;--dark:#c59bff;
- --nu:'Press Start 2P','Pixelify Sans',monospace; /* numbers: in Pixelify Sans a 5 looks like an 8 */
- --px:'Pixelify Sans','M PLUS Rounded 1c',system-ui,sans-serif;--ol:2px 0 var(--ink),-2px 0 var(--ink),0 2px var(--ink),0 -2px var(--ink),2px 2px var(--ink),-2px 2px var(--ink),2px -2px var(--ink),-2px -2px var(--ink),0 4px var(--ink)}
-*{font-variant-ligatures:none!important;box-sizing:border-box;min-width:0}
+ --nu:'Press Start 2P','Jersey 15',monospace; /* numbers */
+ /* the pixel letters. --px for buttons, menus and small headings: 27px, where one dot is 1px. --ph for the big ones: 37.333px (a dot is
+    2px) or 56px (3px). In other sizes the dots fall between the pixels and some letters look uneven. Both have one weight, 400. */
+ --px:'Jersey 15','M PLUS Rounded 1c',system-ui,sans-serif;--ph:'Jersey 10','M PLUS Rounded 1c',system-ui,sans-serif;--ol:2px 0 var(--ink),-2px 0 var(--ink),0 2px var(--ink),0 -2px var(--ink),2px 2px var(--ink),-2px 2px var(--ink),2px -2px var(--ink),-2px -2px var(--ink),0 4px var(--ink)}
+*{font-variant-ligatures:none!important;font-synthesis:none;box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth;scroll-padding-top:84px}
 body{margin:0;background:var(--plum);color:var(--text);font:500 17px/1.6 'M PLUS Rounded 1c',system-ui,sans-serif;font-variant-ligatures:none;overflow-x:clip}
 img{max-width:100%;image-rendering:pixelated}i{font-style:normal}
 a{color:var(--gold);text-underline-offset:3px}
-h1,h2,h3,h4{font-family:var(--px);font-weight:700;line-height:1.1;margin:0;text-wrap:balance}
-h2{font-size:clamp(36px,5vw,60px);text-shadow:var(--ol)}
-h3{font-size:26px}
+h1,h2,h3,h4{font-family:var(--ph);font-weight:400;line-height:1;letter-spacing:.05357em;/* one dot: without it an f touches the i after it */margin:0;text-wrap:balance}
+h2{font-size:56px;text-shadow:var(--ol)}
+h3{font-size:37.333px}
 p{margin:0}
 .wrap{max-width:1180px;margin:0 auto;padding:0 24px;position:relative}
 .lede{font-size:19px;color:var(--soft);max-width:34em;margin-top:12px;text-wrap:pretty}
@@ -43,26 +45,26 @@ section{position:relative}
 [hidden]{display:none!important}
 
 /* buttons: 9 pieces, with a pressed picture */
-.btn{--b:gold;--w:16px;display:inline-flex;align-items:center;justify-content:center;gap:10px;border:var(--w) solid transparent;border-image:url(assets/k/btn-gold.png) 8 fill/var(--w) stretch;background:none;color:#4a1f10;font:700 20px/20px var(--px);padding:0 6px 4px;text-decoration:none;cursor:pointer;white-space:nowrap;image-rendering:pixelated}
+.btn{--b:gold;--w:16px;display:inline-flex;align-items:center;justify-content:center;gap:10px;border:var(--w) solid transparent;border-image:url(assets/k/btn-gold.png) 8 fill/var(--w) stretch;background:none;color:#4a1f10;font:27px/20px var(--px);padding:0 6px 4px;text-decoration:none;cursor:pointer;white-space:nowrap;image-rendering:pixelated}
 .btn:hover{filter:brightness(1.08)}
 .btn:active{border-image-source:url(assets/k/btn-gold-dn.png);padding:4px 6px 0}
 .btn.red{border-image-source:url(assets/k/btn-red.png);color:#fff}.btn.red:active{border-image-source:url(assets/k/btn-red-dn.png)}
 .btn.ink{border-image-source:url(assets/k/btn-ink.png);color:#fff}.btn.ink:active{border-image-source:url(assets/k/btn-ink-dn.png)}
-.btn.big{--w:24px;font-size:27px;line-height:24px;padding:0 8px 6px}.btn.big:active{padding:6px 8px 0}
+.btn.big{--w:24px;font-family:var(--ph);font-size:37.333px;line-height:24px;padding:0 8px 6px}.btn.big:active{padding:6px 8px 0}
 .btn img{width:32px;height:32px;margin:-6px 0}
 
 /* paper and cloth */
 .paper{border:24px solid transparent;border-image:url(assets/k/paper.png) 12/24px stretch;background:url(assets/k/papertile.png) 0 0/128px padding-box;box-shadow:inset 0 0 0 1px var(--paper);color:var(--pt);image-rendering:pixelated}
 .paper h3{color:var(--pt)}
 .ex{border:24px solid transparent;border-image:url(assets/k/ex.png) 12 fill/24px round;color:#e8ecff;font-size:16px;line-height:1.5;image-rendering:pixelated;padding:0}
-.ex b:first-child{display:block;font:700 15px/1.2 var(--px);color:#ff9f8a;margin-bottom:4px}
+.ex b:first-child{display:block;font:27px/1 var(--px);color:#ff9f8a;margin-bottom:4px}
 .ex strong{color:var(--gold);font-weight:800}
 
 /* the beam on top */
 .top{position:sticky;top:0;z-index:20;height:78px;margin-bottom:-78px;background:url(assets/k/beam.png) 0 0/96px 78px repeat-x;image-rendering:pixelated}
 .top .in{height:60px;max-width:1440px;margin:0 auto;padding:0 24px;display:flex;align-items:center;gap:26px}
 .top .home{flex:none;display:block;width:136px;height:46px}.top .home img{display:block;width:136px;height:46px}
-.top nav{display:flex;gap:26px;font:700 20px var(--px);margin-right:auto}
+.top nav{display:flex;gap:26px;font:27px/1 var(--px);margin-right:auto}
 .top nav a{color:var(--text);text-decoration:none;padding:8px 0}.top nav a:hover{color:var(--gold)}
 .top nav a.w{color:var(--gold)}
 .ib{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;background:none;cursor:pointer;position:relative}
@@ -70,7 +72,7 @@ section{position:relative}
 .ib .flag{position:absolute;right:4px;bottom:5px;width:20px;height:14px}
 .tools{display:flex;align-items:center;gap:2px}
 .lang{position:relative}.lang-list{position:absolute;top:60px;right:-8px;width:260px;margin:0;padding:8px;list-style:none;background:#1d0f2a;border:3px solid var(--gold);box-shadow:0 0 0 3px var(--ink)}
-.lang-list button{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:6px 10px;background:none;border:0;color:var(--text);font:700 18px var(--px);text-align:left;cursor:pointer}
+.lang-list button{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:6px 10px;background:none;border:0;color:var(--text);font:27px/1 var(--px);text-align:left;cursor:pointer}
 .lang-list button:hover,.lang-list button:focus-visible{background:#34204a}.lang-list button[aria-current=true]{color:var(--gold)}.lang-list img{width:30px;height:22px}
 
 /* ---------- dusk: the first screen, and the fight on the bridge ---------- */
@@ -98,12 +100,12 @@ section{position:relative}
 .ema{--d:12;position:absolute;z-index:3;left:min(calc(50% + 72px*var(--z)),calc(100% - 104px*var(--z) - 18px));bottom:calc(84px*var(--z) + 4px);width:calc(104px*var(--z));height:calc(74px*var(--z));border:0;padding:0;background:url(assets/k/invite.png) 0 0/800% 100%;image-rendering:pixelated;cursor:pointer;translate:calc(var(--mx)*var(--d)*1px) 0;transform-origin:50% 0;animation:emaF 1s steps(8) infinite,emaS 5s ease-in-out infinite;transition:filter .15s}
 @keyframes emaF{to{background-position-x:-800%}}@keyframes emaS{0%,100%{rotate:-1.2deg}50%{rotate:1.2deg}}
 .ema:hover{filter:brightness(1.1);animation-play-state:running,paused}.ema:active{filter:brightness(.92)}
-.ema b,.ema i{position:absolute;left:calc(6px*var(--z));right:calc(6px*var(--z));font:700 calc(8px*var(--z))/1 var(--px);font-style:normal;text-align:center;white-space:nowrap}
+.ema b,.ema i{position:absolute;left:calc(6px*var(--z));right:calc(6px*var(--z));font:calc(12.4444px*var(--z))/1 var(--ph);font-style:normal;text-align:center;white-space:nowrap}
 .ema b{top:calc(17px*var(--z));color:#5a1c14;text-shadow:0 1px 0 #ffe9c0}.ema i{top:calc(56px*var(--z));color:#fff;text-shadow:0 2px 0 #5a0c22}
 .invm{display:none!important}
 .ibox{width:min(560px,100%)}.ibox .iban{height:136px;margin:-4px 0 14px;box-shadow:0 0 0 2px var(--ink),0 0 0 4px #c98a28,0 0 0 6px var(--ink);position:relative;overflow:hidden}.iban i{position:absolute;top:0;left:50%;width:864px;height:136px;margin-left:-600px;background:url(assets/k/invite-banner.png) 0 0/800% 100%;image-rendering:pixelated;animation:emaF 1s steps(8) infinite}
 .ibox .wx{z-index:2}
-@media (max-width:560px){.ibox .iban{height:68px}.iban i{width:432px;height:68px;margin-left:-276px}.ibox .ilink{font-size:13px;padding:10px 2px}.ibt .btn{font-size:18px}}
+@media (max-width:560px){.ibox .iban{height:68px}.iban i{width:432px;height:68px;margin-left:-276px}.ibox .ilink{font-size:13px;padding:10px 2px}.ibt .btn{font-size:24px}}
 .ilink{display:block;width:100%;box-sizing:border-box;margin:0 0 12px;padding:10px 12px;border:2px solid #b98a4a;background:#fffaf0;color:#3a1d2b;font:700 16px/1.3 ui-monospace,Consolas,monospace;text-align:center}
 .ibt{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}.ibox .ex{text-align:left;margin:0 0 14px}.ibox .wmsg{font-weight:500}
 .lane{position:absolute;z-index:2;inset:0;overflow:hidden}.lane .u{--s:calc((var(--z) + 1)/2)}.lane .foe{--s:var(--z)}
@@ -114,13 +116,13 @@ button.u:hover .spr,button.u:focus-visible .spr{filter:drop-shadow(0 0 0 #fff) d
 .dead{animation:die .45s steps(5) forwards}@keyframes die{to{opacity:0;filter:brightness(4)}}
 .hurt .spr{filter:brightness(2.2)}
 .num{position:absolute;z-index:6;font:calc(8px*var(--z) - 2px)/1 var(--nu);color:#fff;text-shadow:var(--ol);pointer-events:none;animation:num .9s steps(12) forwards;white-space:nowrap}
-.num.s{color:#ffb04a}.num.c{color:#ffe35c;font-size:calc(10px*var(--z))}.num.w{color:#b9adc9}.num.k{color:#fff;font:700 calc(13px*var(--z))/1 var(--px);animation-duration:1.3s}
+.num.s{color:#ffb04a}.num.c{color:#ffe35c;font-size:calc(10px*var(--z))}.num.w{color:#b9adc9}.num.k{color:#fff;font:calc(18.6667px*var(--z))/1 var(--ph);animation-duration:1.3s}
 @keyframes num{0%{transform:translate(-50%,0) scale(.6)}18%{transform:translate(-50%,-22px) scale(1.15)}60%{opacity:1}100%{transform:translate(-50%,-64px);opacity:0}}
 .drop{position:absolute;z-index:5;width:calc(16px*var(--z));height:calc(20px*var(--z));background:url(assets/k/fire.png) 0 0/400% 100%;image-rendering:pixelated;animation:burn .4s steps(4) infinite;pointer-events:none}
 @keyframes burn{to{background-position-x:133.333%}}
 .petal{position:absolute;z-index:4;top:-40px;width:calc(10px*var(--z));height:calc(10px*var(--z));background:url(assets/k/petal.png) 0 0/400% 100%;image-rendering:pixelated;pointer-events:none;animation:fall var(--t,14s) linear infinite,burn 1.4s steps(4) infinite}
 @keyframes fall{to{transform:translate(-34vw,110vh)}}
-.tip{position:absolute;z-index:3;left:max(24px,calc(50% - 640px));bottom:calc(17px*var(--z));font:700 17px var(--px);color:#ffe9c4;text-shadow:var(--ol)}
+.tip{position:absolute;z-index:3;left:max(24px,calc(50% - 640px));bottom:calc(17px*var(--z));font:27px/1 var(--px);color:#ffe9c4;text-shadow:var(--ol)}
 
 /* heroes and monsters: the game's own sheets. heroes 34 frames of 144x112, seen through a 112x100 window; monsters 11 of 60x48 */
 .spr{display:block;width:calc(60px*var(--s));height:calc(48px*var(--s));background-image:var(--img);background-size:calc(660px*var(--s)) calc(48px*var(--s));background-repeat:no-repeat;image-rendering:pixelated;animation:idle 1s steps(3) infinite}
@@ -134,60 +136,11 @@ button.u:hover .spr,button.u:focus-visible .spr{filter:drop-shadow(0 0 0 #fff) d
 @keyframes walk{from{background-position-x:calc(-240px*var(--s))}to{background-position-x:calc(-480px*var(--s))}}
 @keyframes atk{from{background-position-x:calc(-480px*var(--s))}to{background-position-x:calc(-660px*var(--s))}}
 
-/* ---------- under the bridge: how to play, a picture scroll ---------- */
+/* ---------- under the bridge ---------- */
 .river{background:url(assets/k/river.png) 0 0/96px 48px;image-rendering:pixelated}
 .river::before{content:"";position:absolute;inset:0;background:linear-gradient(#0a0618cc,#0a061800 180px)}
-.how{padding:76px 0 110px}
-.scroll{margin:44px -24px 0;border-style:solid;border-color:transparent;border-width:48px 90px;border-image:url(assets/k/scroll.png) 16 30 fill/48px 90px round;image-rendering:pixelated;color:var(--pt)}
-.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;list-style:none;margin:0;padding:0}
-.steps>li{position:relative;padding:10px 24px 8px}.steps>li+li{border-left:3px dashed #d3b582}
-.lant{position:absolute;z-index:3;left:8px;top:-62px;width:88px;height:116px;background:url(assets/k/nums.png) calc(-88px*var(--n)) 0/528px 116px;image-rendering:pixelated;transform-origin:50% 0;animation:sway 3.6s steps(14) infinite alternate,flick 1.2s steps(1) infinite;--n:0}
-@keyframes sway{from{transform:rotate(-4deg)}to{transform:rotate(4deg)}}
-@keyframes flick{50%{background-position-x:calc(-88px*var(--n) - 88px)}}
-.shot{position:relative;height:222px;overflow:hidden;border:4px solid var(--pt);background:center 78%/960px 540px no-repeat;image-rendering:pixelated}
-.shot .u{bottom:calc(20px - var(--fy)*2px - var(--y,0px))}
-.steps h3{margin:18px 0 6px;font-size:28px}.steps p{font-size:17px;line-height:1.5}.steps .ex{margin-top:14px}
-.lv{position:absolute;right:14px;top:14px;padding:4px 10px 5px;background:var(--ink);color:var(--gold);font:16px/18px var(--nu)}
-.bars{position:absolute;right:14px;bottom:16px;width:38%;display:grid;gap:8px;font:700 16px/1 var(--px);color:#fff;text-shadow:var(--ol)}
-.bars i{display:block;height:14px;margin-top:5px;background:var(--ink);padding:3px}.bars i::before{content:"";display:block;height:100%;width:var(--v,20%);background:var(--c);transition:width .25s steps(4)}
-
-/* ---------- the bamboo forest: try the elements ---------- */
 .fit{background-position:center bottom;background-repeat:no-repeat;background-color:#0c1a14;image-rendering:pixelated}
-.try{padding:100px 0 0;border-top:0}
-.try::before{content:"";position:absolute;inset:0;background:linear-gradient(rgba(6,18,16,.86),rgba(6,18,16,.55) 55%,rgba(6,18,16,.12))}
 .bar{height:78px;background:url(assets/k/beam.png) 0 0/96px 78px repeat-x;image-rendering:pixelated;position:relative;z-index:3;margin-bottom:-18px}
-.duel{display:grid;grid-template-columns:220px minmax(0,1fr) 220px;gap:24px;align-items:start;margin-top:30px}
-.picks{display:grid;gap:8px;padding-bottom:70px}.picks h3{font-size:20px;color:var(--soft)}
-.pk{display:flex;align-items:center;gap:12px;min-height:52px;padding:5px 12px 5px 6px;border:3px solid transparent;background:rgba(8,20,18,.66);color:var(--text);font:700 20px/1 var(--px);text-align:left;cursor:pointer}
-.pk:hover{background:rgba(20,48,42,.9)}.pk[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
-.gem{flex:none;display:block;width:36px;height:36px;background:url(assets/k/gems.png) calc(-36px*var(--e)) 0/180px 36px;image-rendering:pixelated}
-.gem.l{width:72px;height:72px;background-size:360px 72px;background-position-x:calc(-72px*var(--e))}
-.ring{position:relative;height:490px}
-.ring .u{--s:3;bottom:calc(64px - var(--fy)*var(--s)*1px)}.ring .foe{--s:4}
-.ring .fx{position:absolute;inset:0;pointer-events:none;--z:4}
-.res{position:relative;z-index:2;max-width:560px;margin:0 auto;text-align:center}.res b:first-child{display:block}.res .big{font:24px/1.6 var(--nu);display:block;color:#fff}
-
-/* ---------- inside the tea house: the heroes ---------- */
-.roof{position:relative;z-index:4;height:calc(52px*var(--z));margin-bottom:calc(-14px*var(--z));background:url(assets/k/roof.png) 50% 0/calc(32px*var(--z)) 100% repeat-x;image-rendering:pixelated;pointer-events:none}
-.shippo{background:url(assets/k/shippo.png) 0 0/96px;image-rendering:pixelated}
-.heroes{padding:110px 0 100px}
-.pickh{display:grid;grid-template-columns:640px minmax(0,1fr);gap:40px;margin-top:34px;align-items:start}
-.room{position:relative;width:100%;height:400px;overflow:hidden;background:url(assets/k/room.png) center/640px 400px;image-rendering:pixelated;border:4px solid var(--ink);box-shadow:0 0 0 4px var(--rc),0 0 0 8px var(--ink)}
-.room{--s:3}.room .spr.hs{position:absolute;left:calc(50% - 135px);bottom:36px;z-index:2}
-.room .aur{position:absolute;z-index:1;left:calc(50% - 120px);bottom:48px;width:240px;height:312px;background:var(--a) 0 0/800% 100%;animation:aur .8s steps(8) infinite;image-rendering:pixelated}@keyframes aur{to{background-position-x:114.2857%}}
-.room .nm{position:absolute;left:18px;top:14px;z-index:3;font:700 46px/1 var(--px);text-shadow:var(--ol)}
-.room .nm small{display:block;font-size:20px;color:var(--rc);margin-top:8px}
-.facts{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;font:700 20px var(--px)}.facts span{display:inline-flex;align-items:center;gap:8px}
-.meter{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px 14px;align-items:center;margin:16px 0;font-size:16px}.meter i{height:14px;background:var(--ink);padding:3px}.meter i::before{content:"";display:block;height:100%;width:var(--v);background:var(--c)}.meter b{font:14px var(--nu);text-align:right}
-.move b{font:700 20px var(--px);color:var(--gold);display:block}
-.faces{display:grid;grid-template-columns:repeat(6,80px);gap:8px;margin-top:26px}
-.fc{position:relative;width:80px;height:80px;padding:0;border:0;background:url(assets/k/faces.png) calc(8px - 64px*var(--i)) 8px/768px 64px no-repeat;clip-path:inset(0);cursor:pointer;image-rendering:pixelated}
-.fc::after{content:"";position:absolute;inset:0;background:url(assets/k/face.png) calc(-80px*var(--f)) 0/400px 80px;image-rendering:pixelated}
-.fc:hover{filter:brightness(1.2)}.fc[aria-pressed=true]{transform:translateY(-6px)}.fc[aria-pressed=true]::after{background-position-x:-320px}
-.more{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;margin-top:80px}
-.more article{display:grid;grid-template-columns:96px minmax(0,1fr);gap:18px;align-items:center}.more p{font-size:16px;line-height:1.5;margin-top:4px;color:var(--pm)}
-.ico{display:block;width:96px;height:88px;background:url(assets/k/ico.png) calc(-96px*var(--i)) 0/2208px 88px;image-rendering:pixelated}
-
 /* ---------- the castle: packs ---------- */
 .packs{padding:120px 0 110px;background-color:#140a1c}.packs::before{content:"";position:absolute;inset:0;background:linear-gradient(rgba(16,6,20,.82),rgba(16,6,20,.62))}
 .row{display:flex;justify-content:center;align-items:flex-start;gap:34px;margin:54px 0 36px}
@@ -199,23 +152,23 @@ button.u:hover .spr,button.u:focus-visible .spr{filter:drop-shadow(0 0 0 #fff) d
 /* ---------- questions, makers, dawn ---------- */
 .ask{padding:110px 0 100px}
 .qs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:34px;align-items:start}
-.qs summary{font:700 23px/1.25 var(--px);cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:16px}.qs summary::-webkit-details-marker{display:none}
-.qs summary::after{content:"+";color:var(--red);font-size:28px;line-height:1}.qs details[open] summary::after{content:"\2013"}.qs p{margin-top:10px;color:var(--pm)}
+.qs details:last-child:nth-child(odd){grid-column:1/-1}
+.qs summary{font:27px/1.1 var(--px);cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:16px}.qs summary::-webkit-details-marker{display:none}
+.qs summary::after{content:"+";color:var(--red);font:37.333px/.8 var(--ph)}.qs details[open] summary::after{content:"\2013"}.qs p{margin-top:10px;color:var(--pm)}
 .qs summary:focus-visible{outline-color:var(--red)}
-.made{padding:0 0 130px}.made::before{content:none}
+.made{padding:0 0 64px}.made::after{content:"";position:absolute;inset:auto 0 0;height:120px;background:linear-gradient(#1d0b1f00,#1d0b1f);pointer-events:none}.made .wrap{z-index:1}.made::before{content:none}
 .devs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px;margin-top:34px}
 .dev{--c:#f6c244;--c2:#fff3b0;--s:2;border:24px solid transparent;border-image:url(assets/ui/f-dev-gold.png) 8 fill/24px round;image-rendering:pixelated;display:grid;grid-template-columns:240px minmax(0,1fr)}
 .dev.buch{--c:#8f9bff;--c2:#d8f6ff;border-image-source:url(assets/ui/f-dev-moon.png)}
 .dscene{position:relative;height:calc(112px*var(--s));margin:-9px 0 -9px -9px;overflow:hidden;background:#140a1c}
 .dscene i{position:absolute;top:0;left:50%;width:calc(200px*var(--s));height:100%;margin-left:calc(-100px*var(--s));background:var(--img) 0 0/calc(1600px*var(--s)) 100% no-repeat;image-rendering:pixelated;animation:dscene 1.4s steps(8) infinite}
 @keyframes dscene{to{background-position-x:calc(-1600px*var(--s))}}
-.dbody{padding:4px 4px 4px 20px;align-self:center}.dbody small{font:700 16px var(--px);color:var(--c)}.dev h3{font-size:30px;color:var(--c2);margin:2px 0 4px}.dbody p{color:var(--soft);font-size:16px;margin-bottom:12px}
+.dbody{padding:4px 4px 4px 20px;align-self:center}.dbody small{font:27px/1 var(--px);color:var(--c)}.dev h3{color:var(--c2);margin:2px 0 4px}.dbody p{color:var(--soft);font-size:16px;margin-bottom:12px}
 .dlinks{display:flex;gap:8px}.dlinks a{display:block;width:44px;height:44px;padding:6px}.dlinks img{display:block;width:32px;height:32px}.dlinks a:hover img{transform:translateY(-2px)}
-footer{position:relative;height:calc(230px*var(--z));margin-top:calc(-1px);background:#1d0b1f url(assets/k/dawn.png) 50% 0/calc(720px*var(--z)) 100% repeat-x;image-rendering:pixelated}
-footer .in{position:absolute;left:max(24px,calc(50% - 566px));right:24px;bottom:34px;max-width:600px}
-footer h2{font-size:clamp(34px,4vw,48px);margin-bottom:18px}
+footer{--f:2;margin-top:-1px;padding:20px 0 calc(184px*var(--f));background:#1d0b1f url(assets/k/dawn.png) 50% 100%/calc(720px*var(--f)) auto repeat-x;image-rendering:pixelated}
+footer h2{margin-bottom:20px}
 footer .go{display:flex;flex-wrap:wrap;gap:12px}
-footer nav{display:flex;flex-wrap:wrap;gap:6px 20px;margin-top:20px;font:700 18px var(--px)}footer nav a{color:#fff;text-decoration:none;text-shadow:0 2px 0 var(--ink)}footer nav a:hover{text-decoration:underline}
+footer nav{display:flex;flex-wrap:wrap;gap:6px 20px;margin-top:20px;font:27px/1 var(--px)}footer nav a{color:#fff;text-decoration:none;text-shadow:0 2px 0 var(--ink)}footer nav a:hover{text-decoration:underline}
 footer small{display:block;margin-top:10px;font-size:14px;color:#f6dfe6}
 
 /* Play: connect a wallet, the intro, the game */
@@ -223,11 +176,11 @@ body.noscroll{overflow:hidden}
 .play{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:20px;background:rgba(10,4,18,.84);overflow-y:auto;overscroll-behavior:contain}
 .wbox{position:relative;width:min(480px,100%);text-align:center}
 .wbox .wic{width:56px;height:44px}.wbox .wic,.wrow .wl{image-rendering:auto}
-.wbox h2{font-size:32px;text-shadow:none;margin:6px 0 8px}.wbox p{font-size:16px;line-height:1.55;color:var(--pm);margin-bottom:16px}
+.wbox h2{font-size:37.333px;text-shadow:none;margin:6px 0 8px}.wbox p{font-size:16px;line-height:1.55;color:var(--pm);margin-bottom:16px}
 .wx{position:absolute;top:-30px;right:-30px;width:48px;height:48px;border:16px solid transparent;border-image:url(assets/k/btn-red.png) 8 fill/16px;background:none;cursor:pointer;padding:0;display:grid;place-items:center}.wx img{width:16px;height:16px;max-width:none;margin-top:-4px}
 .wlist{display:grid;gap:8px}
-.wrow{display:flex;align-items:center;gap:12px;min-height:60px;padding:8px 14px;border:3px solid var(--pt);background:#fffaec;color:var(--pt);text-decoration:none;font:700 21px var(--px);cursor:pointer;text-align:left}
-.wrow .wn{display:flex;align-items:center;gap:14px}.wrow .wl{flex:none;width:32px;height:32px;border-radius:8px}.wrow b{margin-left:auto;font-size:17px;color:var(--red)}
+.wrow{display:flex;align-items:center;gap:12px;min-height:60px;padding:8px 14px;border:3px solid var(--pt);background:#fffaec;color:var(--pt);text-decoration:none;font:27px/1 var(--px);cursor:pointer;text-align:left}
+.wrow .wn{display:flex;align-items:center;gap:14px}.wrow .wl{flex:none;width:32px;height:32px;border-radius:8px}.wrow b{margin-left:auto;font-weight:400;color:var(--red)}
 .wrow:hover{background:#ffe9b8}.wrow.off b{color:var(--pm)}.wrow.wait{opacity:.6;cursor:progress}
 .wbox :focus-visible{outline-color:var(--red)}
 .wmsg{min-height:22px;margin:12px 0 0!important;font-weight:700}.wmsg.ok{color:#1b7a58!important}.wmsg.bad{color:#b3202a!important}
@@ -237,25 +190,24 @@ body.noscroll{overflow:hidden}
 @media (pointer:coarse) and (orientation:portrait) and (max-width:599px){.intro video{left:50%;top:50%;width:100vh;width:100dvh;height:100vw;max-width:none;transform:translate(-50%,-50%) rotate(90deg)}}
 
 @media (min-width:1900px) and (min-height:1000px){:root{--z:4}}
+@media (min-width:2200px){footer{--f:3}}
 @media (max-height:780px){:root{--z:2}.logo{--s:3}.say p{margin:12px 0 16px;font-size:20px}.hero{height:max(560px,100svh)}}
-@media (max-width:1160px){.pickh{grid-template-columns:minmax(0,1fr)}.room{max-width:640px}.top nav{gap:18px}.top .in{gap:18px}.more{grid-template-columns:minmax(0,1fr)}.row{gap:16px}.pack,.pack img,.packs .row .pack,.packs .row .pack img{width:200px}.pack img,.packs .row .pack img{height:288px}.devs{grid-template-columns:minmax(0,1fr)}.scroll{border-width:48px 60px;border-image-width:48px 90px;margin:44px -14px 0}.steps>li{padding:10px 14px 8px}}
+@media (max-width:1160px){.top nav{gap:18px}.top .in{gap:18px}.row{gap:16px}.pack,.pack img,.packs .row .pack,.packs .row .pack img{width:200px}.pack img,.packs .row .pack img{height:288px}.devs{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:900px){.ema{display:none}.invm{display:inline-flex!important;margin-top:14px}:root{--z:2}.top nav a:not(.w){display:none}.hero{height:max(680px,min(100svh,860px))}.hero::after{inset:0;background:linear-gradient(rgba(10,6,24,.55),rgba(10,6,24,0) 60%)}.say{left:24px;right:24px;width:auto;top:104px;transform:none;text-align:center}.logo{--s:3;margin:0 auto}.say .go{justify-content:center}.say p{max-width:22em;margin-inline:auto}.moon{left:calc(50% - 84px*var(--z))}.gate{left:calc(50% - 90px*var(--z))}.tip{left:0;right:0;text-align:center;bottom:calc(14px*var(--z))}
- .scroll{margin:40px auto 0;max-width:520px;border-width:60px 24px;border-image:url(assets/k/scrollv.png) 30 12 fill/60px 24px round}.steps{grid-template-columns:minmax(0,1fr);gap:38px}.steps>li{padding:0 8px}.steps>li+li{border-left:0;border-top:3px dashed #d3b582;padding-top:34px}.lant{top:-44px;left:0}.steps>li+li .lant{top:-12px}.steps>li+li .shot{margin-top:0}
- .duel{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.ring{grid-column:1/-1;order:3;height:380px}.picks{padding:0;align-content:start}.ring .u{--s:2}.ring .foe{--s:3}
- .qs{grid-template-columns:minmax(0,1fr)}.packs,.ask,.heroes{padding-top:90px}}
+ .qs{grid-template-columns:minmax(0,1fr)}.packs,.ask{padding-top:90px}}
 @media (max-width:740px){.row{flex-direction:column;align-items:center;gap:34px}.pack.mid{margin:0;order:-1}.pack,.pack img,.packs .row .pack,.packs .row .pack img{width:300px}.pack img,.packs .row .pack img{height:432px}}
 /* no room between the buttons and the bridge: the gate would stand behind the text */
 @media (max-width:560px) and (max-height:760px),(min-width:561px) and (max-width:900px) and (max-height:859px){.gate{display:none}}
 @media (min-width:561px) and (max-width:900px) and (min-height:860px){.hero{height:940px}}
-@media (max-width:560px){html{scroll-padding-top:54px}body{font-size:16px}.wrap{padding:0 16px}.top{height:52px;margin-bottom:-52px;background-size:64px 52px}.top .in{height:42px;padding:0 10px;gap:8px}.top .home,.top .home img{width:102px;height:34px}.top nav{font-size:18px;margin-left:4px}.top .soc{display:none}.top .btn{--w:12px;font-size:17px;line-height:16px}.lang-list{top:46px}
- .say{left:16px;right:16px;top:76px}.logo{--s:2}.say p{font-size:19px}.btn.big{--w:20px;font-size:23px}.say .go{flex-wrap:nowrap;gap:8px}.say .btn.big{--w:16px;font-size:19px;line-height:22px;padding:0 0 4px}.say p{margin:8px 0 14px}.state{margin-top:12px}.scroll{margin-inline:-4px}.lede{font-size:18px}.faces{grid-template-columns:repeat(auto-fill,64px);gap:6px}.fc{width:64px;height:64px;background-size:576px 48px;background-position:calc(8px - 48px*var(--i)) 8px}.fc::after{background-size:320px 64px;background-position-x:calc(-64px*var(--f))}.fc[aria-pressed=true]::after{background-position-x:-256px}.room{height:340px}.room .nm{font-size:38px}.dev{grid-template-columns:minmax(0,1fr)}.dscene{margin:-9px -9px 0}.dbody{padding:16px 4px 4px}.pk{font-size:18px;gap:8px}footer{height:calc(260px*var(--z));background-size:calc(720px*var(--z)) calc(230px*var(--z));background-color:#241238}footer .in{left:16px;right:16px;bottom:24px}.more article{grid-template-columns:96px minmax(0,1fr);gap:12px}}
+@media (max-width:560px){html{scroll-padding-top:54px}body{font-size:16px}.wrap{padding:0 16px}.top{height:52px;margin-bottom:-52px;background-size:64px 52px}.top .in{height:42px;padding:0 10px;gap:8px}.top .home,.top .home img{width:102px;height:34px}.top nav{font-size:25px;margin-left:4px}.top .soc{display:none}.top .btn{--w:12px;font-size:24px;line-height:16px}.lang-list{top:46px}
+ .say{left:16px;right:16px;top:76px}.logo{--s:2}.say p{font-size:19px}h2{font-size:46.667px}.btn.big{--w:20px;font-size:28px}footer{background-position-x:calc(50% - 220px)}.say .go{flex-wrap:nowrap;gap:8px}.say .btn.big{--w:16px;font-size:28px;line-height:22px;padding:0 0 4px}.say p{margin:8px 0 14px}.state{margin-top:12px}.lede{font-size:18px}.dev{grid-template-columns:minmax(0,1fr)}.dscene{margin:-9px -9px 0}.dbody{padding:16px 4px 4px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}.petal,.tip{display:none}}
 </style>
 </head>
 <body>
 <header class="top"><div class="in">
   <a class="home" href="#home" data-ta="aria.home" aria-label="Pixeloria home"><img src="assets/logo.png" alt=""></a>
-  <nav><a href="#howto" data-t="nav.how">How to play</a><a href="#heroes" data-t="nav.heroes">Heroes</a><a href="#packs" data-t="nav.packs">Packs</a><a class="w" href="wiki.html" data-t="nav.wiki">Wiki</a></nav>
+  <nav><a href="#packs" data-t="nav.packs">Packs</a><a class="w" href="wiki.html" data-t="nav.wiki">Wiki</a></nav>
   <div class="tools">
     <a class="ib soc" data-social="x" data-ta="aria.x" aria-label="Pixeloria on X"><img src="assets/ui/i-x.png" alt=""></a><a class="ib soc" data-social="discord" data-ta="aria.discord" aria-label="Pixeloria Discord server"><img src="assets/ui/i-discord.png" alt=""></a>
     <div class="lang"><button type="button" class="ib" id="langBtn" aria-expanded="false" aria-controls="langList" aria-label="Language: English"><img src="assets/ui/i-globe.png" alt=""><img class="flag" id="langFlag" src="assets/ui/flag-en-mini.png" alt=""></button><ul class="lang-list" id="langList" hidden></ul></div>
@@ -270,7 +222,7 @@ body.noscroll{overflow:hidden}
   <div class="say">
     <h1><span class="logo" role="img" aria-label="Pixeloria"></span></h1>
     <p data-t="hero.p">Your heroes fight by themselves. You choose the team and make it stronger.</p>
-    <div class="go"><a class="btn big" href="#play"><span data-t="hero.play">Play for free</span></a><a class="btn big ink" href="#howto" data-t="hero.how">How it works</a></div>
+    <div class="go"><a class="btn big" href="#play"><span data-t="hero.play">Play for free</span></a><a class="btn big ink" href="wiki.html#start" data-t="hero.how">How it works</a></div>
     <a class="demoL" href="game/?demo=1" data-t="hero.demo">No wallet? Try the demo first ›</a>
     <span class="state" id="state"></span>
     <button type="button" class="btn red invm" data-inv><img src="assets/ui/i-token.png" alt=""><span data-t="inv.bar">Invite friends, get 2%</span></button>
@@ -278,55 +230,6 @@ body.noscroll{overflow:hidden}
   <button type="button" class="ema" data-inv><b data-t="inv.t">Invite friends</b><i data-t="inv.go">Get my link</i></button>
   <span class="tip" data-t="hero.tip">Tap a hero to use its skill</span>
 </section>
-
-<section class="river how" id="howto">
-  <div class="wrap">
-    <h2 data-t="how.h">How to play</h2>
-    <p class="lede" data-t="how.lede">Three things, over and over. That is the whole game.</p>
-    <div class="scroll"><ol class="steps">
-      <li><i class="lant" style="--n:0"></i><div class="shot" id="shot1" style="background-image:url(assets/bg-1.png)"></div>
-        <h3 data-t="how.1h">Pick your heroes</h3><p data-t="how.1p">You start with one free hero. A team holds up to four.</p>
-        <div class="ex"><b data-t="ex">Example</b><span data-t="how.1x">REN has a sword, so he stands in front. MIKA shoots from behind him.</span></div></li>
-      <li><i class="lant" style="--n:2"></i><div class="shot" id="shot2" style="background-image:url(assets/bg-2.png)"></div>
-        <h3 data-t="how.2h">Watch them fight</h3><p data-t="how.2p">They fight by themselves. Every monster they beat drops MAGIC FIRE, the coin of the game.</p>
-        <div class="ex"><b data-t="ex">Example</b><span data-t="how.2x">Beating MR. TORTOL, the first boss, pays about <strong>17 MAGIC FIRE</strong>.</span></div></li>
-      <li><i class="lant" style="--n:4"></i><div class="shot" id="shot3" style="background-image:url(assets/bg-3.png)"><span class="lv" id="lv">LV 1</span><div class="bars"><span>HP<i style="--c:#7ae6a4" class="bh"></i></span><span>ATK<i style="--c:#ff8f4a" class="ba"></i></span></div></div>
-        <h3 data-t="how.3h">Make them stronger</h3><p data-t="how.3p">Spend MAGIC FIRE on levels and on new heroes. Stronger stages pay more.</p>
-        <div class="ex"><b data-t="ex">Example</b><span data-t="how.3x">Level 1 to 2 costs <strong>500</strong>. The hero gets <strong>8% more</strong> health and attack.</span></div></li>
-    </ol></div>
-  </div>
-</section>
-
-<div class="bar" aria-hidden="true"></div>
-<section class="fit try" id="try" style="background-image:url(assets/bg-2.png)">
-  <div class="wrap">
-    <h2 data-t="try.h">Who beats who?</h2>
-    <p class="lede" data-t="try.lede">Every hero and monster has an element. Choose one of each and hit it.</p>
-    <div class="duel">
-      <div class="picks" id="pickA" role="group" aria-labelledby="tA"><h3 id="tA" data-t="try.a">Your hero</h3></div>
-      <div class="ring" id="ring"><div class="ex res" aria-live="polite"><b data-t="ex">Example</b><span class="big" id="resN"></span><span id="resT"></span></div><div class="fx" id="fx"></div></div>
-      <div class="picks" id="pickB" role="group" aria-labelledby="tB"><h3 id="tB" data-t="try.b">The monster</h3></div>
-    </div>
-  </div>
-</section>
-
-<div class="roof" aria-hidden="true"></div>
-<section class="shippo heroes" id="heroes">
-  <div class="wrap">
-    <h2 data-t="heroes.h">Meet the heroes</h2>
-    <p class="lede" data-t="heroes.lede">Twelve heroes, from Rare to Mythic. Choose a face to meet them.</p>
-    <div class="pickh">
-      <div class="room" id="room"></div>
-      <div><div id="info" aria-live="polite"></div><div class="faces" id="faces" role="group" data-ta="heroes.h" aria-label="Meet the heroes"></div></div>
-    </div>
-    <div class="more">
-      <article class="paper"><i class="ico" style="--i:10"></i><div><h3 data-t="more.1h">The Arena</h3><p data-t="more.1p">With 4 heroes you can fight the teams of real players, one turn at a time.</p></div></article>
-      <article class="paper"><i class="ico" style="--i:9"></i><div><h3 data-t="more.2h">Items</h3><p data-t="more.2p">Open chests for swords, wings and crowns, and let your heroes wear them.</p></div></article>
-      <article class="paper"><i class="ico" style="--i:18"></i><div><h3 data-t="more.3h">Friends</h3><p data-t="more.3p">Share your link. You get 2% of what friends spend, and they pay nothing extra.</p></div></article>
-    </div>
-  </div>
-</section>
-<div class="roof" aria-hidden="true"></div>
 
 <section class="fit packs" id="packs" style="background-image:url(assets/bg-3.png)">
   <div class="wrap">
@@ -348,11 +251,10 @@ body.noscroll{overflow:hidden}
   <div class="wrap">
     <h2 data-t="q.h">Questions</h2>
     <div class="qs">
-      <details class="paper"><summary data-t="q.1">Is it really free?</summary><p data-t="q.1a">Yes. Hero Packs are the only thing sold for real money, and you never need one.</p></details>
+      <details class="paper"><summary data-t="q.1">Is it really free?</summary><p data-t="q.1a">It is free to play, but there are Founder Packs available for pre-sale.</p></details>
       <details class="paper"><summary data-t="q.2">Why do I need a wallet?</summary><p data-t="q.2a">It is your login. Phantom, Solflare or MetaMask signs a short message: no transaction, no fee. Your progress is saved to your wallet, so it follows you to any device.</p></details>
       <details class="paper"><summary data-t="q.3">Can I play on my phone?</summary><p data-t="q.3a">Yes. Open the game in your wallet app’s browser and turn the phone sideways.</p></details>
       <details class="paper"><summary data-t="q.4">Do I earn while the game is closed?</summary><p data-t="q.4a">Only with OFFLINE FARM from the shop. While the game is open, also in a background tab, your team keeps fighting.</p></details>
-      <details class="paper"><summary data-t="q.5">Can I turn MAGIC FIRE into money?</summary><p data-t="q.5a">No. It is game points with no money value, and it can’t be withdrawn.</p></details>
       <details class="paper"><summary data-t="q.6">When does the game launch?</summary><p data-t="q.6a"><strong>The official launch is on 21 December 2026 at 00:00 UTC.</strong> Everyone starts fresh. The top 3 of the pre-season get their free summons and every pack you bought arrives then.</p></details>
     </div>
   </div>
@@ -371,11 +273,11 @@ body.noscroll{overflow:hidden}
 </section>
 </main>
 
-<footer><div class="in">
+<footer><div class="wrap">
   <h2 data-t="foot.h">Your first hero is waiting.</h2>
   <div class="go"><a class="btn big" href="#play"><span data-t="hero.play">Play for free</span></a><a class="btn big ink" data-social="discord"><img src="assets/ui/i-discord.png" alt=""><span data-t="foot.discord">Join Discord</span></a></div>
-  <nav><a href="wiki.html" data-t="nav.wiki">Wiki</a><a href="#howto" data-t="nav.how">How to play</a><a href="#heroes" data-t="nav.heroes">Heroes</a><a href="#packs" data-t="nav.packs">Packs</a><a data-social="x" data-t="foot.x">Follow on X</a></nav>
-  <small data-t="foot.legal">© 2026 Pixeloria. Original heroes and pixel art. Items and points have no money value.</small>
+  <nav><a href="wiki.html" data-t="nav.wiki">Wiki</a><a href="#packs" data-t="nav.packs">Packs</a><a data-social="x" data-t="foot.x">Follow on X</a></nav>
+  <small data-t="foot.legal">© 2026 Pixeloria. Original heroes and pixel art.</small>
 </div></footer>
 
 <div class="play" id="play" hidden role="dialog" aria-modal="true" aria-labelledby="playH">
@@ -421,11 +323,6 @@ let CLOSES=Date.now()<LAUNCH?Date.parse('2026-12-19T00:00:00Z'):null;
    with the same keys. Names of heroes, monsters and skills stay in English. */
 const LANGS=[['en','English'],['pt','Português'],['es','Español'],['fil','Filipino'],['tr','Türkçe'],['id','Bahasa Indonesia']];
 const EN={
- 'r.R':'Rare','r.E':'Epic','r.L':'Legendary','r.M':'Mythic',
- 'e.fire':'Fire','e.water':'Water','e.wind':'Wind','e.light':'Light','e.dark':'Dark',
- 'melee':'Fights up close','ranged':'Fights from afar','healer':'Heals the team','stat.hp':'Health','stat.atk':'Attack',
- 'skill':'{m} times the damage of a normal hit. Strong against {el}.',
- 'try.s':'{a} beats {b}: 30% more damage.','try.w':'{b} beats {a}: 20% less damage.','try.n':'No one has the edge: normal damage.','try.dmg':'{n} damage',
  'st.left':'Open now. It closes in {t}.','st.open':'Plays in your browser, on PC or phone.','st.closed':'The official launch is in {t} (21 December, 00:00 UTC).','st.wait':'The launch is starting. Try again in a moment.','st.live':'PIXELORIA is out! Plays in your browser, on PC or phone.','hero.enter':'Open the game',
  'w.connect':'Connect','w.get':'Install','w.open':'Open app','w.wait':'Approve the sign-in in {w}…','w.ok':'Connected: {a}','w.no':'The connection was cancelled. Try again.',
  'w.pd':'Demo for now: pick any wallet to continue. No wallet app is needed, and nothing is signed or sent.','w.waitd':'Connecting {w}…','w.okd':'Connected (demo): {a}',
@@ -441,7 +338,7 @@ const $=id=>document.getElementById(id),still=matchMedia('(prefers-reduced-motio
 const el=(tag,cls,html='')=>{const e=document.createElement(tag);e.className=cls;e.innerHTML=html;return e;};
 
 /* the same numbers as the game's HEROES table: id, title, rarity, element, health, attack, range, skill, its damage, the place of the face */
-const ELEMS=['fire','water','wind','light','dark'],BEATS={fire:'wind',wind:'water',water:'fire',light:'dark',dark:'light'},RC={R:'var(--R)',E:'var(--E)',L:'var(--L)',M:'var(--M)'};
+const BEATS={fire:'wind',wind:'water',water:'fire',light:'dark',dark:'light'};
 const H=[['ren','Ronin Blade','R','wind',700,46,30,'Crescent Cut!',4.5,0],['taro','Iron Fist Monk','R','fire',950,34,26,'Quake Palm!',3,2],['kai','Storm Archer','R','wind',580,30,175,'Arrow Storm!',3.2,3],['goro','Tide Breaker','R','water',1000,32,26,'Tidal Crash!',3,6],['aka','Ember Shinobi','R','fire',640,40,30,'Blaze Pillar!',3.8,7],['mika','Sakura Miko','E','light',540,40,150,'Sakura Seal!',3.5,1],
  ['sora','Gale Sage','E','wind',560,44,155,'Tempest!',3.4,8],['rin','Shade Archer','E','dark',560,38,170,'Shadow Bind!',2.8,9],['yuki','Frost Witch','L','water',660,58,160,'Glacier Bloom!',4,4],['hikari','Dawn Priestess','L','light',720,36,150,'Dawn Blessing!',1.6,10],['kuro','Night Reaper','M','dark',980,95,34,'Night Reaper!',6,5],['ryu','Dragon Shogun','M','fire',1050,100,32,'Dragon Meteor!',6.2,11]
 ].map(([id,title,r,e,hp,atk,rg,sk,m,face])=>({id,title,r,e,hp,atk,rg,sk,m,face}));
@@ -453,7 +350,7 @@ const mul=(a,b)=>BEATS[a]===b?1.3:(BEATS[b]===a&&a!=='light'&&a!=='dark')?.8:1;
 const HERO_ART='game/look/art/a-';   // the game's hero sheets; publish/build-site.ps1 points this at game/look/art/
 const hsp=(id,cls='')=>`<i class="spr hs ${cls}" style="--img:url(${HERO_ART}${id}.png)"></i>`,fsp=(id,cls='')=>`<i class="spr flip ${cls}" style="--img:url(assets/chars/${id}.png)"></i>`;
 
-/* ---------- the fight on the bridge (and the small one in the scroll): heroes hold the line, monsters walk in ---------- */
+/* ---------- the fight on the bridge: heroes hold the line, monsters walk in ---------- */
 class Fight{
   constructor(box,o){Object.assign(this,{box,foes:[],next:.4,on:true,kinds:['ninja','slime','brute','ghost','kappa','tengu','skull','frog']},o);
     this.team=o.team.map(([id,x,y])=>{const h=hero(id),b=el(o.tap?'button':'div','u',`<i class="sh"></i>${hsp(id)}`);if(o.tap){b.type='button';b.setAttribute('aria-label',id.toUpperCase()+': '+h.sk);}b.style.zIndex=y+10;b.style.setProperty('--y',y+'px');box.append(b);const u={h,x,b,s:b.lastChild,cd:.5+Math.random()};if(o.tap)b.onclick=()=>this.skill(u);return u;});
@@ -478,34 +375,8 @@ if(!still)for(let i=0;i<14;i++){const p=el('i','petal');p.style.cssText=`left:${
 /* the far things move less than the near ones */
 if(!still&&matchMedia('(pointer:fine)').matches)$('home').addEventListener('pointermove',e=>$('home').style.setProperty('--mx',(Math.round((.5-e.clientX/innerWidth)*30)/30).toFixed(3)),{passive:true});
 
-/* the three pictures of the scroll */
-{const s=$('shot1');[['hikari',.14,0],['mika',.38,10],['kuro',.62,0],['ren',.86,10]].forEach(([id,x,y],i)=>{const b=el('div','u',hsp(id));b.style.cssText=`left:calc(${x*100}% - 90px);--y:${y}px;z-index:${y+1}`;s.append(b);if(!still)b.animate([{transform:'translateY(-190px)',offset:0},{transform:'translateY(-190px)',offset:i*.1+.02},{transform:'none',offset:i*.1+.07},{transform:'none',opacity:1,offset:.95},{transform:'none',opacity:0,offset:1}],{duration:6500,iterations:Infinity,easing:'steps(90)'});});}
-FIGHTS.push(new Fight($('shot2'),{team:[['ren',.26,0]],line:.62,gap:22,max:2,top:46,ground:8,kinds:['ninja','slime','kappa','tengu']}));
-{const s=$('shot3'),b=el('div','u',hsp('ryu'));b.style.cssText='left:calc(30% - 90px)';s.append(b);let lv=1;const set=()=>{const m=1.08**(lv-1);$('lv').textContent='LV '+lv;s.querySelector('.bh').style.setProperty('--v',Math.min(100,22*m)+'%');s.querySelector('.ba').style.setProperty('--v',Math.min(100,18*m)+'%');};set();
- if(!still)setInterval(()=>{if(document.hidden)return;lv=lv>=20?1:lv+1;set();if(lv===20){b.lastChild.classList.add('atk');setTimeout(()=>b.lastChild.classList.remove('atk'),600);}},380);}
 if(!still){let last=0;const loop=n=>{const dt=Math.min(.06,(n-last)/1000||0);last=n;for(const f of FIGHTS)f.tick(dt);requestAnimationFrame(loop);};requestAnimationFrame(loop);}
 else for(const f of FIGHTS){f.add();f.foes[0].x=f.line*f.w;f.foes[0].s.classList.remove('walk');f.put(f.foes[0].b,f.foes[0].x);}
-
-/* ---------- who beats who ---------- */
-const DA=['aka','goro','ren','mika','kuro'],DB=['brute','slime','tengu','ninja'];let da='ren',db='slime';
-const gem=e=>`<i class="gem" style="--e:${ELEMS.indexOf(e)}"></i>`;
-function duelUI(){
-  const put=(box,head,list,cur,e,pick)=>$(box).replaceChildren($(head),...list.map(id=>{const b=el('button','pk',gem(e(id))+t('e.'+e(id)));b.type='button';b.dataset.id=id;b.setAttribute('aria-pressed',id===cur);b.onclick=()=>{pick(id);duelUI();$(box).querySelector(`[data-id=${id}]`).focus({preventScroll:true});strike();};return b;}));
-  put('pickA','tA',DA,da,id=>hero(id).e,id=>da=id);put('pickB','tB',DB,db,id=>FOE[id][0],id=>db=id);
-  const r=$('ring');r.querySelectorAll('.u').forEach(e=>e.remove());const a=el('div','u','<i class="sh"></i>'+hsp(da)),b=el('div','u foe','<i class="sh"></i>'+fsp(db));a.style.left='max(-20px,calc(50% - 300px))';b.style.cssText=`left:auto;right:max(0px,calc(50% - 250px));--fx:${FX[db]}`;r.append(a,b);
-  const x=hero(da).e,y=FOE[db][0],m=mul(x,y);$('resN').textContent=t('try.dmg',{n:Math.round(100*m)});$('resN').style.color=m>1?'#ffb04a':m<1?'#b9c0e8':'#fff';$('resT').textContent=t(m>1?'try.s':m<1?'try.w':'try.n',{a:t('e.'+x),b:t('e.'+y)});}
-function strike(){const r=$('ring'),a=r.querySelector('.u .hs'),f=r.querySelector('.foe'),m=mul(hero(da).e,FOE[db][0]);a.classList.add('atk');setTimeout(()=>a.classList.remove('atk'),600);
-  setTimeout(()=>{f.classList.add('hurt');setTimeout(()=>f.classList.remove('hurt'),110);const n=el('i','num '+(m>1?'s':m<1?'w':''));n.textContent=Math.round(100*m);n.style.left=f.offsetLeft+f.offsetWidth/2+FX[db]*4+'px';n.style.bottom=f.offsetHeight+10+'px';$('fx').append(n);setTimeout(()=>n.remove(),900);},320);}
-
-/* ---------- the heroes ---------- */
-let sel='kuro';
-function heroUI(){const h=hero(sel),R=$('room');R.style.setProperty('--rc',RC[h.r]);R.innerHTML=(h.r==='R'?'':`<i class="aur" style="--a:url(assets/k/aura-${h.r}.png)"></i>`)+hsp(h.id)+`<b class="nm">${h.id.toUpperCase()}<small>${h.title}</small></b>`;
-  $('info').innerHTML=`<div class="facts"><span style="color:${RC[h.r]}">${t('r.'+h.r)}</span><span>${gem(h.e)}${t('e.'+h.e)}</span><span>${t(h.id==='hikari'?'healer':h.rg>60?'ranged':'melee')}</span></div>
-   <div class="meter"><span>${t('stat.hp')}</span><i style="--v:${h.hp/10.5}%;--c:#7ae6a4"></i><b>${h.hp.toLocaleString(LANG)}</b><span>${t('stat.atk')}</span><i style="--v:${h.atk}%;--c:#ff8f4a"></i><b>${h.atk}</b></div>
-   <p class="move"><b>${h.sk.toUpperCase()}</b>${t('skill',{m:h.m.toLocaleString(LANG),el:`<span style="color:var(--${BEATS[h.e]})">${t('e.'+BEATS[h.e])}</span>`})}</p>`;
-  document.querySelectorAll('#faces .fc').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===sel));}
-$('faces').innerHTML=H.map(h=>`<button type="button" class="fc" data-id="${h.id}" style="--i:${h.face};--f:${'RELM'.indexOf(h.r)}" aria-label="${h.id.toUpperCase()}, ${h.title}"></button>`).join('');
-$('faces').addEventListener('click',e=>{const b=e.target.closest('.fc');if(!b)return;sel=b.dataset.id;heroUI();const s=$('room').querySelector('.hs');s.classList.add('atk');setTimeout(()=>s.classList.remove('atk'),1200);});
 
 /* stage pictures cover their part of the page at a whole number of times their size */
 const fit=e=>{const r=devicePixelRatio||1,s=Math.ceil(Math.max(e.clientWidth/480,e.clientHeight/270)*r)/r;e.style.backgroundSize=`${480*s}px ${270*s}px`;};
@@ -522,7 +393,7 @@ function social(){document.querySelectorAll('[data-social]').forEach(a=>{const u
 function render(){
   document.querySelectorAll('[data-t]').forEach(el=>{el.innerHTML=t(el.dataset.t);});
   document.querySelectorAll('[data-ta]').forEach(el=>{el.setAttribute('aria-label',t(el.dataset.ta));});
-  social();duelUI();heroUI();langUI();state();if(!play.hidden)wallets();if(!inv.hidden)invUI();
+  social();langUI();state();if(!play.hidden)wallets();if(!inv.hidden)invUI();
 }
 
 /* language picker */
