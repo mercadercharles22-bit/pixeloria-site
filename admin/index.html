@@ -61,10 +61,10 @@ td.det{white-space:normal;text-align:left;background:var(--panel);padding:14px 1
     <section id="pio"><h2>Hero Packs</h2><div class="bar" id="pioT" role="group" aria-label="Which pack"></div><div class="nums" id="pioN"></div>
       <div class="tw"><table><thead><tr><th>Pack</th><th>Username</th><th>Wallet</th><th>Paid</th><th>When</th><th>Delivered</th><th>Payment</th></tr></thead><tbody id="pioR"></tbody></table></div>
       <div class="bar" style="margin-top:12px"><button id="pioC">Download buyers CSV</button></div></section>
-    <section id="inv"><h2>Invites</h2><p class="sub">Everybody who has an invite link, with the friends who joined through it. Click a row to see the friends. Amounts are MAGIC FIRE since the launch.</p>
+    <section id="inv"><h2>Invites</h2><p class="sub">Everybody who has an invite link, with the friends who joined through it. Click a row to see the friends. Amounts are MAGIC FIRE since the launch; packs are the SOL packs and Premium Passes the friend paid for.</p>
       <div class="nums" id="invN"></div>
       <div class="bar"><input id="invQ" type="search" placeholder="Search a username, wallet or code" aria-label="Search invites by username, wallet or code"><span id="invT" class="bar" style="margin:0" role="group" aria-label="Which players"></span><button id="invC">Download invites CSV</button></div>
-      <div class="tw"><table><thead><tr><th>#</th><th>Username</th><th>Wallet</th><th>Code</th><th>Friends</th><th>Friends who played</th><th>Last friend joined</th><th>Friends spent</th><th>Reward earned</th><th>Not claimed yet</th></tr></thead><tbody id="invR"></tbody></table></div>
+      <div class="tw"><table><thead><tr><th>#</th><th>Username</th><th>Wallet</th><th>Code</th><th>Friends</th><th>Friends who played</th><th>Last friend joined</th><th>Friends spent</th><th>Bought a pack</th><th>Pack SOL</th><th>Reward earned</th><th>Not claimed yet</th></tr></thead><tbody id="invR"></tbody></table></div>
       <div class="bar" style="margin-top:12px"><button id="invM" hidden>Show all</button></div></section>
     <section id="eco" class="viz"><h2>MAGIC FIRE: earning and spending</h2><div class="nums" id="ecoN"></div><div class="charts" id="ecoC"></div></section>
     <section id="mkt" class="viz"><h2>Marketplace</h2><div class="nums" id="mktN"></div><div class="charts" id="mktC"></div></section>
@@ -226,30 +226,31 @@ function packDraw(){const of=k=>buyers.filter(p=>k==='all'||p.kind===k),L=of(tab
   $('pioR').replaceChildren(...rows);}
 // who invites whom (invite_list in supabase/invite-list.sql)
 let I=null,invErr='',invTab='yes',invOpen=null,invAll=false;
-const INVF={yes:['With friends',p=>p.friends.length>0],no:['Link only',p=>!p.friends.length],all:['All',()=>true]},sumBy=(L,f)=>L.reduce((a,x)=>a+f(x),0);
-const invSpent=p=>sumBy(p.friends,f=>f.spent),invPlayed=p=>p.friends.filter(f=>f.seen).length,shortW=w=>w?w.slice(0,6)+'...'+w.slice(-4):'?';
+const INVF={yes:['With friends',p=>p.friends.length>0],buy:['Friend bought a pack',p=>p.friends.some(f=>(f.packs||[]).length)],no:['Link only',p=>!p.friends.length],all:['All',()=>true]},sumBy=(L,f)=>L.reduce((a,x)=>a+f(x),0);
+const invSpent=p=>sumBy(p.friends,f=>f.spent),fPk=f=>f.packs||[],invBuy=p=>p.friends.filter(f=>fPk(f).length).length,invSol=p=>sumBy(p.friends,f=>sumBy(fPk(f),k=>+k.sol)),
+  invPk=k=>k==='premium'?'Premium Pass':((PACKS.find(p=>p[0]===k)||[0,k])[1]+' Pack'),pkList=f=>fPk(f).map(k=>invPk(k.kind)+' ('+sol(+k.sol)+')').join(', '),invPlayed=p=>p.friends.filter(f=>f.seen).length,shortW=w=>w?w.slice(0,6)+'...'+w.slice(-4):'?';
 async function invites(){try{I=await PXCloud.inviteList();invErr='';}catch(e){invErr=e.message||String(e);}invDraw();}
 function invView(){const q=$('invQ').value.trim().toLowerCase();return I.people.filter(p=>INVF[invTab][1](p)&&[p.name,p.wallet,p.code,...p.friends.flatMap(f=>[f.name,f.wallet])].join(' ').toLowerCase().includes(q));}
-function invDraw(){const note=(s,bad)=>{const r=el('tr'),c=el('td',s,'det'+(bad?' flag':''));c.colSpan=10;r.append(c);return r;};
+function invDraw(){const note=(s,bad)=>{const r=el('tr'),c=el('td',s,'det'+(bad?' flag':''));c.colSpan=12;r.append(c);return r;};
   if(!I)return $('invR').replaceChildren(note(invErr?'Could not load the invites: '+invErr:'Loading...',!!invErr));
   const P=I.people,F=P.flatMap(p=>p.friends),since=t=>Math.max(0,(Date.parse(I.now)-Date.parse(t))/1000),L=invView();
-  tiles('invN',[['Players with a link',fmt(I.total)],['Players who invited',P.filter(p=>p.friends.length).length],['Friends joined',fmt(F.length)],['Joined in 24h',F.filter(f=>since(f.at)<86400).length],['Friends who played',F.filter(f=>f.seen).length],['Friends spent',fmt(sumBy(F,f=>f.spent))],['Rewards earned (2%)',fmt(sumBy(P,p=>p.earned))]]);
+  tiles('invN',[['Players with a link',fmt(I.total)],['Players who invited',P.filter(p=>p.friends.length).length],['Friends joined',fmt(F.length)],['Joined in 24h',F.filter(f=>since(f.at)<86400).length],['Friends who played',F.filter(f=>f.seen).length],['Friends spent',fmt(sumBy(F,f=>f.spent))],['Friends who bought a pack',F.filter(f=>fPk(f).length).length],['Pack SOL from friends',sol(sumBy(P,invSol))],['Rewards earned (2%)',fmt(sumBy(P,p=>p.earned))]]);
   $('invT').replaceChildren(...Object.entries(INVF).map(([k,[n,f]])=>{const b=el('button',n+' ('+P.filter(f).length+')',k===invTab?'on':'');b.setAttribute('aria-pressed',k===invTab);b.onclick=()=>{invTab=k;invDraw();};return b;}));
   const out=[];if(invErr)out.push(note('Could not refresh the invites: '+invErr,true));
-  if(!L.length)out.push(note($('invQ').value.trim()?'No invites match.':invTab==='yes'?'Nobody has brought a friend yet. Friends count from their first game after the launch.':'Nobody here.'));
+  if(!L.length)out.push(note($('invQ').value.trim()?'No invites match.':invTab==='yes'?'Nobody has brought a friend yet. Friends count from their first game after the launch.':invTab==='buy'?'No invited friend has bought a pack yet. They show up here by themselves.':'Nobody here.'));
   L.slice(0,invAll?L.length:20).forEach((p,i)=>{const r=el('tr',undefined,'r'),n=el('td',p.name||'no name yet',p.name?'':'none'),w=el('td',shortW(p.wallet)),c=el('td'),on=invOpen===p.code;r.tabIndex=0;r.setAttribute('aria-expanded',on);w.title=p.wallet||'';c.append(el('code',p.code));if(p.dev)n.append(el('span','DEV','tag'));
-    r.append(el('td','#'+(i+1)),n,w,c,el('td',fmt(p.friends.length)),el('td',fmt(invPlayed(p))),el('td',p.friends.length?dur(since(p.friends[0].at))+' ago':'-'),el('td',fmt(invSpent(p))),el('td',fmt(p.earned)),el('td',fmt(Math.max(0,p.earned-p.claimed))));
+    r.append(el('td','#'+(i+1)),n,w,c,el('td',fmt(p.friends.length)),el('td',fmt(invPlayed(p))),el('td',p.friends.length?dur(since(p.friends[0].at))+' ago':'-'),el('td',fmt(invSpent(p))),el('td',invBuy(p)?fmt(invBuy(p)):'-',invBuy(p)?'':'none'),el('td',invSol(p)?sol(invSol(p)):'-',invSol(p)?'':'none'),el('td',fmt(p.earned)),el('td',fmt(Math.max(0,p.earned-p.claimed))));
     r.onclick=()=>{invOpen=on?null:p.code;invDraw();};r.onkeydown=e=>{if(e.key==='Enter')r.onclick();};out.push(r);
-    if(on){const d=el('tr'),b=el('td',undefined,'det');b.colSpan=10;d.append(b);b.append(el('p','Wallet: '+(p.wallet||'unknown')),el('p','Link: https://pixeloria.xyz/invite/?ref='+p.code));
+    if(on){const d=el('tr'),b=el('td',undefined,'det');b.colSpan=12;d.append(b);b.append(el('p','Wallet: '+(p.wallet||'unknown')),el('p','Link: https://pixeloria.xyz/invite/?ref='+p.code));
       if(!p.friends.length)b.append(el('p','No friends have joined with this link yet.','none'));
-      else{const x=el('div',undefined,'tw'),t=el('table'),h=el('tr');['Friend','Wallet','Joined','Last seen','Time played','Best stage','Spent'].forEach(s=>h.append(el('th',s)));t.append(h);
-        for(const f of p.friends){const q=el('tr'),fw=el('td',shortW(f.wallet));fw.title=f.wallet||'';q.append(el('td',f.name||'no name yet',f.name?'':'none'),fw,el('td',new Date(f.at).toLocaleString()),el('td',f.seen?dur(since(f.seen))+' ago':'has not played yet',f.seen?'':'none'),el('td',f.seen?dur(f.played):'-'),el('td',f.best?stage(f.best):'-'),el('td',fmt(f.spent)));t.append(q);}
+      else{const x=el('div',undefined,'tw'),t=el('table'),h=el('tr');['Friend','Wallet','Joined','Last seen','Time played','Best stage','Spent','Packs bought'].forEach(s=>h.append(el('th',s)));t.append(h);
+        for(const f of p.friends){const q=el('tr'),fw=el('td',shortW(f.wallet));fw.title=f.wallet||'';q.append(el('td',f.name||'no name yet',f.name?'':'none'),fw,el('td',new Date(f.at).toLocaleString()),el('td',f.seen?dur(since(f.seen))+' ago':'has not played yet',f.seen?'':'none'),el('td',f.seen?dur(f.played):'-'),el('td',f.best?stage(f.best):'-'),el('td',fmt(f.spent)),el('td',fPk(f).length?pkList(f):'none yet',fPk(f).length?'':'none'));t.append(q);}
         x.append(t);b.append(x);}
       out.push(d);}});
   $('invR').replaceChildren(...out);$('invM').hidden=L.length<=20;$('invM').textContent=invAll?'Show top 20':'Show all '+L.length;}
 $('invQ').oninput=()=>{if(I)invDraw();};$('invM').onclick=()=>{invAll=!invAll;invDraw();};
-$('invC').onclick=()=>{if(!I)return;const R=[['inviter','inviter_wallet','code','reward_earned','reward_claimed','friend','friend_wallet','joined','last_seen','minutes_played','best_stage','friend_spent']];
-  for(const p of invView()){const a=[p.name||'',p.wallet||'',p.code,p.earned,p.claimed];if(!p.friends.length)R.push([...a,'','','','','','','']);for(const f of p.friends)R.push([...a,f.name||'',f.wallet||'',f.at,f.seen||'',Math.round(f.played/60),f.best?stage(f.best):'',f.spent]);}save(R,'pixeloria-invites.csv');};
+$('invC').onclick=()=>{if(!I)return;const R=[['inviter','inviter_wallet','code','reward_earned','reward_claimed','friend','friend_wallet','joined','last_seen','minutes_played','best_stage','friend_spent','friend_packs','friend_pack_sol']];
+  for(const p of invView()){const a=[p.name||'',p.wallet||'',p.code,p.earned,p.claimed];if(!p.friends.length)R.push([...a,'','','','','','','','','']);for(const f of p.friends)R.push([...a,f.name||'',f.wallet||'',f.at,f.seen||'',Math.round(f.played/60),f.best?stage(f.best):'',f.spent,pkList(f),sumBy(fPk(f),k=>+k.sol)]);}save(R,'pixeloria-invites.csv');};
 async function load(){clearTimeout(timer);packs();econ();invites();
   try{D=await PXCloud.testers();$('gate').hidden=true;$('app').hidden=false;$('again').hidden=false;draw();$('state').textContent='Updated '+new Date().toLocaleTimeString()+' · refreshes every 30 s';}
   catch(e){if(!D)throw e;$('state').textContent='Could not refresh: '+(e.message||e);}
