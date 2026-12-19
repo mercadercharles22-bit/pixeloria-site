@@ -542,6 +542,7 @@ async function setLang(code,save){
   render();
 }
 langBtn.addEventListener('click',()=>openLang(langList.hidden));
+addEventListener('storage',e=>{if(e.key==='ph-lang'&&e.newValue&&e.newValue!==LANG)setLang(e.newValue);});   // the game or the wiki changed the language in another tab
 langList.addEventListener('click',e=>{const b=e.target.closest('[data-lang]');if(!b)return;openLang(false);langBtn.focus();setLang(b.dataset.lang,true);});
 document.addEventListener('click',e=>{if(!langList.hidden&&!e.target.closest('.lang'))openLang(false);});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!langList.hidden){openLang(false);langBtn.focus();}});
