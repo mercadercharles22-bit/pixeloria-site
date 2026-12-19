@@ -147,7 +147,7 @@ html:not(.js) .book{display:block}html:not(.js) :is(.side,.find){display:none}ht
   <p class="note" id="betaNote">The open beta runs until 19 December 2026, 00:00 UTC. After that the game rests until the official launch. The ranking and the <a href="#packs">Hero Packs</a> stay open.</p>
   <ol>
     <li>Press <b>Play</b> on pixeloria.xyz and sign in with your wallet. It is free.</li>
-    <li>You get one free RARE hero, and once a gift of 10,000,000 MAGIC FIRE.</li>
+    <li>You get one free RARE hero. Win battles to earn your first MAGIC FIRE.</li>
     <li>Your hero fights by itself. Every monster it beats drops more MAGIC FIRE.</li>
     <li>Spend it. <b>HEROES</b> makes a hero stronger, <b>SUMMON</b> in the shop gives you new ones.</li>
     <li>Fill your team. Up to four heroes fight at once.</li>
@@ -480,7 +480,7 @@ html:not(.js) .book{display:block}html:not(.js) :is(.side,.find){display:none}ht
   <p>For the three players who earned the most, given at the official launch:</p>
   <ol><li>3 summons</li><li>2 summons</li><li>1 summon</li></ol>
   <div class="ex"><b>Example</b>You earned 500,000 from battles and sold a crown for 10,000,000. The ranking counts the <strong>500,000</strong>.</div>
-  <p class="note">The leaderboards are final when the beta ends, on 19 December 2026 at 00:00 UTC.</p>
+  <p class="note">The beta rankings are closed and the winners are written down. The leaderboards start again at zero at the launch.</p>
 </article>
 
 <article class="topic paper" id="packs" data-g="Shop and MAGIC FIRE" data-n="Hero Packs">
@@ -557,7 +557,7 @@ html:not(.js) .book{display:block}html:not(.js) :is(.side,.find){display:none}ht
   <p class="ans">The last changes to the game, newest first.</p>
   <div class="log">
     <h3><span class="d">19</span> December</h3>
-    <ul><li><strong>The official launch is on 21 December 2026, 00:00 UTC.</strong></li><li>The open beta ended at 00:00 UTC, and the <a href="#ranks">leaderboards</a> are final.</li><li>The <a href="#packs">Hero Packs</a> stay on sale after the beta, until they are gone.</li><li>Heroes and Shards can be traded in the <a href="#market">market</a>.</li><li>On a phone: lists scroll again, and you can tap and hold heroes in the <a href="#arena">Arena</a>.</li><li>Hold any hero in the Arena to see its whole card: level, stars, ascends and stats, also for enemies.</li><li>The website and this wiki are new.</li></ul>
+    <ul><li><strong>The official launch is on 21 December 2026, 00:00 UTC.</strong></li><li><strong>Everyone starts fresh at the launch.</strong> Heroes, items, MAGIC FIRE, Shards and rankings of the beta are gone, and there is no starting gift any more. Your username, your invited friends, paid packs and the prizes of the top 3 stay.</li><li>The open beta ended at 00:00 UTC, and the top 3 earners won free summons.</li><li>The <a href="#packs">Hero Packs</a> stay on sale after the beta, until they are gone.</li><li>Heroes and Shards can be traded in the <a href="#market">market</a>.</li><li>On a phone: lists scroll again, and you can tap and hold heroes in the <a href="#arena">Arena</a>.</li><li>Hold any hero in the Arena to see its whole card: level, stars, ascends and stats, also for enemies.</li><li>The website and this wiki are new.</li></ul>
     <h3><span class="d">18</span> December</h3>
     <ul><li>The pre-sale: the STARTER PACK and the WARRIOR PACK join the Pioneer Pack.</li><li>World 2 and World 3 drop half as much MAGIC FIRE as before.</li><li>Item bonuses count for half. RARE and EPIC items never have MAGIC FIRE. The Dragon Crown now gives 3% and 3%.</li><li>The daily STREAK bonus is gone.</li><li>Discord and X buttons in the game.</li><li>Invite links have their own page and picture.</li><li>An open game loads a new version by itself.</li></ul>
     <h3><span class="d">17</span> December</h3>
@@ -706,7 +706,7 @@ $('numT').innerHTML=[['Team','Up to 4 heroes. World 2 needs 3, World 3 needs 4']
  ['Hero Packs','STARTER 0.5 SOL (50). WARRIOR 1 SOL (30). PIONEER 1.5 SOL (20, one per wallet)'],['Token','1,000,000,000 in all. Reward Pool 300,000,000, up to 30,000,000 a day for all players']].map(([a,b])=>row(`<b style="color:var(--gold)">${a}</b>`,b)).join('');
 /* after the beta closes the first page says so */
 if(Date.now()>=Date.UTC(2026,11,21))$('betaNote').innerHTML='<b>PIXELORIA is out!</b> The official launch was on 21 December 2026, 00:00 UTC.';
-else if(Date.now()>=Date.UTC(2026,11,19))$('betaNote').innerHTML='<b>The open beta has ended.</b> The game rests until the official launch, and this is how it will work again. The ranking and the <a href="#packs">Hero Packs</a> stay open. The launch is on <b>21 December 2026, 00:00 UTC</b>.';
+else if(Date.now()>=Date.UTC(2026,11,19))$('betaNote').innerHTML='<b>The open beta has ended.</b> The game rests until the official launch, and this is how it will work again. The <a href="#packs">Hero Packs</a> stay open. The launch is on <b>21 December 2026, 00:00 UTC</b>.';
 show(true);
 }
 </script>

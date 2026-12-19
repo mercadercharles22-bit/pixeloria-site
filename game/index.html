@@ -566,7 +566,7 @@ b{font-weight:700}
 
   <div id="mRank" class="modal"><div class="mbox pnl">
     <button class="btn x ol" data-close>✕</button>
-    <div class="rkP ol" id="rkP"><div class="rkPt">TOP 3 EARNERS WIN<br><b>FREE SUMMONS</b></div><div class="rkPf">GIVEN AT THE OFFICIAL LAUNCH</div></div>
+    <div class="rkP ol" id="rkP"><div class="rkPt">THE BETA WINNERS<br><b>FREE SUMMONS</b></div><div class="rkPf">GIVEN AT THE OFFICIAL LAUNCH</div></div>
     <div class="rkC"><div class="mt ol">LEADERBOARDS</div>
     <div class="rkTabs" id="rkTabs"></div><div class="rkSub ol" id="rkSub"></div>
     <div id="rkL" class="inset ol"></div><div id="rkMe" class="inset ol"></div></div>
@@ -585,8 +585,8 @@ b{font-weight:700}
   </div></div>
 
   <div id="mStart" class="modal"><div class="mbox pnl" style="width:560px;min-height:0">
-    <div class="mt ol">WELCOME, BETA TESTER!</div>
-    <div class="ol" style="line-height:26px;margin:8px 0 14px"><img src="sprites/token/magicfire-icon.png" alt="" style="width:48px;height:48px;image-rendering:pixelated"><br><b style="color:#ffd84a" id="startN">+10,000,000 MAGIC FIRE</b><br>Your beta gift, once per wallet.<br>Summon, level up, ascend: try everything!</div>
+    <div class="mt ol">WELCOME!</div>
+    <div class="ol" style="line-height:26px;margin:8px 0 14px"><img src="sprites/token/magicfire-icon.png" alt="" style="width:48px;height:48px;image-rendering:pixelated"><br><b style="color:#ffd84a" id="startN">MAGIC FIRE</b><br>A gift for you. Summon, level up, ascend!</div>
     <button class="btn sbtn ol" data-close style="background:#3fbf5a">LET'S GO</button>
   </div></div>
 
@@ -984,18 +984,18 @@ const S={wave:1,best:1,gold:0,gems:0,shard:0,lvl:1,xp:0,xpNeed:100,speed:1,pause
 window.S=S;
 
 /* =================== SAVE / LOAD (localStorage) =================== */
-const SEASON=1; // the official beta: everyone started again on 2026-12-17. The server refuses older saves (private.season in supabase/anticheat.sql)
-const SAVE_KEY=/\/game\/(index\.html)?$/.test(location.pathname)?'pixeloria.save.v2':'pixeloria.save.v1'; // v2 on the website since that day, so older saves there are left alone
+const SEASON=2; // 1 = the official beta (2026-12-17), 2 = the launch (2026-12-21): everyone starts again (private.fresh_start in supabase/launch.sql). The server refuses older saves (private.season in supabase/anticheat.sql)
+const SAVE_KEY=/\/game\/(index\.html)?$/.test(location.pathname)?'pixeloria.save.v3':'pixeloria.save.v1'; // on the website a new name every season, so older saves there are left alone
 // the game was called Sora Shards: carry an old save (and DEV backup) over to the new keys once, then drop the old ones
 try{for(const [o,n] of [['sorashards.save.v1','pixeloria.save.v1'],['sorashards.devbackup','pixeloria.devbackup']]){const v=localStorage.getItem(o);if(v!==null){if(localStorage.getItem(n)===null)localStorage.setItem(n,v);localStorage.removeItem(o);}}}catch(e){}
 // OLD DATA ON THE WEBSITE: once per CLEAN number, a browser on pixeloria.xyz drops what older versions left behind: the save from before
 // the official beta (pixeloria.save.v1; the server refuses it, a copy is in backup_beta1), the Sora Shards keys, the local test data of the
 // items, the Arena Shop and the Pioneer Pack (the website keeps those on the server), and any Cache Storage. Kept: the save (v2), the
 // wallet and its sign-in, the username, the invite code, the Arena team, the language and a developer's DEV backup. Localhost is left alone.
-const CLEAN=1;
+const CLEAN=2; // 2: the save of the official beta (v2)
 if(/\/game\/(index\.html)?$/.test(location.pathname))try{if(localStorage.getItem('pixeloria.clean')!==String(CLEAN)){
   for(const k of ['pixeloria.save.v1','sorashards.save.v1','sorashards.devbackup','pixeloria.items','pixeloria.arenashop','pixeloria.pioneer'])localStorage.removeItem(k);
-  for(const k of Object.keys(localStorage))if(/^(sora|sorashards)[.:]/i.test(k))localStorage.removeItem(k);
+  for(const k of Object.keys(localStorage))if(/^(sora|sorashards)[.:]|^pixeloria\.(save\.v2|cloudFresh|resetTo)/i.test(k))localStorage.removeItem(k);
   window.caches?.keys().then(L=>L.forEach(n=>caches.delete(n))).catch(()=>{});
   localStorage.setItem('pixeloria.clean',String(CLEAN));}}catch(e){}
 const DEV={god:false,ohk:false,shard100:false,speed:false}; // dev testing switches (see the DEV panel)
@@ -1045,6 +1045,8 @@ try{const own=localStorage.getItem('pixeloria.saveOwner');
       if(mine)localStorage.setItem(SAVE_KEY,mine);else localStorage.removeItem(SAVE_KEY);
       localStorage.removeItem('pixeloria.cloudFresh');}
     localStorage.setItem('pixeloria.saveOwner',WALLET);}}catch(e){console.warn('save owner',e);}
+// what a developer played between the closing and the launch is not carried into the new season
+if(/\/game\/(index\.html)?$/.test(location.pathname)&&Date.now()>=Date.parse('2026-12-21T00:00:00Z'))try{for(const k of Object.keys(localStorage))if(k.startsWith(SAVE_KEY)&&(JSON.parse(localStorage.getItem(k)).at||0)<Date.parse('2026-12-21T00:00:00Z'))localStorage.removeItem(k);}catch(e){}
 const BOOT_SAVE=(()=>{try{return JSON.parse(localStorage.getItem(SAVE_KEY)||'null');}catch(e){return null;}})(); // as it was before this visit
 const ON_SITE=/\/game\/(index\.html)?$/.test(location.pathname);
 var CLOUD={on:false,last:0,busy:false,again:false,base:null,ats:[],told:false};   // base: the cloud row's time after our last write · ats: saves we sent
@@ -1107,7 +1109,8 @@ async function cloudSync(tries=0){
   if(!PXCloud.hasSession())return out();
   try{
     if(!await PXCloud.user()){shown();return out();}
-    const row=await PXCloud.load(),fresh=localStorage.getItem('pixeloria.cloudFresh');
+    const row=await PXCloud.load();if(row&&row.data&&(row.data.season||0)<SEASON)row.data=null; // of an older season: never loaded
+    const fresh=localStorage.getItem('pixeloria.cloudFresh');
     // the team reset this wallet on the server (its cloud save says reset: n): every browser of it starts a new game once, and keeps n in its saves
     const rz=row&&row.data&&row.data.reset,rk='pixeloria.resetTo.'+WALLET;
     if(rz&&(BOOT_SAVE&&BOOT_SAVE.reset||0)!==rz&&localStorage.getItem(rk)!==String(rz)){localStorage.setItem(rk,String(rz));S.noSave=true;localStorage.removeItem(SAVE_KEY);localStorage.setItem('pixeloria.cloudFresh','1');location.reload();return;}
@@ -1864,18 +1867,18 @@ $('speed').onclick=()=>{if(!passOn('speed')&&!DEV.speed)return lockedPass('speed
 $('auto').onclick=()=>{if(!passOn('auto'))return lockedPass('auto');S.auto=!S.auto;hudLabels();saveGame();toast(S.auto?'AUTO SKILL: ON':'AUTO OFF — click a card to use its skill');};
 $('soraB').onclick=openEco;
 // the leaderboards: the server counts and ranks (supabase/beta.sql)
-const RK={tab:'earned',d:null,win:p=>(4-p)+(p<3?' SUMMONS':' SUMMON'), // prizes for the top 3 earners, handed out by private.rank_prizes() (supabase/beta.sql)
+const RK={tab:'earned',d:null,win:p=>(4-p)+(p<3?' SUMMONS':' SUMMON'), // the prizes of the beta (private.prizes)
   T:{earned:['TOP EARNERS','Most MAGIC FIRE earned by playing. Gifts and market sales do not count',v=>fmtT(v)+' ⚡'],
   stage:['TOP STAGE','Highest stage reached',v=>'STAGE '+worldOf(v)+'-'+((stageOf(v)-1)%10+1)+' · WAVE '+((v-1)%5+1)],mints:['TOP MINTS','Most heroes summoned',v=>fmtT(v)]}};
 function rankRender(){const T=RK.T[RK.tab],L=$('rkL');$('rkTabs').innerHTML='';
   for(const k in RK.T){const b=document.createElement('button');b.className='btn ol'+(k===RK.tab?' on':'');b.textContent=RK.T[k][0];b.onclick=()=>{RK.tab=k;rankRender();};$('rkTabs').appendChild(b);}
   $('rkSub').textContent=T[1];L.innerHTML='';$('rkMe').textContent='';
-  $('rkP').querySelectorAll('.rkS').forEach(e=>e.remove());for(const p of [1,2,3]){const r=RK.d&&!RK.d.err&&RK.d.earned.find(r=>r.pos===p),e=document.createElement('div'),b=document.createElement('b'),s=document.createElement('span'); // who would win right now
-    e.className='rkS rkS'+p+(r&&r.me?' me':'');if(r&&window.PxItems?.spy){e.classList.add('go');e.onclick=()=>rankSpy('earned',r);}b.textContent=RK.win(p);s.textContent=r?r.w:RK.d&&!RK.d.err?'OPEN':'';e.append(b,s);$('rkP').appendChild(e);for(let i=1;i<5&&s.offsetWidth>128;i++)s.style.letterSpacing=-i+'px';} // long names move closer together
+  $('rkP').querySelectorAll('.rkS').forEach(e=>e.remove());for(const p of [1,2,3]){const r={w:['jddddd','MeD','98luky'][p-1]},e=document.createElement('div'),b=document.createElement('b'),s=document.createElement('span'); // who won the beta
+    e.className='rkS rkS'+p+(r&&r.me?' me':'');b.textContent=RK.win(p);s.textContent=r.w;e.append(b,s);$('rkP').appendChild(e);for(let i=1;i<5&&s.offsetWidth>128;i++)s.style.letterSpacing=-i+'px';} // long names move closer together
   if(!RK.d||RK.d.err){L.textContent=RK.d?RK.d.err:'Loading...';return;}
   const rows=RK.d[RK.tab];if(!rows.length)L.textContent='Nobody here yet. Be the first!';
   rows.forEach(r=>{const e=document.createElement('div');e.className='rkR p'+r.pos+(r.me?' me':'');if(window.PxItems?.spy){e.classList.add('go');e.title='See the heroes and items of '+r.w;e.onclick=()=>rankSpy(RK.tab,r);}
-    for(const [t,x] of [['b','#'+r.pos],['span',r.w+(r.me?' (YOU)':'')],...(RK.tab==='earned'&&r.pos<4?[['u']]:[]),['i']]){const c=document.createElement(t);if(x)c.textContent=x;else c.innerHTML=ic(t==='u'?'+'+(4-r.pos)+' 🌙':T[2](r.v));e.appendChild(c);}L.appendChild(e);});
+    for(const [t,x] of [['b','#'+r.pos],['span',r.w+(r.me?' (YOU)':'')],['i']]){const c=document.createElement(t);if(x)c.textContent=x;else c.innerHTML=ic(T[2](r.v));e.appendChild(c);}L.appendChild(e);});
   const m=RK.d.me[RK.tab];$('rkMe').innerHTML=m?ic('YOU: #'+m.pos+' OF '+RK.d.players+' · '+T[2](m.v)):'You are not on this list yet';}
 function rankSpy(kind,r){const T=RK.T[kind];PxItems.spy(kind,r.pos,ic('#'+r.pos+' '+T[0]+' · '+T[2](r.v)));}
 async function openRanks(){RK.d=null;rankRender();$('mRank').classList.add('show');
@@ -1889,7 +1892,7 @@ $('rankB').onclick=openRanks;
    moment (never in an Arena match, a summon, a chest opening, a Pioneer payment or a cloud save; a window or the Arena
    screen holds it back for 3 minutes at most), counts down 10 seconds, saves to the cloud and loads the new game.
    On localhost nothing happens unless ?updTest=1, which pretends a new version is out after 5 seconds. */
-const GAME_VER='2ac846534295';
+const GAME_VER='3fac73fbef7b';
 const RELOAD_ALL=1;   // raise this and publish to send every open game the newest page, even with nothing else changed
 const UPD={next:null,since:0,left:0,el:null,tries:+(sessionStorage.getItem('pixeloria.updTries')||0)};
 function updHard(){return !!((window.ArenaDraft?.A?.on&&ArenaDraft.A.M)||(typeof SUMC!=='undefined'&&SUMC.on)||$('itGot')||window.Pioneer?.coming||window.Packs?.coming||CLOUD.busy);}
@@ -1930,7 +1933,7 @@ function betaEnd(){if(BC.done)return;BC.done=true;BC.el?.remove();
   // the scene and the buttons are pictures (tools/rank-art.mjs end); the styles are in look/look.css
   const clB=(id,art,t,s='')=>'<button id="'+id+'" class="clB '+art+'" aria-label="'+t+'">'+(s?'<small class="ol">'+s+'</small>':'')+'<b class="ol">'+t+'</b></button>';
   m.innerHTML='<div id="clBox" role="dialog" aria-label="The beta has ended">'+['2ND PLACE','1ST PLACE','3RD PLACE'].map((x,i)=>'<div class="clW ol w'+[2,1,3][i]+'"><b>'+x+'</b><span></span></div>').join('')+
-    '<div id="clT"><div class="ol h">THE GAME LAUNCHES IN</div><div class="ol" id="clC">--:--:--</div><div class="ol"><i>DECEMBER 21, 2026 · 00:00 UTC</i><br>Your progress is saved.</div></div>'+
+    '<div id="clT"><div class="ol h">THE GAME LAUNCHES IN</div><div class="ol" id="clC">--:--:--</div><div class="ol"><i>DECEMBER 21, 2026 · 00:00 UTC</i><br>Everyone starts fresh. Paid packs and prizes are safe.</div></div>'+
     clB('clPk','pk','HERO PACKS','THE PRE-SALE IS OPEN')+clB('clRank','rk','RANKING')+clB('clDisc','dc','DISCORD')+
     '<div id="clN" class="ol">TOP 3 EARNERS WIN FREE SUMMONS: OPEN A TICKET ON OUR DISCORD</div></div>';
   game.appendChild(m);
@@ -1982,7 +1985,7 @@ setInterval(()=>{if(CLOUD.on&&!document.hidden)refLoad();},300000);
 $('inviteB').onclick=()=>{$('mRef').classList.add('show');refRender();refLoad();};
 async function copyText(s){try{await navigator.clipboard.writeText(s);return true;}catch(e){const t=document.createElement('textarea');t.value=s;document.body.appendChild(t);t.select();let ok=false;try{ok=document.execCommand('copy');}catch(e){}t.remove();return ok;}}
 $('rfCopy').onclick=async()=>{const ok=await copyText(refLink());sfx(ok?'tap':'no');toast(ok?'Invite link copied!':refLink());if(ok){$('rfCopy').textContent='COPIED!';setTimeout(()=>$('rfCopy').textContent='COPY LINK',1500);}};
-$('rfX').onclick=()=>open('https://x.com/intent/post?text='+encodeURIComponent('Join me in PIXELORIA, a pixel auto-battler! New beta testers start with 10,000,000 MAGIC FIRE. @pixeloriasol')+'&url='+encodeURIComponent(refLink()),'_blank','noopener');
+$('rfX').onclick=()=>open('https://x.com/intent/post?text='+encodeURIComponent('Join me in PIXELORIA, a pixel auto-battler! Summon heroes, beat yokai and climb the worlds. @pixeloriasol')+'&url='+encodeURIComponent(refLink()),'_blank','noopener');
 $('rfClaim').onclick=async()=>{if(RF.busy)return;if(!CLOUD.on){toast('☁️ Claiming needs the server: sign in again, or wait for the connection');return sfx('no');}
   RF.busy=true;refRender();
   try{saveGame();await cloudSettle();if(CLOUD.on){const r=await PXCloud.claimReferral();takeRolls(r.pending);}}
@@ -2047,7 +2050,7 @@ function takeRoll(q,quiet){if(q.id<=(S.sid||0))return [];
     if(g.sale){S.eco.game+=-q.cost;toast('🏪 SOLD: '+mkName(g.sale)+' · +'+fmtT(-q.cost)+' ⚡');sfx('cash');window.PxGoods?.refresh(true);}
     if(g.sold){S.eco.game+=-q.cost;toast('🏪 SOLD: '+(window.ItemData?.BY[g.sold]?.n||'your item')+' · +'+fmtT(-q.cost)+' ⚡');sfx('cash');}}
     if(window.PxItems)PxItems.refresh(true);saveGame();return [];} // Arena supplies (supabase/arena.sql)
-  if(!q.n){const v=-q.cost;S.eco.game+=v;S.eco.T.bal-=v;saveGame();if(q.pity&&q.pity.ref){toast('💌 +'+fmtT(v)+' ⚡ from your friends!');sfx('star');}else starterShow(v);return [];} // 2% from invited friends, or: // not a summon: the tester gift, 10,000,000 once per wallet
+  if(!q.n){const v=-q.cost;S.eco.game+=v;S.eco.T.bal-=v;saveGame();if(q.pity&&q.pity.ref){toast('💌 +'+fmtT(v)+' ⚡ from your friends!');sfx('star');}else starterShow(v);return [];} // 2% from invited friends, or: // not a summon: a gift of MAGIC FIRE (the 10,000,000 of the beta is gone since the launch)
   ecoTake(q.cost);S.eco.T.bal+=q.cost;S.eco.T.sink+=q.cost;S.eco.backT+=q.cost;S.pity={m:q.pity.m,l:q.pity.l};return takeHeroes(q.got);}
 function starterShow(v){if(TV.on){setTimeout(starterShow,500,v);return;}$('startN').textContent='+'+Math.round(v).toLocaleString('en-US')+' MAGIC FIRE';$('mStart').classList.add('show');sfx('star');} // after the tutorial
 // summons the server rolled but this game never got (the connection dropped in between)
