@@ -100,7 +100,7 @@ const badge = () => `<span class="inset shMed">${sm('medal')}<b class="px">${mod
 // all = the SHOP shows everything: only the chest and a way here
 function shelf(g, all) {
   roll(); refresh(); const head = (t, small, tools = '') => { const h = el(`<div class="shSec ol">${t}<small>${small}</small>${tools}</div>`); g.append(h); return h; };
-  const local = mode() === 'local', h = head(sm('medal') + 'ARENA SHOP', 'for Arena Medals', all || !local ? '' : '<span class="tools"><button class="btn ol" id="arTest">TEST +500</button><button class="btn ol" id="arReset">' + (ask === 'reset' ? 'SURE?' : 'RESET') + '</button></span>');
+  const local = mode() === 'local', h = head(sm('medal') + 'ARENA SHOP', 'for Arena Medals', all || !local || DEMO ? '' : '<span class="tools"><button class="btn ol" id="arTest">TEST +500</button><button class="btn ol" id="arReset">' + (ask === 'reset' ? 'SURE?' : 'RESET') + '</button></span>');
   if (!all && local) { h.querySelector('#arTest').onclick = () => { st.medals += 500; keep(); sfx('coin'); redraw(); }; h.querySelector('#arReset').onclick = () => { if (ask !== 'reset') { ask = 'reset'; return redraw(); } st = NEW(); ask = null; keep(); say('The test shop starts again. Your heroes and Shards stay'); redraw(); }; } // on this PC only, for trying things
   if (window.PxItems) g.append(PxItems.banner());
   if (all) { const b = el('<button class="btn ol" id="arAll" style="grid-column:1/-1;height:44px;background:#7d4fe6">SEE EVERYTHING IN THE ARENA SHOP</button>'); b.onclick = () => { shopCat = 'ARENA'; sfx('up'); renderShop(); $('shGrid').scrollTop = 0; }; g.append(b); return; }

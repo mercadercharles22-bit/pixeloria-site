@@ -8,7 +8,7 @@
 (() => {
 const D = window.ArenaDraft, SH = window.ArenaShop, PAY = window.SolPay, PIO = window.Pioneer;
 if (!D?.kit || !SH || !PAY || !PIO) return console.warn('HERO PACKS left out: something they need is not loaded');
-const { el } = D.kit, DIR = 'look/packs-art/', mode = () => (BC.shop ? 'server' : SH.mode()), nap = (ms) => new Promise((r) => setTimeout(r, ms));
+const { el } = D.kit, DIR = 'look/packs-art/', mode = () => (BC.shop ? 'server' : DEMO ? 'out' : SH.mode()), nap = (ms) => new Promise((r) => setTimeout(r, ms));
 // the treasury is the Pioneer Pack's: only its fingerprint is here. MOST: the highest price the game agrees to pay for each
 const TREASURY = 'f0ce7e6c9402614f4080afe00a989d97c0d0b8b005f2befb6d12f7692c8b3f55', KEY = 'pixeloria.packs';
 const KINDS = ['starter', 'warrior'], MOST = { starter: 500000000, warrior: 1000000000 }, NAME = { starter: 'STARTER PACK', warrior: 'WARRIOR PACK' };

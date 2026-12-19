@@ -24,6 +24,16 @@
 <title>PIXELORIA — Demo</title>
 <meta name="description" content="PIXELORIA: a pixel auto-battler. Summon heroes, clear waves of yokai, climb three worlds and earn MAGIC FIRE. Free to play.">
 <link rel="icon" type="image/png" href="sprites/favicon.png?v=4"><link rel="apple-touch-icon" href="sprites/icon-180.png?v=4">
+<script>
+/* DEMO (game/?demo=1, or the site's demo/ page): anyone can play without a wallet, and nothing reaches the server. Every key this page
+   keeps in localStorage gets the prefix 'pixeloria.demo:', so a demo can never touch a real player's save, wallet, sign-in or invite code
+   in the same browser. cloud.js still loads (the build expects it), but the game drops PXCloud right after, so it is never used. */
+var DEMO=new URLSearchParams(location.search).get('demo')==='1';
+if(DEMO)try{const real=window.localStorage,P='pixeloria.demo:',mine=()=>{const L=[];for(let i=0;i<real.length;i++){const k=real.key(i);if(k&&k.startsWith(P))L.push(k.slice(P.length));}return L;},
+  box={getItem:k=>real.getItem(P+k),setItem:(k,v)=>real.setItem(P+k,String(v)),removeItem:k=>real.removeItem(P+k),key:i=>mine()[i]??null,clear:()=>mine().forEach(k=>real.removeItem(P+k)),get length(){return mine().length;}},
+  ls=new Proxy(box,{ownKeys:()=>mine(),getOwnPropertyDescriptor:(t,k)=>typeof k==='string'&&real.getItem(P+k)!==null?{configurable:true,enumerable:true,writable:true,value:real.getItem(P+k)}:undefined});
+  Object.defineProperty(window,'localStorage',{configurable:true,enumerable:true,get:()=>ls});}catch(e){console.warn('demo storage',e);}
+</script>
 <script src="cloud.js?v=65610a7d"></script>
 <meta property="og:type" content="website">
 <meta property="og:title" content="PIXELORIA — Pixel auto-battler">
@@ -110,6 +120,7 @@ b{font-weight:700}
 #curP b{margin-left:4px}
 #curP .gap{flex:1}
 #wallet{left:648px;top:58px;width:132px;height:44px;background:#7b5cff}
+#wallet.demo,#wallet.demo.on{background:#e8862a;letter-spacing:0}#mDemo .mbox{width:620px;min-height:0;padding-bottom:16px}#mDemo .dmT{text-align:left;line-height:24px;margin:4px 14px 14px}#mDemo .dmT p{margin:6px 0 0;padding-left:22px;text-indent:-22px}#mDemo .dmB{display:flex;gap:12px;justify-content:center}
 #wallet.on{background:#2f9e4a;letter-spacing:-1px;padding:0 4px;white-space:nowrap}#wallet.on .is{margin:0 1px 0 0}
 .bcT.upd{color:#7fd8ff}.bcT+.bcT.upd{margin-top:30px}
 .bcT{position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:4px;background:#1a0a18;color:#ffe27a;padding:4px 10px 2px;white-space:nowrap;box-shadow:0 0 0 2px #0e0716,0 0 0 4px #b8700e;font-size:14px;line-height:18px;pointer-events:none;z-index:3}.bcT.end{color:#fff;background:#c8283c}
@@ -625,8 +636,9 @@ b{font-weight:700}
 // On the website (the game lives in its game/ folder) the game needs a wallet: Play for Free connects one and keeps its
 // address in this browser ('pixeloria.wallet'). Without one, go back to the site's Connect Wallet window (index.html#play).
 // Played on its own (localhost, the GitHub test build) there is no site to go back to, so it just uses the demo address.
-const WALLET=(()=>{try{return localStorage.getItem('pixeloria.wallet')||'';}catch(e){return '';}})();
-if(!WALLET&&/^https?:$/.test(location.protocol)&&/\/game\/(index\.html)?$/.test(location.pathname))location.replace('../#play');
+const WALLET=DEMO?'':(()=>{try{return localStorage.getItem('pixeloria.wallet')||'';}catch(e){return '';}})();
+if(DEMO)window.PXCloud=undefined; // the demo never talks to the server
+if(!WALLET&&!DEMO&&/^https?:$/.test(location.protocol)&&/\/game\/(index\.html)?$/.test(location.pathname))location.replace('../#play');
 const W_ADDR=WALLET?WALLET.slice(0,4)+'..'+WALLET.slice(-4):'7XF3..9CQA';   // shown on the wallet button
 // Opened straight from disk (file://)? Effects can't load there and the save lives under a different origin,
 // so jump to the local server if it's running; otherwise show how to start it.
@@ -1048,7 +1060,7 @@ try{const own=localStorage.getItem('pixeloria.saveOwner');
 // what a developer played between the closing and the launch is not carried into the new season
 if(/\/game\/(index\.html)?$/.test(location.pathname)&&Date.now()>=Date.parse('2026-12-21T00:00:00Z'))try{for(const k of Object.keys(localStorage))if(k.startsWith(SAVE_KEY)&&(JSON.parse(localStorage.getItem(k)).at||0)<Date.parse('2026-12-21T00:00:00Z'))localStorage.removeItem(k);}catch(e){}
 const BOOT_SAVE=(()=>{try{return JSON.parse(localStorage.getItem(SAVE_KEY)||'null');}catch(e){return null;}})(); // as it was before this visit
-const ON_SITE=/\/game\/(index\.html)?$/.test(location.pathname);
+const ON_SITE=!DEMO&&/\/game\/(index\.html)?$/.test(location.pathname); // the demo plays like this PC: everything is pretend and stays in this browser (see DEMO)
 var CLOUD={on:false,last:0,busy:false,again:false,base:null,ats:[],told:false};   // base: the cloud row's time after our last write · ats: saves we sent
 const saveRank=d=>d?[d.best||1,d.at||0]:[0,0];
 function aheadOf(a,b){const x=saveRank(a),y=saveRank(b);for(let i=0;i<2;i++)if(x[i]!==y[i])return x[i]>y[i];return false;}
@@ -1892,7 +1904,7 @@ $('rankB').onclick=openRanks;
    moment (never in an Arena match, a summon, a chest opening, a Pioneer payment or a cloud save; a window or the Arena
    screen holds it back for 3 minutes at most), counts down 10 seconds, saves to the cloud and loads the new game.
    On localhost nothing happens unless ?updTest=1, which pretends a new version is out after 5 seconds. */
-const GAME_VER='be7642323e28';
+const GAME_VER='365d78f92937';
 const RELOAD_ALL=1;   // raise this and publish to send every open game the newest page, even with nothing else changed
 const UPD={next:null,since:0,left:0,el:null,tries:+(sessionStorage.getItem('pixeloria.updTries')||0)};
 function updHard(){return !!((window.ArenaDraft?.A?.on&&ArenaDraft.A.M)||(typeof SUMC!=='undefined'&&SUMC.on)||$('itGot')||window.Pioneer?.coming||window.Packs?.coming||CLOUD.busy);}
@@ -1917,7 +1929,7 @@ setInterval(()=>{if(!UPD.next||UPD.done)return;
 if(sessionStorage.getItem('pixeloria.updTo')===GAME_VER){sessionStorage.removeItem('pixeloria.updTo');sessionStorage.removeItem('pixeloria.updTries');UPD.tries=0;}   // the new game came
 {const p=new URLSearchParams(location.search);if(p.has('u')){p.delete('u');history.replaceState(null,'',location.pathname+(p.toString()?'?'+p:'')+location.hash);}
  UPD.test=!ON_SITE&&p.get('updTest')==='1';}
-if(ON_SITE||UPD.test){setTimeout(updCheck,UPD.test?5000:60000);setInterval(updCheck,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)updCheck();});}
+if(ON_SITE||DEMO||UPD.test){setTimeout(updCheck,UPD.test?5000:60000);setInterval(updCheck,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)updCheck();});}
 /* =================== THE END OF THE BETA ===================
    The official beta closes at BC.at: the server refuses every save after it (supabase/close.sql), so the leaderboards stay as they are
    until the launch. The last two days show a countdown under the stage. Just before the end the game saves once more, then it stops
@@ -1990,10 +2002,11 @@ $('rfClaim').onclick=async()=>{if(RF.busy)return;if(!CLOUD.on){toast('☁️ Cla
   try{saveGame();await cloudSettle();if(CLOUD.on){const r=await PXCloud.claimReferral();takeRolls(r.pending);}}
   catch(e){console.warn('claim',e);toast('☁️ The claim did not go through, try again. Nothing is lost');sfx('no');}
   RF.busy=false;await refLoad();};
-const walletLabel=()=>{$('wallet').innerHTML=S.wallet?'<img class="is" src="sprites/ui/s-dot.png" alt="">'+(S.uname||S.wallet):'<img class="ii" src="sprites/ui/i-wallet.png" alt="">WALLET';
+const walletLabel=()=>{$('wallet').innerHTML=DEMO?'🧪 DEMO':S.wallet?'<img class="is" src="sprites/ui/s-dot.png" alt="">'+(S.uname||S.wallet):'<img class="ii" src="sprites/ui/i-wallet.png" alt="">WALLET';
   const w=$('wallet');w.style.fontSize='';for(let f=parseInt(getComputedStyle(w).fontSize);f>9&&w.scrollWidth>w.clientWidth;)w.style.fontSize=--f+'px';};walletLabel(); // a long username gets smaller letters
 let outAt=0;
 $('wallet').onclick=async()=>{
+  if(DEMO)return demoNote();
   if(WALLET){ // a real wallet, signed in on the website: the button signs out (two taps)
     if(Date.now()-outAt>4000){outAt=Date.now();toast('Signed in as '+(S.uname?S.uname+' ('+W_ADDR+')':W_ADDR)+' · tap again to SIGN OUT');return;}
     outAt=0;toast('Saving and signing out...');saveGame();
@@ -2002,6 +2015,7 @@ $('wallet').onclick=async()=>{
     CLOUD.on=false;S.noSave=true;location.href=ON_SITE?'../':location.pathname;return;}
   S.wallet=S.wallet?null:W_ADDR;$('wallet').classList.toggle('on',!!S.wallet);walletLabel();toast(S.wallet?'Wallet connected (demo, no real transactions)':'Wallet disconnected');};
 if(WALLET){S.wallet=W_ADDR;$('wallet').classList.add('on');walletLabel();}   // the wallet connected on the website
+if(DEMO){$('wallet').classList.add('demo');$('wallet').title='This is the demo: nothing is saved on the server';}
 let teamSnap='';
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>{b.closest('.modal').classList.remove('show');
   if(b.closest('#mShop')&&$('mHero').classList.contains('show'))renderHeroes();
@@ -2606,6 +2620,13 @@ function premPay(){if(!S.wallet){premConnect();return;}const C=ECO_CFG.prem;
   pfx('ui/level-up',240,190,{palette:['#5a3410','#d49a2c','#f6cf58','#fff1a8','#ffffff']});
   toast('👑 PREMIUM PASS · '+C.days+' days: x2 SPEED · AUTO SKILL · BLESSING · +10% ⚡');saveGame();}
 // the offer greets every session (once the tutorial / welcome-back screens are out of the way) until it is bought
+/* the DEMO window: what the demo is. Opens once per visit, and from the DEMO button (where the wallet is in the real game) */
+function demoNote(){if($('mDemo'))return;try{sessionStorage.setItem('pixeloria.demoNote','1');}catch(e){}
+  const was=S.paused,film=typeof TV!=='undefined'&&TV.on&&TV.play;S.paused=true;if(film)TV.play=false;
+  const site=/\/game\/(index\.html)?$/.test(location.pathname),m=document.createElement('div');m.className='modal show';m.id='mDemo';m.style.zIndex=55;
+  m.innerHTML='<div class="mbox pnl"><div class="mt ol">🧪 THIS IS THE DEMO</div><div class="ol dmT">Play PIXELORIA without a wallet.<p>• Your progress stays in this browser only: nothing is saved on the server and nothing counts on the leaderboards.</p><p>• You start with 2,000,000 pretend MAGIC FIRE: try a x10 summon!</p><p>• Nothing can be withdrawn or bought. MAGIC FIRE, Medals and sales here are pretend.</p></div><div class="dmB"><button class="btn sbtn ol" id="dmP" style="background:#3fbf5a">PLAY THE DEMO</button>'+(site?'<button class="btn sbtn ol" id="dmR" style="background:#7b5cff">PLAY FOR REAL</button>':'')+'</div></div>';
+  game.appendChild(m);const go=()=>{m.remove();if(film)TV.play=true;S.paused=was;sfx('tap');};
+  $('dmP').onclick=go;if(site)$('dmR').onclick=()=>{location.href='../#play';};}
 function premPromo(){let tries=0;const go=()=>{if(S.noSave)return;
   const pk=window.Packs?Packs.promo():false; // every time the game opens: the pre-sale ad (Pioneer, Starter and Warrior Packs) while one is for sale
   if(pk==='wait'||document.querySelector('.modal.show')||SUMC.on||TV.on){if(++tries<300)setTimeout(go,1000);return;}
@@ -3210,6 +3231,7 @@ const loaded=loadGame();
 if(stageOf(S.wave)>STAGES)S.wave=LOOP_WAVE; // old saves past the last stage (the old ENDLESS mode)
 // a new player starts with one free random RARE hero
 if(!loaded){const rs=Object.keys(HEROES).filter(k=>HEROES[k].rar==='R'),k=rs[Math.floor(Math.random()*rs.length)];S.owned={[k]:1};S.team=[k];}
+if(!loaded&&DEMO){const v=2e6;S.eco.game+=v;S.eco.T.bal-=v;S.eco.T.out+=v;} // the demo starts with enough pretend MAGIC FIRE for one x10 summon
 passCheck();hudLabels();sndLabel();
 buildTeam();spawnWave();loadSheets();loadBgs();
 toast(loaded?'💾 Progress loaded · STAGE '+worldOf(S.wave)+'-'+(((stageOf(S.wave)-1)%10)+1):'New game! Your free RARE hero: '+HEROES[S.team[0]].name);
@@ -3219,6 +3241,7 @@ cloudSync();
 if(S.eco.convertedNote){const v=S.eco.convertedNote;delete S.eco.convertedNote;setTimeout(()=>toast('🔄 Your old 🪙 gold and 💎 gems became '+fmtT(v)+' game-only ⚡ MAGIC FIRE'),2500);} // daily SORA pool at the local midnight reset
 if(loaded)idleRewards();
 mkTick();setInterval(mkTick,1000); // marketplace: sales while you were away, then every second
+if(DEMO&&!sessionStorage.getItem('pixeloria.demoNote'))demoNote();
 premPromo();
 if(!S.tut)startTut();
 let last=performance.now();
@@ -3347,14 +3370,14 @@ POOL ${fmtT(e.T.bal)}`;}
 </script>
 <script src="look/arena-rules.js?v=f7fb5d6a"></script>
 <script src="look/arena.js?v=d6b7ee09"></script>
-<script src="look/arena-shop.js?v=14f22ad3"></script>
+<script src="look/arena-shop.js?v=61e5a9e2"></script>
 <script src="look/farm-time.js?v=c0061d5b"></script>
 <script src="look/item-data.js?v=911de6c8"></script>
 <script src="look/item-win.js?v=1ddb4180"></script>
-<script src="look/goods.js?v=8afd2798"></script>
-<script src="look/items.js?v=72d955d5"></script>
+<script src="look/goods.js?v=0e54b2d2"></script>
+<script src="look/items.js?v=8ff9c989"></script>
 <script src="look/sol-pay.js?v=6b3e9c7d"></script>
-<script src="look/pioneer.js?v=e98a1499"></script>
-<script src="look/packs.js?v=e808ab2e"></script>
+<script src="look/pioneer.js?v=83514252"></script>
+<script src="look/packs.js?v=6d019a24"></script>
 </body>
 </html>

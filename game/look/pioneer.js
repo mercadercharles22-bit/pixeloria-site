@@ -6,7 +6,7 @@
 // and a pretend blockchain, so everything can be seen without any SOL. All pictures: tools/pioneer-art.mjs, baked by Pixelorama into look/pack-art/.
 (() => {
 const D = window.ArenaDraft, SH = window.ArenaShop, PAY = window.SolPay; if (!D?.kit || !SH || !PAY || !window.ItemWin) return console.warn('PIONEER PACK left out: something it needs is not loaded');
-const { el } = D.kit, DIR = 'look/pack-art/', mode = () => (BC.shop ? 'server' : SH.mode()), nap = (ms) => new Promise((r) => setTimeout(r, ms));
+const { el } = D.kit, DIR = 'look/pack-art/', mode = () => (BC.shop ? 'server' : DEMO ? 'out' : SH.mode()), nap = (ms) => new Promise((r) => setTimeout(r, ms));
 // The treasury's address is not shown and not written here, only its fingerprint (SHA-256). The server sends the address with an order; if it does not
 // fit the fingerprint, or the price is not the one on the page, the game refuses to pay
 const TREASURY = 'f0ce7e6c9402614f4080afe00a989d97c0d0b8b005f2befb6d12f7692c8b3f55', MOST = 1500000000, KEY = 'pixeloria.pioneer';

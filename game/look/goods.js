@@ -131,7 +131,7 @@ function stock() {
 }
 setInterval(() => {
   if (!X || X.mode() !== 'local') return; const i = loc.mine.find((z) => Date.now() - z.born > 60e3); if (!i) return; loc.mine = loc.mine.filter((z) => z !== i); const all = i.p * (i.t === 'shard' ? i.n : 1), v = all - Math.ceil(all * FEE);
-  S.eco.game += v; loc.hist.unshift({ ...thing(i), sold: true, paid: true, p: v, who: 'TORA' }); local(); saveGame(); sfx('cash'); toast('🏪 SOLD (TEST): ' + mkName(i) + ' · +' + fmtT(v) + ' ⚡'); if (sel?.no === i.id && how === 'mine') close(); X.draw();
+  S.eco.game += v; loc.hist.unshift({ ...thing(i), sold: true, paid: true, p: v, who: 'TORA' }); local(); saveGame(); sfx('cash'); toast('🏪 SOLD (' + (DEMO ? 'DEMO' : 'TEST') + '): ' + mkName(i) + ' · +' + fmtT(v) + ' ⚡'); if (sel?.no === i.id && how === 'mine') close(); X.draw();
 }, 5000);
 
 window.PxGoods = {

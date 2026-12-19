@@ -133,7 +133,7 @@ const tap = (f) => () => { f(); ask = false; selling = 0; sfx('tap'); render(); 
 function render() {
   if (!box) return; const key = [page, slot, rar, sort, mine].join(), top = seen === key ? $('itG')?.scrollTop || 0 : 0; seen = key; box.innerHTML = ''; put = (h) => { const e = el(h); box.append(e); return e; };
   if (page === 'spy') return spyPage();
-  put(pic('head', 0, 'position:absolute;left:0;top:0').replace('"pic', '"wd pic')); label(16, 10, 'ITEMS', '#ffd84a', 'p16', box); if (mode() === 'local') label(102, 12, 'TEST', '#ff9a3d', '', box);
+  put(pic('head', 0, 'position:absolute;left:0;top:0').replace('"pic', '"wd pic')); label(16, 10, 'ITEMS', '#ffd84a', 'p16', box); if (mode() === 'local') label(102, 12, DEMO ? 'DEMO' : 'TEST', '#ff9a3d', '', box);
   for (const [p, n, i, x, w] of [['bag', 'MY ITEMS', 'bag', 150, 150], ['chest', 'CHEST', 'chest', 302, 118], ['market', 'MARKET', 'sale', 422, 130]]) { const b = button(x, 0, w, 42, sg(i) + n, page === p ? 'gold' : 'violet', () => { if (busy) return; if (p === 'market') openShop(); else if (page !== p) go(p); }, box); b.classList.add('tab'); b.id = 'itT-' + p; }
   put(`<div style="${at(556, 1)}width:176px;height:40px">${art('purse', 0, at(0, 0))}${art('sign', 5, at(10, 7))}<div class="at p16" style="right:14px;top:10px;color:#ffd84a">${price(ecoBal())}</div></div>`); put(SH.purse('left:738px;top:1px'));
   button(900, 0, 54, 42, mi('x'), 'grey', close, box).id = 'itX';
@@ -439,7 +439,7 @@ async function pay(i) {
 function sold(i) { document.querySelectorAll('#mMkt .mc').forEach((c) => { if (c.dataset.id === String(i.id)) { c.insertAdjacentHTML('beforeend', '<div class="mcStamp"></div>'); c.classList.add('gone'); } }); setTimeout(() => { if (!busy && shopOn()) drawShop(true); if (mode() === 'server') market(true); }, 1100); }
 // this PC only: made-up sellers, and somebody who buys what is offered after a minute
 function stock() { const N = ['MIKAN', 'BLUEFOX', 'KENJI', 'LUNA', 'TORA', 'PIP']; while (loc.shop.length < 24) { const i = X.open(); if (Math.random() < .35) { const z = LIST.filter((q) => q.rar in SHINE), q = z[Math.floor(Math.random() * z.length)], any = ([a, b]) => a + Math.floor(Math.random() * (b - a + 1)); Object.assign(i, { k: q.k, v: any(X.mainRange(q)), tv: any(X.traitRange(q.rar, i.t)) }); } /* a test market shows everything */ const f = IR[BY[i.k].rar].fair * (.4 + Math.random()); loc.shop.unshift({ id: 'x' + loc.id++, ...i, p: STEPS.find((v) => v >= f), who: N[Math.floor(Math.random() * N.length)], me: false }); } shop = loc.shop; keepLocal(); }
-setInterval(() => { if (mode() !== 'local') return; const i = loc.items.find((q) => q.p && Date.now() - q.at > 60e3); if (!i) return; loc.items = loc.items.filter((q) => q !== i); const v = i.p * (1 - X.FEE); S.eco.game += v; loc.hist.unshift({ sold: true, k: i.k, p: v, paid: true, who: 'TORA' }); take(loc); saveGame(); sfx('cash'); if (!shopOn()) toast('🏪 SOLD (TEST): ' + BY[i.k].n + ' · +' + price(v) + ' ⚡'); paint(); }, 5000);
+setInterval(() => { if (mode() !== 'local') return; const i = loc.items.find((q) => q.p && Date.now() - q.at > 60e3); if (!i) return; loc.items = loc.items.filter((q) => q !== i); const v = i.p * (1 - X.FEE); S.eco.game += v; loc.hist.unshift({ sold: true, k: i.k, p: v, paid: true, who: 'TORA' }); take(loc); saveGame(); sfx('cash'); if (!shopOn()) toast('🏪 SOLD (' + (DEMO ? 'DEMO' : 'TEST') + '): ' + BY[i.k].n + ' · +' + price(v) + ' ⚡'); paint(); }, 5000);
 
 /* ---------- ways in ---------- */
 const count = (k) => worn().filter((i) => i.h === k).length;
