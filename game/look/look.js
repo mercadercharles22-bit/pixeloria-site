@@ -7,7 +7,7 @@ const DIR = 'look/art/', W = 144, H = 112, OX = 58, OY = 101; // one frame of a 
 const ORDER = ['ren', 'mika', 'taro', 'kai', 'yuki', 'kuro', 'goro', 'aka', 'sora', 'rin', 'hikari', 'ryu'], ELS = ['fire', 'water', 'wind', 'light', 'dark'], RARS = ['R', 'E', 'L', 'M'];
 const HEADX = { taro: 61, goro: 61 }, TOP = { ren: 23, aka: 20, ryu: 24, kuro: 26, taro: 37, goro: 28, kai: 32, rin: 33, mika: 33, hikari: 14, yuki: 27, sora: 28 }; // centre of the head (y 48 on every model) and the highest pixel, in frame 0
 const IM = {}, im = (n) => { if (IM[n]) return IM[n]; const i = new Image(); i.src = DIR + n + '.png'; return (IM[n] = i); }, ok = (i) => i.complete && i.naturalWidth > 0;
-for (const k of ORDER) im('a-' + k); for (const n of ['u-faces', 'u-ring', 'g-boss', 'g-band']) im(n);
+for (const k of ORDER) im('a-' + k); for (const n of ['u-faces', 'u-ring', 'g-boss', 'g-band', 'u-level', 'u-level-f']) im(n);
 const on = (k) => !!IM['a-' + k] && ok(IM['a-' + k]);
 const tall = (k) => (on(k) ? OY - TOP[k] : 54); // how high the hero reaches above its feet
 const cv = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
@@ -78,7 +78,7 @@ function stand(g, k, x, y, f, s = 1) { if (!on(k)) return false; g.imageSmoothin
 // head and shoulders, cut to a box: the middle of the head sits at (cx, cy) of it
 function bust(g, k, x, y, w, h, cx = w / 2, cy = h / 2, f = 0, s = 1) { if (!on(k)) return false; const hx = HEADX[k] || 60; g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.imageSmoothingEnabled = false; g.drawImage(fr(k, f), Math.round(x + cx - hx * s), Math.round(y + cy - 48 * s), W * s, H * s); g.restore(); return true; }
 // canvases that keep breathing while they are on screen: <canvas class="lkLive" data-k="ryu" data-o="phase">
-function alive() { const t = performance.now() / 1000; for (const c of document.querySelectorAll('canvas.lkLive')) { const k = c.dataset.k; if (!on(k) || !c.offsetParent) continue; const win = +c.dataset.w || 0, f = win && t * 1000 < win ? 30 + Math.floor(t * 7) % 4 : idle(t + (+c.dataset.o || 0)); if (c.__f === f) continue; c.__f = f; const g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height); stand(g, k, +c.dataset.x || 40, +c.dataset.y || c.height - 3, f); } }
+function alive() { const t = performance.now() / 1000; for (const c of document.querySelectorAll('canvas.lkLive')) { const k = c.dataset.k; if (!on(k) || !c.offsetParent || c.__own) continue; const win = +c.dataset.w || 0, f = win && t * 1000 < win ? 30 + Math.floor(t * 7) % 4 : idle(t + (+c.dataset.o || 0)); if (c.__f === f) continue; c.__f = f; const g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height); stand(g, k, +c.dataset.x || 40, +c.dataset.y || c.height - 3, f); } }
 setInterval(alive, 70);
 const live = (k, w, h, x, y, css = '') => `<canvas class="lkLive" width="${w}" height="${h}" data-k="${k}" data-x="${x}" data-y="${y}" data-o="${(ORDER.indexOf(k) * .37).toFixed(2)}" style="width:${w * 2}px;height:${h * 2}px;${css}"></canvas>`;
 // the info card's moving portrait
@@ -129,11 +129,45 @@ function tag(id, t, c = '') { const b = document.getElementById(id); if (!b) ret
 const el = (e) => '<i class="lkE ' + e + '"></i>';
 // the hero page: the hero on its element's stage, what it is, its skill
 function sheet(k, { own, st, d, E, B }) { const P = own && window.PxItems, sk = d.skill.m * (1 + gearOf(k, 'skill')), r = RAR[d.rar], row = (i, h, c = '') => '<div class="r" style="top:' + (P ? 4 + Math.round(i * 20) : 6 + i * 22) + 'px;' + c + '">' + h + '</div>', weak = Object.keys(BEATS).find((e) => BEATS[e] === d.elem);
-  return ic('<div class="hdA inset ol' + (P ? ' gear' : '') + '"><div class="st" style="background-position-x:' + -152 * ELS.indexOf(d.elem) + 'px">' + live(k, 76, 98, 38, 88) + '</div><div class="tmw"></div>' +
+  return ic('<div class="hdA inset ol' + (P ? ' gear' : '') + '"><div class="st" style="background-position-x:' + -152 * ELS.indexOf(d.elem) + 'px"><canvas class="lkLv" width="76" height="88"></canvas>' + live(k, 76, 98, 38, 88) + '<canvas class="lkLv f" width="76" height="88"></canvas><span class="lvT ol"></span></div><div class="tmw"></div>' +
     row(0, d.name, "font-family:'Press Start 2P',monospace;color:" + r.c) + row(1, d.title, 'color:#cfc8ff') + row(2, r.n, 'color:' + r.c) + row(3, el(d.elem) + E.n, 'color:' + E.c) + row(4, (d.melee ? 'MELEE' : 'RANGED') + (d.heal ? ' · HEALER' : '')) +
-    row(5.2, '❤<span style="color:#7dff8a">' + fmtT(st.hp) + '</span>') + row(6.2, '⚔<span style="color:#ffc46a">' + fmtT(Math.round(st.atk)) + '</span>') + row(7.4, 'BEATS ' + el(BEATS[d.elem]), 'color:#8fe0a0') + row(8.6, 'WEAK TO ' + el(weak), 'color:#ff9aa4') + (P ? '<button class="btn ol gearB" data-k="' + k + '">' + P.sign('bag') + 'ITEMS ' + P.count(k) + '/6</button>' : '') + '</div>' +
+    row(5.2, '❤<span class="sv hp" style="color:#7dff8a">' + fmtT(st.hp) + '</span>') + row(6.2, '⚔<span class="sv atk" style="color:#ffc46a">' + fmtT(Math.round(st.atk)) + '</span>') + row(7.4, 'BEATS ' + el(BEATS[d.elem]), 'color:#8fe0a0') + row(8.6, 'WEAK TO ' + el(weak), 'color:#ff9aa4') + (P ? '<button class="btn ol gearB" data-k="' + k + '">' + P.sign('bag') + 'ITEMS ' + P.count(k) + '/6</button>' : '') + '</div>' +
     '<div class="hdS inset ol"><i class="k" style="background-position-x:' + -64 * ORDER.indexOf(k) + 'px"></i><div class="a">SKILL DAMAGE</div><div class="b" style="color:#ffe08a">x' + d.skill.m + ' ATK</div><div class="c">' + fmtT(Math.round(st.atk * sk)) + '</div><div class="n" style="color:' + d.skill.c + '">' + d.skill.n + '</div><div class="d">' + (SK_INFO[d.skill.fx] || '') + '</div><div class="w">+30% VS ' + el(BEATS[d.elem]) + '<span style="color:' + B.c + '">' + B.n + '</span></div></div>' +
     (own ? '<div class="trks"></div>' : '<div class="lkNo inset ol">You do not have ' + d.name + ' yet.<br>Summon to find this hero.<br><button class="btn ol">SUMMON</button></div>')); }
+// a page that was built aside goes into the one on screen: only what differs is touched, so pictures, buttons and moves that stay the same go on
+function morph(a, b) { const A = [...a.childNodes], B = [...b.childNodes];
+  B.forEach((n, i) => { const o = A[i]; if (!o) return void a.append(n);
+    if (o.nodeName !== n.nodeName || (n.nodeName === 'CANVAS' && o.outerHTML !== n.outerHTML)) return void o.replaceWith(n); // a canvas for another hero starts empty
+    if (n.nodeName === 'CANVAS' && !/lkL/.test(n.className)) { const g = o.getContext('2d'); g.clearRect(0, 0, o.width, o.height); g.drawImage(n, 0, 0); } // a portrait is drawn once, the live hero and the light draw themselves
+    if (n.nodeType !== 1) { if (o.nodeValue !== n.nodeValue) o.nodeValue = n.nodeValue; return; }
+    for (const { name } of [...o.attributes]) if (!n.hasAttribute(name)) o.removeAttribute(name); for (const { name, value } of n.attributes) if (o.getAttribute(name) !== value) o.setAttribute(name, value);
+    if (o.onclick !== n.onclick) o.onclick = n.onclick; morph(o, n); });
+  for (const o of A.slice(B.length)) o.remove(); if (a.id && a.contains(document.activeElement)) document.activeElement.blur(); } // the pressed button keeps no focus, as before: Space or Enter must not spend again
+
+/* ---------- LEVEL UP on the hero page ----------
+   The hero flashes, hops and cheers in a column of light; the new numbers jump and say how much came on top. The light is drawn in tools/level-art.mjs: u-level.png behind
+   the hero, u-level-f.png in front, 16 frames at 20 a second. Every press lights its own, and the ones before it play to their end: quick presses add up instead of cutting each other off. */
+const LV = { n: 16, ms: 50, hop: [2, 4, 4, 3, 1], runs: [], k: '', was: null, from: 0, key: '', raf: 0, say: false }, CALM = matchMedia('(prefers-reduced-motion: reduce)');
+function levelUp(k, was) { if (LV.k !== k || !LV.runs.length) Object.assign(LV, { k, was, runs: [], from: performance.now() });
+  LV.runs.push({ at: 0, soft: LV.runs.length > 0 }); LV.runs = LV.runs.slice(-4); LV.say = true; LV.raf ||= requestAnimationFrame(lvDraw); return true; } // the page is filled first: the light starts in the same picture as the new numbers
+function lvDraw(t) { LV.raf = 0; const st = document.querySelector('#hd .st'), c = st?.querySelector('.lkLive'); if (!c) return void (LV.runs = []);
+  const G = [...st.querySelectorAll('.lkLv')].map((q) => q.getContext('2d')), k = LV.k; for (const r of LV.runs) r.at ||= t; LV.runs = LV.runs.filter((r) => t - r.at < LV.n * LV.ms);
+  if (!LV.runs.length || c.dataset.k !== k || !c.offsetParent) { LV.runs = []; LV.key = ''; for (const g of G) g.clearRect(0, 0, 76, 88); c.__own = false; c.__f = -1; return alive(); }
+  if (LV.say) { LV.say = false; lvSay(st); } LV.raf = requestAnimationFrame(lvDraw); if (CALM.matches) return;
+  const F = LV.runs.map((r) => Math.floor((t - r.at) / LV.ms)), pose = 30 + Math.floor((t - LV.from) / 110) % 4, key = F + '|' + pose + LV.runs.at(-1).at; if (key === LV.key) return; LV.key = key; c.__own = true;
+  G.forEach((g, n) => { const i = IM[n ? 'u-level-f' : 'u-level']; g.clearRect(0, 0, 76, 88); if (ok(i)) for (const f of F) g.drawImage(i, f * 76, 0, 76, 88, 0, 0, 76, 88); });
+  const f = F.at(-1), soft = LV.runs.at(-1).soft, g = c.getContext('2d'), h = fr(k, pose), y = 88 - Math.min(LV.hop[f] || 0, 88 - tall(k)); g.clearRect(0, 0, c.width, c.height); g.imageSmoothingEnabled = false; // a tall crown must not leave the canvas
+  if (!f && !soft) return put(g, flat(h, '#ffffff'), 38, y); // white for one frame, but only on the first of many presses
+  if (f < 7) put(g, rarOutline(h, f < 4 ? '#fff4bc' : '#ffd84a'), 38, y); put(g, h, 38, y); if (f < 2) { g.globalAlpha = .4; put(g, flat(h, '#fff4bc'), 38, y); g.globalAlpha = 1; } }
+const STEP = (L, ms) => [L.map(([offset, y, more]) => ({ offset, transform: y ? 'translateY(' + y + 'px)' : 'none', easing: 'step-end', ...more })), ms]; // moves in whole art pixels, like the art
+const lvNum = (n) => '+' + (n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e4 ? Math.floor(n / 1e3) + 'K' : n.toLocaleString());
+function lvSay(st) { const A = st.parentNode, T = document.querySelector('#hd .trk'), now = heroStats(LV.k), lv = S.owned[LV.k], again = LV.runs.length > 1, W1 = { color: '#ffffff' }, ON = { opacity: 1 };
+  const jump = (e) => e?.animate(...STEP([[0, -4, W1], [.2, -6, W1], [.45, -2, W1], [.65, 0, W1], [1, 0, W1]], 260));
+  const tag = st.querySelector('.lvT'); tag.textContent = 'LV ' + lv; tag.animate(...STEP([[0, again ? -2 : 6, ON], [.06, -4, ON], [.14, -2, ON], [.2, 0, ON], [.9, 0, { opacity: .5 }], [1, 0, { opacity: 0 }]], 900));
+  for (const [s, a, b] of [['hp', LV.was.hp, now.hp], ['atk', Math.round(LV.was.atk), Math.round(now.atk)]]) { const e = A.querySelector('.sv.' + s); jump(e); if (b <= a) continue; // how much since the first of these presses
+    const p = document.createElement('span'); p.className = 'lvP ol'; p.textContent = lvNum(b - a); e.parentNode.append(p); p.animate(...STEP([[0, again ? -2 : 4, ON], [.06, again ? -4 : 0, ON], [.12, -2, ON], [.2, 0, ON], [.9, 0, { opacity: .5 }], [1, 0, { opacity: 0 }]], 900)).onfinish = () => p.remove(); }
+  jump(document.querySelector('#hl .sel .l')); jump(T?.querySelector('.tv')); const i = T?.querySelector('.tb i'), cap = maxLv(LV.k); i?.animate([{ width: (lv - 1) / cap * 100 + '%', filter: 'brightness(1.9)' }, { width: lv / cap * 100 + '%', filter: 'brightness(1.9)' }], { duration: 220, easing: 'steps(4)' }); }
+
 // one world on the stage map
 const CROP = [-250, -220, -230];
 function world(W, wi) { const n = S.team.length, need = WORLD_NEED[wi];
@@ -148,5 +182,5 @@ function bustCv(k, i, n) { const c = cv(n > 1 ? 46 : 70, 62); bust(c.getContext(
 
 // once the sheets are here, whatever was drawn with the old art is drawn again
 Promise.all(Object.values(IM).map((i) => i.decode().catch(() => {}))).then(() => { TINT.ko2 = 'grayscale(.75) brightness(.6)'; if (typeof buildCards === 'function' && S.heroes) buildCards(); });
-return { on, tall, back, hero, bars, foeBar, boss, band, portrait, stand, bust, live, inspect, film, actor, menu, tag, snug, arena, cardHp, word, fit, EVEN, el, sheet, world, bossPic, moon, bustCv, fr, W, H, OX, OY, DIR, ORDER, ELS, RARS, barAt };
+return { on, tall, back, hero, bars, foeBar, boss, band, portrait, stand, bust, live, alive, morph, levelUp, inspect, film, actor, menu, tag, snug, arena, cardHp, word, fit, EVEN, el, sheet, world, bossPic, moon, bustCv, fr, W, H, OX, OY, DIR, ORDER, ELS, RARS, barAt };
 })();

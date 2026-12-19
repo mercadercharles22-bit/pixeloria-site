@@ -141,6 +141,9 @@ canvas.lkFace{image-rendering:pixelated}
 .hdA{position:absolute;left:544px;top:48px;width:348px;height:236px;box-sizing:border-box}
 .hdA .st{position:absolute;left:4px;top:4px;width:152px;height:176px;background:url(art/u-stage.png) 0 0/760px 176px}
 .hdA .st canvas{position:absolute;left:0;top:-20px;background:none;box-shadow:none}
+.hdA .st .lkLv{top:0;width:152px;height:176px;pointer-events:none}.hdA .st .lkLv:not(.f){mix-blend-mode:screen}
+.hdA .st .lvT{position:absolute;left:0;right:0;top:152px;text-align:center;font-family:'Press Start 2P',monospace;color:#ffe27a;opacity:0;pointer-events:none}
+.hdA .sv{display:inline-block}.lvP{position:absolute;left:100%;opacity:0;top:0;margin-left:8px;color:#b8ffa8}
 .hdA .tmw .btn{position:absolute;left:4px;top:184px;width:152px;height:40px}
 .hdA .r{position:absolute;left:166px;white-space:nowrap;line-height:20px;height:20px}
 .hdA .r .lkE{margin:-6px 2px -4px -2px}.hdA .r .is{vertical-align:-3px;margin-right:6px}

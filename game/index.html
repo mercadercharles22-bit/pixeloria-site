@@ -486,7 +486,7 @@ b{font-weight:700}
 #devP .is{width:9px;height:9px;vertical-align:-1px}
 #devP .ii{width:16px;height:16px;margin:-4px 1px -3px 0}
 </style>
-<link rel="stylesheet" href="look/look.css?v=401132e5">
+<link rel="stylesheet" href="look/look.css?v=4f05cf97">
 </head>
 <body>
 <canvas id="side" aria-hidden="true"></canvas>
@@ -614,7 +614,7 @@ b{font-weight:700}
   </div>
 </div>
 
-<script src="look/look.js?v=d9ba23c8"></script>
+<script src="look/look.js?v=4a7ebf0b"></script>
 <script>
 // On the website (the game lives in its game/ folder) the game needs a wallet: Play for Free connects one and keeps its
 // address in this browser ('pixeloria.wallet'). Without one, go back to the site's Connect Wallet window (index.html#play).
@@ -1888,7 +1888,7 @@ $('rankB').onclick=openRanks;
    moment (never in an Arena match, a summon, a chest opening, a Pioneer payment or a cloud save; a window or the Arena
    screen holds it back for 3 minutes at most), counts down 10 seconds, saves to the cloud and loads the new game.
    On localhost nothing happens unless ?updTest=1, which pretends a new version is out after 5 seconds. */
-const GAME_VER='833b2fc47d59';
+const GAME_VER='a818551800bc';
 const RELOAD_ALL=1;   // raise this and publish to send every open game the newest page, even with nothing else changed
 const UPD={next:null,since:0,left:0,el:null,tries:+(sessionStorage.getItem('pixeloria.updTries')||0)};
 function updHard(){return !!((window.ArenaDraft?.A?.on&&ArenaDraft.A.M)||(typeof SUMC!=='undefined'&&SUMC.on)||$('itGot')||window.Pioneer?.coming||window.Packs?.coming||CLOUD.busy);}
@@ -2638,15 +2638,17 @@ function premPromo(){let tries=0;const K='pixeloria.promoDay',day=new Date().toD
 // heroes: grid of all 12 + a detail panel for the selected one
 let heroSel=null;
 function openHeroes(){teamSnap=S.team.join();if(!heroSel||!S.owned[heroSel])heroSel=S.team[0];renderHeroes();$('mHero').classList.add('show');}
-function renderHeroes(){const l=$('hl');l.innerHTML='';
+// both parts are built aside, then only what changed goes into the page (LOOK.morph): the hero, the buttons and the light of a LEVEL UP stay, nothing blinks
+function renderHeroes(){const l=$('hl').cloneNode(false);
   Object.keys(HEROES).forEach(k=>{const d=HEROES[k],own=S.owned[k],c=document.createElement('div');
     c.className='hc'+(S.team.includes(k)?' in':'')+(k===heroSel?' sel':'')+(own?'':' no');
     const canStar=own&&(S.stars[k]||0)<5&&(S.dupes[k]||0)>=starNeed(k);
     c.innerHTML=ic(`<canvas width="60" height="60"></canvas><i class="f ${d.rar}"></i><i class="s"></i>${LOOK.el(d.elem)}<div class="n ol">${d.name}</div><div class="l ol">${own?'LV'+own+starStr(k):''}</div>${canStar?'<span class="up" title="STAR UP is ready"></span>':''}`);
     portrait(k,c.querySelector('canvas'));
     c.onclick=()=>{heroSel=k;renderHeroes();};l.appendChild(c);});
-  renderDetail();}
-function renderDetail(){const k=heroSel,el=$('hd');if(!k){el.innerHTML='';return;}
+  LOOK.morph($('hl'),l);renderDetail();}
+function renderDetail(){const el=$('hd').cloneNode(false);fillDetail(el);LOOK.morph($('hd'),el);LOOK.alive();}
+function fillDetail(el){const k=heroSel;if(!k)return;
   const d=HEROES[k],own=S.owned[k],st=heroStats(k),inT=S.team.includes(k),E=ELEM[d.elem],B=ELEM[BEATS[d.elem]],sr=S.stars[k]||0,a=S.eco.asc[k]||0;
   el.innerHTML=LOOK.sheet(k,{own,st,d,E,B});
   if(!own){el.querySelector('.lkNo .btn').onclick=()=>{$('mHero').classList.remove('show');openShop('SUMMON');};return;}
@@ -2660,7 +2662,7 @@ function renderDetail(){const k=heroSel,el=$('hd');if(!k){el.innerHTML='';return
   // 1. LEVEL — tokens
   const c=lvCost(k),cap=maxLv(k),lvMax=own>=cap,capped=lvMax&&cap<100;
   track('#7dff8a','LEVEL','LV '+own+' / '+cap,`<div class="tb"><i style="width:${Math.min(1,own/cap)*100}%;background:${capped?'#ce4af9':'#3fbf5a'}"></i></div>`,
-    capped?'<span style="color:#e3a6ff">ASCEND TO GO PAST LV '+cap+'</span>':'+8% STATS EACH',[btn(capped?'🔒 NEED<br>ASCEND':lvMax?'MAX LEVEL':'LEVEL UP<br>⚡'+fmtT(c),capped?'#6b4a8a':'#3fbf5a',lvMax||ecoBal()<c,()=>levelUp(k))]);
+    capped?'<span style="color:#e3a6ff">ASCEND TO GO PAST LV '+cap+'</span>':'+8% STATS EACH',[btn(capped?'🔒 NEED<br>ASCEND':lvMax?'MAX LEVEL':'LEVEL UP<br>⚡'+fmtT(c),capped?'#6b4a8a':'#3fbf5a',lvMax||ecoBal()<c,()=>{const was=heroStats(k);return levelUp(k)&&LOOK.levelUp(k,was);})]);
   // 2. STAR UP — duplicates
   const need=starNeed(k),stMax=sr>=5;
   track('#ffd84a','★STAR UP','STAR '+sr+' / 5',pips(sr,'#ffd84a'),
