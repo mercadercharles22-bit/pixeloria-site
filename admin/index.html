@@ -56,8 +56,8 @@ td.det{white-space:normal;text-align:left;background:var(--panel);padding:14px 1
 <main>
   <div id="gate"><p id="gateT">Checking your wallet...</p><div class="bar" id="gateB"></div></div>
   <div id="app" hidden>
-    <section id="pio"><h2>Pioneer Pack buyers</h2><div class="nums" id="pioN"></div>
-      <div class="tw"><table><thead><tr><th>No.</th><th>Username</th><th>Wallet</th><th>Paid</th><th>When</th><th>Pack</th><th>Payment</th></tr></thead><tbody id="pioR"></tbody></table></div>
+    <section id="pio"><h2>Hero Packs</h2><div class="bar" id="pioT" role="group" aria-label="Which pack"></div><div class="nums" id="pioN"></div>
+      <div class="tw"><table><thead><tr><th>Pack</th><th>Username</th><th>Wallet</th><th>Paid</th><th>When</th><th>Delivered</th><th>Payment</th></tr></thead><tbody id="pioR"></tbody></table></div>
       <div class="bar" style="margin-top:12px"><button id="pioC">Download buyers CSV</button></div></section>
     <section id="eco" class="viz"><h2>MAGIC FIRE: earning and spending</h2><div class="nums" id="ecoN"></div><div class="charts" id="ecoC"></div></section>
     <section id="mkt" class="viz"><h2>Marketplace</h2><div class="nums" id="mktN"></div><div class="charts" id="mktC"></div></section>
@@ -197,22 +197,33 @@ function detail(p,f){const r=el('tr'),c=el('td',undefined,'det');c.colSpan=COLS.
     for(const [t,a,ask] of A){const x=el('button',t);x.onclick=async()=>{if(ask&&!confirm(ask))return;x.disabled=true;try{const m=await(a==='name'?PXCloud.resetUsername(p.wallet):PXCloud.review(p.wallet,a));await load();$('state').textContent=(p.name||p.wallet.slice(0,6))+': '+m;}catch(e){x.disabled=false;$('state').textContent='Failed: '+(e.message||e);}};b.append(x);}
     c.append(b);}
   return r;}
-// the Pioneer Packs that were paid for (pioneer_list in supabase/pioneer.sql)
-let buyers=[];const sol=n=>+n.toFixed(4)+' SOL';
-async function packs(){let st;const note=t=>{const r=el('tr'),c=el('td',t,'det');c.colSpan=7;r.append(c);$('pioR').replaceChildren(r);};
-  try{[buyers,st]=await Promise.all([PXCloud.pioneerList(),PXCloud.pioneerState()]);}catch(e){return note('Could not load the buyers: '+(e.message||e));}
-  const sum=buyers.reduce((a,p)=>a+p.sol,0);
-  $('pioN').replaceChildren(...[['Sold',buyers.length+' of '+st.stock],['Left',st.free],['Price now',sol(st.price/1e9)],['SOL received',sol(sum)],['80% for the treasury',sol(sum*.8)],['20% for development',sol(sum*.2)],['Packs delivered',buyers.filter(p=>p.delivered).length]].map(([l,v])=>{const d=el('div');d.append(el('b',v),l);return d;}));
-  if(!buyers.length)return note('Nobody has bought a Pioneer Pack yet. Buyers show up here by themselves.');
-  $('pioR').replaceChildren(...buyers.map(p=>{const r=el('tr',undefined,'r'),a=el('a','see it');a.href='https://solscan.io/tx/'+encodeURIComponent(p.sig);a.target='_blank';a.rel='noopener';const l=el('td'),w=el('td',p.wallet.slice(0,6)+'...'+p.wallet.slice(-4));w.title=p.wallet;l.append(a);
-    r.append(el('td','#'+p.no),el('td',p.name||'no name yet',p.name?'':'none'),w,el('td',sol(p.sol)),el('td',new Date(p.paid_at).toLocaleString()),el('td',p.delivered?'delivered':'on launch day',p.delivered?'fine':''),l);return r;}));}
+// the packs that were paid for: Pioneer (pioneer_list in supabase/pioneer.sql), Starter and Warrior (pack_list in supabase/packs.sql)
+const PACKS=[['pioneer','Pioneer','#ffc93c'],['starter','Starter','#4fd35c'],['warrior','Warrior','#ff5a78']];
+let buyers=[],packSt={},packErr=[],tab='all';const sol=n=>+n.toFixed(4)+' SOL',packName=k=>PACKS.find(p=>p[0]===k)[1];
+async function packs(){const [pl,ps,kl,ks]=await Promise.allSettled([PXCloud.pioneerList(),PXCloud.pioneerState(),PXCloud.packList(),PXCloud.packState()]);
+  packErr=[pl,ps,kl,ks].filter(x=>x.status==='rejected').map(x=>x.reason?.message||String(x.reason));
+  const keep=ok=>buyers.filter(p=>ok(p.kind)),P=pl.status==='fulfilled'?pl.value.map(p=>({...p,kind:'pioneer'})):keep(k=>k==='pioneer'),K=kl.status==='fulfilled'?kl.value:keep(k=>k!=='pioneer');   // a list that did not load keeps what it showed
+  if(ps.status==='fulfilled')packSt.pioneer=ps.value;if(ks.status==='fulfilled')Object.assign(packSt,ks.value);
+  buyers=[...P,...K].sort((a,b)=>Date.parse(b.paid_at)-Date.parse(a.paid_at));packDraw();}
+function packDraw(){const of=k=>buyers.filter(p=>k==='all'||p.kind===k),L=of(tab),sum=L.reduce((a,p)=>a+p.sol,0),S=(tab==='all'?PACKS.map(p=>p[0]):[tab]).map(k=>packSt[k]),known=S.every(Boolean),add=q=>known?S.reduce((a,s)=>a+s[q],0):'?';
+  $('pioT').replaceChildren(...[['all','All packs'],...PACKS].map(([k,n,c])=>{const b=el('button',undefined,k===tab?'on':'');b.setAttribute('aria-pressed',k===tab);if(c){const i=el('i',undefined,'dot');i.style.background=c;b.append(i);}b.append(n+' ('+of(k).length+')');b.onclick=()=>{tab=k;packDraw();};return b;}));
+  const N=[['Sold',L.length+' of '+add('stock')],['Left',add('free')]];
+  if(tab!=='all')N.push(['Price now',known?sol(S[0].price/1e9):'?']);else N.push(['Buyers',new Set(L.map(p=>p.wallet)).size]);
+  N.push(['SOL received',sol(sum)],['80% for the treasury',sol(sum*.8)],['20% for development',sol(sum*.2)],['Packs delivered',L.filter(p=>p.delivered).length+' of '+L.length]);
+  $('pioN').replaceChildren(...N.map(([l,v])=>{const d=el('div');d.append(el('b',v),l);return d;}));
+  const note=(s,bad)=>{const r=el('tr'),c=el('td',s,'det'+(bad?' flag':''));c.colSpan=7;r.append(c);return r;};
+  const rows=L.map(p=>{const r=el('tr',undefined,'r'),a=el('a','see it'),l=el('td'),w=el('td',p.wallet.slice(0,6)+'...'+p.wallet.slice(-4)),k=el('td'),i=el('i',undefined,'dot');a.href='https://solscan.io/tx/'+encodeURIComponent(p.sig);a.target='_blank';a.rel='noopener';w.title=p.wallet;l.append(a);i.style.background=PACKS.find(x=>x[0]===p.kind)[2];k.append(i,packName(p.kind)+' #'+p.no);
+    r.append(k,el('td',p.name||'no name yet',p.name?'':'none'),w,el('td',sol(p.sol)),el('td',new Date(p.paid_at).toLocaleString()),el('td',p.delivered?'delivered':'on launch day',p.delivered?'fine':''),l);return r;});
+  if(packErr.length)rows.unshift(note('Could not load everything: '+[...new Set(packErr)].join(' · '),true));
+  else if(!L.length)rows.push(note(tab==='all'?'Nobody has bought a pack yet. Buyers show up here by themselves.':'Nobody has bought a '+packName(tab)+' Pack yet. Buyers show up here by themselves.'));
+  $('pioR').replaceChildren(...rows);}
 async function load(){clearTimeout(timer);packs();econ();
   try{D=await PXCloud.testers();$('gate').hidden=true;$('app').hidden=false;$('again').hidden=false;draw();$('state').textContent='Updated '+new Date().toLocaleTimeString()+' · refreshes every 30 s';}
   catch(e){if(!D)throw e;$('state').textContent='Could not refresh: '+(e.message||e);}
   timer=setTimeout(()=>document.hidden?(timer=setTimeout(load,30000)):load(),30000);}
 $('again').onclick=load;$('q').oninput=()=>draw();
 const save=(L,name)=>{const s=v=>'"'+String(v).replace(/"/g,'""')+'"',a=el('a');a.href=URL.createObjectURL(new Blob([L.map(r=>r.map(s).join(',')).join('\r\n')],{type:'text/csv'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);};
-$('pioC').onclick=()=>save([['no','username','wallet','sol','paid_at','delivered','payment'],...buyers.map(p=>[p.no,p.name||'',p.wallet,p.sol,p.paid_at,p.delivered?'yes':'no',p.sig])],'pixeloria-pioneers.csv');
+$('pioC').onclick=()=>save([['pack','no','username','wallet','sol','paid_at','delivered','payment'],...buyers.filter(p=>tab==='all'||p.kind===tab).map(p=>[p.kind,p.no,p.name||'',p.wallet,p.sol,p.paid_at,p.delivered?'yes':'no',p.sig])],'pixeloria-packs-'+tab+'.csv');
 $('csv').onclick=()=>{const L=[['username','wallet','status','joined','last_seen','minutes_played','best_wave','best_stage','earned','mints','tokens_now','shards','worth','heroes','saves','flags','invited_by','friends_invited','invite_earnings','arena_battles','arena_wins','arena_losses','arena_medals_won']];
   for(const p of view())L.push([p.name||'',p.wallet,p.dev?'dev':p.status,p.joined,p.seen,Math.round(p.played/60),p.best,stage(p.best),Math.floor(p.earned),p.mints,Math.floor(p.balance),p.shards,Math.floor(p.worth),Object.entries(p.owned).map(x=>x.join(' ')).join('; '),p.saves,flags(p).join('; '),p.inviter||'',p.invites||0,Math.floor(p.ref||0),fights(p),p.arena?p.arena.wins:0,p.arena?p.arena.losses:0,p.arena?p.arena.total:0]);
   save(L,'pixeloria-testers.csv');};
