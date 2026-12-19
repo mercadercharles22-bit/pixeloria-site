@@ -165,11 +165,12 @@ button.u:hover .spr,button.u:focus-visible .spr{filter:drop-shadow(0 0 0 #fff) d
 @keyframes dscene{to{background-position-x:calc(-1600px*var(--s))}}
 .dbody{padding:4px 4px 4px 20px;align-self:center}.dbody small{font:27px/1 var(--px);color:var(--c)}.dev h3{color:var(--c2);margin:2px 0 4px}.dbody p{color:var(--soft);font-size:16px;margin-bottom:12px}
 .dlinks{display:flex;gap:8px}.dlinks a{display:block;width:44px;height:44px;padding:6px}.dlinks img{display:block;width:32px;height:32px}.dlinks a:hover img{transform:translateY(-2px)}
-footer{--f:2;margin-top:-1px;padding:20px 0 calc(184px*var(--f));background:#1d0b1f url(assets/k/dawn.png) 50% 100%/calc(720px*var(--f)) auto repeat-x;image-rendering:pixelated}
+/* the picture ends just under the gate (its last 54 rows of water are cut off); mountain and gate stand to the right of the words */
+footer{--f:2;--x:69px;--low:94px;margin-top:-1px;padding:20px 0 calc(var(--low)*var(--f));background:linear-gradient(#1d0b1f,#1d0b1f8c 34%,#1d0b1f00 62%) 0 100%/100% calc(176px*var(--f)) no-repeat,url(assets/k/dawn.png) calc(50% + var(--x)*var(--f)) calc(100% + 54px*var(--f))/calc(720px*var(--f)) auto repeat-x #1d0b1f;image-rendering:pixelated}
 footer h2{margin-bottom:20px}
 footer .go{display:flex;flex-wrap:wrap;gap:12px}
 footer nav{display:flex;flex-wrap:wrap;gap:6px 20px;margin-top:20px;font:27px/1 var(--px)}footer nav a{color:#fff;text-decoration:none;text-shadow:0 2px 0 var(--ink)}footer nav a:hover{text-decoration:underline}
-footer small{display:block;margin-top:10px;font-size:14px;color:#f6dfe6}
+footer small{display:block;margin-top:10px;font-size:14px;color:#f6dfe6;text-shadow:0 1px 0 var(--ink),0 0 3px var(--ink)}
 
 /* Play: connect a wallet, the intro, the game */
 body.noscroll{overflow:hidden}
@@ -190,17 +191,17 @@ body.noscroll{overflow:hidden}
 @media (pointer:coarse) and (orientation:portrait) and (max-width:599px){.intro video{left:50%;top:50%;width:100vh;width:100dvh;height:100vw;max-width:none;transform:translate(-50%,-50%) rotate(90deg)}}
 
 @media (min-width:1900px) and (min-height:1000px){:root{--z:4}}
-@media (min-width:2200px){footer{--f:3}}
+@media (min-width:2200px){footer{--f:3;--x:100px}}
 @media (max-height:780px){:root{--z:2}.logo{--s:3}.say p{margin:12px 0 16px;font-size:20px}.hero{height:max(560px,100svh)}}
-@media (max-width:1160px){.top nav{gap:18px}.top .in{gap:18px}.row{gap:16px}.pack,.pack img,.packs .row .pack,.packs .row .pack img{width:200px}.pack img,.packs .row .pack img{height:288px}.devs{grid-template-columns:minmax(0,1fr)}}
-@media (max-width:900px){.ema{display:none}.invm{display:inline-flex!important;margin-top:14px}:root{--z:2}.top nav a:not(.w){display:none}.hero{height:max(680px,min(100svh,860px))}.hero::after{inset:0;background:linear-gradient(rgba(10,6,24,.55),rgba(10,6,24,0) 60%)}.say{left:24px;right:24px;width:auto;top:104px;transform:none;text-align:center}.logo{--s:3;margin:0 auto}.say .go{justify-content:center}.say p{max-width:22em;margin-inline:auto}.moon{left:calc(50% - 84px*var(--z))}.gate{left:calc(50% - 90px*var(--z))}.tip{left:0;right:0;text-align:center;bottom:calc(14px*var(--z))}
+@media (max-width:1160px){footer{--x:95px}.top nav{gap:18px}.top .in{gap:18px}.row{gap:16px}.pack,.pack img,.packs .row .pack,.packs .row .pack img{width:200px}.pack img,.packs .row .pack img{height:288px}.devs{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:900px){footer{--x:-130px}.ema{display:none}.invm{display:inline-flex!important;margin-top:14px}:root{--z:2}.top nav a:not(.w){display:none}.hero{height:max(680px,min(100svh,860px))}.hero::after{inset:0;background:linear-gradient(rgba(10,6,24,.55),rgba(10,6,24,0) 60%)}.say{left:24px;right:24px;width:auto;top:104px;transform:none;text-align:center}.logo{--s:3;margin:0 auto}.say .go{justify-content:center}.say p{max-width:22em;margin-inline:auto}.moon{left:calc(50% - 84px*var(--z))}.gate{left:calc(50% - 90px*var(--z))}.tip{left:0;right:0;text-align:center;bottom:calc(14px*var(--z))}
  .qs{grid-template-columns:minmax(0,1fr)}.packs,.ask{padding-top:90px}}
 @media (max-width:740px){.row{flex-direction:column;align-items:center;gap:34px}.pack.mid{margin:0;order:-1}.pack,.pack img,.packs .row .pack,.packs .row .pack img{width:300px}.pack img,.packs .row .pack img{height:432px}}
 /* no room between the buttons and the bridge: the gate would stand behind the text */
 @media (max-width:560px) and (max-height:760px),(min-width:561px) and (max-width:900px) and (max-height:859px){.gate{display:none}}
 @media (min-width:561px) and (max-width:900px) and (min-height:860px){.hero{height:940px}}
 @media (max-width:560px){html{scroll-padding-top:54px}body{font-size:16px}.wrap{padding:0 16px}.top{height:52px;margin-bottom:-52px;background-size:64px 52px}.top .in{height:42px;padding:0 10px;gap:8px}.top .home,.top .home img{width:102px;height:34px}.top nav{font-size:25px;margin-left:4px}.top .soc{display:none}.top .btn{--w:12px;font-size:24px;line-height:16px}.lang-list{top:46px}
- .say{left:16px;right:16px;top:76px}.logo{--s:2}.say p{font-size:19px}h2{font-size:46.667px}.btn.big{--w:20px;font-size:28px}footer{background-position-x:calc(50% - 220px)}.say .go{flex-wrap:nowrap;gap:8px}.say .btn.big{--w:16px;font-size:28px;line-height:22px;padding:0 0 4px}.say p{margin:8px 0 14px}.state{margin-top:12px}.lede{font-size:18px}.dev{grid-template-columns:minmax(0,1fr)}.dscene{margin:-9px -9px 0}.dbody{padding:16px 4px 4px}}
+ .say{left:16px;right:16px;top:76px}.logo{--s:2}.say p{font-size:19px}h2{font-size:46.667px}.btn.big{--w:20px;font-size:28px}footer{--x:-110px;--low:106px}.say .go{flex-wrap:nowrap;gap:8px}.say .btn.big{--w:16px;font-size:28px;line-height:22px;padding:0 0 4px}.say p{margin:8px 0 14px}.state{margin-top:12px}.lede{font-size:18px}.dev{grid-template-columns:minmax(0,1fr)}.dscene{margin:-9px -9px 0}.dbody{padding:16px 4px 4px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}.petal,.tip{display:none}}
 </style>
 </head>
