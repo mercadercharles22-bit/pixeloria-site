@@ -192,7 +192,7 @@ button.u:hover .spr,button.u:focus-visible .spr{filter:drop-shadow(0 0 0 #fff) d
 .packs{padding:120px 0 110px;background-color:#140a1c}.packs::before{content:"";position:absolute;inset:0;background:linear-gradient(rgba(16,6,20,.82),rgba(16,6,20,.62))}
 .row{display:flex;justify-content:center;align-items:flex-start;gap:34px;margin:54px 0 36px}
 .pack{margin:0;text-align:center;width:300px}.pack img{display:block;width:300px;height:432px;filter:drop-shadow(0 8px 0 rgba(0,0,0,.45))}
-.pack.mid{margin-top:-24px;position:relative}.pack.mid img{animation:glow 1.8s steps(6) infinite alternate}@keyframes glow{from{filter:drop-shadow(0 0 6px #ffc04acc)}to{filter:drop-shadow(0 0 24px #ffe27a)}}
+.packs .row .pack,.packs .row .pack img{width:252px}.packs .row .pack img{height:363px}.pack.mid{margin-top:-24px;position:relative}.pack.mid img{animation:glow 1.8s steps(6) infinite alternate}@keyframes glow{from{filter:drop-shadow(0 0 6px #ffc04acc)}to{filter:drop-shadow(0 0 24px #ffe27a)}}
 .pack figcaption{margin-top:16px;font-size:16px;color:var(--soft);line-height:1.45}.pack figcaption b{display:block;font:20px/1.6 var(--nu);color:var(--gold)}
 .buy{text-align:center}.buy p{max-width:36em;margin:18px auto 0;font-size:16px;color:var(--soft)}
 
@@ -238,12 +238,12 @@ body.noscroll{overflow:hidden}
 
 @media (min-width:1900px) and (min-height:1000px){:root{--z:4}}
 @media (max-height:780px){:root{--z:2}.logo{--s:3}.say p{margin:12px 0 16px;font-size:20px}.hero{height:max(560px,100svh)}}
-@media (max-width:1160px){.pickh{grid-template-columns:minmax(0,1fr)}.room{max-width:640px}.top nav{gap:18px}.top .in{gap:18px}.more{grid-template-columns:minmax(0,1fr)}.row{gap:16px}.pack,.pack img{width:225px}.pack img{height:324px}.devs{grid-template-columns:minmax(0,1fr)}.scroll{border-width:48px 60px;border-image-width:48px 90px;margin:44px -14px 0}.steps>li{padding:10px 14px 8px}}
+@media (max-width:1160px){.pickh{grid-template-columns:minmax(0,1fr)}.room{max-width:640px}.top nav{gap:18px}.top .in{gap:18px}.more{grid-template-columns:minmax(0,1fr)}.row{gap:16px}.pack,.pack img,.packs .row .pack,.packs .row .pack img{width:200px}.pack img,.packs .row .pack img{height:288px}.devs{grid-template-columns:minmax(0,1fr)}.scroll{border-width:48px 60px;border-image-width:48px 90px;margin:44px -14px 0}.steps>li{padding:10px 14px 8px}}
 @media (max-width:900px){.ema{display:none}.invm{display:inline-flex!important;margin-top:14px}:root{--z:2}.top nav a:not(.w){display:none}.hero{height:max(680px,min(100svh,860px))}.hero::after{inset:0;background:linear-gradient(rgba(10,6,24,.55),rgba(10,6,24,0) 60%)}.say{left:24px;right:24px;width:auto;top:104px;transform:none;text-align:center}.logo{--s:3;margin:0 auto}.say .go{justify-content:center}.say p{max-width:22em;margin-inline:auto}.moon{left:calc(50% - 84px*var(--z))}.gate{left:calc(50% - 90px*var(--z))}.tip{left:0;right:0;text-align:center;bottom:calc(14px*var(--z))}
  .scroll{margin:40px auto 0;max-width:520px;border-width:60px 24px;border-image:url(assets/k/scrollv.png) 30 12 fill/60px 24px round}.steps{grid-template-columns:minmax(0,1fr);gap:38px}.steps>li{padding:0 8px}.steps>li+li{border-left:0;border-top:3px dashed #d3b582;padding-top:34px}.lant{top:-44px;left:0}.steps>li+li .lant{top:-12px}.steps>li+li .shot{margin-top:0}
  .duel{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.ring{grid-column:1/-1;order:3;height:380px}.picks{padding:0;align-content:start}.ring .u{--s:2}.ring .foe{--s:3}
  .qs{grid-template-columns:minmax(0,1fr)}.packs,.ask,.heroes{padding-top:90px}}
-@media (max-width:740px){.row{flex-direction:column;align-items:center;gap:34px}.pack.mid{margin:0;order:-1}.pack,.pack img{width:300px}.pack img{height:432px}}
+@media (max-width:740px){.row{flex-direction:column;align-items:center;gap:34px}.pack.mid{margin:0;order:-1}.pack,.pack img,.packs .row .pack,.packs .row .pack img{width:300px}.pack img,.packs .row .pack img{height:432px}}
 /* no room between the buttons and the bridge: the gate would stand behind the text */
 @media (max-width:560px) and (max-height:760px),(min-width:561px) and (max-width:900px) and (max-height:859px){.gate{display:none}}
 @media (min-width:561px) and (max-width:900px) and (min-height:860px){.hero{height:940px}}
@@ -333,6 +333,7 @@ body.noscroll{overflow:hidden}
     <h2 data-t="packs.h">Hero Packs: the pre-sale</h2>
     <p class="lede" data-t="packs.lede">The game is free and you never need a pack. If you want a head start, everything inside arrives by itself on launch day.</p>
     <div class="row">
+      <figure class="pack"><img src="assets/k/pack-budget.png" width="300" height="432" loading="lazy" alt="Budget Pack, 0.25 SOL: 4 summons, 1 day of Shard boost, 1 day of Auto Skill"><figcaption><b>0.25 SOL</b><span data-t="packs.b">Only 100. 4 summons, 1 day of Shard boost, 1 day of Auto Skill.</span></figcaption></figure>
       <figure class="pack"><img src="assets/k/pack-starter.png" width="300" height="432" loading="lazy" alt="Starter Pack, 0.5 SOL: 10 summons, 2 Shards, 3 days of Offline Farm"><figcaption><b>0.5 SOL</b><span data-t="packs.s">Only 50. 10 summons, 2 Shards, 3 days of Offline Farm.</span></figcaption></figure>
       <figure class="pack mid"><img src="assets/k/pack-pioneer.png" width="300" height="432" loading="lazy" alt="Pioneer Pack, 1.5 SOL: 5 Shards, 10 summons with 1 Mythic, 7 days of Premium, 3 days of Offline Farm, the Dragon Crown"><figcaption><b>1.5 SOL</b><span data-t="packs.p">Only 20. 10 summons with a sure MYTHIC, 5 Shards and the Dragon Crown.</span></figcaption></figure>
       <figure class="pack"><img src="assets/k/pack-warrior.png" width="300" height="432" loading="lazy" alt="Warrior Pack, 1 SOL: 10 summons with 1 Legendary, 3 Shards, 3 days of Offline Farm, 7 days of Premium"><figcaption><b>1 SOL</b><span data-t="packs.w">Only 30. 10 summons with a sure LEGENDARY, 3 Shards, 7 days of Premium.</span></figcaption></figure>
@@ -403,7 +404,7 @@ body.noscroll{overflow:hidden}
 </div>
 <div class="intro" id="intro" hidden><video id="introV" src="assets/play-intro.mp4" muted playsinline preload="none"></video></div>
 
-<script src="game/cloud.js?v=65610a7d"></script>
+<script src="game/cloud.js?v=8cad2e1e"></script>
 <script>
 {
 /* COMMUNITY LINKS. Empty = shown as "Coming soon". */

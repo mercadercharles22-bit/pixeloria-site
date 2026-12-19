@@ -34,7 +34,7 @@ if(DEMO)try{const real=window.localStorage,P='pixeloria.demo:',mine=()=>{const L
   ls=new Proxy(box,{ownKeys:()=>mine(),getOwnPropertyDescriptor:(t,k)=>typeof k==='string'&&real.getItem(P+k)!==null?{configurable:true,enumerable:true,writable:true,value:real.getItem(P+k)}:undefined});
   Object.defineProperty(window,'localStorage',{configurable:true,enumerable:true,get:()=>ls});}catch(e){console.warn('demo storage',e);}
 </script>
-<script src="cloud.js?v=65610a7d"></script>
+<script src="cloud.js?v=8cad2e1e"></script>
 <meta property="og:type" content="website">
 <meta property="og:title" content="PIXELORIA — Pixel auto-battler">
 <meta property="og:description" content="Summon heroes, clear waves of yokai, climb three worlds and earn MAGIC FIRE. Free to play in your browser.">
@@ -1904,7 +1904,7 @@ $('rankB').onclick=openRanks;
    moment (never in an Arena match, a summon, a chest opening, a Pioneer payment or a cloud save; a window or the Arena
    screen holds it back for 3 minutes at most), counts down 10 seconds, saves to the cloud and loads the new game.
    On localhost nothing happens unless ?updTest=1, which pretends a new version is out after 5 seconds. */
-const GAME_VER='a45937be8a99';
+const GAME_VER='09f53164b003';
 const RELOAD_ALL=1;   // raise this and publish to send every open game the newest page, even with nothing else changed
 const UPD={next:null,since:0,left:0,el:null,tries:+(sessionStorage.getItem('pixeloria.updTries')||0)};
 function updHard(){return !!((window.ArenaDraft?.A?.on&&ArenaDraft.A.M)||(typeof SUMC!=='undefined'&&SUMC.on)||$('itGot')||window.Pioneer?.coming||window.Packs?.coming||CLOUD.busy);}
@@ -2061,7 +2061,7 @@ function takeRoll(q,quiet){if(q.id<=(S.sid||0))return [];
   if(!q.n&&q.got&&q.got.length){for(const g of q.got){if(g.s){S.shard+=g.s;if(!quiet&&!g.pack&&!g.kit)toast((g.trash?'🔷 Found in the trash: +':'🏪 From the Arena Shop: +')+g.s+(g.s>1?' Shards':' Shard'));}if(g.x2){moreSpeed(g.x2);if(!quiet)toast('🏪 From the Arena Shop: x2 speed for '+g.x2+' hour');}
     if(g.box){const T=S.eco.T;ecoTake(q.cost);T.bal+=q.cost;T.sink+=q.cost;S.eco.backT+=q.cost;if(!quiet){toast('🎁 From the Arena Chest: '+g.box.length+(g.box.length>1?' items':' item')+' for your bag');window.PxItems?.soon();}} // Arena Chests paid with MAGIC FIRE
     if(g.pack){S.eco.premUntil=Math.max(Date.now(),S.eco.premUntil||0)+g.prem*864e5;S.eco.farmUntil=Math.max(Date.now(),S.eco.farmUntil||0)+g.farm*864e5;if(S.speed===1)S.speed=2;S.auto=true;passCheck();hudLabels();passTimers();window.PxItems?.soon();} // the Pioneer Pack, on launch day (supabase/pioneer.sql). Its 10 summons come as a roll of their own
-    if(g.kit){S.eco.farmUntil=Math.max(Date.now(),S.eco.farmUntil||0)+g.farm*864e5;if(g.prem){S.eco.premUntil=Math.max(Date.now(),S.eco.premUntil||0)+g.prem*864e5;if(S.speed===1)S.speed=2;S.auto=true;}passCheck();hudLabels();passTimers();} // a Starter or Warrior Pack, on launch day (supabase/packs.sql): Shards, OFFLINE FARM and PREMIUM days; its 10 summons are a roll of their own
+    if(g.kit){if(g.farm)S.eco.farmUntil=Math.max(Date.now(),S.eco.farmUntil||0)+g.farm*864e5;if(g.bless)S.eco.blessUntil=Math.max(Date.now(),S.eco.blessUntil||0)+g.bless*864e5;if(g.auto){S.eco.autoUntil=Math.max(Date.now(),S.eco.autoUntil||0)+g.auto*864e5;S.auto=true;}if(g.prem){S.eco.premUntil=Math.max(Date.now(),S.eco.premUntil||0)+g.prem*864e5;if(S.speed===1)S.speed=2;S.auto=true;}passCheck();hudLabels();passTimers();} // a Budget, Starter or Warrior Pack, on launch day (supabase/packs.sql): Shards, OFFLINE FARM, SHRINE BLESSING, AUTO SKILL and PREMIUM days; its summons are a roll of their own
     if(g.buy){ecoTake(q.cost);S.eco.T.bal+=Math.ceil(q.cost*.1);} // an item from another player: the price, 10% of it is the market's fee
     if(g.take)mkTake(g.take); // a hero or Shards that went on sale in the market
     if(g.give){if(q.cost>0){ecoTake(q.cost);S.eco.T.bal+=Math.ceil(q.cost*.1);}if(g.give.t==='shard')S.shard+=g.give.n;else mkGive(g.give);if(!quiet)toast('🏪 From the market: '+mkName(g.give));} // bought, or taken back
@@ -3385,6 +3385,6 @@ POOL ${fmtT(e.T.bal)}`;}
 <script src="look/items.js?v=8ff9c989"></script>
 <script src="look/sol-pay.js?v=6b3e9c7d"></script>
 <script src="look/pioneer.js?v=83514252"></script>
-<script src="look/packs.js?v=6d019a24"></script>
+<script src="look/packs.js?v=5dc2050c"></script>
 </body>
 </html>

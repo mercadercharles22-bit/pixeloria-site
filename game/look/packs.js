@@ -1,4 +1,4 @@
-// PIXELORIA — the HERO PACKS: STARTER PACK (0.5 SOL: 10 summons, 2 Shards, 3 days of OFFLINE FARM) and WARRIOR PACK (1 SOL: 10 summons with a LEGENDARY
+// PIXELORIA — the HERO PACKS: BUDGET PACK (0.25 SOL: 4 summons, 1 day of SHRINE BLESSING, 1 day of AUTO SKILL), STARTER PACK (0.5 SOL: 10 summons, 2 Shards, 3 days of OFFLINE FARM) and WARRIOR PACK (1 SOL: 10 summons with a LEGENDARY
 // in them, 3 Shards, 3 days of OFFLINE FARM, 7 days of PREMIUM). Sold during the beta, handed over by themselves on launch day. A wallet may buy each as often
 // as it likes, until they are gone (supabase/packs.sql). Works like the Pioneer Pack (pioneer.js), whose look and payment it shares:
 //   the player's wallet sends the SOL straight to the treasury (look/sol-pay.js); the server finds the payment on the blockchain and only then says "paid".
@@ -11,14 +11,17 @@ if (!D?.kit || !SH || !PAY || !PIO) return console.warn('HERO PACKS left out: so
 const { el } = D.kit, DIR = 'look/packs-art/', mode = () => (BC.shop ? 'server' : DEMO ? 'out' : SH.mode()), nap = (ms) => new Promise((r) => setTimeout(r, ms));
 // the treasury is the Pioneer Pack's: only its fingerprint is here. MOST: the highest price the game agrees to pay for each
 const TREASURY = 'f0ce7e6c9402614f4080afe00a989d97c0d0b8b005f2befb6d12f7692c8b3f55', KEY = 'pixeloria.packs';
-const KINDS = ['starter', 'warrior'], MOST = { starter: 500000000, warrior: 1000000000 }, NAME = { starter: 'STARTER PACK', warrior: 'WARRIOR PACK' };
+const KINDS = ['budget', 'starter', 'warrior'], MOST = { budget: 250000000, starter: 500000000, warrior: 1000000000 }, NAME = { budget: 'BUDGET PACK', starter: 'STARTER PACK', warrior: 'WARRIOR PACK' };
+const STOCK = { budget: 100, starter: 50, warrior: 30 }, MINTS = { budget: 4, starter: 10, warrior: 10 };
+// what a pack holds when it arrives (the server sends the same: pack_deliver in supabase/packs.sql)
+const KIT = { budget: { s: 0, farm: 0, prem: 0, bless: 1, auto: 1 }, starter: { s: 2, farm: 3, prem: 0 }, warrior: { s: 3, farm: 3, prem: 7 } };
 const print = async (a) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(a))))].map((b) => b.toString(16).padStart(2, '0')).join('');
 const cut = (a) => a.slice(0, 4) + '..' + a.slice(-4), sol = (n) => +(n / 1e9).toFixed(4) + ' SOL';
 const SOL = (z = 32) => `<img src="sprites/ui/i-sol.png" alt="SOL" style="width:${z}px;height:${z}px;image-rendering:pixelated">`;
 
 /* ---------- what the server knows, per pack ---------- */
-const NONE = (k) => ({ on: false, price: MOST[k], stock: k === 'starter' ? 50 : 30, free: k === 'starter' ? 50 : 30, launched: false, mine: 0, given: 0, open: false, left: 0, no: null, sig: null });
-let st = { starter: NONE('starter'), warrior: NONE('warrior') }, known = false, asked = 0, tries = 0; const watching = {};
+const NONE = (k) => ({ on: false, price: MOST[k], stock: STOCK[k], free: STOCK[k], launched: false, mine: 0, given: 0, open: false, left: 0, no: null, sig: null });
+let st = Object.fromEntries(KINDS.map((k) => [k, NONE(k)])), known = false, asked = 0, tries = 0; const watching = {};
 if (mode() === 'local') { known = true; for (const k of KINDS) st[k].on = true; try { const s = JSON.parse(localStorage.getItem(KEY) || '{}'); for (const k of KINDS) Object.assign(st[k], s[k] || {}); } catch {} }
 const keepLocal = () => { if (mode() === 'local' && !S.noSave) try { localStorage.setItem(KEY, JSON.stringify(st)); } catch {} };
 // a payment that was sent and not seen yet: { w: wallet, sig, at }
@@ -40,7 +43,7 @@ setInterval(() => { if (mode() === 'server' && !document.hidden && Date.now() - 
 
 /* ---------- pictures ---------- */
 const SZ = { card: [150, 216, 1], open: [200, 180, 30], ad: [106, 34, 8], title: [300, 44, 8] }, FILE = { card: (k) => 'k-' + k, open: (k) => 'o-' + k, ad: () => 'h-ad', title: () => 'h-title' };
-for (const n of ['h-ad', 'h-title', 'k-starter', 'k-warrior', 'k-pioneer']) new Image().src = DIR + n + '.png';
+for (const n of ['h-ad', 'h-title', 'k-budget', 'k-starter', 'k-warrior', 'k-pioneer']) new Image().src = DIR + n + '.png';
 // one sheet, z times as big; s = it plays all its frames in s seconds; f = the frame shown
 const pic = (n, k, css = '', z = 2, s = 0, f = 0, cls = '') => { const [w, h, c] = SZ[n]; return `<i class="piI ${cls}" style="width:${w * z}px;height:${h * z}px;background-image:url(${DIR}${FILE[n](k)}.png);background-size:${w * c * z}px ${h * z}px;background-position:-${f * w * z}px 0;${s ? `--b:-${w * c * z}px;animation:piRun ${s}s steps(${c}) infinite;` : ''}${css}"></i>`; };
 const T = (x, y, t, c = '#fff', k = '', css = '') => `<div class="piT ${k}" style="left:${x}px;top:${y}px;color:${c};${css}">${t}</div>`;
@@ -106,19 +109,21 @@ function promo() {
 
 /* ---------- the HERO PACKS shelf in the SHOP ---------- */
 function shelf(g) {
-  if (!show()) return; const d = el('<div class="pkShelf"></div>'); g.append(d);
-  const w = g.clientWidth || 690, x0 = Math.max(0, Math.round((w - 614) / 2));
-  KINDS.forEach((k, i) => d.append(card(k, x0 + i * 314, 12, (q) => { sfx('tap'); open(); confirm(q); })));
+  if (!show()) return; const list = KINDS.filter((k) => st[k].on || st[k].mine > st[k].given), full = list.length * 314 - 14;
+  const w = g.clientWidth || 690, z = Math.min(1, (w - 8) / full), d = el(`<div class="pkShelf" style="height:${Math.ceil(452 * z)}px"></div>`), in_ = el(`<div style="position:relative;height:452px;zoom:${z}"></div>`); g.append(d); d.append(in_);
+  const x0 = Math.max(0, Math.round((w / z - full) / 2));
+  list.forEach((k, i) => in_.append(card(k, x0 + i * 314, 12, (q) => { sfx('tap'); open(); confirm(q); })));
 }
 
 /* ---------- the big ad: every pack side by side ---------- */
 const box = el('<div id="mPk" class="modal"></div>'); $('mStage').after(box); box.onclick = (e) => { if (e.target === box && !dlg) close(); };
 const close = () => { shut(); box.classList.remove('show'); box.replaceChildren(); };
 function open() {
-  const pio = PIO.show() && !PIO.st.given, list = ['starter', ...(pio ? ['pioneer'] : []), 'warrior'].filter((k) => k === 'pioneer' || st[k].on || st[k].mine > st[k].given);
-  const Z = (k) => (k === 'pioneer' ? 0.76 : 0.68), gap = 14, W = list.reduce((a, k) => a + 300 * Z(k), 0) + gap * (list.length - 1); let x = Math.round((720 - W) / 2);
-  const p = el(`<div class="pkP ol"><div class="bg">${rays(360, 230, 'opacity:.6')}${sparks([[30, 90, 0], [680, 110, .5], [40, 330, .9], [672, 320, .3], [250, 60, 1.2], [462, 70, .7]])}</div>
-    ${pic('title', '', 'left:135px;top:-30px', 1.5, 1.6)}${T(0, 386, 'PAID STRAIGHT FROM YOUR WALLET · EVERYTHING ARRIVES ON LAUNCH DAY', '#c8a8b8', 'c', 'width:720px')}
+  const pio = PIO.show() && !PIO.st.given, list = ['budget', 'starter', ...(pio ? ['pioneer'] : []), 'warrior'].filter((k) => k === 'pioneer' || st[k].on || st[k].mine > st[k].given);
+  const gap = 12, W0 = list.reduce((a, k) => a + 300 * (k === 'pioneer' ? 0.76 : 0.68), 0) + gap * (list.length - 1), PW = Math.min(916, Math.max(720, Math.ceil(W0) + 36)), fit = Math.min(1, (PW - 20) / W0); // four packs: a wider window, so the cards stay big
+  const Z = (k) => (k === 'pioneer' ? 0.76 : 0.68) * fit, W = list.reduce((a, k) => a + 300 * Z(k), 0) + gap * (list.length - 1); let x = Math.round((PW - W) / 2);
+  const p = el(`<div class="pkP ol" style="width:${PW}px"><div class="bg">${rays(PW / 2, 230, 'opacity:.6')}${sparks([[30, 90, 0], [PW - 40, 110, .5], [40, 330, .9], [PW - 48, 320, .3], [250, 60, 1.2], [PW - 258, 70, .7]])}</div>
+    ${pic('title', '', `left:${(PW - 450) / 2}px;top:-30px`, 1.5, 1.6)}${T(0, 386, 'PAID STRAIGHT FROM YOUR WALLET · EVERYTHING ARRIVES ON LAUNCH DAY', '#c8a8b8', 'c', `width:${PW}px`)}
     ${mode() === 'local' ? '<div class="piTest">TEST ON THIS PC: NO REAL SOL</div>' : ''}</div>`);
   for (const k of list) { const z = Z(k), w = el(`<div class="pkZ${k === 'pioneer' ? ' shine' : ''}" style="left:${Math.round(x / z)}px;top:${Math.round((44 + (0.76 - z) * 432) / z)}px;zoom:${z}"></div>`); w.append(card(k, 0, 0, confirm)); p.append(w); x += 300 * z + gap; }
   const X = el('<button class="btn x ol" style="left:auto">✕</button>'); X.onclick = () => { sfx('tap'); close(); }; p.append(X);
@@ -132,7 +137,7 @@ function ask(html, ...buttons) { shut(); if (!box.classList.contains('show')) op
 const key = (a) => `<span class="piK">${a}</span>`, row = (a, b) => `<div class="r"><span>${a}</span><b>${b}</b></div>`, two = (...b) => { const d = el('<div class="two"></div>'); d.append(...b); return d; };
 const back = (t = 'BACK', col = 'violet') => btn(t, col, () => { sfx('tap'); shut(); });
 const named = (n) => n.toUpperCase().replace(/[^A-Z0-9 ]/g, '').slice(0, 20), mine = () => cut(mode() === 'local' ? '7XF3demo9CQA' : WALLET);
-const GET = { starter: '10 MINTS · 2 SHARDS · 3 DAYS OFFLINE FARM', warrior: '10 MINTS WITH A LEGENDARY · 3 SHARDS · 3 DAYS OFFLINE FARM · 7 DAYS PREMIUM' };
+const GET = { budget: '4 MINTS · 1 DAY SHARD BOOST · 1 DAY AUTO SKILL', starter: '10 MINTS · 2 SHARDS · 3 DAYS OFFLINE FARM', warrior: '10 MINTS WITH A LEGENDARY · 3 SHARDS · 3 DAYS OFFLINE FARM · 7 DAYS PREMIUM' };
 function confirm(k) {
   if (!(st[k].free > 0)) return no(k, 'sold');
   sfx('tap'); const L = mode() === 'local' ? ['TEST WALLET'] : PAY.wallets(), last = localStorage.getItem('pixeloria.walletName') || ''; L.sort((a, b) => (b === last) - (a === last));
@@ -189,7 +194,7 @@ async function celebrate(k, { kit = null, got = [] } = {}) {
   add(T(0, 380, kit ? `YOUR ${NAME[k]} IS HERE!` : `PAYMENT CONFIRMED · ${NAME[k]} <span style="color:#ffe27a">#${s.no || s.mine}</span>`, '#fff', 'px c pop', 'width:960px'));
   add(T(0, 410, kit ? 'EVERYTHING IS IN YOUR GAME NOW. THANK YOU!' : s.launched ? 'YOUR PACK DROPS INTO THE GAME IN A MOMENT' : 'YOUR PACK ARRIVES BY ITSELF ON LAUNCH DAY. NOTHING ELSE TO DO!', '#9fe0ff', 'c pop', 'width:960px'));
   const end = () => { sfx('tap'); clearInterval(spin); o.remove(); coming = false; };
-  if (kit && got.length) add(btn('SEE MY 10 SUMMONS', 'gold', () => { end(); openSummon(); $('res').innerHTML = ''; $('feat').style.display = 'none'; sumPlay(got, () => showRes(got)); }, 'left:330px;top:450px;width:300px;height:56px;', 'buy'));
+  if (kit && got.length) add(btn(`SEE MY ${got.length} SUMMONS`, 'gold', () => { end(); openSummon(); $('res').innerHTML = ''; $('feat').style.display = 'none'; sumPlay(got, () => showRes(got)); }, 'left:330px;top:450px;width:300px;height:56px;', 'buy'));
   else add(btn(kit ? "LET'S GO!" : 'AWESOME!', 'gold', end, 'left:380px;top:450px;width:200px;height:56px;', 'buy'));
   o.onclick = null;
 }
@@ -207,12 +212,12 @@ function pretend(k) {
 }
 if (mode() === 'local') {
   const dev = el('<div style="display:flex;gap:6px;margin:6px 10px 0"></div>'), B = (t, f) => { const b = el(`<button class="btn ol" style="position:static;flex:1;height:34px;background:#1f7a6a">${t}</button>`); b.onclick = f; dev.append(b); };
-  B('PACKS RESET', () => { st = { starter: { ...NONE('starter'), on: true }, warrior: { ...NONE('warrior'), on: true } }; keepLocal(); localStorage.removeItem(KEY + '.ad'); hud(); toast('DEV Hero Packs: none bought'); });
+  B('PACKS RESET', () => { st = Object.fromEntries(KINDS.map((k) => [k, { ...NONE(k), on: true }])); keepLocal(); localStorage.removeItem(KEY + '.ad'); hud(); toast('DEV Hero Packs: none bought'); });
   B('PACKS AD', () => { $('devP').classList.remove('show'); open(); });
   B('PACKS LAUNCH', () => {
     const k = KINDS.find((q) => st[q].mine > st[q].given); if (!k) return toast('Buy a Hero Pack first (no real SOL here)');
-    const got = rollHere(10), id = (S.sid || 0) + 1; if (k === 'warrior' && !got.some((g) => g.r === 'L' || g.r === 'M')) got[9] = { k: Math.random() < .5 ? 'yuki' : 'hikari', r: 'L', tag: null };
-    takeRolls([{ id, n: 10, cost: 0, got, pity: S.pity }, { id: id + 1, n: 0, cost: 0, got: [k === 'starter' ? { kit: 'starter', no: st[k].no, s: 2, farm: 3, prem: 0 } : { kit: 'warrior', no: st[k].no, s: 3, farm: 3, prem: 7 }], pity: S.pity }]);
+    const got = rollHere(MINTS[k]), id = (S.sid || 0) + 1; if (k === 'warrior' && !got.some((g) => g.r === 'L' || g.r === 'M')) got[9] = { k: Math.random() < .5 ? 'yuki' : 'hikari', r: 'L', tag: null };
+    takeRolls([{ id, n: MINTS[k], cost: 0, got, pity: S.pity }, { id: id + 1, n: 0, cost: 0, got: [{ kit: k, no: st[k].no, ...KIT[k] }], pity: S.pity }]);
   });
   $('devBody').before(dev);
 }

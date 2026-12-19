@@ -78,7 +78,7 @@ td.det{white-space:normal;text-align:left;background:var(--panel);padding:14px 1
     <div class="tw"><table><thead><tr id="head"></tr></thead><tbody id="rows"></tbody></table></div>
   </div>
 </main>
-<script src="../game/cloud.js?v=65610a7d"></script>
+<script src="../game/cloud.js?v=8cad2e1e"></script>
 <script>
 const $=id=>document.getElementById(id),el=(t,x,c)=>{const e=document.createElement(t);if(x!==undefined)e.textContent=x;if(c)e.className=c;return e;};
 const fmt=n=>{n=Math.floor(n||0);return Math.abs(n)>=1e6?(n/1e6).toFixed(2)+'M':n.toLocaleString('en-US');};
@@ -204,8 +204,8 @@ function detail(p,f){const r=el('tr'),c=el('td',undefined,'det');c.colSpan=COLS.
     for(const [t,a,ask] of A){const x=el('button',t);x.onclick=async()=>{if(ask&&!confirm(ask))return;x.disabled=true;try{const m=await(a==='name'?PXCloud.resetUsername(p.wallet):PXCloud.review(p.wallet,a));await load();$('state').textContent=(p.name||p.wallet.slice(0,6))+': '+m;}catch(e){x.disabled=false;$('state').textContent='Failed: '+(e.message||e);}};b.append(x);}
     c.append(b);}
   return r;}
-// the packs that were paid for: Pioneer (pioneer_list in supabase/pioneer.sql), Starter and Warrior (pack_list in supabase/packs.sql)
-const PACKS=[['pioneer','Pioneer','#ffc93c'],['starter','Starter','#4fd35c'],['warrior','Warrior','#ff5a78']];
+// the packs that were paid for: Pioneer (pioneer_list in supabase/pioneer.sql), Budget, Starter and Warrior (pack_list in supabase/packs.sql)
+const PACKS=[['pioneer','Pioneer','#ffc93c'],['budget','Budget','#c86aff'],['starter','Starter','#4fd35c'],['warrior','Warrior','#ff5a78']];
 let buyers=[],packSt={},packErr=[],tab='all';const sol=n=>+n.toFixed(4)+' SOL',packName=k=>PACKS.find(p=>p[0]===k)[1];
 async function packs(){const [pl,ps,kl,ks]=await Promise.allSettled([PXCloud.pioneerList(),PXCloud.pioneerState(),PXCloud.packList(),PXCloud.packState()]);
   packErr=[pl,ps,kl,ks].filter(x=>x.status==='rejected').map(x=>x.reason?.message||String(x.reason));
