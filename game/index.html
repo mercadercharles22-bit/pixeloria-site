@@ -1904,7 +1904,7 @@ $('rankB').onclick=openRanks;
    moment (never in an Arena match, a summon, a chest opening, a Pioneer payment or a cloud save; a window or the Arena
    screen holds it back for 3 minutes at most), counts down 10 seconds, saves to the cloud and loads the new game.
    On localhost nothing happens unless ?updTest=1, which pretends a new version is out after 5 seconds. */
-const GAME_VER='70a8ed973bbe';
+const GAME_VER='0b0d32b75321';
 const RELOAD_ALL=1;   // raise this and publish to send every open game the newest page, even with nothing else changed
 const UPD={next:null,since:0,left:0,el:null,tries:+(sessionStorage.getItem('pixeloria.updTries')||0)};
 function updHard(){return !!((window.ArenaDraft?.A?.on&&ArenaDraft.A.M)||(typeof SUMC!=='undefined'&&SUMC.on)||$('itGot')||window.Pioneer?.coming||window.Packs?.coming||CLOUD.busy);}
@@ -1937,7 +1937,12 @@ if(ON_SITE||DEMO||UPD.test){setTimeout(updCheck,UPD.test?5000:60000);setInterval
 const LAUNCH=Date.parse('2026-12-21T00:00:00Z');   // the official launch (8:00 AM in the Philippines). Only for the countdown: the server opens the game (private.season.closes_at = null)
 const BC={at:ON_SITE&&Date.now()<LAUNCH?Date.parse('2026-12-19T00:00:00Z'):0,done:false,saved:false,warned:false,el:null,shop:false};   // shop: the beta is over and this wallet is signed in, so the packs (look/packs.js, pioneer.js) can still be bought
 {const q=new URLSearchParams(location.search).get('closeIn');if(!ON_SITE&&q!==null)BC.at=Date.now()+(+q||0)*1000;}
-if(ON_SITE)(async()=>{try{if(!window.PXCloud)return;await PXCloud.ready?.();const t=await PXCloud.betaClose();BC.at=t?Date.parse(t):0;}catch(e){console.warn('beta close',e);}})();
+// a developer wallet (supabase/dev-wallets.sql) keeps playing while the game is closed, for testing: the server takes its saves (private.closed() in close.sql).
+// Until that answer comes the closing waits (BC.wait), so a developer never sees the closed screen first. What they play is gone at the launch, like everyone's
+BC.wait=ON_SITE&&!!window.PXCloud?.hasSession();if(BC.wait)setTimeout(()=>{BC.wait=false;},15000);   // no answer: close as usual
+if(ON_SITE)(async()=>{try{if(!window.PXCloud)return;await PXCloud.ready?.();const t=await PXCloud.betaClose();
+  const dev=t&&Date.parse(t)<=Date.now()&&PXCloud.hasSession()&&await PXCloud.isDev().catch(()=>false);
+  BC.at=dev?0:t?Date.parse(t):0;if(dev)setTimeout(()=>toast('🛠 DEVELOPER: the game is open for testing. It all starts fresh at the launch'),3000);}catch(e){console.warn('beta close',e);}BC.wait=false;})();
 function betaEnd(){if(BC.done)return;BC.done=true;BC.el?.remove();
   BC.shop=CLOUD.on;if(!BC.shop&&ON_SITE&&WALLET&&window.PXCloud?.hasSession())PXCloud.user().then(u=>{BC.shop=!!u;}).catch(e=>console.warn('packs after the end',e));
   try{saveGame();}catch(e){}CLOUD.on=false;S.noSave=true;S.paused=true;if(TV.on)TV.play=false;game.classList.add('bEnd');   // kept on this device; the server already has the last save it could take
@@ -1957,7 +1962,7 @@ function betaEnd(){if(BC.done)return;BC.done=true;BC.el?.remove();
     if(!s&&ON_SITE&&window.PXCloud&&Date.now()-ask>15000&&!document.querySelector('#mPk.show,#mPio.show')&&!window.Pioneer?.coming&&!window.Packs?.coming){ask=Date.now();PXCloud.betaClose().then(c=>{if(!c||Date.parse(c)>Date.now())location.reload();}).catch(e=>console.warn('launch',e));}};tick();setInterval(tick,1000);
   // the packs stay on sale after the end. What is left comes from the server a moment later, so keep looking
   const shop=()=>{const pk=window.Packs?.show(),pio=window.Pioneer?.show(),B=$('clPk'),n=pk?'HERO PACKS':'PIONEER PACK';$('clBox').classList.toggle('noPk',!(pk||pio));if(B.lastChild.textContent!==n){B.lastChild.textContent=n;B.setAttribute('aria-label',n);}B.onclick=()=>{sfx('tap');(pk?Packs:Pioneer).open();};};shop();setInterval(shop,700);}
-setInterval(()=>{if(!BC.at||BC.done)return;const left=BC.at-Date.now();
+setInterval(()=>{if(!BC.at||BC.done||BC.wait)return;const left=BC.at-Date.now();
   if(left<=0)return betaEnd();
   if(left<20000&&!BC.saved&&CLOUD.on){BC.saved=true;saveGame();cloudPush(true);}            // the last save the server takes
   if(left<600000&&!BC.warned){BC.warned=true;toast('⏳ The game closes in 10 minutes. Your progress is saved by itself');}
