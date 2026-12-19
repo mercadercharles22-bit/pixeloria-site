@@ -24,7 +24,7 @@
 <title>PIXELORIA — Demo</title>
 <meta name="description" content="PIXELORIA: a pixel auto-battler. Summon heroes, clear waves of yokai, climb three worlds and earn MAGIC FIRE. Open beta, free to play.">
 <link rel="icon" type="image/png" href="sprites/favicon.png?v=4"><link rel="apple-touch-icon" href="sprites/icon-180.png?v=4">
-<script src="cloud.js?v=879fc000"></script>
+<script src="cloud.js?v=719057d5"></script>
 <meta property="og:type" content="website">
 <meta property="og:title" content="PIXELORIA — Open beta">
 <meta property="og:description" content="Summon heroes, clear waves of yokai, climb three worlds and earn MAGIC FIRE. Open beta, free to play in your browser.">
@@ -498,7 +498,7 @@ b{font-weight:700}
 #devP .is{width:9px;height:9px;vertical-align:-1px}
 #devP .ii{width:16px;height:16px;margin:-4px 1px -3px 0}
 </style>
-<link rel="stylesheet" href="look/look.css?v=edab2982">
+<link rel="stylesheet" href="look/look.css?v=d6e5b206">
 </head>
 <body>
 <canvas id="side" aria-hidden="true"></canvas>
@@ -1889,7 +1889,7 @@ $('rankB').onclick=openRanks;
    moment (never in an Arena match, a summon, a chest opening, a Pioneer payment or a cloud save; a window or the Arena
    screen holds it back for 3 minutes at most), counts down 10 seconds, saves to the cloud and loads the new game.
    On localhost nothing happens unless ?updTest=1, which pretends a new version is out after 5 seconds. */
-const GAME_VER='a8b150e09d6e';
+const GAME_VER='3b9f98a70b5e';
 const RELOAD_ALL=1;   // raise this and publish to send every open game the newest page, even with nothing else changed
 const UPD={next:null,since:0,left:0,el:null,tries:+(sessionStorage.getItem('pixeloria.updTries')||0)};
 function updHard(){return !!((window.ArenaDraft?.A?.on&&ArenaDraft.A.M)||(typeof SUMC!=='undefined'&&SUMC.on)||$('itGot')||window.Pioneer?.coming||window.Packs?.coming||CLOUD.busy);}
@@ -1926,15 +1926,19 @@ function betaEnd(){if(BC.done)return;BC.done=true;BC.el?.remove();
   BC.shop=CLOUD.on;if(!BC.shop&&ON_SITE&&WALLET&&window.PXCloud?.hasSession())PXCloud.user().then(u=>{BC.shop=!!u;}).catch(e=>console.warn('packs after the end',e));
   try{saveGame();}catch(e){}CLOUD.on=false;S.noSave=true;S.paused=true;if(TV.on)TV.play=false;game.classList.add('bEnd');   // kept on this device; the server already has the last save it could take
   const m=document.createElement('div');m.className='modal show';m.id='mClosed';m.style.zIndex=70;
-  m.innerHTML='<div class="mbox pnl" style="width:600px;min-height:0;text-align:center"><div class="mt ol">THE BETA HAS ENDED</div>'+
-    '<div class="ol" style="line-height:22px;margin-bottom:16px">Thank you for playing PIXELORIA!<br>The leaderboards are final. The top 3 earners win<br><span style="color:#ffe27a">free summons at the official launch</span>.<br>Your progress is saved.<br>Watch our Discord for the launch date.</div>'+
-    '<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn sbtn ol" id="clRank" style="background:#b8700e">SEE THE RANKING</button>'+
-    '<button class="btn sbtn ol" id="clDisc" style="background:#5865f2">DISCORD</button></div><div id="clShop" style="display:none;margin-top:18px"><div class="ol" style="line-height:22px;margin-bottom:8px;color:#ffe27a">The pre-sale is still open</div><button class="btn sbtn ol" id="clPk" style="background:#c8283c"></button></div></div>';
+  // the scene and the buttons are pictures (tools/rank-art.mjs end); the styles are in look/look.css
+  const clB=(id,art,t,s='')=>'<button id="'+id+'" class="clB '+art+'" aria-label="'+t+'">'+(s?'<small class="ol">'+s+'</small>':'')+'<b class="ol">'+t+'</b></button>';
+  m.innerHTML='<div id="clBox" role="dialog" aria-label="The beta has ended">'+['2ND PLACE','1ST PLACE','3RD PLACE'].map((x,i)=>'<div class="clW ol w'+[2,1,3][i]+'"><b>'+x+'</b><span></span></div>').join('')+
+    '<div id="clT"><div class="ol h">THANK YOU FOR PLAYING!</div><div class="ol">Your progress is saved. Watch our<br>Discord for the <i>launch date</i>.</div></div>'+
+    clB('clPk','pk','HERO PACKS','THE PRE-SALE IS OPEN')+clB('clRank','rk','RANKING')+clB('clDisc','dc','DISCORD')+
+    '<div id="clN" class="ol">TOP 3 EARNERS WIN FREE SUMMONS: OPEN A TICKET ON OUR DISCORD</div></div>';
   game.appendChild(m);
-  $('clRank').onclick=()=>openRanks();
-  $('clDisc').onclick=()=>window.open('https://discord.com/invite/39CkzbxaQW','_blank','noopener');
+  $('clRank').onclick=()=>{sfx('tap');openRanks();};
+  $('clDisc').onclick=()=>{sfx('tap');window.open('https://discord.com/invite/39CkzbxaQW','_blank','noopener');};
+  // the winners stand on their steps as soon as the server tells who they are
+  const win=async(n=0)=>{try{if(!window.PXCloud)return;await PXCloud.ready?.();if(!PXCloud.hasSession())return;const d=await PXCloud.leaderboard();for(const r of (d.earned||[]).slice(0,3)){const e=m.querySelector('.w'+r.pos);e.firstChild.textContent=r.w;{const b=e.firstChild,k=122/b.scrollWidth;if(b.scrollWidth>130){b.style.overflow="visible";b.style.transformOrigin="0 50%";b.style.transform="translateX(4px) scaleX("+k+")";}}e.lastChild.textContent=fmtT(r.v);e.classList.toggle('me',!!r.me);}}catch(e){console.warn('winners',e);if(n<3)setTimeout(()=>win(n+1),4000);}};win();
   // the packs stay on sale after the end. What is left comes from the server a moment later, so keep looking
-  const shop=()=>{const pk=window.Packs?.show(),pio=window.Pioneer?.show();$('clShop').style.display=pk||pio?'':'none';$('clPk').textContent=pk?'HERO PACKS':'PIONEER PACK';$('clPk').onclick=()=>{sfx('tap');(pk?Packs:Pioneer).open();};};shop();setInterval(shop,700);}
+  const shop=()=>{const pk=window.Packs?.show(),pio=window.Pioneer?.show(),B=$('clPk'),n=pk?'HERO PACKS':'PIONEER PACK';$('clBox').classList.toggle('noPk',!(pk||pio));if(B.lastChild.textContent!==n){B.lastChild.textContent=n;B.setAttribute('aria-label',n);}B.onclick=()=>{sfx('tap');(pk?Packs:Pioneer).open();};};shop();setInterval(shop,700);}
 setInterval(()=>{if(!BC.at||BC.done)return;const left=BC.at-Date.now();
   if(left<=0)return betaEnd();
   if(left<20000&&!BC.saved&&CLOUD.on){BC.saved=true;saveGame();cloudPush(true);}            // the last save the server takes
@@ -2034,6 +2038,9 @@ function takeRoll(q,quiet){if(q.id<=(S.sid||0))return [];
     if(g.pack){S.eco.premUntil=Math.max(Date.now(),S.eco.premUntil||0)+g.prem*864e5;S.eco.farmUntil=Math.max(Date.now(),S.eco.farmUntil||0)+g.farm*864e5;if(S.speed===1)S.speed=2;S.auto=true;passCheck();hudLabels();passTimers();window.PxItems?.soon();} // the Pioneer Pack, on launch day (supabase/pioneer.sql). Its 10 summons come as a roll of their own
     if(g.kit){S.eco.farmUntil=Math.max(Date.now(),S.eco.farmUntil||0)+g.farm*864e5;if(g.prem){S.eco.premUntil=Math.max(Date.now(),S.eco.premUntil||0)+g.prem*864e5;if(S.speed===1)S.speed=2;S.auto=true;}passCheck();hudLabels();passTimers();} // a Starter or Warrior Pack, on launch day (supabase/packs.sql): Shards, OFFLINE FARM and PREMIUM days; its 10 summons are a roll of their own
     if(g.buy){ecoTake(q.cost);S.eco.T.bal+=Math.ceil(q.cost*.1);} // an item from another player: the price, 10% of it is the market's fee
+    if(g.take)mkTake(g.take); // a hero or Shards that went on sale in the market
+    if(g.give){if(q.cost>0){ecoTake(q.cost);S.eco.T.bal+=Math.ceil(q.cost*.1);}if(g.give.t==='shard')S.shard+=g.give.n;else mkGive(g.give);if(!quiet)toast('🏪 From the market: '+mkName(g.give));} // bought, or taken back
+    if(g.sale){S.eco.game+=-q.cost;toast('🏪 SOLD: '+mkName(g.sale)+' · +'+fmtT(-q.cost)+' ⚡');sfx('cash');window.PxGoods?.refresh(true);}
     if(g.sold){S.eco.game+=-q.cost;toast('🏪 SOLD: '+(window.ItemData?.BY[g.sold]?.n||'your item')+' · +'+fmtT(-q.cost)+' ⚡');sfx('cash');}}
     if(window.PxItems)PxItems.refresh(true);saveGame();return [];} // Arena supplies (supabase/arena.sql)
   if(!q.n){const v=-q.cost;S.eco.game+=v;S.eco.T.bal-=v;saveGame();if(q.pity&&q.pity.ref){toast('💌 +'+fmtT(v)+' ⚡ from your friends!');sfx('star');}else starterShow(v);return [];} // 2% from invited friends, or: // not a summon: the tester gift, 10,000,000 once per wallet
@@ -2276,6 +2283,8 @@ const SHOP=[
    art:'i-bank',bg:'radial-gradient(circle,#3d8bff66,#0a1236 70%)',label:'OPEN REWARD POOL',buy:()=>{$('mShop').classList.remove('show');openEco();return false;}},
 ];
 /* =================== MARKETPLACE (art: tools/market-art.mjs) =================== */
+// The market of the first version, only in the browser. Since 2026-12-19 heroes and Shards are traded in look/goods.js, over the server; it uses
+// the prices, cards and pictures below. MKT.open stays false. What it was:
 // Heroes and 🔷 Shards trade for ⚡ MAGIC FIRE between players. CLOSED until the official launch (MKT.open): there are no
 // other traders yet, so MK.board is empty. Before opening it, the server has to keep the listings and the sales.
 // Money between players never comes out of the Game Bank: only the 10% fee goes to it. What you buy is TRADE LOCKED for 24 h.
@@ -2309,6 +2318,9 @@ function mkGive(h){const k=h.k,had=!!S.owned[k]; // a hero you already own: keep
   if(!had){S.owned[k]=h.lv;S.stars[k]=h.st;S.eco.asc[k]=h.asc;}
   else{S.owned[k]=Math.max(S.owned[k],h.lv);S.stars[k]=Math.max(S.stars[k]||0,h.st);S.eco.asc[k]=Math.max(S.eco.asc[k]||0,h.asc);S.dupes[k]=(S.dupes[k]||0)+1;}
   refreshStats();buildCards();return had;}
+// a hero or Shards leave for the market (supabase/goods.sql). Duplicates of the hero stay
+function mkTake(h){const k=h.k;if(h.t==='shard'){S.shard=Math.max(0,S.shard-h.n);return;}
+  delete S.owned[k];delete S.stars[k];delete S.eco.asc[k];if(S.team.includes(k)){S.team=S.team.filter(x=>x!==k);if(!S.team.length)S.team=[Object.keys(S.owned)[0]];buildTeam();}refreshStats();buildCards();}
 function mkHist(k,name,v,who){S.mkt.hist.unshift({k,n:name,v:Math.round(v),who,at:Date.now()});S.mkt.hist.length=Math.min(S.mkt.hist.length,40);}
 function mkBuy(L,n){const now=Date.now();if(L.gone||L.until<=now){toast('Too late: this listing is gone');sfx('no');return false;}
   const cost=L.t==='shard'?L.unit*n:L.price;
@@ -2448,7 +2460,7 @@ function mkRender(keep){const M=S.mkt,b=$('mkBody'),sc0=keep&&$('mkScroll')?$('m
 function mkMerchant(){if(!S.wallet){S.wallet=W_ADDR;document.getElementById('wallet').classList.add('on');walletLabel();toast('🦊 Wallet connected (demo, no real transactions)');mkRender(true);return;}
   S.eco.merchant=true;showBanner('MERCHANT UNLOCKED!','#7dff8a');sfx('star');sfx('cash');
   toast('🏪 You are a MERCHANT! You can now sell heroes and 🔷 Shards');saveGame();mkRender(true);}
-function openMkt(tab){if(!MKT.open&&window.PxItems){PxItems.open('market');return;} // until the launch players trade items only
+function openMkt(tab){if(!MKT.open&&window.PxItems){PxItems.open('market');return;} // the market is drawn by look/items.js and look/goods.js
   if(!MKT.open){toast('🏪 The MARKET opens at the official launch');sfx('no');return;}if(tab)MK.tab=tab;
   const t=$('mkTitle');if(supReady()&&!t.querySelector('canvas')){const w=sumWord('MARKETPLACE',RAR.L.c),c=document.createElement('canvas');c.width=w.width;c.height=20;c.getContext('2d').drawImage(w,0,0);c.style.width=(w.width*2)+'px';t.innerHTML='';t.appendChild(c);}
   mkTicker();mkRender();$('mMkt').classList.add('show');mkAnim();sfx('coin');}
@@ -3333,7 +3345,8 @@ POOL ${fmtT(e.T.bal)}`;}
 <script src="look/farm-time.js?v=c0061d5b"></script>
 <script src="look/item-data.js?v=911de6c8"></script>
 <script src="look/item-win.js?v=1ddb4180"></script>
-<script src="look/items.js?v=d9946e9c"></script>
+<script src="look/goods.js?v=8afd2798"></script>
+<script src="look/items.js?v=72d955d5"></script>
 <script src="look/sol-pay.js?v=6b3e9c7d"></script>
 <script src="look/pioneer.js?v=e98a1499"></script>
 <script src="look/packs.js?v=e808ab2e"></script>

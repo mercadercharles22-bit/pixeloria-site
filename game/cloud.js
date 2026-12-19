@@ -104,6 +104,13 @@
   const itemMarket = () => call('item_market');                                                    // [{ id, k, v, t, tv, p, who, me }]
   const itemBuy = (id, price) => call('item_buy', { p_id: id, p_price: price });                    // { ok, pending } · { no: 'why', pending? }
 
+  // heroes and Shards in the market (supabase/goods.sql). thing = { t: 'hero', k, lv, st, asc } or { t: 'shard', n }
+  const goodsState = () => call('goods_state');                                                    // { mine, hist, locks }
+  const goodsMarket = () => call('goods_market');                                                  // [{ id, ...thing, p: price (of one Shard), who, me, ago }]
+  const goodsSell = (thing, price) => call('goods_sell', { p_thing: thing, p_price: price });      // state + { ok, pending } or { no: 'why' }
+  const goodsBack = id => call('goods_back', { p_id: id });                                        // the same
+  const goodsBuy = (id, price, n) => call('goods_buy', { p_id: id, p_price: price, p_n: n });      // { ok, pending } · { no: 'why' }
+
   // the Pioneer Pack (supabase/pioneer.sql). state = { on, price, launched, no, paid, given, open: a payment is on its way, left: seconds it still has }
   const pioneerState = () => call('pioneer_state');
   const pioneerOrder = () => call('pioneer_order');                                                // { ok, from, to, lamports, memo, blockhash } · { no: 'why', state }
@@ -148,5 +155,5 @@
     return data === true;
   }
 
-  window.PXCloud = { ready, hasSession, econStats, betaClose, playerProfile, user, standardWallet, signIn, signOut, load, save, summon, arenaState, arenaStart, arenaFinish, arenaRivals, arenaBuy, itemsState, itemChest, itemTrash, itemWear, itemSell, itemMarket, itemBuy, pioneerState, pioneerOrder, pioneerCheck, pioneerList, packState, packOrder, packCheck, packList, username, setUsername, resetUsername, leaderboard, referralInfo, useReferral, claimReferral, testers, topPlayers, review, playerCount, isDev };
+  window.PXCloud = { ready, hasSession, econStats, betaClose, playerProfile, user, standardWallet, signIn, signOut, load, save, summon, arenaState, arenaStart, arenaFinish, arenaRivals, arenaBuy, itemsState, itemChest, itemTrash, itemWear, itemSell, itemMarket, itemBuy, goodsState, goodsMarket, goodsSell, goodsBack, goodsBuy, pioneerState, pioneerOrder, pioneerCheck, pioneerList, packState, packOrder, packCheck, packList, username, setUsername, resetUsername, leaderboard, referralInfo, useReferral, claimReferral, testers, topPlayers, review, playerCount, isDev };
 })();

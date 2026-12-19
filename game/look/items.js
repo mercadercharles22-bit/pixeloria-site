@@ -29,7 +29,7 @@ function changed() {
 function take(r) { if (!r?.items) return; items = r.items.filter((i) => BY[i.k]); hist = (r.hist || []).filter((h) => BY[h.k]); known = true; keepLocal(); changed(); if (pick && page !== 'chest' && !items.some((i) => i.id === pick)) pick = null; hud(); }
 const idle = () => box && !busy && !$('itGot');
 async function refresh(force) { if (mode() !== 'server' || (!force && Date.now() - askedAt < 5000)) return; askedAt = Date.now(); try { take(await PXCloud.itemsState()); if (idle()) render(); if (!busy && shopOn()) drawShop(true); } catch (e) { console.warn('items', e); } }
-async function market(force) { if (mode() !== 'server' || (!force && Date.now() - shopAt < 5000)) return; shopAt = Date.now(); try { shop = (await PXCloud.itemMarket()).filter((i) => BY[i.k]); knownShop = true; if (!busy && shopOn()) drawShop(true); } catch (e) { console.warn('item market', e); } }
+async function market(force) { G.refresh(force); if (mode() !== 'server' || (!force && Date.now() - shopAt < 5000)) return; shopAt = Date.now(); try { shop = (await PXCloud.itemMarket()).filter((i) => BY[i.k]); knownShop = true; if (!busy && shopOn()) drawShop(true); } catch (e) { console.warn('item market', e); } }
 // the server hands over what a roll paid for once a save shows it: ask again after that save
 async function soon() { if (mode() !== 'server') return; for (let k = 0; k < 3; k++) { await new Promise((r) => setTimeout(r, 300 + k * 4000)); try { saveGame(); await cloudSettle(); } catch { continue; } if (mode() === 'server') { const n = items.length; await refresh(true); if (items.length !== n && !items.some((i) => i.w)) return; } } }
 setInterval(() => { if (mode() === 'server' && !known && !document.hidden && Date.now() - askedAt > 10000) refresh(true); }, 3000);
@@ -77,7 +77,7 @@ css.textContent = `
 .its .mcSl{letter-spacing:-1px}.its .mkNav .btn .pic{margin:-8px 4px -6px -2px!important}.its .mkBar .btn.ic1{width:44px;padding:0}.its .mkBar .btn.ic1 .pic{margin:-6px 0!important}
 .its .mcArt{height:124px}.its .itA{position:absolute;left:50%;top:26px;width:88px;height:88px;margin-left:-44px}.its .mc.r-L,.its .mc.r-M{animation:itL 1.6s steps(2) infinite}@keyframes itL{50%{filter:drop-shadow(0 0 6px #ffb84a)}}.its .mc.r-M{animation-name:itM}@keyframes itM{50%{filter:drop-shadow(0 0 7px #ff4864)}}
 .its .mkNav .btn .cnt{color:#ffd84a}.its .mkSec{align-items:center;gap:4px}.its .mkSec .ii{width:24px;height:24px;margin:0}.its .mkSec small{margin-left:6px}.its .mkGo{background-color:#3fbf5a}.its .mkGo.dim{background-color:#5a5870}.its .mcBuy.can.deal{animation:itB .8s steps(2) infinite}@keyframes itB{50%{background-color:#62e07c}}
-.its .mkPrev{overflow:hidden}.its .mkStep .btn{min-width:44px}`;
+.its .mkPrev{overflow:hidden}.its .mkStep .btn{min-width:44px}.its .mkNav{gap:5px}.its .mkNav .btn{height:40px;flex:none}.its .mkNote{line-height:16px}`;
 document.head.append(css);
 
 /* ---------- the screen ---------- */
@@ -352,18 +352,19 @@ async function offer(i, p) {
 }
 
 /* ---------- MARKET: the stalls of the MARKETPLACE (#mMkt, #mMkB in index.html), full of items ---------- */
-const Q = { tab: 'HOT', list: [], shown: 0, mode: 'buy', grid: null, el: null, sel: null, smode: '', price: 0 }, shopOn = () => $('mMkt').classList.contains('show') && $('mMkt').classList.contains('its');
+const G = window.PxGoods, Q = { tab: 'HOT', sell: 'HEROES', list: [], shown: 0, mode: 'buy', grid: null, el: null, sel: null, smode: '', price: 0 }, shopOn = () => $('mMkt').classList.contains('show') && $('mMkt').classList.contains('its');
 const usual = (i) => IR[BY[i.k].rar].fair, off = (i) => Math.round((1 - i.p / usual(i)) * 100), forSale = () => shop.filter((i) => !i.me), mineFor = () => items.filter((i) => i.p), free = () => items.filter((i) => !i.p && !i.w);
 const SORT = { new: ['NEWEST', () => 0], low: ['CHEAPEST', (a, b) => a.p - b.p], deal: ['BEST DEAL', (a, b) => a.p / usual(a) - b.p / usual(b)], best: ['RAREST', (a, b) => RK.indexOf(BY[b.k].rar) - RK.indexOf(BY[a.k].rar) || a.p - b.p] };
 function openShop(tab) {
-  if (tab) Q.tab = tab; const m = $('mMkt'), s = $('mMkB'), t = $('mkTitle'); m.classList.add('its'); s.classList.add('its'); m.querySelector('.mkSub').textContent = 'ITEMS FOR HEROES';
+  if (tab) Q.tab = tab; const m = $('mMkt'), s = $('mMkB'), t = $('mkTitle'); m.classList.add('its'); s.classList.add('its'); m.querySelector('.mkSub').textContent = 'TRADE WITH PLAYERS';
   if (supReady() && !t.querySelector('canvas')) { const w = sumWord('MARKETPLACE', RAR.L.c), c = document.createElement('canvas'); c.width = w.width; c.height = 20; c.getContext('2d').drawImage(w, 0, 0); c.style.width = w.width * 2 + 'px'; t.innerHTML = ''; t.appendChild(c); }
-  inspClose(); m.classList.add('show'); sfx('coin'); if (mode() === 'local') stock(); drawShop(); refresh(); market(true);
+  inspClose(); m.classList.add('show'); sfx('coin'); if (mode() === 'local') stock(), G.stock(); drawShop(); mkAnim(); refresh(); market(true);
 }
 new MutationObserver(() => { const on = shopOn(); if (document.body.classList.contains('itMk') === on) return; document.body.classList.toggle('itMk', on); if (!on) { shut(); if (box) render(); } }).observe($('mMkt'), { attributes: true, attributeFilter: ['class'] });
 setInterval(() => { if (shopOn() && !document.hidden && !busy) market(Date.now() - shopAt > 20000); }, 4000);
 // one thing on a stall. how: buy · sell (yours, in the bag) · mine (yours, on sale)
 function stall(i, how) {
+  if (i.g) return G.card(i, how); // a hero or Shards (goods.js)
   const q = BY[i.k], R = IR[q.rar], c = el(`<div class="mc r-${q.rar}"></div>`), o = off(i), n = how === 'buy' ? items.filter((z) => z.k === i.k).length : 0, poor = how === 'buy' && ecoBal() < i.p; c.dataset.id = i.id;
   const tag = how === 'buy' ? (o >= 10 ? `<div class="mcTag deal ol">-${o}%</div>` : '') + (n ? `<div class="mcOwn ol">HAVE ${n}</div>` : '') : how === 'mine' ? '<div class="mcTag mine ol">ON SALE</div>' : i.h ? `<div class="mcOwn up ol">${HEROES[i.h].name}</div>` : '';
   const chip = (s, v) => `<b>${sg(s)}+${v}%</b>`;
@@ -374,6 +375,7 @@ function stall(i, how) {
 }
 const pop = (c, n) => { c.classList.add('pop'); c.style.animationDelay = n * .045 + 's'; c.addEventListener('animationend', (e) => { if (e.target !== c) return; c.classList.remove('pop'); c.style.animationDelay = ''; }); return c; };
 const sec = (a, b = '') => Q.el.insertAdjacentHTML('beforeend', `<div class="mkSec ol">${ic(a)} <small>${b}</small></div>`);
+const mix = (a, b) => { const o = []; for (let n = 0; n < Math.max(a.length, b.length); n++) { if (a[n]) o.push(a[n]); if (b[n]) o.push(b[n]); } return o; }; // one of these, one of those
 function strip(L) { const s = el('<div class="mkHot"></div>'); L.forEach((i, n) => s.append(Q.quiet ? stall(i, 'buy') : pop(stall(i, 'buy'), n))); Q.el.append(s);
   s.onwheel = (e) => { const max = s.scrollWidth - s.clientWidth; if (max <= 0 || Math.abs(e.deltaX) > Math.abs(e.deltaY) || (e.deltaY < 0 && s.scrollLeft <= 0) || (e.deltaY > 0 && s.scrollLeft >= max - 1)) return; s.scrollLeft += e.deltaY; e.preventDefault(); }; } // the wheel scrolls the row sideways
 // nine at a time, more as you scroll down
@@ -384,25 +386,32 @@ function more() {
 }
 function drawShop(quiet) {
   if (!shopOn()) return; const old = quiet && Q.drawn === Q.tab ? $('mkScroll')?.scrollTop || 0 : 0, rows = quiet ? [...document.querySelectorAll('#mkScroll .mkHot')].map((s) => s.scrollLeft) : [], want = quiet ? Q.shown : 0, all = forSale(), deals = all.filter((i) => off(i) >= 10).sort(SORT.deal[1]); Q.drawn = Q.tab; Q.quiet = quiet; Q.grid = null;
-  $('mkBal').innerHTML = ic(`<span class="inset">⚡<b class="px">${fmtT(ecoBal())}</b></span>`);
-  const say2 = all.slice(0, 14).map((i) => `<b>${i.who}</b> sells <em>${BY[i.k].n}</em> for ⚡${mkK(i.p)}`).join('&nbsp;&nbsp;&nbsp;✦&nbsp;&nbsp;&nbsp;') || 'Welcome to the market! Items come out of the ARENA CHEST. Players sell the ones they do not need.'; if (Q.tick !== say2) { Q.tick = say2; $('mkTick').innerHTML = ic(say2); }
-  const nav = $('mkNav'); nav.innerHTML = ''; for (const [k, n, c] of [['HOT', ic('🔥') + ' DEALS', deals.length], ['ALL', sg('all') + 'BROWSE', all.length], ['SELL', sg('sale') + 'SELL', free().length], ['MINE', ic('📊') + ' MY SALES', ''], ['BAG', sg('bag') + 'MY ITEMS', '']]) { const b = el(`<button class="btn ol${Q.tab === k ? ' on' : ''}" data-n="${k}">${n}${c ? `<span class="cnt">${c}</span>` : ''}</button>`); b.onclick = () => { if (busy) return; if (k === 'BAG') { $('mMkt').classList.remove('show'); if (box) go('bag'); else open('bag'); return; } Q.tab = k; sfx('tap'); drawShop(); }; nav.append(b); }
+  $('mkBal').innerHTML = ic(`<span class="inset">⚡<b class="px">${fmtT(ecoBal())}</b></span><span class="inset">🔷<b class="px">${S.shard}</b></span>`);
+  const say2 = [...G.ticks(), ...all.slice(0, 10).map((i) => `<b>${i.who}</b> sells <em>${BY[i.k].n}</em> for ⚡${mkK(i.p)}`)].join('&nbsp;&nbsp;&nbsp;✦&nbsp;&nbsp;&nbsp;') || 'Welcome to the market! Players sell heroes, Shards and items here.'; if (Q.tick !== say2) { Q.tick = say2; $('mkTick').innerHTML = ic(say2); }
+  const nav = $('mkNav'); nav.innerHTML = ''; for (const [k, n, c] of [['HOT', ic('🔥') + ' DEALS', deals.length + G.deals().length], ['HEROES', ic('⚔') + ' HEROES', G.heroes().length], ['SHARDS', ic('🔷') + ' SHARDS', G.shards().length], ['ALL', sg('all') + 'ITEMS', all.length], ['SELL', sg('sale') + 'SELL', ''], ['MINE', ic('📊') + ' MY SALES', ''], ['BAG', sg('bag') + 'MY ITEMS', '']]) { const b = el(`<button class="btn ol${Q.tab === k ? ' on' : ''}" data-n="${k}">${n}${c ? `<span class="cnt">${c}</span>` : ''}</button>`); b.onclick = () => { if (busy) return; if (k === 'BAG') { $('mMkt').classList.remove('show'); if (box) go('bag'); else open('bag'); return; } Q.tab = k; sfx('tap'); drawShop(); }; nav.append(b); }
   nav.insertAdjacentHTML('beforeend', '<div class="mkNote ol">SALE FEE: 10%<br>THE SELLER GETS<br>90% AT ONCE</div>');
   const btn = (a, v, on, h, css = '') => `<button class="btn ol${on ? ' on' : ''}${a === 'sl' ? ' ic1' : ''}" data-${a}="${v}" style="${css}">${h}</button>`, body = $('mkBody');
   body.innerHTML = (Q.tab === 'HOT' ? `<div class="mkBar"><span class="ol">${ic('🔥')} THE BEST PRICES ON THE BOARD RIGHT NOW</span></div>` : Q.tab === 'ALL' ? '<div class="mkBar">' + btn('rr', 'all', rar === 'all', 'ALL') + RK.map((r) => btn('rr', r, rar === r, IR[r].n, 'color:' + IR[r].c)).join('') + '</div><div class="mkBar">' + ['all', ...SLOT].map((s) => btn('sl', s, slot === s, sg(s))).join('') + '<span class="gap"></span>' + btn('so', 1, 0, 'SORT: ' + SORT[sort][0] + ' ▼', 'background:#3a3480') + '</div>'
-    : `<div class="mkBar"><span class="ol">${Q.tab === 'SELL' ? 'PICK AN ITEM AND NAME YOUR PRICE' : 'TAKE THEM BACK ANY TIME, NO FEE'}</span></div>`) + '<div class="mkScroll" id="mkScroll"></div>';
+    : Q.tab === 'HEROES' || Q.tab === 'SHARDS' ? `<div class="mkBar">${G.bar(Q.tab)}</div>`
+    : Q.tab === 'SELL' ? '<div class="mkBar"><span class="ol">WHAT DO YOU SELL?</span>' + [['HEROES', ic('⚔') + ' HEROES'], ['SHARDS', ic('🔷') + ' SHARDS'], ['ITEMS', sg('bag') + 'ITEMS']].map(([k, n]) => btn('se', k, Q.sell === k, n)).join('') + '</div>'
+    : '<div class="mkBar"><span class="ol">TAKE THEM BACK ANY TIME, NO FEE</span></div>') + '<div class="mkScroll" id="mkScroll"></div>';
   body.querySelectorAll('[data-rr]').forEach((b) => (b.onclick = () => { rar = b.dataset.rr; sfx('tap'); drawShop(); })); body.querySelectorAll('[data-sl]').forEach((b) => (b.onclick = () => { slot = b.dataset.sl; sfx('tap'); drawShop(); })); body.querySelectorAll('[data-so]').forEach((b) => (b.onclick = () => { const k = Object.keys(SORT); sort = k[(k.indexOf(sort) + 1) % k.length]; sfx('tap'); drawShop(); }));
+  G.wire(body); body.querySelectorAll('[data-se]').forEach((b) => (b.onclick = () => { Q.sell = b.dataset.se; sfx('tap'); drawShop(); }));
   const e = (Q.el = $('mkScroll')); e.onscroll = () => { if (Q.grid && Q.shown < Q.list.length && !Q.wait && e.scrollTop + e.clientHeight > e.scrollHeight - 180) { Q.wait = 1; setTimeout(() => { Q.wait = 0; if (Q.el === e) { Q.quiet = false; more(); } }, 260); } };
   const none = mode() === 'out' ? (WALLET ? 'NOT CONNECTED.' : 'SIGN IN TO SEE THE MARKET.') : !knownShop ? 'LOADING...' : all.length ? 'NOTHING LIKE THIS FOR SALE NOW.' : 'THE STALLS ARE EMPTY RIGHT NOW.<br>BE THE FIRST: OPEN SELL!';
-  if (Q.tab === 'HOT') { const top = all.filter((i) => BY[i.k].rar in SHINE).sort(SORT.best[1]).slice(0, 10); if (deals.length) { sec('🔥 FLASH DEALS', 'BELOW THE SUGGESTED PRICE · SCROLL SIDEWAYS ▶'); strip(deals.slice(0, 10)); } if (top.length) { sec('💎 CROWNS, MYTHIC & LEGEND', 'THE RAREST ITEMS'); strip(top); } sec('✨ JUST LISTED'); grid2(all, 'buy', none); }
+  const bare = mode() === 'out' ? none : !G.known ? 'LOADING...' : 'NONE FOR SALE RIGHT NOW.<br>BE THE FIRST: OPEN SELL!';
+  if (Q.tab === 'HOT') { const top = all.filter((i) => BY[i.k].rar in SHINE).sort(SORT.best[1]).slice(0, 10); const gd = G.deals().slice(0, 10), gt = G.heroes().filter((L) => 'LM'.includes(HEROES[L.k].rar)).sort((a, b) => b.avg - a.avg).slice(0, 10);
+    if (gd.length) { sec('🔥 HEROES & SHARDS', 'BELOW THE SUGGESTED PRICE · SCROLL SIDEWAYS ▶'); strip(gd); } if (deals.length) { sec('🔥 ITEMS', 'BELOW THE SUGGESTED PRICE · SCROLL SIDEWAYS ▶'); strip(deals.slice(0, 10)); } if (gt.length) { sec('💎 LEGENDARY & MYTHIC HEROES', ''); strip(gt); } if (top.length) { sec('💎 CROWNS, MYTHIC & LEGEND', 'THE RAREST ITEMS'); strip(top); } sec('✨ JUST LISTED'); grid2(mix([...G.heroes(), ...G.shards()].sort((a, b) => b.at - a.at), all), 'buy', none); }
   else if (Q.tab === 'ALL') grid2(all.filter((i) => (slot === 'all' || BY[i.k].slot === slot) && (rar === 'all' || BY[i.k].rar === rar)).sort(SORT[sort][1]), 'buy', none);
+  else if (Q.tab === 'HEROES' || Q.tab === 'SHARDS') grid2(G.list(Q.tab), 'buy', bare);
+  else if (Q.tab === 'SELL' && Q.sell !== 'ITEMS') { sec(Q.sell === 'HEROES' ? '⚔ SELL A HERO' : '🔷 SELL SHARDS', Q.sell === 'HEROES' ? 'ITS DUPLICATES STAY WITH YOU' : ''); grid2(G.toSell(Q.sell), 'sell', none); }
   else if (Q.tab === 'SELL') grid2(free().sort((a, b) => !!a.h - !!b.h || RK.indexOf(BY[b.k].rar) - RK.indexOf(BY[a.k].rar) || X.quality(b) - X.quality(a)), 'sell', !known ? none : 'YOU HAVE NO ITEMS TO SELL.<br>THEY COME OUT OF THE ARENA CHEST.');
-  else { sec('📊 ON SALE', mineFor().length ? mineFor().length + ' OF 20' : ''); grid2(mineFor(), 'mine', 'NOTHING ON SALE YET.<br>GO TO SELL!'); sec('📅 HISTORY'); e.insertAdjacentHTML('beforeend', hist.length ? hist.map((h) => `<div class="mkHist ol"><span>${h.sold ? '<span class="g">SOLD</span>' : 'BOUGHT'} <span style="color:${IR[BY[h.k].rar].c}">${BY[h.k].n}</span> ${h.sold ? 'to' : 'from'} ${h.who}</span><span class="${h.sold ? 'g' : 'r'}">${!h.paid ? 'ON ITS WAY' : (h.sold ? '+' : '-') + ic('⚡') + fmtT(h.p)}</span></div>`).join('') : '<div class="mkEmpty ol">No trades yet.</div>'); }
+  else { sec('📊 ON SALE', G.mine.length + mineFor().length || ''); grid2([...G.mine, ...mineFor()], 'mine', 'NOTHING ON SALE YET.<br>GO TO SELL!'); sec('📅 HISTORY'); e.insertAdjacentHTML('beforeend', G.hist.length + hist.length ? G.history() + hist.map((h) => `<div class="mkHist ol"><span>${h.sold ? '<span class="g">SOLD</span>' : 'BOUGHT'} <span style="color:${IR[BY[h.k].rar].c}">${BY[h.k].n}</span> ${h.sold ? 'to' : 'from'} ${h.who}</span><span class="${h.sold ? 'g' : 'r'}">${!h.paid ? 'ON ITS WAY' : (h.sold ? '+' : '-') + ic('⚡') + fmtT(h.p)}</span></div>`).join('') : '<div class="mkEmpty ol">No trades yet.</div>'); }
   while (Q.grid && Q.shown < Math.min(want, Q.list.length)) more(); if (old) e.scrollTop = old; rows.forEach((x, n) => { const s = e.querySelectorAll('.mkHot')[n]; if (s) s.scrollLeft = x; }); Q.quiet = false;
 }
 // the window to buy, sell or take back one thing
-const shut = () => { Q.sel = null; if ($('mMkB').classList.contains('its')) $('mMkB').classList.remove('show'); };
-function sheet(i, how) { Q.sel = i; Q.smode = how; Q.price = usual(i); sfx('tap'); MK.sel = null; drawSheet(); $('mMkB').classList.add('show'); }
+const shut = () => { Q.sel = null; G.shut(); if ($('mMkB').classList.contains('its')) $('mMkB').classList.remove('show'); };
+function sheet(i, how) { G.shut(); Q.sel = i; Q.smode = how; Q.price = usual(i); sfx('tap'); MK.sel = null; drawSheet(); $('mMkB').classList.add('show'); }
 function drawSheet() {
   const i = Q.sel, how = Q.smode; if (!i) return; const q = BY[i.k], R = IR[q.rar], row = (a, b, c = '') => `<div class="mkRow ol"><span>${a}</span><b class="${c}">${b}</b></div>`, use = (s) => (STATS[s].el && !S.team.some((k) => fits(s, k)) ? ' <span class="r">· NO ' + s.toUpperCase() + ' HERO</span>' : '');
   let h = `<div class="mt" style="text-align:left;margin-bottom:8px">${how === 'buy' ? ic('🛒') + ' BUY' : how === 'sell' ? ic('🪙') + ' SELL' : 'YOUR ITEM ON SALE'}</div><div class="mkSheet"><div class="mkPrev r-${q.rar}"${q.rar === 'C' ? '' : ` style="border-image-source:url(sprites/ui/f-mcard-${q.rar}.png)"`}><div class="mcArt" style="position:absolute;inset:-8px;margin:0;height:auto;box-shadow:none">${item(i.k, 14, 4, 4)}</div></div><div class="mkInfo"><h3 class="ol" style="color:${R.c}">${q.n}</h3><div class="sub" style="margin:0 0 6px">${q.d}</div>`
@@ -435,6 +444,7 @@ setInterval(() => { if (mode() !== 'local') return; const i = loc.items.find((q)
 /* ---------- ways in ---------- */
 const count = (k) => worn().filter((i) => i.h === k).length;
 document.addEventListener('click', (e) => { const b = e.target.closest?.('.gearB'); if (b) open('bag', b.dataset.k); }); // on the hero page (LOOK.sheet)
+G.join({ mode, get busy() { return busy; }, set busy(v) { busy = v; }, draw: () => { if (shopOn() && !busy) drawShop(true); }, redraw: () => drawShop(), shut, sold, unwear: (k) => { for (const i of loc.items) if (i.h === k) delete i.h; take(loc); } });
 window.PxItems = { spy: openSpy, gift: (i) => { if (mode() === 'local') { loc.items.unshift({ id: loc.id++, ...i }); take(loc); } }, openShop, banner, chest: buy, trash, item, of, team, open, close, refresh, soon, take, count, sign: sg, medal, get box() { return box; }, get items() { return items; }, get hist() { return hist; }, get shop() { return shop; }, get known() { return known; } };
 sum(); if (known) changed(); if (S.heroes?.length) { refreshStats(); buildCards(); } mkBadge(); hud(); refresh(true);
 })();
