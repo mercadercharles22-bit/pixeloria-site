@@ -92,7 +92,7 @@ section{position:relative}
 @keyframes shine{to{background-position-x:calc(-3264px*var(--s))}}
 .say p{font-size:22px;line-height:1.5;font-weight:700;margin:16px 0 22px;text-shadow:0 2px 0 var(--ink);text-wrap:pretty}
 .say .go{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
-.state{display:block;margin-top:16px;font-size:16px;color:#ffe3c8;text-shadow:0 2px 0 var(--ink)}.state b{font:15px var(--nu);color:var(--gold);margin-left:4px}
+.state{display:table;max-width:100%;box-sizing:border-box;margin-top:16px;padding:7px 12px;background:rgba(20,8,32,.86);box-shadow:0 0 0 2px #f6b93c,0 0 0 4px var(--ink);font-size:16px;color:#ffe3c8;text-shadow:0 2px 0 var(--ink)}.state b{font:15px var(--nu);color:var(--gold);margin-left:4px}
 .lane{position:absolute;z-index:2;inset:0;overflow:hidden}.lane .u{--s:calc((var(--z) + 1)/2)}.lane .foe{--s:var(--z)}
 .u{--s:2;--fx:-11;--fy:9;position:absolute;bottom:calc(46px*var(--z) - var(--fy)*var(--s)*1px - var(--y,0px));left:0;will-change:transform}.foe{--fy:4}   /* --fx, --fy: where the feet are in the picture */
 button.u{border:0;background:none;padding:0;cursor:pointer}
@@ -336,7 +336,7 @@ body.noscroll{overflow:hidden}
       <details class="paper"><summary data-t="q.3">Can I play on my phone?</summary><p data-t="q.3a">Yes. Open the game in your wallet app’s browser and turn the phone sideways.</p></details>
       <details class="paper"><summary data-t="q.4">Do I earn while the game is closed?</summary><p data-t="q.4a">Only with OFFLINE FARM from the shop. While the game is open, also in a background tab, your team keeps fighting.</p></details>
       <details class="paper"><summary data-t="q.5">Can I turn MAGIC FIRE into money?</summary><p data-t="q.5a">No. In the beta it is game points with no money value, and it can’t be withdrawn.</p></details>
-      <details class="paper"><summary data-t="q.6">What happens when the beta ends?</summary><p data-t="q.6a">The beta ends on 19 December 2026 at 00:00 UTC. The leaderboards stay as they are, and the top 3 earners get free summons at the official launch. The date will be on our Discord.</p></details>
+      <details class="paper"><summary data-t="q.6">What happens when the beta ends?</summary><p data-t="q.6a">The beta ended on 19 December 2026. <strong>The official launch is on 21 December 2026 at 00:00 UTC.</strong> The top 3 earners get their free summons and every pack you bought arrives then.</p></details>
     </div>
   </div>
 </section>
@@ -383,7 +383,8 @@ const SOCIAL={x:'https://x.com/pixeloriasol',discord:'https://discord.com/invite
 const WALLET_DEMO=false;   // real wallets: Play signs in with Supabase (game/cloud.js)
 
 /* THE END OF THE BETA. The server's own time (beta_close) replaces this one as soon as it answers; null = open without an end. */
-let CLOSES=Date.parse('2026-12-19T00:00:00Z');
+const LAUNCH=Date.parse('2026-12-21T00:00:00Z');   // the official launch; the server opens the game by answering no closing time
+let CLOSES=Date.now()<LAUNCH?Date.parse('2026-12-19T00:00:00Z'):null;
 
 /* LANGUAGES: English is written in this page (data-t / data-ta above and EN below). The others load from lang/<code>.json
    with the same keys. Names of heroes, monsters and skills stay in English. */
@@ -394,7 +395,7 @@ const EN={
  'melee':'Fights up close','ranged':'Fights from afar','healer':'Heals the team','stat.hp':'Health','stat.atk':'Attack',
  'skill':'{m} times the damage of a normal hit. Strong against {el}.',
  'try.s':'{a} beats {b}: 30% more damage.','try.w':'{b} beats {a}: 20% less damage.','try.n':'No one has the edge: normal damage.','try.dmg':'{n} damage',
- 'st.left':'Open beta. It ends in {t}.','st.open':'Open beta. Plays in your browser, on PC or phone.','st.closed':'The beta has ended. The launch date will be on Discord.','hero.enter':'Open the game',
+ 'st.left':'Open beta. It ends in {t}.','st.open':'Open beta. Plays in your browser, on PC or phone.','st.closed':'The official launch is in {t} (21 December, 00:00 UTC).','st.wait':'The launch is starting. Try again in a moment.','st.live':'PIXELORIA is out! Plays in your browser, on PC or phone.','hero.enter':'Open the game',
  'w.connect':'Connect','w.get':'Install','w.open':'Open app','w.wait':'Approve the sign-in in {w}…','w.ok':'Connected: {a}','w.no':'The connection was cancelled. Try again.',
  'w.pd':'Demo for now: pick any wallet to continue. No wallet app is needed, and nothing is signed or sent.','w.waitd':'Connecting {w}…','w.okd':'Connected (demo): {a}',
  'soon':'Coming soon','aria.lang':'Language'
@@ -479,8 +480,8 @@ const fit=e=>{const r=devicePixelRatio||1,s=Math.ceil(Math.max(e.clientWidth/480
 const fitRO=new ResizeObserver(L=>L.forEach(x=>fit(x.target)));document.querySelectorAll('.fit').forEach(e=>fitRO.observe(e));
 
 /* ---------- how long the beta is still open ---------- */
-function state(){const left=CLOSES===null?null:CLOSES-Date.now(),over=left!==null&&left<=0,s=Math.max(0,Math.floor(left/1000)),p=n=>String(n).padStart(2,'0');
-  const txt=left===null||left>3*864e5?t('st.open'):over?t('st.closed'):t('st.left',{t:`<b>${p(Math.floor(s/3600))}:${p(Math.floor(s/60)%60)}:${p(s%60)}</b>`});if($('state').innerHTML!==txt)$('state').innerHTML=txt;
+function state(){const left=CLOSES===null?null:CLOSES-Date.now(),over=left!==null&&left<=0,s=Math.max(0,Math.floor((over?LAUNCH-Date.now():left)/1000)),p=n=>String(n).padStart(2,'0');
+  const c={t:`<b>${p(Math.floor(s/3600))}:${p(Math.floor(s/60)%60)}:${p(s%60)}</b>`},txt=left===null||left>3*864e5?t(Date.now()>=LAUNCH?'st.live':'st.open'):over?t(s?'st.closed':'st.wait',c):t('st.left',c);if($('state').innerHTML!==txt)$('state').innerHTML=txt;
   const go=t(over?'hero.enter':'hero.play');document.querySelectorAll('[data-t="hero.play"]').forEach(e=>{if(e.textContent!==go)e.textContent=go;});}
 setInterval(state,1000);
 (async()=>{try{if(!window.PXCloud?.betaClose)return;const c=await PXCloud.betaClose();CLOSES=c?Date.parse(c):null;state();}catch(err){console.warn('beta close',err);}})();

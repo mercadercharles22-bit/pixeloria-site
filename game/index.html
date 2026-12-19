@@ -498,7 +498,7 @@ b{font-weight:700}
 #devP .is{width:9px;height:9px;vertical-align:-1px}
 #devP .ii{width:16px;height:16px;margin:-4px 1px -3px 0}
 </style>
-<link rel="stylesheet" href="look/look.css?v=d6e5b206">
+<link rel="stylesheet" href="look/look.css?v=1cb8d7ec">
 </head>
 <body>
 <canvas id="side" aria-hidden="true"></canvas>
@@ -1889,7 +1889,7 @@ $('rankB').onclick=openRanks;
    moment (never in an Arena match, a summon, a chest opening, a Pioneer payment or a cloud save; a window or the Arena
    screen holds it back for 3 minutes at most), counts down 10 seconds, saves to the cloud and loads the new game.
    On localhost nothing happens unless ?updTest=1, which pretends a new version is out after 5 seconds. */
-const GAME_VER='3b9f98a70b5e';
+const GAME_VER='2ac846534295';
 const RELOAD_ALL=1;   // raise this and publish to send every open game the newest page, even with nothing else changed
 const UPD={next:null,since:0,left:0,el:null,tries:+(sessionStorage.getItem('pixeloria.updTries')||0)};
 function updHard(){return !!((window.ArenaDraft?.A?.on&&ArenaDraft.A.M)||(typeof SUMC!=='undefined'&&SUMC.on)||$('itGot')||window.Pioneer?.coming||window.Packs?.coming||CLOUD.busy);}
@@ -1919,7 +1919,8 @@ if(ON_SITE||UPD.test){setTimeout(updCheck,UPD.test?5000:60000);setInterval(updCh
    The official beta closes at BC.at: the server refuses every save after it (supabase/close.sql), so the leaderboards stay as they are
    until the launch. The last two days show a countdown under the stage. Just before the end the game saves once more, then it stops
    and shows the closing screen with the leaderboards. The time comes from the server; on localhost only with ?closeIn=SECONDS */
-const BC={at:ON_SITE?Date.parse('2026-12-19T00:00:00Z'):0,done:false,saved:false,warned:false,el:null,shop:false};   // shop: the beta is over and this wallet is signed in, so the packs (look/packs.js, pioneer.js) can still be bought
+const LAUNCH=Date.parse('2026-12-21T00:00:00Z');   // the official launch (8:00 AM in the Philippines). Only for the countdown: the server opens the game (private.season.closes_at = null)
+const BC={at:ON_SITE&&Date.now()<LAUNCH?Date.parse('2026-12-19T00:00:00Z'):0,done:false,saved:false,warned:false,el:null,shop:false};   // shop: the beta is over and this wallet is signed in, so the packs (look/packs.js, pioneer.js) can still be bought
 {const q=new URLSearchParams(location.search).get('closeIn');if(!ON_SITE&&q!==null)BC.at=Date.now()+(+q||0)*1000;}
 if(ON_SITE)(async()=>{try{if(!window.PXCloud)return;await PXCloud.ready?.();const t=await PXCloud.betaClose();BC.at=t?Date.parse(t):0;}catch(e){console.warn('beta close',e);}})();
 function betaEnd(){if(BC.done)return;BC.done=true;BC.el?.remove();
@@ -1929,12 +1930,15 @@ function betaEnd(){if(BC.done)return;BC.done=true;BC.el?.remove();
   // the scene and the buttons are pictures (tools/rank-art.mjs end); the styles are in look/look.css
   const clB=(id,art,t,s='')=>'<button id="'+id+'" class="clB '+art+'" aria-label="'+t+'">'+(s?'<small class="ol">'+s+'</small>':'')+'<b class="ol">'+t+'</b></button>';
   m.innerHTML='<div id="clBox" role="dialog" aria-label="The beta has ended">'+['2ND PLACE','1ST PLACE','3RD PLACE'].map((x,i)=>'<div class="clW ol w'+[2,1,3][i]+'"><b>'+x+'</b><span></span></div>').join('')+
-    '<div id="clT"><div class="ol h">THANK YOU FOR PLAYING!</div><div class="ol">Your progress is saved. Watch our<br>Discord for the <i>launch date</i>.</div></div>'+
+    '<div id="clT"><div class="ol h">THE GAME LAUNCHES IN</div><div class="ol" id="clC">--:--:--</div><div class="ol"><i>DECEMBER 21, 2026 · 00:00 UTC</i><br>Your progress is saved.</div></div>'+
     clB('clPk','pk','HERO PACKS','THE PRE-SALE IS OPEN')+clB('clRank','rk','RANKING')+clB('clDisc','dc','DISCORD')+
     '<div id="clN" class="ol">TOP 3 EARNERS WIN FREE SUMMONS: OPEN A TICKET ON OUR DISCORD</div></div>';
   game.appendChild(m);
   $('clRank').onclick=()=>{sfx('tap');openRanks();};
   $('clDisc').onclick=()=>{sfx('tap');window.open('https://discord.com/invite/39CkzbxaQW','_blank','noopener');};
+  // counts down to the launch; from then on it asks the server every 15 seconds and opens the game as soon as the server is open
+  let ask=0;const tick=()=>{const left=LAUNCH-Date.now(),s=Math.max(0,Math.ceil(left/1000)),p=n=>String(n).padStart(2,'0'),d=Math.floor(s/86400);$('clC').textContent=s?(d?d+'D ':'')+p(Math.floor(s/3600)%24)+':'+p(Math.floor(s/60)%60)+':'+p(s%60):'OPENING...';
+    if(!s&&ON_SITE&&window.PXCloud&&Date.now()-ask>15000&&!document.querySelector('#mPk.show,#mPio.show')&&!window.Pioneer?.coming&&!window.Packs?.coming){ask=Date.now();PXCloud.betaClose().then(c=>{if(!c||Date.parse(c)>Date.now())location.reload();}).catch(e=>console.warn('launch',e));}};tick();setInterval(tick,1000);
   // the winners stand on their steps as soon as the server tells who they are
   const win=async(n=0)=>{try{if(!window.PXCloud)return;await PXCloud.ready?.();if(!PXCloud.hasSession())return;const d=await PXCloud.leaderboard();for(const r of (d.earned||[]).slice(0,3)){const e=m.querySelector('.w'+r.pos);e.firstChild.textContent=r.w;{const b=e.firstChild,k=122/b.scrollWidth;if(b.scrollWidth>130){b.style.overflow="visible";b.style.transformOrigin="0 50%";b.style.transform="translateX(4px) scaleX("+k+")";}}e.lastChild.textContent=fmtT(r.v);e.classList.toggle('me',!!r.me);}}catch(e){console.warn('winners',e);if(n<3)setTimeout(()=>win(n+1),4000);}};win();
   // the packs stay on sale after the end. What is left comes from the server a moment later, so keep looking
