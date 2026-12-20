@@ -1888,7 +1888,7 @@ $('rankB').onclick=openRanks;
    moment (never in an Arena match, a summon, a chest opening, a Pioneer payment or a cloud save; a window or the Arena
    screen holds it back for 3 minutes at most), counts down 10 seconds, saves to the cloud and loads the new game.
    On localhost nothing happens unless ?updTest=1, which pretends a new version is out after 5 seconds. */
-const GAME_VER='459d7ae4c91e';
+const GAME_VER='2094ac5156fd';
 const RELOAD_ALL=1;   // raise this and publish to send every open game the newest page, even with nothing else changed
 const UPD={next:null,since:0,left:0,el:null,tries:+(sessionStorage.getItem('pixeloria.updTries')||0)};
 function updHard(){return !!((window.ArenaDraft?.A?.on&&ArenaDraft.A.M)||(typeof SUMC!=='undefined'&&SUMC.on)||$('itGot')||window.Pioneer?.coming||window.Packs?.coming||CLOUD.busy);}
@@ -3383,7 +3383,7 @@ POOL ${fmtT(e.T.bal)}`;}
 <script src="look/items.js?v=12c9ca0d"></script>
 <script src="look/sol-pay.js?v=6b3e9c7d"></script>
 <script src="look/pioneer.js?v=fad4845c"></script>
-<script src="look/packs.js?v=e35681ad"></script>
+<script src="look/packs.js?v=7558080e"></script>
 <script src="look/hud.js?v=05449f5f"></script>
 </body>
 </html>

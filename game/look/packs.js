@@ -14,7 +14,7 @@ const { el } = D.kit, DIR = 'look/packs-art/', mode = () => (BC.shop ? 'server' 
 const TREASURY = 'f0ce7e6c9402614f4080afe00a989d97c0d0b8b005f2befb6d12f7692c8b3f55', KEY = 'pixeloria.packs';
 const KINDS = ['budget', 'starter', 'warrior'], MOST = { budget: 250000000, starter: 500000000, warrior: 1000000000 }, NAME = { budget: 'BUDGET PACK', starter: 'STARTER PACK', warrior: 'WARRIOR PACK' };
 const ALL = [...KINDS, 'premium']; MOST.premium = 500000000; NAME.premium = 'PREMIUM PASS';
-const STOCK = { budget: 77, starter: 48, warrior: 29, premium: 1000000 }, MINTS = { budget: 4, starter: 10, warrior: 10, premium: 0 };
+const STOCK = { budget: 100, starter: 50, warrior: 30, premium: 1000000 }, MINTS = { budget: 4, starter: 10, warrior: 10, premium: 0 };
 // what a pack holds when it arrives (the server sends the same: pack_deliver in supabase/packs.sql)
 const KIT = { budget: { s: 0, farm: 0, prem: 0, bless: 1, auto: 1 }, starter: { s: 2, farm: 3, prem: 0 }, warrior: { s: 3, farm: 3, prem: 7 }, premium: { s: 0, farm: 0, prem: 7 } };
 const print = async (a) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(a))))].map((b) => b.toString(16).padStart(2, '0')).join('');
