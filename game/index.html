@@ -939,7 +939,7 @@ const SHARD_CFG={asc:[1,2,3,4,5], // shards for ASCEND 1, 2, 3, 4, 5 (15 in all)
 // Every SORA paid out comes from the treasury, so each player has a daily earning limit sized from the day's
 // pool. The treasury gets back the 5% withdraw fee and everything players spend in the game.
 // Prices and drops follow the pool ("scale"): when the pool shrinks, both shrink together, so play feels the same.
-// BETA: nothing is on a blockchain. Premium and Merchant are free, withdrawing is off, the market is closed until launch.
+// BETA: nothing is on a blockchain, withdrawing is off. Premium is the PREMIUM PASS (0.5 SOL) and selling needs the MERCHANT PASS (0.1 SOL): look/packs.js.
 const BETA=true;
 const ECO_CFG={
   supply:1e9,             // pump.fun supply
@@ -1888,7 +1888,7 @@ $('rankB').onclick=openRanks;
    moment (never in an Arena match, a summon, a chest opening, a Pioneer payment or a cloud save; a window or the Arena
    screen holds it back for 3 minutes at most), counts down 10 seconds, saves to the cloud and loads the new game.
    On localhost nothing happens unless ?updTest=1, which pretends a new version is out after 5 seconds. */
-const GAME_VER='d7562dbbf7fa';
+const GAME_VER='37139f37d496';
 const RELOAD_ALL=1;   // raise this and publish to send every open game the newest page, even with nothing else changed
 const UPD={next:null,since:0,left:0,el:null,tries:+(sessionStorage.getItem('pixeloria.updTries')||0)};
 function updHard(){return !!((window.ArenaDraft?.A?.on&&ArenaDraft.A.M)||(typeof SUMC!=='undefined'&&SUMC.on)||$('itGot')||window.Pioneer?.coming||window.Packs?.coming||CLOUD.busy);}
@@ -2298,7 +2298,7 @@ const SHOP=[
 // Heroes and 🔷 Shards trade for ⚡ MAGIC FIRE between players. CLOSED until the official launch (MKT.open): there are no
 // other traders yet, so MK.board is empty. Before opening it, the server has to keep the listings and the sales.
 // Money between players never comes out of the Game Bank: only the 10% fee goes to it. What you buy is TRADE LOCKED for 24 h.
-const MKT={open:false,merchantSol:.1, // one-time 0.1 SOL (web3 demo, nothing is charged) to become a MERCHANT: only merchants can sell
+const MKT={open:false,merchantSol:.1, // the MERCHANT PASS, one-time 0.1 SOL (look/packs.js, supabase/packs.sql): only merchants can sell
   fee:.10,lock:864e5,life:864e5,saleLock:864e5, // fee: 10% of every sale goes straight to the treasury (Game Bank) · saleLock: sale money can be taken out 24 h after the sale
   base:{R:60000,E:150000,L:420000,M:1400000}, // LV1 ★0 value, about 1/5 of the summons it takes to pull that rarity: summon then sell always loses
   shard:90000,        // what one 🔷 Shard goes for (the shop sells them at 100,000)
@@ -2341,7 +2341,7 @@ function mkBuy(L,n){const now=Date.now();if(L.gone||L.until<=now){toast('Too lat
   else{const had=mkGive(L);S.mkt.lockH[L.k]=now+MKT.lock;L.gone=true;
     toast(had?'★ '+HEROES[L.k].name+' upgraded · +1 duplicate':'✨ NEW HERO: '+HEROES[L.k].name+'! Add them to your team in HEROES');}
   mkHist('buy',name,cost,L.who);mkTickAdd(mkTradeLine('YOU',{...L,n:L.t==='shard'?n:L.n,price:cost}));sfx('cash');sfx('star');saveGame();return true;}
-function mkList(h,price){const M=S.mkt,now=Date.now(),k=h.k;if(!S.eco.merchant){toast('🔒 Become a MERCHANT (free) to sell');sfx('no');return false;}
+function mkList(h,price){const M=S.mkt,now=Date.now(),k=h.k;if(!S.eco.merchant){toast('🔒 Become a MERCHANT (0.1 SOL) to sell');sfx('no');return false;}
   if(h.t==='hero'){if(!S.owned[k])return false;
     if(Object.keys(S.owned).length<=1){toast("You can't sell your last hero");sfx('no');return false;}
     if(k===S.first){toast("Your first hero stays with you: it can't be sold");sfx('no');return false;}
@@ -2455,7 +2455,7 @@ function mkRender(keep){const M=S.mkt,b=$('mkBody'),sc0=keep&&$('mkScroll')?$('m
     mkSec(sc,'✨ JUST LISTED','');const g=document.createElement('div');g.className='mkGrid';sc.appendChild(g);mkGrid([...live].sort(MK_SORT.NEW),'buy',g);}
   else if(MK.tab==='HEROES'||MK.tab==='SHARDS'){const sh=MK.tab==='SHARDS',arr=live.filter(L=>sh?L.t==='shard':L.t==='hero'&&(MK.rar==='ALL'||HEROES[L.k].rar===MK.rar)).sort(MK_SORT[sh?MK.ssort:MK.sort]);
     const g=document.createElement('div');g.className='mkGrid';sc.appendChild(g);mkGrid(arr,'buy',g);}
-  else if(MK.tab==='SELL'){if(!S.eco.merchant){sc.insertAdjacentHTML('beforeend',ic('<div class="mkMer ol"><img src="sprites/ui/i-market.png" alt=""><div class="mt2"><b>BECOME A MERCHANT</b><br>Open your own stall and SELL heroes and 🔷 Shards on the market.<br><small>FREE · no SOL is charged</small></div><button class="btn ol" id="mkMerB">'+(S.wallet?'CLAIM FREE':'🦊 CONNECT WALLET')+'</button></div>'));document.getElementById('mkMerB').onclick=mkMerchant;}
+  else if(MK.tab==='SELL'){if(!S.eco.merchant){sc.insertAdjacentHTML('beforeend',ic('<div class="mkMer ol"><img src="sprites/ui/i-market.png" alt=""><div class="mt2"><b>BECOME A MERCHANT</b><br>Open your own stall and SELL heroes and 🔷 Shards on the market.<br><small>0.1 SOL · one time · yours for good</small></div><button class="btn ol" id="mkMerB">'+(S.wallet?'BUY · 0.1 SOL':'🦊 CONNECT WALLET')+'</button></div>'));document.getElementById('mkMerB').onclick=mkMerchant;}
     mkSec(sc,'🔷 SELL SHARDS','you can sell '+mkFreeShards()+(mkLockedShards()?' · '+mkLockedShards()+' trade locked':''));
     const g1=document.createElement('div');g1.className='mkGrid';sc.appendChild(g1);const n=mkFreeShards();g1.appendChild(mkCard({t:'shard',n,avg:MKT.shard*Math.max(1,n),price:0},'sell'));
     mkSec(sc,'⚔ SELL A HERO','its duplicates stay with you');const g=document.createElement('div');g.className='mkGrid';sc.appendChild(g);
@@ -2467,7 +2467,8 @@ function mkRender(keep){const M=S.mkt,b=$('mkBody'),sc0=keep&&$('mkScroll')?$('m
     M.hist.forEach(h=>{const ago=mkLeft(Date.now()-h.at);sc.insertAdjacentHTML('beforeend',ic('<div class="mkHist ol"><span>'+(h.k==='sold'?'<span class="g">SOLD</span> '+h.n+' to '+h.who:h.k==='buy'?'BOUGHT '+h.n+' from '+h.who:'TOOK BACK '+h.n)
       +' <small style="color:#6a628f">'+ago+' ago</small></span><span class="'+(h.k==='sold'?'g':h.k==='buy'?'r':'')+'">'+(h.k==='sold'?'+⚡'+fmtT(h.v):h.k==='buy'?'-⚡'+fmtT(h.v):'—')+'</span></div>'));});}
   if(keep){while(MK.gridEl&&MK.shown<Math.min(want,MK.list.length))mkMore();sc.scrollTop=sc0;}}
-function mkMerchant(){if(!S.wallet){S.wallet=W_ADDR;document.getElementById('wallet').classList.add('on');walletLabel();toast('🦊 Wallet connected (demo, no real transactions)');mkRender(true);return;}
+function mkMerchant(){if(window.Packs)return Packs.buy('merchant'); // the MERCHANT PASS is paid in SOL (look/packs.js)
+  if(!S.wallet){S.wallet=W_ADDR;document.getElementById('wallet').classList.add('on');walletLabel();toast('🦊 Wallet connected (demo, no real transactions)');mkRender(true);return;}
   S.eco.merchant=true;showBanner('MERCHANT UNLOCKED!','#7dff8a');sfx('star');sfx('cash');
   toast('🏪 You are a MERCHANT! You can now sell heroes and 🔷 Shards');saveGame();mkRender(true);}
 function openMkt(tab){if(!MKT.open&&window.PxItems){PxItems.open('market');return;} // the market is drawn by look/items.js and look/goods.js
@@ -3077,13 +3078,13 @@ const TV_CH=[
       tvT(n,x+37,y+62,c,8);tvI('mf',x+14,y+67);tvT(p,x+44,y+74,'#ffffff',8);
       if(i===1&&s.deal){tvT('180K',x+44,y-8,'#8a80c0');tg.fillStyle='#ff4d6d';tg.fillRect(x+28,y-8,32,1);const b=Math.round(Math.sin(TV.t*8)*2);tv9(x+40,y+2+b,46,20,'#d62839');tvT('DEAL',x+63,y+12+b,'#ffffff');}
       if(i===1&&s.bought){tv9(x+4,y+28,66,24,'#2f9e4a');tvT('BOUGHT!',x+37,y+40,'#ffffff');}});},
-  draw:s=>{if(s.merch){tv9(14,32,124,42);tvI('sol',22,37,2);tvT('FREE',96,45,'#7dff8a');tvT('MERCHANT',96,61,'#ffd84a');}
+  draw:s=>{if(s.merch){tv9(14,32,124,42);tvI('sol',22,37,2);tvT('0.1 SOL',96,45,'#7dff8a');tvT('MERCHANT',96,61,'#ffd84a');}
     if(s.split){const t=s.split.t;tg.fillStyle='rgba(8,4,16,.55)';tg.fillRect(150,0,330,176);tvI('bank',400,92,2);tvT('10%',416,136,'#ffd84a');tvF('chest',4,32,28,214,80,2);tvT('90%',246,144,'#7dff8a');tvT('OPENS IN 24 H',246,156,'#ffd84a');
       if(t<.5){tvI('mf',322,44,2);tvT('SALE',332,82,'#ffffff');}
       if(t>.5&&!s.split.f){s.split.f=1;tvFx(s,{k:'coin',x:330,y:52,tx:246,ty:104,dur:.6,arc:20});tvFx(s,{k:'coin',x:330,y:52,tx:414,ty:104,dur:.6,arc:20});sfx('coin');}}},
   lines:[["SORA here! In the 🏪 MARKET, inside the 🛒 SHOP, you buy and sell heroes.",null],
    ["Buy heroes and 🔷 SHARDS. Look for DEALS: cheaper than usual!",s=>{s.deal=1;tvHand(s,[460,24],[316,92],()=>{s.bought=1;sfx('cash');tvBurst(s,316,90,'#ffd84a',16);});}],
-   ["To SELL, become a MERCHANT once. It's FREE!",s=>{s.merch=1;sfx('up');}],
+   ["To SELL, become a MERCHANT once: 0.1 SOL, yours for good.",s=>{s.merch=1;sfx('up');}],
    ["A sale pays 10% to the Reward Pool. Your money opens after 24 h.",s=>{s.split={t:0};}]]},
  {title:"LET'S PLAY",ic:'★',who:'ren',bg:'w0',
   init:s=>{s.A=['ren','taro','mika','yuki','hikari','kuro'].map((k,i)=>tvA(k,95+i*58,{sc:1.3,aura:1}));s.cheer=0;s.ct=0;},
@@ -3379,11 +3380,11 @@ POOL ${fmtT(e.T.bal)}`;}
 <script src="look/farm-time.js?v=ae02676e"></script>
 <script src="look/item-data.js?v=911de6c8"></script>
 <script src="look/item-win.js?v=1ddb4180"></script>
-<script src="look/goods.js?v=08933879"></script>
-<script src="look/items.js?v=12c9ca0d"></script>
+<script src="look/goods.js?v=49ba075f"></script>
+<script src="look/items.js?v=1f5f918f"></script>
 <script src="look/sol-pay.js?v=6b3e9c7d"></script>
 <script src="look/pioneer.js?v=d603ca74"></script>
-<script src="look/packs.js?v=983fc21c"></script>
+<script src="look/packs.js?v=88023a31"></script>
 <script src="look/hud.js?v=05449f5f"></script>
 </body>
 </html>

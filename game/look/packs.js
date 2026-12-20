@@ -1,7 +1,8 @@
 // PIXELORIA — the HERO PACKS: BUDGET PACK (0.25 SOL: 4 summons, 1 day of SHRINE BLESSING, 1 day of AUTO SKILL), STARTER PACK (0.5 SOL: 10 summons, 2 Shards, 3 days of OFFLINE FARM) and WARRIOR PACK (1 SOL: 10 summons with a LEGENDARY
 // in them, 3 Shards, 3 days of OFFLINE FARM, 7 days of PREMIUM). Sold during the beta, handed over by themselves on launch day. A wallet may buy each as often
 // as it likes, until they are gone (supabase/packs.sql). The PREMIUM PASS (0.5 SOL, 7 days) is bought the same way, from its own card (premCard in index.html):
-// it has no card here and no stock to speak of. Works like the Pioneer Pack (pioneer.js), whose look and payment it shares:
+// it has no card here and no stock to speak of. So is the MERCHANT PASS (0.1 SOL, once): only a merchant may SELL in the MARKETPLACE (look/items.js asks
+// Packs.merchant, the server asks private.is_merchant); it counts as soon as it is paid, also before the launch. Works like the Pioneer Pack (pioneer.js), whose look and payment it shares:
 //   the player's wallet sends the SOL straight to the treasury (look/sol-pay.js); the server finds the payment on the blockchain and only then says "paid".
 // Where players see it: a little ad on the battle screen, a big ad once a day, the HERO PACKS shelf in the SHOP. Modes are the Arena Shop's
 // ('server' signed in · 'out' the website without a connection: nothing is sold · 'local' this PC: a pretend wallet, no SOL).
@@ -13,18 +14,18 @@ const { el } = D.kit, DIR = 'look/packs-art/', mode = () => (BC.shop ? 'server' 
 // the treasury is the Pioneer Pack's: only its fingerprint is here. MOST: the highest price the game agrees to pay for each
 const TREASURY = 'f0ce7e6c9402614f4080afe00a989d97c0d0b8b005f2befb6d12f7692c8b3f55', KEY = 'pixeloria.packs';
 const KINDS = ['budget', 'starter', 'warrior'], MOST = { budget: 250000000, starter: 500000000, warrior: 1000000000 }, NAME = { budget: 'BUDGET PACK', starter: 'STARTER PACK', warrior: 'WARRIOR PACK' };
-const ALL = [...KINDS, 'premium']; MOST.premium = 500000000; NAME.premium = 'PREMIUM PASS';
-const STOCK = { budget: 100, starter: 50, warrior: 30, premium: 1000000 }, KEPT = { budget: 23, starter: 2, warrior: 1, premium: 0 },   // KEPT: set aside for content creators, the server's pack_cfg.kept
-      MINTS = { budget: 4, starter: 10, warrior: 10, premium: 0 };
+const ALL = [...KINDS, 'premium', 'merchant']; MOST.premium = 500000000; NAME.premium = 'PREMIUM PASS'; MOST.merchant = 100000000; NAME.merchant = 'MERCHANT PASS';
+const STOCK = { budget: 100, starter: 50, warrior: 30, premium: 1000000, merchant: 1000000 }, KEPT = { budget: 23, starter: 2, warrior: 1, premium: 0, merchant: 0 },   // KEPT: set aside for content creators, the server's pack_cfg.kept
+      MINTS = { budget: 4, starter: 10, warrior: 10, premium: 0, merchant: 0 };
 // what a pack holds when it arrives (the server sends the same: pack_deliver in supabase/packs.sql)
-const KIT = { budget: { s: 0, farm: 0, prem: 0, bless: 1, auto: 1 }, starter: { s: 2, farm: 3, prem: 0 }, warrior: { s: 3, farm: 3, prem: 7 }, premium: { s: 0, farm: 0, prem: 7 } };
+const KIT = { budget: { s: 0, farm: 0, prem: 0, bless: 1, auto: 1 }, starter: { s: 2, farm: 3, prem: 0 }, warrior: { s: 3, farm: 3, prem: 7 }, premium: { s: 0, farm: 0, prem: 7 }, merchant: { s: 0, farm: 0, prem: 0 } };
 const print = async (a) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(a))))].map((b) => b.toString(16).padStart(2, '0')).join('');
 const cut = (a) => a.slice(0, 4) + '..' + a.slice(-4), sol = (n) => +(n / 1e9).toFixed(4) + ' SOL';
 const SOL = (z = 32) => `<img src="sprites/ui/i-sol.png" alt="SOL" style="width:${z}px;height:${z}px;image-rendering:pixelated">`;
 
 /* ---------- what the server knows, per pack ---------- */
 const NONE = (k) => ({ on: false, price: MOST[k], stock: STOCK[k], free: STOCK[k] - KEPT[k], launched: false, mine: 0, given: 0, open: false, left: 0, no: null, sig: null });
-let st = Object.fromEntries(ALL.map((k) => [k, NONE(k)])), known = false, asked = 0, tries = 0; const watching = {};
+let st = Object.fromEntries(ALL.map((k) => [k, NONE(k)])), known = false, asked = 0, tries = 0, isM = false; const watching = {};   // isM: the server says this player may sell
 if (mode() === 'local') { known = true; for (const k of ALL) st[k].on = true; try { const s = JSON.parse(localStorage.getItem(KEY) || '{}'); for (const k of ALL) Object.assign(st[k], s[k] || {}); } catch {} }
 const keepLocal = () => { if (mode() === 'local' && !S.noSave) try { localStorage.setItem(KEY, JSON.stringify(st)); } catch {} };
 // a payment that was sent and not seen yet: { w: wallet, sig, at }
@@ -39,6 +40,7 @@ let drawn = '';
 const sees = () => JSON.stringify(KINDS.map((k) => [moving(k), st[k].on, st[k].mine, st[k].given, st[k].open, st[k].launched, st[k].free, st[k].price]));
 function take(s) {
   if (!s || typeof s !== 'object') return; for (const k of ALL) if (s[k]) { st[k] = { ...NONE(k), ...s[k] }; if (st[k].mine && !st[k].open) remember(k, null); } known = true;
+  if (typeof s.is_merchant === 'boolean' && s.is_merchant !== isM) { isM = s.is_merchant; merchantNow(); }
   const now = sees(); if (drawn !== now) { drawn = now; hud(); if ($('mShop').classList.contains('show')) renderShop(); if (box.classList.contains('show') && !dlg) open(); }
 }
 const soon = (p, ms = 15000) => Promise.race([p, nap(ms).then(() => { throw new Error('no answer'); })]);
@@ -78,7 +80,7 @@ css.textContent = `
 .pkLeft.out{background:#4a4258}.pkMine{position:absolute;left:10px;top:-12px;z-index:2;background:#1f8a4a;color:#fff;padding:5px 8px 3px;box-shadow:0 0 0 2px #0e0716,0 0 0 4px #9fe0ff;font:12px/16px 'Press Start 2P',monospace}
 .pkC .piU{left:14px;top:380px;width:272px;height:44px}.pkP>.btn.x{right:-14px!important;top:-18px!important;z-index:9}.pkP>.piTest{top:auto;bottom:-34px}
 .pkShelf{grid-column:1/-1;position:relative;height:452px;margin:6px 0 4px}
-#mPk{z-index:6}#pkWin{position:absolute;inset:0;z-index:30;background:rgba(14,3,12,.93);box-shadow:0 0 0 1000px rgba(14,3,12,.93);cursor:pointer}
+#mPk{z-index:6}#mPk.over{z-index:28}#pkWin{position:absolute;inset:0;z-index:30;background:rgba(14,3,12,.93);box-shadow:0 0 0 1000px rgba(14,3,12,.93);cursor:pointer}
 #pkWin>*{z-index:3}#pkWin .pop{animation:piPop .34s steps(6) both}
 .shNav .btn.nPACKS{background:#1f7a6a;color:#ffe9a0;animation:piBuy 1.1s steps(2) infinite}
 @media(prefers-reduced-motion:reduce){.pkC.hot,.pkC.hot .lift,.shNav .btn.nPACKS{animation:none}}`;
@@ -117,7 +119,7 @@ function shelf(g) {
 
 /* ---------- the big ad: every pack side by side ---------- */
 const box = el('<div id="mPk" class="modal"></div>'); $('mStage').after(box); box.onclick = (e) => { if (e.target === box && !dlg) close(); };
-const close = () => { shut(); box.classList.remove('show'); box.replaceChildren(); };
+const close = () => { shut(); box.classList.remove('show', 'over'); box.replaceChildren(); };
 function open() {
   const pio = PIO.show() && !PIO.st.given, list = ['budget', 'starter', ...(pio ? ['pioneer'] : []), 'warrior'].filter((k) => k === 'pioneer' || st[k].on || st[k].mine > st[k].given);
   const gap = 12, W0 = list.reduce((a, k) => a + 300 * (k === 'pioneer' ? 0.76 : 0.68), 0) + gap * (list.length - 1), PW = Math.min(916, Math.max(720, Math.ceil(W0) + 36)), fit = Math.min(1, (PW - 20) / W0); // four packs: a wider window, so the cards stay big
@@ -138,16 +140,16 @@ const IC = { 'YOU PAY': 0, SEND: 0, 'FROM YOUR WALLET': 1, TO: 2, 'YOU GET IT': 
 const key = (a) => `<span class="piK">${a}</span>`, row = (a, b) => `<div class="r"><i style="--i:${IC[a] ?? 0}"></i><span>${a}</span><b>${b}</b></div>`, two = (...b) => { const d = el('<div class="two"></div>'); d.append(...b); return d; };
 const back = (t = 'BACK', col = 'violet') => btn(t, col, () => { sfx('tap'); shut(); });
 const named = (n) => n.toUpperCase().replace(/[^A-Z0-9 ]/g, '').slice(0, 20), mine = () => cut(mode() === 'local' ? '7XF3demo9CQA' : WALLET);
-const GET = { premium: '7 DAYS OF x2 SPEED · AUTO SKILL · SHRINE BLESSING · +10% MAGIC FIRE', budget: '4 MINTS · 1 DAY SHARD BOOST · 1 DAY AUTO SKILL', starter: '10 MINTS · 2 SHARDS · 3 DAYS OFFLINE FARM', warrior: '10 MINTS WITH A LEGENDARY · 3 SHARDS · 3 DAYS OFFLINE FARM · 7 DAYS PREMIUM' };
+const GET = { merchant: 'OPEN YOUR OWN STALL: SELL HEROES, SHARDS AND ITEMS IN THE MARKET. ONE TIME, YOURS FOR GOOD', premium: '7 DAYS OF x2 SPEED · AUTO SKILL · SHRINE BLESSING · +10% MAGIC FIRE', budget: '4 MINTS · 1 DAY SHARD BOOST · 1 DAY AUTO SKILL', starter: '10 MINTS · 2 SHARDS · 3 DAYS OFFLINE FARM', warrior: '10 MINTS WITH A LEGENDARY · 3 SHARDS · 3 DAYS OFFLINE FARM · 7 DAYS PREMIUM' };
 function confirm(k, sure) {
   if (!(st[k].free > 0)) return no(k, 'sold'); if (!sure && (st[k].open || pending(k)) && !moving(k)) return no(k, 'lost'); // look in the wallet before paying a second time
   sfx('tap'); const L = mode() === 'local' ? ['TEST WALLET'] : PAY.wallets(), last = localStorage.getItem('pixeloria.walletName') || ''; L.sort((a, b) => (b === last) - (a === last));
   const pay = L.slice(0, 3).map((n, i) => btn((PAY.icon(n) ? `<img src="${PAY.icon(n)}" alt="">` : '') + '<span>PAY WITH ' + named(n) + '</span>', i ? 'violet' : 'gold', () => go(k, n)));
-  ask(`<h3>${NAME[k]}</h3><p style="color:#ffe27a">${GET[k]}</p>${rs(row('YOU PAY', SOL(24) + ' ' + sol(st[k].price)), row('FROM YOUR WALLET', key(mine())), row('TO', 'PIXELORIA TREASURY'), row('YOU GET IT', st[k].launched ? 'RIGHT AWAY' : 'ON LAUNCH DAY'))}<p style="margin-top:12px">${L.length ? 'YOUR WALLET ASKS YOU TO APPROVE IT. A PAYMENT ON SOLANA CAN NOT BE TAKEN BACK.' : 'NO WALLET FOUND HERE. OPEN THE GAME IN THE BROWSER THAT HAS YOUR WALLET, OR INSIDE YOUR WALLET APP.'}</p>`, ...pay, back());
+  ask(`<h3>${NAME[k]}</h3><p style="color:#ffe27a">${GET[k]}</p>${rs(row('YOU PAY', SOL(24) + ' ' + sol(st[k].price)), row('FROM YOUR WALLET', key(mine())), row('TO', 'PIXELORIA TREASURY'), row('YOU GET IT', k === 'merchant' || st[k].launched ? 'RIGHT AWAY' : 'ON LAUNCH DAY'))}<p style="margin-top:12px">${L.length ? 'YOUR WALLET ASKS YOU TO APPROVE IT. A PAYMENT ON SOLANA CAN NOT BE TAKEN BACK.' : 'NO WALLET FOUND HERE. OPEN THE GAME IN THE BROWSER THAT HAS YOUR WALLET, OR INSIDE YOUR WALLET APP.'}</p>`, ...pay, back());
 }
 const WHY = {
   sold: 'THE LAST PACK WAS JUST SOLD. NOTHING WAS PAID.', held: 'THE LAST PACKS ARE KEPT FOR PLAYERS WHO ARE PAYING RIGHT NOW. NOTHING WAS PAID, TRY AGAIN IN 3 MINUTES.', late: 'THIS PAYMENT CAME AFTER THE LAST PACK WAS SOLD. WRITE TO US ON DISCORD WITH YOUR PAYMENT NUMBER.',
-  closed: 'THIS PACK IS NOT ON SALE RIGHT NOW.', treasury: 'THIS WALLET IS THE TREASURY ITSELF. USE ANOTHER ONE.', wallet: 'YOUR WALLET WAS NOT FOUND. SIGN IN AGAIN AND TRY ONCE MORE.', slow: 'ONE MOMENT, THEN TRY AGAIN.',
+  closed: 'THIS PACK IS NOT ON SALE RIGHT NOW.', has: 'YOU ARE A MERCHANT ALREADY. NOTHING WAS PAID.', treasury: 'THIS WALLET IS THE TREASURY ITSELF. USE ANOTHER ONE.', wallet: 'YOUR WALLET WAS NOT FOUND. SIGN IN AGAIN AND TRY ONCE MORE.', slow: 'ONE MOMENT, THEN TRY AGAIN.',
   node: 'SOLANA DOES NOT ANSWER RIGHT NOW. NOTHING WAS PAID, TRY AGAIN IN A MINUTE.', server: 'THE SERVER DID NOT ANSWER. NOTHING WAS PAID, TRY AGAIN.', price: 'THE PRICE CHANGED. CLOSE THIS PAGE AND OPEN IT AGAIN.',
   refused: 'YOU DID NOT APPROVE IT. NOTHING WAS PAID.', unsure: 'THE WALLET DID NOT FINISH. IF YOU DO SEE A PAYMENT IN IT, DO NOT PAY AGAIN: WAIT A MINUTE AND THE PACK SHOWS UP HERE.',
   lost: 'WE DID NOT FIND YOUR PAYMENT ON SOLANA. LOOK IN YOUR WALLET FIRST: IF NO SOL LEFT IT, TRY AGAIN. IF IT DID, DO NOT PAY AGAIN AND WRITE TO US ON DISCORD.',
@@ -180,7 +182,11 @@ async function watch(k, sig, most = 60) {
   if (dlg?.dataset.k === 'chain') ask('<h3>NOT SEEN YET</h3><p>WE KEEP LOOKING. IF THE SOL LEFT YOUR WALLET, YOUR PACK IS SAFE: IT SHOWS UP HERE BY ITSELF. DO NOT PAY AGAIN.</p>', back('OK', 'blue'));
 }
 const calm = () => (BC.done || (!S.paused && !TV.on)) && !SUMC.on && !D.A.on && !$('itGot') && !$('pioWin') && !$('pkWin') && !PIO.coming && (box.classList.contains('show') || !document.querySelector('.modal.show:not(#mClosed)'));
+// may this player SELL in the MARKETPLACE? null = not known yet. The demo sells pretend things; this PC needs the pretend Merchant Pass
+const merchant = () => (mode() === 'out' ? !!(typeof DEMO !== 'undefined' && DEMO) : mode() === 'local' ? st.merchant.mine > 0 : known ? isM || st.merchant.mine > 0 : null);
+function merchantNow() { if (mode() === 'server') S.eco.merchant = !!merchant(); window.dispatchEvent(new Event('px-merchant')); }   // the market draws its SELL tab again
 async function won(k) {
+  if (k === 'merchant') { keepLocal(); close(); isM = true; sfx('star'); sfx('cash'); showBanner('MERCHANT UNLOCKED!', '#7dff8a'); toast('🏪 You are a MERCHANT! Sell heroes, 🔷 Shards and items in MARKET → SELL'); merchantNow(); return; }
   if (k === 'premium') { // no pack to burst open: the pass is paid, and comes on launch day (or with the next save)
     keepLocal(); close(); const s = st[k];
     if (mode() === 'local') return takeRolls([{ id: (S.sid || 0) + 1, n: 0, cost: 0, got: [{ kit: 'premium', no: s.no || s.mine, ...KIT.premium }], pity: S.pity }]);
@@ -237,8 +243,9 @@ function buy(k) {
   if (mode() === 'out') { sfx('no'); return toast(typeof DEMO !== 'undefined' && DEMO ? 'Nothing can be bought in the demo' : 'Sign in with your wallet to buy it'); }
   if (!known) { refresh(); return toast('One moment, then try again'); }
   if (!st[k].on) { sfx('no'); return toast(NAME[k] + ' is not on sale right now'); }
+  box.classList.toggle('over', k === 'merchant');   // the MERCHANT PASS is bought from the market or the bag: above them
   if (moving(k)) { chain(k); return watch(k, pending(k)?.sig); }
   confirm(k);
 }
-window.Packs = { buy, get coming() { return coming || !!$('pkWin'); }, show, shelf, open, promo, arrive, celebrate, refresh, get st() { return st; } };
+window.Packs = { buy, get merchant() { return merchant(); }, get coming() { return coming || !!$('pkWin'); }, show, shelf, open, promo, arrive, celebrate, refresh, get st() { return st; } };
 })();

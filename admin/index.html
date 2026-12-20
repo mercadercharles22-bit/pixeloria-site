@@ -211,31 +211,31 @@ function detail(p,f){const r=el('tr'),c=el('td',undefined,'det');c.colSpan=COLS.
     c.append(b);}
   return r;}
 // the packs that were paid for: Pioneer (pioneer_list in supabase/pioneer.sql), Budget, Starter and Warrior (pack_list in supabase/packs.sql)
-const PACKS=[['pioneer','Pioneer','#ffc93c'],['budget','Budget','#c86aff'],['starter','Starter','#4fd35c'],['warrior','Warrior','#ff5a78']];
-let buyers=[],packSt={},packErr=[],tab='all';const sol=n=>+n.toFixed(4)+' SOL',packName=k=>PACKS.find(p=>p[0]===k)[1];
+const PACKS=[['pioneer','Pioneer','#ffc93c'],['budget','Budget','#c86aff'],['starter','Starter','#4fd35c'],['warrior','Warrior','#ff5a78'],['premium','Premium Pass','#ffd84a'],['merchant','Merchant Pass','#2ec4b6']],PASS=['premium','merchant'];   // a PASS has no real stock
+let buyers=[],packSt={},packErr=[],tab='all';const sol=n=>+n.toFixed(4)+' SOL',packName=k=>(PACKS.find(p=>p[0]===k)||[0,k])[1];
 async function packs(){const [pl,ps,kl,ks]=await Promise.allSettled([PXCloud.pioneerList(),PXCloud.pioneerState(),PXCloud.packList(),PXCloud.packState()]);
   packErr=[pl,ps,kl,ks].filter(x=>x.status==='rejected').map(x=>x.reason?.message||String(x.reason));
   const keep=ok=>buyers.filter(p=>ok(p.kind)),P=pl.status==='fulfilled'?pl.value.map(p=>({...p,kind:'pioneer'})):keep(k=>k==='pioneer'),K=kl.status==='fulfilled'?kl.value:keep(k=>k!=='pioneer');   // a list that did not load keeps what it showed
   if(ps.status==='fulfilled')packSt.pioneer=ps.value;if(ks.status==='fulfilled')Object.assign(packSt,ks.value);
   buyers=[...P,...K].sort((a,b)=>Date.parse(b.paid_at)-Date.parse(a.paid_at));packDraw();}
-function packDraw(){const of=k=>buyers.filter(p=>k==='all'||p.kind===k),L=of(tab),sum=L.reduce((a,p)=>a+p.sol,0),S=(tab==='all'?PACKS.map(p=>p[0]):[tab]).map(k=>packSt[k]),known=S.every(Boolean),add=q=>known?S.reduce((a,s)=>a+s[q],0):'?';
+function packDraw(){const of=k=>buyers.filter(p=>k==='all'||p.kind===k),L=of(tab),sum=L.reduce((a,p)=>a+p.sol,0),S=(tab==='all'?PACKS.map(p=>p[0]).filter(k=>!PASS.includes(k)):[tab]).map(k=>packSt[k]),known=S.every(Boolean),add=q=>known?S.reduce((a,s)=>a+s[q],0):'?';
   $('pioT').replaceChildren(...[['all','All packs'],...PACKS].map(([k,n,c])=>{const b=el('button',undefined,k===tab?'on':'');b.setAttribute('aria-pressed',k===tab);if(c){const i=el('i',undefined,'dot');i.style.background=c;b.append(i);}b.append(n+' ('+of(k).length+')');b.onclick=()=>{tab=k;packDraw();};return b;}));
-  const N=[['Sold',L.length+' of '+add('stock')],['Left',add('free')]];
+  const N=PASS.includes(tab)?[['Sold',L.length],['Left','no limit']]:[['Sold',L.filter(p=>!PASS.includes(p.kind)).length+' of '+add('stock')+(tab==='all'&&L.some(p=>PASS.includes(p.kind))?' + '+L.filter(p=>PASS.includes(p.kind)).length+' passes':'')],['Left',add('free')]];
   if(tab!=='all')N.push(['Price now',known?sol(S[0].price/1e9):'?']);else N.push(['Buyers',new Set(L.map(p=>p.wallet)).size]);
   N.push(['SOL received',sol(sum)],['80% for the treasury',sol(sum*.8)],['20% for development',sol(sum*.2)],['Packs delivered',L.filter(p=>p.delivered).length+' of '+L.length]);
   $('pioN').replaceChildren(...N.map(([l,v])=>{const d=el('div');d.append(el('b',v),l);return d;}));
   const note=(s,bad)=>{const r=el('tr'),c=el('td',s,'det'+(bad?' flag':''));c.colSpan=7;r.append(c);return r;};
-  const rows=L.map(p=>{const r=el('tr',undefined,'r'),a=el('a','see it'),l=el('td'),w=el('td',p.wallet.slice(0,6)+'...'+p.wallet.slice(-4)),k=el('td'),i=el('i',undefined,'dot');a.href='https://solscan.io/tx/'+encodeURIComponent(p.sig);a.target='_blank';a.rel='noopener';w.title=p.wallet;l.append(a);i.style.background=PACKS.find(x=>x[0]===p.kind)[2];k.append(i,packName(p.kind)+' #'+p.no);
-    r.append(k,el('td',p.name||'no name yet',p.name?'':'none'),w,el('td',sol(p.sol)),el('td',new Date(p.paid_at).toLocaleString()),el('td',p.delivered?'delivered':'on launch day',p.delivered?'fine':''),l);return r;});
+  const rows=L.map(p=>{const r=el('tr',undefined,'r'),a=el('a','see it'),l=el('td'),w=el('td',p.wallet.slice(0,6)+'...'+p.wallet.slice(-4)),k=el('td'),i=el('i',undefined,'dot');a.href='https://solscan.io/tx/'+encodeURIComponent(p.sig);a.target='_blank';a.rel='noopener';w.title=p.wallet;l.append(a);i.style.background=(PACKS.find(x=>x[0]===p.kind)||[0,0,'#888'])[2];k.append(i,packName(p.kind)+' #'+p.no);
+    r.append(k,el('td',p.name||'no name yet',p.name?'':'none'),w,el('td',sol(p.sol)),el('td',new Date(p.paid_at).toLocaleString()),el('td',p.kind==='merchant'?'selling':p.delivered?'delivered':'on launch day',p.delivered||p.kind==='merchant'?'fine':''),l);return r;});
   if(packErr.length)rows.unshift(note('Could not load everything: '+[...new Set(packErr)].join(' · '),true));
-  else if(!L.length)rows.push(note(tab==='all'?'Nobody has bought a pack yet. Buyers show up here by themselves.':'Nobody has bought a '+packName(tab)+' Pack yet. Buyers show up here by themselves.'));
+  else if(!L.length)rows.push(note(tab==='all'?'Nobody has bought a pack yet. Buyers show up here by themselves.':'Nobody has bought a '+packName(tab)+(PASS.includes(tab)?'':' Pack')+' yet. Buyers show up here by themselves.'));
   $('pioR').replaceChildren(...rows);}
 // packs given by a developer (pack_gift in supabase/packs.sql)
 const GIFTK={pioneer:'Pioneer Pack',budget:'Budget Pack',starter:'Starter Pack',warrior:'Warrior Pack',premium:'Premium Pass'};let G=null,giftErr='';
 async function gifts(){try{G=await PXCloud.packGifts();giftErr='';}catch(e){giftErr=e.message||String(e);}giftDraw();}
 function giftDraw(){const note=(s,bad)=>{const r=el('tr'),c=el('td',s,'det'+(bad?' flag':''));c.colSpan=7;r.append(c);return r;};
   if(!G)return $('giftR').replaceChildren(note(giftErr?'Could not load the gifts: '+giftErr:'Loading...',!!giftErr));
-  $('giftN').replaceChildren(...G.packs.filter(p=>p.kind!=='premium'||p.given).map(p=>{const d=el('div');d.append(el('b',p.kind==='premium'?String(p.given):p.kind==='pioneer'?Math.max(0,p.stock-p.sold-p.given)+' left':Math.max(0,p.kept-p.given)+' left'),GIFTK[p.kind]+(p.kind==='premium'?' given':p.kind==='pioneer'?': '+p.sold+' sold, '+p.given+' given of '+p.stock:': '+p.given+' given of '+p.kept+' kept'));return d;}));
+  $('giftN').replaceChildren(...G.packs.filter(p=>p.kind!=='merchant'&&(p.kind!=='premium'||p.given)).map(p=>{const d=el('div');d.append(el('b',p.kind==='premium'?String(p.given):p.kind==='pioneer'?Math.max(0,p.stock-p.sold-p.given)+' left':Math.max(0,p.kept-p.given)+' left'),GIFTK[p.kind]+(p.kind==='premium'?' given':p.kind==='pioneer'?': '+p.sold+' sold, '+p.given+' given of '+p.stock:': '+p.given+' given of '+p.kept+' kept'));return d;}));
   const out=[];if(giftErr)out.push(note('Could not refresh the gifts: '+giftErr,true));
   if(!G.gifts.length)out.push(note('No packs given yet.'));
   for(const g of G.gifts){const r=el('tr',undefined,'r'),w=el('td',shortW(g.wallet)),a=el('a','solscan'),x=el('td');w.title=g.wallet;a.href='https://solscan.io/account/'+encodeURIComponent(g.wallet);a.target='_blank';a.rel='noopener';w.append(' ',a);
@@ -252,7 +252,7 @@ $('giftGo').onclick=async()=>{const k=$('giftK').value,w=$('giftW').value.trim()
 let I=null,invErr='',invTab='yes',invOpen=null,invAll=false;
 const INVF={yes:['With friends',p=>p.friends.length>0],buy:['Friend bought a pack',p=>p.friends.some(f=>(f.packs||[]).length)],no:['Link only',p=>!p.friends.length],all:['All',()=>true]},sumBy=(L,f)=>L.reduce((a,x)=>a+f(x),0);
 const invSpent=p=>sumBy(p.friends,f=>f.spent),fPk=f=>f.packs||[],invBuy=p=>p.friends.filter(f=>fPk(f).length).length,invSol=p=>sumBy(p.friends,f=>sumBy(fPk(f),k=>+k.sol)),
-  invPk=k=>k==='premium'?'Premium Pass':((PACKS.find(p=>p[0]===k)||[0,k])[1]+' Pack'),pkList=f=>fPk(f).map(k=>invPk(k.kind)+' ('+sol(+k.sol)+')').join(', '),invPlayed=p=>p.friends.filter(f=>f.seen).length,shortW=w=>w?w.slice(0,6)+'...'+w.slice(-4):'?';
+  invPk=k=>PASS.includes(k)?packName(k):((PACKS.find(p=>p[0]===k)||[0,k])[1]+' Pack'),pkList=f=>fPk(f).map(k=>invPk(k.kind)+' ('+sol(+k.sol)+')').join(', '),invPlayed=p=>p.friends.filter(f=>f.seen).length,shortW=w=>w?w.slice(0,6)+'...'+w.slice(-4):'?';
 async function invites(){try{I=await PXCloud.inviteList();invErr='';}catch(e){invErr=e.message||String(e);}invDraw();}
 function invView(){const q=$('invQ').value.trim().toLowerCase();return I.people.filter(p=>INVF[invTab][1](p)&&[p.name,p.wallet,p.code,...p.friends.flatMap(f=>[f.name,f.wallet])].join(' ').toLowerCase().includes(q));}
 function invDraw(){const note=(s,bad)=>{const r=el('tr'),c=el('td',s,'det'+(bad?' flag':''));c.colSpan=12;r.append(c);return r;};

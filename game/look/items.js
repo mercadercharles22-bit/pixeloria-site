@@ -364,7 +364,7 @@ function side(L) {
   if (i.w) { b('ON ITS WAY', '#565070', null, 'ivOff').disabled = true; d.append(ac); return; } // paid, and waiting for the next save
   if (i.p) { add(`<div class="l" style="margin-top:8px;color:#ffd84a">FOR SALE: ${sg('token') + price(i.p)}</div>`); b('TAKE IT BACK', '#7d4fe6', () => offer(i, null), 'ivTake'); d.append(ac); return; }
   if (i.h) { b('TAKE OFF', '#7d4fe6', () => wear(i, null), 'ivOffB', 1); b('MOVE', '#2f9a5a', doInv(() => { V.how = 'wear'; }), 'ivWear', 1); LOOK.snug(ac.children); } else b('EQUIP', '#2f9a5a', doInv(() => { V.how = 'wear'; }), 'ivWear');
-  b('SELL', '#1f9e8a', () => { $('mMkB').classList.add('its'); sheet(i, 'sell'); }, 'ivSell');
+  b('SELL', '#1f9e8a', () => { if (merch() !== true) return toMerchant(); $('mMkB').classList.add('its'); sheet(i, 'sell'); }, 'ivSell');
   b('THROW AWAY', '#565070', () => { if (!canBin(i)) { sfx('no'); return toast('Take it off first'); } doInv(() => { V.how = 'bin'; V.bin = new Set([i.id]); })(); }, 'ivBin'); d.append(ac);
 }
 // the line at the bottom: Shards, Medals, and the boosts that run now
@@ -377,7 +377,7 @@ setInterval(foot, 1000);
 
 /* ---------- wearing and offering ---------- */
 const paint = () => { if (box && !$('itGot')) render(); if (shopOn()) drawShop(true); drawInv(); }, tellU = (s) => (box && !shopOn() ? say : toast)(s);
-const NO = { gone: 'This item is not yours any more', waiting: 'The payment for this item is on its way', listed: 'Take it out of the market first', hero: 'You need this hero first', price: 'This price is not allowed', name: 'Pick a username first', full: '20 items for sale is the most', sold: 'Too late: somebody was faster', own: 'This is your own item', changed: 'The price has changed', poor: 'Not enough ⚡ MAGIC FIRE', new: 'Trading opens after 1 hour of play', closed: 'The market is closed for this account', pending: 'One moment, try again' };
+const NO = { merchant: 'Only a MERCHANT can sell: get the Merchant Pass in MARKET → SELL', gone: 'This item is not yours any more', waiting: 'The payment for this item is on its way', listed: 'Take it out of the market first', hero: 'You need this hero first', price: 'This price is not allowed', name: 'Pick a username first', full: '20 items for sale is the most', sold: 'Too late: somebody was faster', own: 'This is your own item', changed: 'The price has changed', poor: 'Not enough ⚡ MAGIC FIRE', new: 'Trading opens after 1 hour of play', closed: 'The market is closed for this account', pending: 'One moment, try again' };
 async function tell(f) {
   busy = true; ask = false; selling = 0; paint(); let r = null, why = '';
   try { if (mode() !== 'server') throw new Error('the connection was lost'); r = await f(); take(r); if (!r.ok) why = NO[r.no] || 'The server said no'; } catch (e) { console.warn('items', e); why = '☁️ The server did not answer, try again'; refresh(true); }
@@ -464,11 +464,21 @@ function drawShop(quiet) {
     if (gd.length) { sec('🔥 HEROES & SHARDS', 'BELOW THE SUGGESTED PRICE · SCROLL SIDEWAYS ▶'); strip(gd); } if (deals.length) { sec('🔥 ITEMS', 'BELOW THE SUGGESTED PRICE · SCROLL SIDEWAYS ▶'); strip(deals.slice(0, 10)); } if (gt.length) { sec('💎 LEGENDARY & MYTHIC HEROES', ''); strip(gt); } if (top.length) { sec('💎 CROWNS, MYTHIC & LEGEND', 'THE RAREST ITEMS'); strip(top); } sec('✨ JUST LISTED'); grid2(mix([...G.heroes(), ...G.shards()].sort((a, b) => b.at - a.at), all), 'buy', none); }
   else if (Q.tab === 'ALL') grid2(all.filter((i) => (slot === 'all' || BY[i.k].slot === slot) && (rar === 'all' || BY[i.k].rar === rar)).sort(SORT[sort][1]), 'buy', none);
   else if (Q.tab === 'HEROES' || Q.tab === 'SHARDS') grid2(G.list(Q.tab), 'buy', bare);
+  else if (Q.tab === 'SELL' && merch() !== true) merchantBox(e);
   else if (Q.tab === 'SELL' && Q.sell !== 'ITEMS') { sec(Q.sell === 'HEROES' ? '⚔ SELL A HERO' : '🔷 SELL SHARDS', Q.sell === 'HEROES' ? 'ITS DUPLICATES STAY WITH YOU' : ''); grid2(G.toSell(Q.sell), 'sell', none); }
   else if (Q.tab === 'SELL') grid2(free().sort((a, b) => !!a.h - !!b.h || RK.indexOf(BY[b.k].rar) - RK.indexOf(BY[a.k].rar) || X.quality(b) - X.quality(a)), 'sell', !known ? none : 'YOU HAVE NO ITEMS TO SELL.<br>THEY COME OUT OF THE ARENA CHEST.');
   else { sec('📊 ON SALE', G.mine.length + mineFor().length || ''); grid2([...G.mine, ...mineFor()], 'mine', 'NOTHING ON SALE YET.<br>GO TO SELL!'); sec('📅 HISTORY'); e.insertAdjacentHTML('beforeend', G.hist.length + hist.length ? G.history() + hist.map((h) => `<div class="mkHist ol"><span>${h.sold ? '<span class="g">SOLD</span>' : 'BOUGHT'} <span style="color:${IR[BY[h.k].rar].c}">${BY[h.k].n}</span> ${h.sold ? 'to' : 'from'} ${h.who}</span><span class="${h.sold ? 'g' : 'r'}">${!h.paid ? 'ON ITS WAY' : (h.sold ? '+' : '-') + ic('⚡') + fmtT(h.p)}</span></div>`).join('') : '<div class="mkEmpty ol">No trades yet.</div>'); }
   while (Q.grid && Q.shown < Math.min(want, Q.list.length)) more(); if (old) e.scrollTop = old; rows.forEach((x, n) => { const s = e.querySelectorAll('.mkHot')[n]; if (s) s.scrollLeft = x; }); Q.quiet = false;
 }
+// only a MERCHANT sells (the MERCHANT PASS, 0.1 SOL once: look/packs.js). Buying stays free
+const merch = () => (window.Packs ? Packs.merchant : true), solOf = () => (window.Packs?.st?.merchant?.price || 1e8) / 1e9;
+function merchantBox(e) {
+  if (merch() === null) return e.insertAdjacentHTML('beforeend', '<div class="mkEmpty ol">LOADING...</div>');
+  e.insertAdjacentHTML('beforeend', `<div class="mkMer ol"><img src="sprites/ui/i-market.png" alt=""><div class="mt2"><b>BECOME A MERCHANT</b><br>OPEN YOUR OWN STALL AND SELL HEROES, ${ic('🔷')} SHARDS AND ITEMS TO OTHER PLAYERS.<br><small>${solOf()} SOL · ONE TIME · YOURS FOR GOOD · BUYING STAYS FREE</small></div><button class="btn ol" id="mkMerB"><img src="sprites/ui/i-sol.png" alt="" style="width:24px;height:24px;image-rendering:pixelated;vertical-align:middle;margin-right:6px">${solOf()} SOL</button></div>`);
+  $('mkMerB').onclick = () => { if (!busy) window.Packs?.buy('merchant'); };
+}
+function toMerchant() { sfx('no'); toast('🔒 Only a MERCHANT can sell: get the Merchant Pass (' + solOf() + ' SOL)'); if (merch() === false) window.Packs?.buy('merchant'); }
+window.addEventListener('px-merchant', () => drawShop(true));
 // the window to buy, sell or take back one thing
 const shut = () => { Q.sel = null; G.shut(); if ($('mMkB').classList.contains('its')) $('mMkB').classList.remove('show'); };
 function sheet(i, how) { G.shut(); Q.sel = i; Q.smode = how; Q.price = usual(i); sfx('tap'); MK.sel = null; drawSheet(); $('mMkB').classList.add('show'); }
