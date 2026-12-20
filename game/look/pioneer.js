@@ -70,10 +70,15 @@ css.textContent = `
 .piU>*{margin:0 -6px;pointer-events:none}.piU>img+span{margin-left:12px}.piU:hover{filter:brightness(1.12)}.piU:active{border-image-source:var(--d);padding:2px 0 0}.piU[disabled]{filter:grayscale(.9) brightness(.6);cursor:default}.piU.px{font-family:'Press Start 2P',monospace}.piU.buy{animation:piBuy 1.1s steps(2) infinite}
 #mPio{z-index:6}.piP{position:relative;flex:none;width:944px;height:524px;text-align:left}.piP .win{position:absolute;left:18px;top:80px;width:434px;height:364px;overflow:hidden}
 .piD{position:absolute;inset:0;z-index:8;background:rgba(12,2,10,.82);display:flex;align-items:center;justify-content:center}
-.piD .in{position:relative;width:560px;min-height:150px;box-sizing:border-box;padding:22px 24px 20px;background:#2a0a20;border:4px solid #f6b93c;box-shadow:0 0 0 4px #0e0716,inset 0 0 0 4px #5a2c10;text-align:center;line-height:20px}
-.piD h3{margin:0 0 12px;font:16px/20px 'Press Start 2P',monospace;color:#ffd84a}.piD p{margin:0 0 10px;letter-spacing:-1px;color:#f0dce6}
-.piD .r{display:flex;justify-content:space-between;background:#1a0614;padding:7px 12px;margin:0 0 6px;letter-spacing:-1px}.piD .r b{color:#ffe08a;font-weight:400}
-.piD .piU{position:relative;width:100%;height:56px;margin-top:8px}.piD .piU img{width:28px;height:28px;margin:0}.piD .two{display:flex;gap:8px}
+/* the pay window, art: tools/pay-art.mjs (Pixelorama) - a 9-slice frame at 2x, the title ribbon, a row icon each */
+.piD .in{position:relative;width:392px;min-height:110px;box-sizing:border-box;padding:16px 6px 2px;border:26px solid transparent;border-image:url(look/pack-art/pay-frame.png) 13 fill/26px round;image-rendering:pixelated;text-align:center;font-size:13px;line-height:16px;margin-top:20px}
+.piD h3{position:relative;margin:-58px -40px 12px;height:44px;background:url(look/pack-art/pay-head.png) center/336px 44px no-repeat;font:12px/36px 'Press Start 2P',monospace;color:#fff6c8;text-shadow:2px 2px 0 #5a0e26;white-space:nowrap}
+.piD p{margin:0 0 10px;letter-spacing:-1px;color:#f0dce6}
+.piD .rs{background:#140410;box-shadow:inset 0 0 0 2px #0e0716,inset 0 2px 0 2px #3a1230;padding:4px 8px;margin:0 0 10px}
+.piD .r{display:flex;align-items:center;gap:8px;padding:6px 0;letter-spacing:-1px;background:linear-gradient(90deg,#3e1232 50%,transparent 0) 0 100%/6px 2px repeat-x}.piD .r:last-child{background:none}
+.piD .r>i{flex:none;width:24px;height:24px;background:url(look/pack-art/pay-ico.png) calc(var(--i) * -24px) 0/96px 24px;image-rendering:pixelated}.piD .r>span{flex:1;text-align:left;color:#d8bccb}
+.piD .r b{color:#ffe08a;font-weight:400;display:flex;align-items:center;gap:4px}.piD .r b img{width:18px!important;height:18px!important}.piD .r .piK{font-size:12px;line-height:16px}
+.piD .piU{position:relative;width:100%;height:44px;margin-top:6px;font-size:14px;border-width:12px}.piD .piU img{width:22px;height:22px;margin:0}.piD .two{display:flex;gap:8px}
 .piD .load{height:20px;background:#0e0410;border:2px solid #5a2c10;margin:4px 0 12px;overflow:hidden}.piD .load i{display:block;height:100%;background:repeating-linear-gradient(115deg,#f6b93c 0 10px,#ffe27a 10px 20px)}
 .piTest{position:absolute;left:24px;top:500px;background:#1f8a4a;color:#fff;padding:2px 8px;letter-spacing:-1px;z-index:9;line-height:18px}
 .piLeft{left:28px;top:90px;background:#e0304a;color:#fff;padding:6px 10px 4px;box-shadow:0 0 0 2px #0e0716,0 0 0 4px #ffd84a;z-index:2}.piLeft.out{background:#4a4258}
@@ -128,13 +133,14 @@ function open(promo) {
 /* ---------- paying ---------- */
 let dlg = null, step = 0; const shut = () => { dlg?.remove(); dlg = null; step++; };
 function ask(html, ...buttons) { shut(); if (!box.classList.contains('show')) open(); dlg = el(`<div class="piD ol"><div class="in">${html}</div></div>`); dlg.firstChild.append(...buttons); box.firstChild.append(dlg); return step; }
-const key = (a) => `<span class="piK">${a}</span>`, row = (a, b) => `<div class="r"><span>${a}</span><b>${b}</b></div>`, two = (...b) => { const d = el('<div class="two"></div>'); d.append(...b); return d; }, back = (t = 'BACK', col = 'violet') => btn(t, col, () => { sfx('tap'); shut(); open(); });
+const IC = { 'YOU PAY': 0, SEND: 0, 'FROM YOUR WALLET': 1, TO: 2, 'YOU GET IT': 3 }, rs = (...r) => '<div class="rs">' + r.join('') + '</div>';
+const key = (a) => `<span class="piK">${a}</span>`, row = (a, b) => `<div class="r"><i style="--i:${IC[a] ?? 0}"></i><span>${a}</span><b>${b}</b></div>`, two = (...b) => { const d = el('<div class="two"></div>'); d.append(...b); return d; }, back = (t = 'BACK', col = 'violet') => btn(t, col, () => { sfx('tap'); shut(); open(); });
 const named = (n) => n.toUpperCase().replace(/[^A-Z0-9 ]/g, '').slice(0, 20), mine = () => cut(mode() === 'local' ? '7XF3demo9CQA' : WALLET);
 function confirm() {
   if (!(st.free > 0)) return no('sold');
   sfx('tap'); const L = mode() === 'local' ? ['TEST WALLET'] : PAY.wallets(), last = localStorage.getItem('pixeloria.walletName') || ''; L.sort((a, b) => (b === last) - (a === last));
   const pay = L.slice(0, 3).map((n, i) => btn((PAY.icon(n) ? `<img src="${PAY.icon(n)}" alt="">` : '') + '<span>PAY WITH ' + named(n) + '</span>', i ? 'violet' : 'gold', () => go(n)));
-  ask(`<h3>PIONEER PACK</h3>${row('YOU PAY', SOL(24) + ' ' + sol(st.price))}${row('FROM YOUR WALLET', key(mine()))}${row('TO', 'PIXELORIA TREASURY')}${row('YOU GET IT', st.launched ? 'RIGHT AWAY' : 'ON LAUNCH DAY')}<p style="margin-top:12px">${L.length ? 'YOUR WALLET ASKS YOU TO APPROVE IT. A PAYMENT ON SOLANA CAN NOT BE TAKEN BACK.' : 'NO WALLET FOUND HERE. OPEN THE GAME IN THE BROWSER THAT HAS YOUR WALLET, OR INSIDE YOUR WALLET APP.'}</p>`, ...pay, back());
+  ask(`<h3>PIONEER PACK</h3>${rs(row('YOU PAY', SOL(24) + ' ' + sol(st.price)), row('FROM YOUR WALLET', key(mine())), row('TO', 'PIXELORIA TREASURY'), row('YOU GET IT', st.launched ? 'RIGHT AWAY' : 'ON LAUNCH DAY'))}<p style="margin-top:12px">${L.length ? 'YOUR WALLET ASKS YOU TO APPROVE IT. A PAYMENT ON SOLANA CAN NOT BE TAKEN BACK.' : 'NO WALLET FOUND HERE. OPEN THE GAME IN THE BROWSER THAT HAS YOUR WALLET, OR INSIDE YOUR WALLET APP.'}</p>`, ...pay, back());
 }
 const WHY = {
   sold: 'THE LAST PACK WAS JUST SOLD. NOTHING WAS PAID.', held: 'THE LAST PACKS ARE KEPT FOR PLAYERS WHO ARE PAYING RIGHT NOW. NOTHING WAS PAID, TRY AGAIN IN 3 MINUTES.', late: 'THIS PAYMENT CAME AFTER THE LAST PACK WAS SOLD. WRITE TO US ON DISCORD WITH YOUR PAYMENT NUMBER.',
@@ -195,7 +201,7 @@ async function arrive(pack, got) { coming = true; st.given = true; keepLocal(); 
 
 /* ---------- this PC only: a pretend wallet, and the launch in the DEV panel ---------- */
 function pretend() {
-  ask(`<h3 style="color:#8cf07a">TEST WALLET</h3><p>THIS STANDS IN FOR PHANTOM. NO REAL SOL MOVES.</p>${row('SEND', sol(st.price))}${row('TO', 'PIXELORIA TREASURY')}`, two(btn('REJECT', 'grey', () => no('refused')), btn('APPROVE', 'green', async () => {
+  ask(`<h3 style="color:#8cf07a">TEST WALLET</h3><p>THIS STANDS IN FOR PHANTOM. NO REAL SOL MOVES.</p>${rs(row('SEND', sol(st.price)), row('TO', 'PIXELORIA TREASURY'))}`, two(btn('REJECT', 'grey', () => no('refused')), btn('APPROVE', 'green', async () => {
     chain(); dlg.querySelector('.load i').style.animationDuration = '3.2s'; await nap(3300); Object.assign(st, { paid: true, no: 1, free: st.stock - 1 }); won(); })));
 }
 if (mode() === 'local') {

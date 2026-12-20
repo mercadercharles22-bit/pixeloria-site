@@ -130,7 +130,8 @@ function open() {
 /* ---------- paying (the same steps as the Pioneer Pack) ---------- */
 let dlg = null, step = 0; const shut = () => { dlg?.remove(); dlg = null; step++; };
 function ask(html, ...buttons) { shut(); if (!box.classList.contains('show')) open(); dlg = el(`<div class="piD ol"><div class="in">${html}</div></div>`); dlg.firstChild.append(...buttons); box.firstChild.append(dlg); return step; }
-const key = (a) => `<span class="piK">${a}</span>`, row = (a, b) => `<div class="r"><span>${a}</span><b>${b}</b></div>`, two = (...b) => { const d = el('<div class="two"></div>'); d.append(...b); return d; };
+const IC = { 'YOU PAY': 0, SEND: 0, 'FROM YOUR WALLET': 1, TO: 2, 'YOU GET IT': 3 }, rs = (...r) => '<div class="rs">' + r.join('') + '</div>';
+const key = (a) => `<span class="piK">${a}</span>`, row = (a, b) => `<div class="r"><i style="--i:${IC[a] ?? 0}"></i><span>${a}</span><b>${b}</b></div>`, two = (...b) => { const d = el('<div class="two"></div>'); d.append(...b); return d; };
 const back = (t = 'BACK', col = 'violet') => btn(t, col, () => { sfx('tap'); shut(); });
 const named = (n) => n.toUpperCase().replace(/[^A-Z0-9 ]/g, '').slice(0, 20), mine = () => cut(mode() === 'local' ? '7XF3demo9CQA' : WALLET);
 const GET = { premium: '7 DAYS OF x2 SPEED · AUTO SKILL · SHRINE BLESSING · +10% MAGIC FIRE', budget: '4 MINTS · 1 DAY SHARD BOOST · 1 DAY AUTO SKILL', starter: '10 MINTS · 2 SHARDS · 3 DAYS OFFLINE FARM', warrior: '10 MINTS WITH A LEGENDARY · 3 SHARDS · 3 DAYS OFFLINE FARM · 7 DAYS PREMIUM' };
@@ -138,7 +139,7 @@ function confirm(k) {
   if (!(st[k].free > 0)) return no(k, 'sold');
   sfx('tap'); const L = mode() === 'local' ? ['TEST WALLET'] : PAY.wallets(), last = localStorage.getItem('pixeloria.walletName') || ''; L.sort((a, b) => (b === last) - (a === last));
   const pay = L.slice(0, 3).map((n, i) => btn((PAY.icon(n) ? `<img src="${PAY.icon(n)}" alt="">` : '') + '<span>PAY WITH ' + named(n) + '</span>', i ? 'violet' : 'gold', () => go(k, n)));
-  ask(`<h3>${NAME[k]}</h3><p style="color:#ffe27a">${GET[k]}</p>${row('YOU PAY', SOL(24) + ' ' + sol(st[k].price))}${row('FROM YOUR WALLET', key(mine()))}${row('TO', 'PIXELORIA TREASURY')}${row('YOU GET IT', st[k].launched ? 'RIGHT AWAY' : 'ON LAUNCH DAY')}<p style="margin-top:12px">${L.length ? 'YOUR WALLET ASKS YOU TO APPROVE IT. A PAYMENT ON SOLANA CAN NOT BE TAKEN BACK.' : 'NO WALLET FOUND HERE. OPEN THE GAME IN THE BROWSER THAT HAS YOUR WALLET, OR INSIDE YOUR WALLET APP.'}</p>`, ...pay, back());
+  ask(`<h3>${NAME[k]}</h3><p style="color:#ffe27a">${GET[k]}</p>${rs(row('YOU PAY', SOL(24) + ' ' + sol(st[k].price)), row('FROM YOUR WALLET', key(mine())), row('TO', 'PIXELORIA TREASURY'), row('YOU GET IT', st[k].launched ? 'RIGHT AWAY' : 'ON LAUNCH DAY'))}<p style="margin-top:12px">${L.length ? 'YOUR WALLET ASKS YOU TO APPROVE IT. A PAYMENT ON SOLANA CAN NOT BE TAKEN BACK.' : 'NO WALLET FOUND HERE. OPEN THE GAME IN THE BROWSER THAT HAS YOUR WALLET, OR INSIDE YOUR WALLET APP.'}</p>`, ...pay, back());
 }
 const WHY = {
   sold: 'THE LAST PACK WAS JUST SOLD. NOTHING WAS PAID.', held: 'THE LAST PACKS ARE KEPT FOR PLAYERS WHO ARE PAYING RIGHT NOW. NOTHING WAS PAID, TRY AGAIN IN 3 MINUTES.', late: 'THIS PAYMENT CAME AFTER THE LAST PACK WAS SOLD. WRITE TO US ON DISCORD WITH YOUR PAYMENT NUMBER.',
@@ -210,7 +211,7 @@ async function arrive(kits, got = []) {
 
 /* ---------- this PC only: a pretend wallet ---------- */
 function pretend(k) {
-  ask(`<h3 style="color:#8cf07a">TEST WALLET</h3><p>THIS STANDS IN FOR PHANTOM. NO REAL SOL MOVES.</p>${row('SEND', sol(st[k].price))}${row('TO', 'PIXELORIA TREASURY')}`, two(btn('REJECT', 'grey', () => no(k, 'refused')), btn('APPROVE', 'green', async () => {
+  ask(`<h3 style="color:#8cf07a">TEST WALLET</h3><p>THIS STANDS IN FOR PHANTOM. NO REAL SOL MOVES.</p>${rs(row('SEND', sol(st[k].price)), row('TO', 'PIXELORIA TREASURY'))}`, two(btn('REJECT', 'grey', () => no(k, 'refused')), btn('APPROVE', 'green', async () => {
     chain(k); dlg.querySelector('.load i').style.animationDuration = '3.2s'; await nap(3300); const s = st[k]; s.mine++; s.free--; s.no = s.stock - s.free; won(k); })));
 }
 if (mode() === 'local') {
