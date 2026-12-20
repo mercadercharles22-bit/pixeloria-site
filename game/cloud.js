@@ -119,6 +119,9 @@
   // withdrawals (supabase/withdraw.sql): state = { on, cluster, mint, treasury, fee, now, min, left, reset, list: [{ id, part, amount, net, status, sig, due, sent, at }] }
   const withdrawState = () => call('withdraw_state');
   const withdraw = amount => call('withdraw_request', { p_amount: amount });                         // { roll } taken like a summon · { pending: [...] } · { no: 'why', min?, left? }
+  // $MAGIC deposits (deposit.sql): an order, then the transfer's signature is checked on the chain until it is final
+  const depositOrder = amount => call('deposit_order', { p_amount: amount });                       // { ok, id, from, treasury, mint, amount, memo, cluster, rpc, sent } · { no: 'why', min? }
+  const depositCheck = (id, sig) => call('deposit_check', { p_id: id, p_sig: sig });                // { see: 'ok', roll, amount } · { see: 'wait' } · { see: 'failed' | 'other' | 'gone' | 'used' | 'none' }
   // the Budget, Starter and Warrior Packs (supabase/packs.sql). state = { budget: {...}, starter: {...}, warrior: {...} } each { on, price, stock, free, launched, mine, given, open, left, no, sig }
   const packState = () => call('pack_state');
   const packOrder = kind => call('pack_order', { p_kind: kind });                                      // { ok, from, to, lamports, memo, blockhash } · { no: 'why', state }
@@ -163,5 +166,5 @@
     return data === true;
   }
 
-  window.PXCloud = { ready, hasSession, econStats, inviteList, betaClose, playerProfile, user, standardWallet, signIn, signOut, load, save, summon, arenaState, arenaStart, arenaFinish, arenaRivals, arenaBuy, itemsState, itemChest, itemTrash, itemWear, itemSell, itemMarket, itemBuy, goodsState, goodsMarket, goodsSell, goodsBack, goodsBuy, pioneerState, pioneerOrder, pioneerCheck, pioneerList, packState, packOrder, packCheck, packList, packGift, packGiftUndo, packGifts, username, setUsername, resetUsername, leaderboard, referralInfo, useReferral, claimReferral, testers, topPlayers, review, playerCount, isDev, withdrawState, withdraw };
+  window.PXCloud = { ready, hasSession, econStats, inviteList, betaClose, playerProfile, user, standardWallet, signIn, signOut, load, save, summon, arenaState, arenaStart, arenaFinish, arenaRivals, arenaBuy, itemsState, itemChest, itemTrash, itemWear, itemSell, itemMarket, itemBuy, goodsState, goodsMarket, goodsSell, goodsBack, goodsBuy, pioneerState, pioneerOrder, pioneerCheck, pioneerList, packState, packOrder, packCheck, packList, packGift, packGiftUndo, packGifts, username, setUsername, resetUsername, leaderboard, referralInfo, useReferral, claimReferral, testers, topPlayers, review, playerCount, isDev, withdrawState, withdraw, depositOrder, depositCheck };
 })();
