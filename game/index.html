@@ -1000,7 +1000,7 @@ let ranAt=Date.now(); // when the game last really ran: it keeps fighting in the
 function saveGame(){
   if(S.noSave)return; // test runs
   try{if(WALLET&&localStorage.getItem('pixeloria.saveOwner')!==WALLET)return;}catch(e){} // another wallet signed in from another tab: this save is not theirs
-  try{const data={v:2,cap:3,season:SEASON,at:ranAt}; // cap: what this version can take from the server (1 = the beta starter, 2 = the Pioneer Pack, 3 = the Starter and Warrior Packs)
+  try{const data={v:2,cap:4,season:SEASON,at:ranAt}; // cap: what this version can take from the server (1 = the beta starter, 2 = the Pioneer Pack, 3 = the Starter and Warrior Packs, 4 = withdrawals)
     for(const k of SAVE_FIELDS)data[k]=S[k];
     localStorage.setItem(SAVE_KEY,JSON.stringify(data));}catch(e){console.warn('save failed',e);}
   cloudPush(false);}
@@ -2046,7 +2046,10 @@ function takeHeroes(list){const got=[];
 // one summon from the server: pay for it and take the heroes, once (sid remembers the last one)
 function takeRoll(q,quiet){if(q.id<=(S.sid||0))return [];
   S.sid=q.id;
-  if(!q.n&&q.got&&q.got.length){for(const g of q.got){if(g.s){S.shard+=g.s;if(!quiet&&!g.pack&&!g.kit)toast((g.trash?'🔷 Found in the trash: +':'🏪 From the Arena Shop: +')+g.s+(g.s>1?' Shards':' Shard'));}if(g.x2){moreSpeed(g.x2);if(!quiet)toast('🏪 From the Arena Shop: x2 speed for '+g.x2+' hour');}
+  if(!q.n&&q.got&&q.got.length){for(const g of q.got){
+    if(g.wd){const E=S.eco,T=E.T;let r=q.cost;const u=Math.min(E.free,r);E.free-=u;r-=u;if(r>0)ecoTake(r);ecoPlayFit();E.out=(E.out||0)+q.cost;T.bal+=g.wd.fee;T.fee+=g.wd.fee;E.backT+=g.wd.fee; // a withdrawal (withdraw.sql): it leaves the game now, the server sends the $MAGIC
+      if(!quiet){toast('✔ '+fmtT(g.wd.now)+' $MAGIC on its way to your wallet'+(g.wd.later>0?' · '+fmtT(g.wd.later)+' more after 00:00 UTC':''));sfx('coin');}}
+    if(g.s){S.shard+=g.s;if(!quiet&&!g.pack&&!g.kit)toast((g.trash?'🔷 Found in the trash: +':'🏪 From the Arena Shop: +')+g.s+(g.s>1?' Shards':' Shard'));}if(g.x2){moreSpeed(g.x2);if(!quiet)toast('🏪 From the Arena Shop: x2 speed for '+g.x2+' hour');}
     if(g.box){const T=S.eco.T;ecoTake(q.cost);T.bal+=q.cost;T.sink+=q.cost;S.eco.backT+=q.cost;if(!quiet){toast('🎁 From the Arena Chest: '+g.box.length+(g.box.length>1?' items':' item')+' for your bag');window.PxItems?.soon();}} // Arena Chests paid with MAGIC FIRE
     if(g.pack){S.eco.premUntil=Math.max(Date.now(),S.eco.premUntil||0)+g.prem*864e5;S.eco.farmUntil=Math.max(Date.now(),S.eco.farmUntil||0)+g.farm*864e5;if(S.speed===1)S.speed=2;S.auto=true;passCheck();hudLabels();passTimers();window.PxItems?.soon();} // the Pioneer Pack, on launch day (supabase/pioneer.sql). Its 10 summons come as a roll of their own
     if(g.kit){if(g.farm)S.eco.farmUntil=Math.max(Date.now(),S.eco.farmUntil||0)+g.farm*864e5;if(g.bless)S.eco.blessUntil=Math.max(Date.now(),S.eco.blessUntil||0)+g.bless*864e5;if(g.auto){S.eco.autoUntil=Math.max(Date.now(),S.eco.autoUntil||0)+g.auto*864e5;S.auto=true;}if(g.prem){S.eco.premUntil=Math.max(Date.now(),S.eco.premUntil||0)+g.prem*864e5;if(S.speed===1)S.speed=2;S.auto=true;}passCheck();hudLabels();passTimers();} // a Budget, Starter or Warrior Pack, on launch day (supabase/packs.sql): Shards, OFFLINE FARM, SHRINE BLESSING, AUTO SKILL and PREMIUM days; its summons are a roll of their own
@@ -2766,7 +2769,7 @@ function ecoCheckDay(){const E=S.eco,today=new Date().toDateString();if(E.dayKey
 function ecoSpend(cost){const E=S.eco,T=E.T;if(ecoBal()<cost){toast('Not enough ⚡ MAGIC FIRE ('+fmtT(cost)+')');sfx('no');return false;}
   ecoTake(cost);T.spent=(T.spent||0)+cost; // spent: whoever invited this player gets 2% of it (the server checks)
   const back=cost*ECO_CFG.sinkBack;T.bal+=back;T.sink+=back;T.burn+=cost-back;E.backT+=back;return true;}
-function ecoWithdraw(amt){if(BETA){toast('Withdrawing is off: $MAGIC is not on a blockchain');sfx('no');return false;}const E=S.eco,T=E.T;amt=Math.floor(Math.min(amt,E.free));
+function ecoWithdraw(amt){if(wdOn()){wdAsk(amt);return false;}if(BETA){toast('Withdrawing is off: $MAGIC is not on a blockchain');sfx('no');return false;}const E=S.eco,T=E.T;amt=Math.floor(Math.min(amt,E.free));
   if(!S.wallet){toast('Connect your wallet first');sfx('no');return false;}
   if(amt<=0){toast('No MAGIC FIRE ready to withdraw');sfx('no');return false;}
   const now=Math.ceil(amt*ECO_CFG.unlockNow),fee=Math.round(now*ECO_CFG.withdrawFee);E.free-=amt;ecoPlayFit();E.locked+=amt-now;E.wallet+=now-fee;T.bal+=fee;T.fee+=fee;E.backT+=fee; // half now, half at the next reset (ecoDay)
@@ -2792,7 +2795,28 @@ function ecoRunway(){const E=S.eco,T=E.T,C=ECO_CFG,h=T.hist.slice(-7);
   let bal=T.bal,d=E.day;for(let i=0;i<3650;i++,d++){bal-=poolFor(d)*(1-ratio);if(bal<=0)return{days:i,ratio};}
   return{days:Infinity,ratio};}
 let ecoGuide=false,ecoAsk=0; // ecoAsk: the amount the KEEP IN GAME warning is asking about
-function openEco(){ecoGuide=false;ecoAsk=0;renderEco();$('mEco').classList.add('show');}
+// withdrawals through the server (withdraw.sql): WD = { on, cluster, min, left, list, ... } for this wallet, or null.
+// While the server keeps them for developer wallets only, everyone else still sees "off for now".
+let WD=null,wdBusy=false;
+const wdOn=()=>!!(WD&&WD.on&&CLOUD.on&&window.PXCloud&&PXCloud.withdraw);
+const WD_NO={off:'Withdrawing is off for now',token:'The $MAGIC token is not set up yet',save:'Play a little first: there is no cloud save yet',update:'Refresh the page to update the game, then try again',wallet:'Sign in with your wallet first',closed:'The game is closed right now',limit:'The daily withdraw limit is reached: try again after 00:00 UTC'};
+async function wdLoad(){if(!CLOUD.on||!window.PXCloud||!PXCloud.withdrawState)return;
+  try{WD=await PXCloud.withdrawState();}catch(e){console.warn('withdraw state',e);return;}
+  if($('mEco').classList.contains('show')&&!ecoGuide&&!ecoAsk)renderEco();}
+async function wdAsk(amt){if(wdBusy)return;amt=Math.floor(Math.min(amt,S.eco.free,WD.left));
+  if(amt<WD.min){toast(WD.left<WD.min?WD_NO.limit:'Withdraw at least '+fmtT(WD.min)+' ⚡');sfx('no');return;}
+  wdBusy=true;toast('⏳ Asking the server…');
+  try{await cloudSettle(); // the server reads the newest save
+    let r=await PXCloud.withdraw(amt);
+    if(r.pending){takeRolls(r.pending);await cloudSettle();r=await PXCloud.withdraw(amt);} // earlier rolls first
+    if(r.roll){takeRolls([r.roll]);await cloudSettle();}
+    else if(r.no){toast(r.no==='little'?'Withdraw at least '+fmtT(r.min)+' ⚡':(WD_NO[r.no]||'Withdraw refused: '+r.no));sfx('no');}
+    else toast('Try again in a moment');}
+  catch(e){console.warn('withdraw failed',e);toast('⚠ Withdraw failed: '+(e.message||e));sfx('no');}
+  wdBusy=false;await wdLoad();}
+const wdLink=w=>`https://solscan.io/tx/${w.sig}${WD.cluster==='mainnet'?'':'?cluster='+WD.cluster}`;
+const wdList=()=>wdOn()&&WD.list.length?`<div class="ecn ol" style="margin:6px 0;text-align:left;line-height:20px">${WD.list.slice(0,4).map(w=>`#${w.id} · ${w.part===1?'NOW':'AFTER 00:00 UTC'} · ${fmtT(w.net)} $MAGIC · ${w.status==='sent'&&w.sig?`<a href="${wdLink(w)}" target="_blank" rel="noopener" style="color:#9fe7ff">SENT ↗</a>`:({queued:'WAITING',sending:'SENDING',held:'HELD, we look into it'}[w.status]||w.status)}`).join('<br>')}</div>`:'';
+function openEco(){ecoGuide=false;ecoAsk=0;renderEco();$('mEco').classList.add('show');wdLoad();}
 function renderEco(){const E=S.eco,T=E.T,C=ECO_CFG,pool=poolFor(E.day),rw=ecoRunway(),wNow=Math.ceil(Math.floor(E.free)*C.unlockNow);
   const bl=(premOn()?'<div style="color:#ffd84a"><span>👑 PREMIUM +10% ⚡</span><span>'+leftStr(E.premUntil-Date.now())+'</span></div>':'')+(passOn('bless')?'<div style="color:#ffb3d1"><span>🧧 BLESSED</span><span>'+leftStr(untilOf('bless')-Date.now())+'</span></div>':'');
   if(ecoAsk){ // what is kept can never be withdrawn: say so and ask first. CANCEL sits where KEEP IN GAME was, so a double tap can't confirm
@@ -2821,6 +2845,7 @@ function renderEco(){const E=S.eco,T=E.T,C=ECO_CFG,pool=poolFor(E.day),rw=ecoRun
     <div>From play · can be kept <b style="color:#c7a4ff">${fmtT(ecoKeepable())}</b></div>
     ${E.mkt>=1?`<div>Market · in ${mkLeft(ecoMktNext()-Date.now())} <b style="color:#ffd84a">${fmtT(E.mkt)}</b></div>`:''}
     <div>Game-only MAGIC FIRE <b style="color:#c7a4ff">${fmtT(E.game)}</b></div>
+    ${E.out>=1?`<div>Taken out to my wallet <b style="color:#9fe7ff">${fmtT(E.out)}</b></div>`:''}
     ${E.locked>=1?`<div>To my wallet tomorrow <b style="color:#9fe7ff">${fmtT(E.locked)}</b></div>`:''}
     ${BETA?'':`<div>In my wallet <b style="color:#9fe7ff">${fmtT(E.wallet)} $MAGIC</b></div>`}
     <div class="sep">Earned today <b>${fmtT(E.today)}</b></div>
@@ -2837,9 +2862,10 @@ function renderEco(){const E=S.eco,T=E.T,C=ECO_CFG,pool=poolFor(E.day),rw=ecoRun
     <div>Pool lasts about <b style="color:${rw.days<60?'#ff6b6b':'#7dff8a'}">${rw.days===Infinity?'10+ years':rw.days+' days'}</b></div>`}</div>
   </div>
   <div class="ecr">
-   <button class="btn ol" style="background:${BETA?'#4a4568':'#3fbf5a'}" id="eWd">${BETA?'WITHDRAW<br><small>off for now</small>':`WITHDRAW ${fmtT(E.free)}<br><small>${fmtT(wNow)} now · ${fmtT(Math.floor(E.free)-wNow)} tomorrow · 5% fee</small>`}</button>
+   ${wdOn()?(a=>`<button class="btn ol" style="background:#3fbf5a" id="eWd">WITHDRAW ${fmtT(a)}<br><small>${fmtT(Math.ceil(a*WD.now))} now · ${fmtT(a-Math.ceil(a*WD.now))} after 00:00 UTC · ${Math.round(WD.fee*100)}% fee${WD.cluster==='mainnet'?'':' · '+WD.cluster.toUpperCase()}</small></button>`)(Math.floor(Math.max(0,Math.min(E.free,WD.left)))):`<button class="btn ol" style="background:${BETA?'#4a4568':'#3fbf5a'}" id="eWd">${BETA?'WITHDRAW<br><small>off for now</small>':`WITHDRAW ${fmtT(E.free)}<br><small>${fmtT(wNow)} now · ${fmtT(Math.floor(E.free)-wNow)} tomorrow · 5% fee</small>`}</button>`}
    <button class="btn ol" style="background:#9945ff" id="eCp">KEEP IN GAME +10%<br><small>${fmtT(ecoKeepable())} > ${fmtT(Math.floor(ecoKeepable()*(1+C.compound)))}</small></button>
   </div>
+  ${wdList()}
   <div class="ecs"><div class="ecn ol"><span style="color:#ffb454">⚠ KEPT MAGIC FIRE CAN'T BE WITHDRAWN.</span><br>Game points, no money value.</div>
    <button class="btn ol" id="eHow" style="position:relative;background:#3d86e8;height:44px;width:220px">❓ HOW IT WORKS</button></div>`;
   $('ecoBody').innerHTML=ic($('ecoBody').innerHTML);

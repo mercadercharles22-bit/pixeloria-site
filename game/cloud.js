@@ -116,6 +116,9 @@
   const pioneerOrder = () => call('pioneer_order');                                                // { ok, from, to, lamports, memo, blockhash } · { no: 'why', state }
   const pioneerCheck = sig => call('pioneer_check', sig ? { p_sig: sig } : {});                    // { see: 'ok' | 'wait' | 'failed' | 'other' | 'none', state }
   const pioneerList = () => call('pioneer_list');                                                  // developers: who bought it
+  // withdrawals (supabase/withdraw.sql): state = { on, cluster, mint, treasury, fee, now, min, left, reset, list: [{ id, part, amount, net, status, sig, due, sent, at }] }
+  const withdrawState = () => call('withdraw_state');
+  const withdraw = amount => call('withdraw_request', { p_amount: amount });                         // { roll } taken like a summon · { pending: [...] } · { no: 'why', min?, left? }
   // the Budget, Starter and Warrior Packs (supabase/packs.sql). state = { budget: {...}, starter: {...}, warrior: {...} } each { on, price, stock, free, launched, mine, given, open, left, no, sig }
   const packState = () => call('pack_state');
   const packOrder = kind => call('pack_order', { p_kind: kind });                                      // { ok, from, to, lamports, memo, blockhash } · { no: 'why', state }
@@ -160,5 +163,5 @@
     return data === true;
   }
 
-  window.PXCloud = { ready, hasSession, econStats, inviteList, betaClose, playerProfile, user, standardWallet, signIn, signOut, load, save, summon, arenaState, arenaStart, arenaFinish, arenaRivals, arenaBuy, itemsState, itemChest, itemTrash, itemWear, itemSell, itemMarket, itemBuy, goodsState, goodsMarket, goodsSell, goodsBack, goodsBuy, pioneerState, pioneerOrder, pioneerCheck, pioneerList, packState, packOrder, packCheck, packList, packGift, packGiftUndo, packGifts, username, setUsername, resetUsername, leaderboard, referralInfo, useReferral, claimReferral, testers, topPlayers, review, playerCount, isDev };
+  window.PXCloud = { ready, hasSession, econStats, inviteList, betaClose, playerProfile, user, standardWallet, signIn, signOut, load, save, summon, arenaState, arenaStart, arenaFinish, arenaRivals, arenaBuy, itemsState, itemChest, itemTrash, itemWear, itemSell, itemMarket, itemBuy, goodsState, goodsMarket, goodsSell, goodsBack, goodsBuy, pioneerState, pioneerOrder, pioneerCheck, pioneerList, packState, packOrder, packCheck, packList, packGift, packGiftUndo, packGifts, username, setUsername, resetUsername, leaderboard, referralInfo, useReferral, claimReferral, testers, topPlayers, review, playerCount, isDev, withdrawState, withdraw };
 })();
