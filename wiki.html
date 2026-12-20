@@ -85,6 +85,7 @@ h1,h2,h3,h4{font-family:var(--ph);font-weight:400;line-height:1;letter-spacing:.
 .hud{position:relative}.hud i{position:absolute;width:36px;height:36px;margin:-18px 0 0 -18px;display:grid;place-items:center;background:var(--red);color:#fff;font:15px var(--nu);padding-left:2px;box-shadow:0 0 0 3px #fff,0 0 0 6px var(--ink)}
 .two{columns:2;column-gap:36px}.two>li{break-inside:avoid;margin-bottom:10px}ol.two,ul.two{display:block}
 .note{padding:12px 18px;border-left:8px solid var(--red);background:#f0dcb2;margin:22px 0}
+.addr{display:inline-block;margin:10px 10px 4px 0;padding:6px 10px;background:#1a1038;color:#fff;font:15px/1.3 ui-monospace,Consolas,monospace;word-break:break-all}.cpy{font:22px/1 var(--px);padding:6px 12px;margin-right:14px;background:var(--red);color:#fff;border:0;cursor:pointer}.note a{color:#a5281f;font-weight:700}
 /* tables and everything exact sit on dark cloth */
 details.num{margin:26px 0 6px;background:#1a1038;border:4px solid var(--pt);color:var(--text)}
 details.num>summary{font:27px/1.1 var(--px);padding:12px 18px;cursor:pointer;color:var(--gold);list-style:none;display:flex;justify-content:space-between;gap:12px}details.num>summary::-webkit-details-marker{display:none}details.num>summary::after{content:"+";font:37.333px/.8 var(--ph)}details.num[open]>summary::after{content:"\2013"}
@@ -532,6 +533,8 @@ html:not(.js) .book{display:block}html:not(.js) :is(.side,.find){display:none}ht
   <figure class="pic"><img src="wiki/pool.png" width="960" height="540" loading="lazy" alt="The REWARD POOL window"><figcaption>The REWARD POOL: what you have on the left, what the game has for everyone on the right.</figcaption></figure>
   <h3>Where it comes from</h3>
   <p>One Reward Pool pays every player. What you spend in the game goes back into it, and so does the 10% fee of the market. Nothing is burned.</p>
+  <div class="note" id="treasury"><b>The treasury wallet (Solana).</b> $MAGIC spent in the game comes back here, and withdrawals are sent from here. Anyone can check it on the blockchain.<br>
+    <code class="addr">CyTQKWgjEoiDEsvGPsqQMBNeCae1ZyKcxpcX6hDPtb9K</code><button class="cpy" type="button" onclick="navigator.clipboard.writeText('CyTQKWgjEoiDEsvGPsqQMBNeCae1ZyKcxpcX6hDPtb9K').then(()=>{this.textContent='COPIED';setTimeout(()=>this.textContent='COPY',1500)})">COPY</button><a href="https://solscan.io/account/CyTQKWgjEoiDEsvGPsqQMBNeCae1ZyKcxpcX6hDPtb9K" target="_blank" rel="noopener">View on Solscan</a></div>
   <details class="num"><summary>Exact numbers</summary><div>
     <h3>What a stage pays</h3><div class="tbl"><table id="dropT"></table></div>
     <p style="margin-top:12px">A drop is the monster’s reward x 0.2 x drop growth. Drop growth starts at 0.3 and grows 3% with every wave; in World 2 and 3 it is cut in half. Premium adds 10%. At double speed each kill pays 80%.</p>
