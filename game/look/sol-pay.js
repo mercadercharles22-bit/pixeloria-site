@@ -38,13 +38,17 @@ async function pay(name, order) {
 // sends it to that node itself, so it lands on order.cluster (devnet while testing) whatever network the wallet shows.
 //   SolPay.tokenWallets(cluster)           the wallets in this browser that can sign it
 //   SolPay.payToken(name, order)           order = { from, treasury, mint, amount (whole tokens), memo, rpc, cluster } → the signature
+//                                          rpc may be a function (method, params) → { result } · { error }: the game passes PXCloud.solNode
 //   SolPay.tokenBytes(t)                   the unsigned transaction (tests compare it with Solana's own library)
 const SIGN = 'solana:signTransaction', TOKEN_PROGRAMS = ['TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA', 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb'];
 const why = (w, more) => Object.assign(new Error(w), { why: w }, more);
 const b64 = (b) => { let s = ''; for (const v of b) s += String.fromCharCode(v); return btoa(s); };
+// url: a node's address, or a function (method, params) → { result } · { error } that asks one some other way (the game's server)
 async function node(url, method, params) {
-  const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) });
-  const j = await r.json().catch(() => null); if (!j) throw why('node');
+  let j = null;
+  if (typeof url === 'function') j = await url(method, params).catch(() => null);
+  else { const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) }); j = await r.json().catch(() => null); }
+  if (!j) throw why('node');
   if (j.error) { const m = String(j.error.message || '') + ' ' + JSON.stringify(j.error.data?.logs || ''); throw why(/prior credit|insufficient (funds|lamports)/i.test(m) ? 'sol' : 'node', { detail: j.error.message }); }
   return j.result;
 }

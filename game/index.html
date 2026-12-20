@@ -34,7 +34,7 @@ if(DEMO)try{const real=window.localStorage,P='pixeloria.demo:',mine=()=>{const L
   ls=new Proxy(box,{ownKeys:()=>mine(),getOwnPropertyDescriptor:(t,k)=>typeof k==='string'&&real.getItem(P+k)!==null?{configurable:true,enumerable:true,writable:true,value:real.getItem(P+k)}:undefined});
   Object.defineProperty(window,'localStorage',{configurable:true,enumerable:true,get:()=>ls});}catch(e){console.warn('demo storage',e);}
 </script>
-<script src="cloud.js?v=25671adb"></script>
+<script src="cloud.js?v=38c79872"></script>
 <meta property="og:type" content="website">
 <meta property="og:title" content="PIXELORIA — Pixel auto-battler">
 <meta property="og:description" content="Summon heroes, clear waves of monsters, climb three worlds and earn MAGIC FIRE. Free to play in your browser.">
@@ -1898,7 +1898,7 @@ $('rankB').onclick=openRanks;
    moment (never in an Arena match, a summon, a chest opening, a Pioneer payment or a cloud save; a window or the Arena
    screen holds it back for 3 minutes at most), counts down 10 seconds, saves to the cloud and loads the new game.
    On localhost nothing happens unless ?updTest=1, which pretends a new version is out after 5 seconds. */
-const GAME_VER='5adcb84be674';
+const GAME_VER='6fe936a3648f';
 const RELOAD_ALL=1;   // raise this and publish to send every open game the newest page, even with nothing else changed
 const UPD={next:null,since:0,left:0,el:null,tries:+(sessionStorage.getItem('pixeloria.updTries')||0)};
 function updHard(){return !!((window.ArenaDraft?.A?.on&&ArenaDraft.A.M)||(typeof SUMC!=='undefined'&&SUMC.on)||$('itGot')||window.Pioneer?.coming||window.Packs?.coming||CLOUD.busy);}
@@ -2869,7 +2869,7 @@ async function depGo(){if(DEP.busy||DEP.watch)return;const amt=Math.floor(+($('d
     if(o.no){depSay(o.no==='little'?'Deposit at least '+fmtT(o.min)+' $MAGIC':(DEP_NO[o.no]||WD_NO[o.no]||'Deposit refused: '+o.no));sfx('no');return;}
     if(o.sent){depSay('⏳ Checking your last transfer first…');DEP.busy=false;const r=await depWatch(o.id,o.sent);DEP.busy=true;if(r==='ok'||r==='wait')return;} // never a second transfer while the first may still count
     depSay('🪙 Confirm the transfer in '+name+'…');try{localStorage.setItem('pixeloria.walletName',name);}catch(e){}
-    const sig=await SolPay.payToken(name,o);
+    const sig=await SolPay.payToken(name,PXCloud.solNode?{...o,rpc:PXCloud.solNode}:o); // Solana's public node refuses web pages: ask it through the server (sol-node.sql)
     depSay('⏳ Sent. Solana makes it final in about 30 seconds…');DEP.busy=false;await depWatch(o.id,sig);}
   catch(e){console.warn('deposit failed',e);depSay('⚠ '+(DEP_WHY[e.why]?DEP_WHY[e.why](e):(e.message||String(e))),true);sfx('no');}
   finally{DEP.busy=false;wdLoad();}}
@@ -3490,7 +3490,7 @@ POOL ${fmtT(e.T.bal)}`;}
 <script src="look/item-win.js?v=1ddb4180"></script>
 <script src="look/goods.js?v=49ba075f"></script>
 <script src="look/items.js?v=cc0bf87d"></script>
-<script src="look/sol-pay.js?v=1aee7806"></script>
+<script src="look/sol-pay.js?v=c648ec0a"></script>
 <script src="look/pioneer.js?v=d603ca74"></script>
 <script src="look/packs.js?v=88023a31"></script>
 <script src="look/hud.js?v=05449f5f"></script>
