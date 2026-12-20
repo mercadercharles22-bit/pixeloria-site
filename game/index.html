@@ -431,6 +431,12 @@ b{font-weight:700}
 .ecr .btn{position:relative;flex:1;height:56px;white-space:normal}
 .ecr small{font-size:16px;color:#e8e0ff}
 .ecs{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:4px}
+#mEco .mbox{width:720px!important;min-height:0;padding-bottom:6px}#mEco .mt{margin:0 0 6px}
+#mEco .ecg{gap:8px}#mEco .ecb{padding:4px 10px;line-height:19px}#mEco .ecb .eh{margin-bottom:3px}#mEco .ecb .sep{margin-top:3px;padding-top:3px}
+#mEco .ecb .ii{margin-top:-6px;margin-bottom:-6px}
+#mEco .ecr{margin:7px 0 4px;gap:6px}#mEco .ecr .btn{height:46px;line-height:17px;padding:0 4px}#mEco .ecr small{font-size:13px;line-height:14px}
+#mEco .ecs .btn{height:34px!important;width:196px!important;flex:none}#mEco .ecn{line-height:15px;font-size:13px}
+#mEco .wdq{margin:2px 0 0;text-align:left;line-height:15px;font-size:13px;color:#8f88c0}
 .ecgd{padding:8px 12px;text-align:left;line-height:20px}
 .ecgd>div{margin-bottom:4px}
 .ecgd .ii{margin:-8px 4px -8px 0}
@@ -2833,7 +2839,7 @@ async function wdAsk(amt){if(wdBusy)return;amt=Math.floor(Math.min(amt,S.eco.fre
   catch(e){console.warn('withdraw failed',e);toast('⚠ Withdraw failed: '+(e.message||e));sfx('no');}
   wdBusy=false;await wdLoad();}
 const wdLink=w=>`https://solscan.io/tx/${w.sig}${WD.cluster==='mainnet'?'':'?cluster='+WD.cluster}`;
-const wdList=()=>wdOn()&&WD.list.length?`<div class="ecn ol" style="margin:6px 0;text-align:left;line-height:20px">${WD.list.slice(0,4).map(w=>`#${w.id} · ${w.part===1?'NOW':'AFTER 00:00 UTC'} · ${fmtT(w.net)} $MAGIC · ${w.status==='sent'&&w.sig?`<a href="${wdLink(w)}" target="_blank" rel="noopener" style="color:#9fe7ff">SENT ↗</a>`:({queued:'WAITING',sending:'SENDING',held:'HELD, we look into it'}[w.status]||w.status)}`).join('<br>')}</div>`:'';
+const wdList=()=>wdOn()&&WD.list.length?`<div class="ecn ol wdq">${WD.list.slice(0,2).map(w=>`#${w.id} · ${w.part===1?'NOW':'AFTER 00:00 UTC'} · ${fmtT(w.net)} $MAGIC · ${w.status==='sent'&&w.sig?`<a href="${wdLink(w)}" target="_blank" rel="noopener" style="color:#9fe7ff">SENT ↗</a>`:({queued:'WAITING',sending:'SENDING',held:'HELD, we look into it'}[w.status]||w.status)}`).join('<br>')}</div>`:'';
 // deposits through the server (deposit.sql): $MAGIC from the player's wallet comes in as MAGIC FIRE. The game asks for an order,
 // the wallet signs a token transfer (sol-pay.js payToken), then the server reads it on the chain until it is final.
 // A deposit sent but not checked yet (the page closed) is checked again when the REWARD POOL opens.
@@ -2911,7 +2917,7 @@ function renderEco(){const E=S.eco,T=E.T,C=ECO_CFG,pool=poolFor(E.day),rw=ecoRun
     ${E.mkt>=1?`<div>Market · in ${mkLeft(ecoMktNext()-Date.now())} <b style="color:#ffd84a">${fmtT(E.mkt)}</b></div>`:''}
     <div>Game-only MAGIC FIRE <b style="color:#c7a4ff">${fmtT(E.game)}</b></div>
     ${E.dep>=1?`<div>Put in from my wallet <b style="color:#9fe7ff">${fmtT(E.dep)}</b></div>`:''}
-    ${E.out>=1?`<div>Taken out to my wallet <b style="color:#9fe7ff">${fmtT(E.out)}</b></div>`:''}
+    ${E.out>=1?`<div>Sent to my wallet <b style="color:#9fe7ff">${fmtT(E.out)}</b></div>`:''}
     ${E.locked>=1?`<div>To my wallet tomorrow <b style="color:#9fe7ff">${fmtT(E.locked)}</b></div>`:''}
     ${BETA?'':`<div>In my wallet <b style="color:#9fe7ff">${fmtT(E.wallet)} $MAGIC</b></div>`}
     <div class="sep">Earned today <b>${fmtT(E.today)}</b></div>
@@ -2928,12 +2934,12 @@ function renderEco(){const E=S.eco,T=E.T,C=ECO_CFG,pool=poolFor(E.day),rw=ecoRun
     <div>Pool lasts about <b style="color:${rw.days<60?'#ff6b6b':'#7dff8a'}">${rw.days===Infinity?'10+ years':rw.days+' days'}</b></div>`}</div>
   </div>
   <div class="ecr">
-   ${wdOn()?(a=>`<button class="btn ol" style="background:#3fbf5a" id="eWd">WITHDRAW ${fmtT(a)}<br><small>${fmtT(Math.ceil(a*WD.now))} now · ${fmtT(a-Math.ceil(a*WD.now))} after 00:00 UTC · ${Math.round(WD.fee*100)}% fee${WD.fee_free||!(WD.sol_fee>0)?'':' + '+WD.sol_fee+' SOL'}${WD.cluster==='mainnet'?'':' · '+WD.cluster.toUpperCase()}</small></button>`)(Math.floor(Math.max(0,Math.min(E.free,WD.left)))):`<button class="btn ol" style="background:${BETA?'#4a4568':'#3fbf5a'}" id="eWd">${BETA?'WITHDRAW<br><small>off for now</small>':`WITHDRAW ${fmtT(E.free)}<br><small>${fmtT(wNow)} now · ${fmtT(Math.floor(E.free)-wNow)} tomorrow · 5% fee</small>`}</button>`}
+   ${wdOn()?(a=>`<button class="btn ol" style="background:#3fbf5a" id="eWd">WITHDRAW ${fmtT(a)}<br><small>${fmtT(Math.ceil(a*WD.now))} now · ${fmtT(a-Math.ceil(a*WD.now))} at 00:00 UTC</small></button>`)(Math.floor(Math.max(0,Math.min(E.free,WD.left)))):`<button class="btn ol" style="background:${BETA?'#4a4568':'#3fbf5a'}" id="eWd">${BETA?'WITHDRAW<br><small>off for now</small>':`WITHDRAW ${fmtT(E.free)}<br><small>${fmtT(wNow)} now · ${fmtT(Math.floor(E.free)-wNow)} tomorrow · 5% fee</small>`}</button>`}
    <button class="btn ol" style="background:#9945ff" id="eCp">KEEP IN GAME +10%<br><small>${fmtT(ecoKeepable())} > ${fmtT(Math.floor(ecoKeepable()*(1+C.compound)))}</small></button>
+   ${depOn()?`<button class="btn ol" style="background:#3d86e8" id="eDep">🪙 DEPOSIT $MAGIC<br><small>wallet to game${WD.cluster==='mainnet'?'':' · '+WD.cluster.toUpperCase()}</small></button>`:''}
   </div>
-  ${depOn()?`<div class="ecr"><button class="btn ol" style="background:#3d86e8" id="eDep">🪙 DEPOSIT $MAGIC<br><small>from your wallet into the game${WD.cluster==='mainnet'?'':' · '+WD.cluster.toUpperCase()}</small></button></div>`:''}
   ${wdList()}
-  <div class="ecs"><div class="ecn ol"><span style="color:#ffb454">⚠ KEPT MAGIC FIRE CAN'T BE WITHDRAWN.</span><br>Game points, no money value.</div>
+  <div class="ecs"><div class="ecn ol"><span style="color:#ffb454">⚠ KEPT MAGIC FIRE CAN'T BE WITHDRAWN.</span>${wdOn()?`<br>Withdraw fee: ${Math.round(WD.fee*100)}%${WD.fee_free||!(WD.sol_fee>0)?'':' + '+WD.sol_fee+' SOL'}${WD.cluster==='mainnet'?'':' · '+WD.cluster.toUpperCase()}`:''}</div>
    <button class="btn ol" id="eHow" style="position:relative;background:#3d86e8;height:44px;width:220px">❓ HOW IT WORKS</button></div>`;
   $('ecoBody').innerHTML=ic($('ecoBody').innerHTML);
   $('eHow').onclick=()=>{ecoGuide=true;renderEco();};
