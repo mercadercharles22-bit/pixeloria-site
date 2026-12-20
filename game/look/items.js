@@ -158,7 +158,7 @@ function grid(L, f, none) {
 // the panel on the right. i = a real item, or { k } for one from the list of all items
 function detail(i) {
   if (!i) return void mid(700, 248, 248, items.length || page !== 'bag' ? 'TAP AN ITEM' : 'NO ITEMS YET', '#8f88c0');
-  const q = BY[i.k], R = IR[q.rar], real = !!i.t, k = page === 'bag' ? hk : page === 'spy' ? spy.k : null, ok = (s) => !k || fits(s, k), [a, b] = X.mainRange(q); put(`<div>${icon(i.k, 736, 62, 4)}</div>`);
+  const q = BY[i.k], R = IR[q.rar], real = !!i.t, k = page === 'bag' ? hk : page === 'spy' ? spy.k : null, ok = (s) => !k || fits(s, k), [a, b] = X.mainRange(q).map(X.pct); put(`<div>${icon(i.k, 736, 62, 4)}</div>`);
   mid(700, 248, 246, q.n, R.c); mid(700, 248, 266, (q.rar === 'C' ? 'RAREST' : R.n) + ' · ' + SLOTS[q.slot], '#b8b0dc');
   const line = (y, s, v) => ln(710, y, sg(s) + STATS[s].n + ' ' + plus(v, ok(s)), ok(s) ? '#fff' : '#8f88b4');
   if (real) { line(292, q.stat, X.pct(i.v)); line(316, i.t, X.pct(i.tv)); const odd = [q.stat, i.t].find((s) => !ok(s)); mid(700, 248, 340, odd ? 'NEEDS A ' + STATS[odd].n.split(' ')[0] + ' HERO' : 'GRADE ' + grade(i) + ' · ' + X.quality(i) + '%', odd ? '#ff9a7a' : '#8f88c0'); }
