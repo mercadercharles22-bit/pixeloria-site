@@ -142,9 +142,9 @@
   const useReferral = code => call('use_referral', { p_code: code });   // { ok: wallet } · { no: 'why' }
   const claimReferral = () => call('claim_referral');                   // { pending: [...] } handed out like a summon
 
-  // developer wallets only: the testers panel (/admin/) and the top players review
+  // developer wallets only: the players panel (/admin/) and the top players review
   const testers = () => call('testers');
-  const econStats = () => call('econ_stats');   // the charts of the testers panel (supabase/econ.sql)
+  const econStats = () => call('econ_stats');   // the charts of the players panel (supabase/econ.sql)
   const inviteList = () => call('invite_list'); // who invites whom, for the admin panel (supabase/invite-list.sql)
   const topPlayers = () => call('top_players');
   const review = (wallet, action) => call('review_player', { p_wallet: wallet, p_action: action });

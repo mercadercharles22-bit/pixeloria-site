@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>Pixeloria · Testers</title>
+<title>Pixeloria · Players</title>
 <link rel="icon" type="image/png" href="../assets/favicon.png?v=4">
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Poppins:wght@400;600;800&display=swap" rel="stylesheet">
-<!-- The owner's panel for watching beta testers. This page holds no data: everything comes from testers() in
+<!-- The owner's panel for watching the players. This page holds no data: everything comes from testers() in
      supabase/beta.sql, which only answers wallets on the developer list. -->
 <style>
 :root{color-scheme:dark;--bg:#120c24;--panel:#1d1539;--ink:#f4ecff;--mute:#b5a9da;--gold:#ffc93c;--line:#3a2f6b;--ok:#7dff8a;--warn:#ff9a3d;--bad:#ff5a78;--sky:#7fd8ff}
@@ -55,7 +55,7 @@ td.det{white-space:normal;text-align:left;background:var(--panel);padding:14px 1
 </style>
 </head>
 <body>
-<header><h1>PIXELORIA TESTERS</h1><button id="again" hidden>Refresh</button><span id="state"></span></header>
+<header><h1>PIXELORIA PLAYERS</h1><button id="again" hidden>Refresh</button><span id="state"></span></header>
 <main>
   <div id="gate"><p id="gateT">Checking your wallet...</p><div class="bar" id="gateB"></div></div>
   <div id="app" hidden>
@@ -78,13 +78,13 @@ td.det{white-space:normal;text-align:left;background:var(--panel);padding:14px 1
     <section id="arn"><h2>Arena: most battles</h2><div class="nums" id="arnN"></div>
       <div class="tw"><table><thead><tr><th>#</th><th>Username</th><th>Wallet</th><th>Battles</th><th>Wins</th><th>Losses</th><th>Win rate</th><th>Today</th><th>Medals now</th><th>Medals won</th><th>Last played</th></tr></thead><tbody id="arnR"></tbody></table></div>
       <div class="bar" style="margin-top:12px"><button id="arnM">Show all</button></div></section>
-    <h2>Testers</h2>
+    <h2>Players</h2>
     <div class="nums" id="nums"></div>
     <div class="bar"><input id="q" type="search" placeholder="Search a username or wallet" aria-label="Search a username or wallet"><span id="chips" class="bar" style="margin:0"></span><button id="csv">Download CSV</button></div>
     <div class="tw"><table><thead><tr id="head"></tr></thead><tbody id="rows"></tbody></table></div>
   </div>
 </main>
-<script src="../game/cloud.js?v=41223476"></script>
+<script src="../game/cloud.js?v=90971415"></script>
 <script>
 const $=id=>document.getElementById(id),el=(t,x,c)=>{const e=document.createElement(t);if(x!==undefined)e.textContent=x;if(c)e.className=c;return e;};
 const fmt=n=>{n=Math.floor(n||0);return Math.abs(n)>=1e6?(n/1e6).toFixed(2)+'M':n.toLocaleString('en-US');};
@@ -102,7 +102,7 @@ function view(){const q=$('q').value.trim().toLowerCase(),get=COLS.find(c=>c[0]=
   return D.players.filter(p=>FILTERS[filter](p)&&(p.wallet+' '+(p.name||'')).toLowerCase().includes(q)).sort((a,b)=>{const x=get(a),y=get(b);return (x<y?-1:x>y?1:0)*(desc?-1:1);});}
 function draw(){
   const P=D.players.filter(p=>!p.dev),sum=f=>P.reduce((a,p)=>a+f(p),0);
-  $('nums').replaceChildren(...[['Testers',P.length],['Online now',P.filter(online).length],['Active in 24h',P.filter(p=>ago(p.seen)<86400).length],['New in 24h',P.filter(p=>ago(p.joined)<86400).length],
+  $('nums').replaceChildren(...[['Players',P.length],['Online now',P.filter(online).length],['Active in 24h',P.filter(p=>ago(p.seen)<86400).length],['New in 24h',P.filter(p=>ago(p.joined)<86400).length],
     ['Tokens earned',fmt(sum(p=>p.earned))],['Mints',fmt(sum(p=>p.mints))],['Flagged',P.filter(p=>flags(p).length).length]].map(([l,v])=>{const d=el('div');d.append(el('b',v),l);return d;}));
   $('chips').replaceChildren(...Object.keys(FILTERS).map(k=>{const b=el('button',k,k===filter?'on':'');b.onclick=()=>{filter=k;draw();};return b;}));
   $('head').replaceChildren(...COLS.map(([k,l])=>{const h=el('th',l+(k===sort?(desc?' ▼':' ▲'):''),k===sort?'on':'');h.onclick=()=>{if(sort===k)desc=!desc;else{sort=k;desc=k!=='wallet'&&k!=='name';}draw();};return h;}));
@@ -112,7 +112,7 @@ function draw(){
     r.append(w,el('td',p.wallet.slice(0,6)+'...'+p.wallet.slice(-4)),el('td',online(p)?'now':dur(ago(p.seen))+' ago'),el('td',dur(ago(p.joined))+' ago'),el('td',dur(p.played)),el('td',stage(p.best)+' (wave '+p.best+')'),el('td',fmt(p.earned)),el('td',fmt(p.mints)),el('td',fmt(p.balance)),el('td',fmt(p.worth)),el('td',Object.keys(p.owned).length),el('td',fmt(fights(p))),el('td',f.length?f.length+(f.length>1?' flags':' flag'):'none',f.length?'flag':'fine'));
     r.onclick=()=>{open=open===p.wallet?null:p.wallet;draw();};r.onkeydown=e=>{if(e.key==='Enter')r.onclick();};out.push(r);
     if(open===p.wallet)out.push(detail(p,f));}
-  if(!list.length){const r=el('tr'),c=el('td','No testers match.','det');c.colSpan=COLS.length;r.append(c);out.push(r);}
+  if(!list.length){const r=el('tr'),c=el('td','No players match.','det');c.colSpan=COLS.length;r.append(c);out.push(r);}
   $('rows').replaceChildren(...out);arena();}
 // the players with the most Arena battles, developers left out
 let arnAll=false;
@@ -284,7 +284,7 @@ const save=(L,name)=>{const s=v=>'"'+String(v).replace(/"/g,'""')+'"',a=el('a');
 $('pioC').onclick=()=>save([['pack','no','username','wallet','sol','paid_at','delivered','payment'],...buyers.filter(p=>tab==='all'||p.kind===tab).map(p=>[p.kind,p.no,p.name||'',p.wallet,p.sol,p.paid_at,p.delivered?'yes':'no',p.sig])],'pixeloria-packs-'+tab+'.csv');
 $('csv').onclick=()=>{const L=[['username','wallet','status','joined','last_seen','minutes_played','best_wave','best_stage','earned','mints','tokens_now','shards','worth','heroes','saves','flags','invited_by','friends_invited','invite_earnings','arena_battles','arena_wins','arena_losses','arena_medals_won']];
   for(const p of view())L.push([p.name||'',p.wallet,p.dev?'dev':p.status,p.joined,p.seen,Math.round(p.played/60),p.best,stage(p.best),Math.floor(p.earned),p.mints,Math.floor(p.balance),p.shards,Math.floor(p.worth),Object.entries(p.owned).map(x=>x.join(' ')).join('; '),p.saves,flags(p).join('; '),p.inviter||'',p.invites||0,Math.floor(p.ref||0),fights(p),p.arena?p.arena.wins:0,p.arena?p.arena.losses:0,p.arena?p.arena.total:0]);
-  save(L,'pixeloria-testers.csv');};
+  save(L,'pixeloria-players.csv');};
 function gate(msg,signIn){$('gateT').textContent=msg;$('gateB').replaceChildren();if(!signIn)return;
   const W=[['Phantom',window.phantom&&window.phantom.solana],['Solflare',window.solflare],['MetaMask',PXCloud.standardWallet('MetaMask')]].filter(w=>w[1]);
   if(!W.length)$('gateT').textContent=msg+' No wallet extension was found in this browser.';
