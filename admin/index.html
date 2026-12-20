@@ -33,6 +33,7 @@ tr.hid{opacity:.5}
 #inv{margin-bottom:32px}#inv .tw>table{min-width:1000px}#inv th,#inv td{text-align:left}#inv th{cursor:default}#inv th:hover{color:var(--mute)}#inv .sub{margin:-4px 0 12px;color:var(--mute);max-width:75ch}
 #inv .det .tw{margin-top:8px}#inv .det table{min-width:640px}#inv code{font:600 14px ui-monospace,Consolas,monospace;color:var(--gold)}
 h2{margin:0 0 10px;font-size:18px}#pio{margin-bottom:32px}#pio table{min-width:820px}#pio th,#pio tr.r{cursor:default}#pio th:hover{color:var(--mute)}#pio :is(th,td){text-align:left}#pio a{color:var(--sky)}
+#gift{margin-bottom:32px}#gift table{min-width:820px}#gift :is(th,td){text-align:left;cursor:default}#gift th:hover{color:var(--mute)}#gift .sub{margin:-4px 0 12px;color:var(--mute);max-width:75ch}#gift select{font:600 14px Poppins,system-ui,sans-serif;color:var(--ink);background:#2a2054;border:2px solid var(--line);padding:8px 10px;min-height:40px}#gift a{color:var(--sky)}
 .dot{display:inline-block;width:10px;height:10px;margin-right:8px;background:#544a7c}.dot.on{background:var(--ok)}
 .none{color:var(--mute)}.flag{color:var(--warn)}.fine{color:var(--ok)}.tag{color:var(--sky);margin-left:8px}
 td.det{white-space:normal;text-align:left;background:var(--panel);padding:14px 18px}
@@ -61,6 +62,11 @@ td.det{white-space:normal;text-align:left;background:var(--panel);padding:14px 1
     <section id="pio"><h2>Hero Packs</h2><div class="bar" id="pioT" role="group" aria-label="Which pack"></div><div class="nums" id="pioN"></div>
       <div class="tw"><table><thead><tr><th>Pack</th><th>Username</th><th>Wallet</th><th>Paid</th><th>When</th><th>Delivered</th><th>Payment</th></tr></thead><tbody id="pioR"></tbody></table></div>
       <div class="bar" style="margin-top:12px"><button id="pioC">Download buyers CSV</button></div></section>
+    <section id="gift"><h2>Give packs</h2><p class="sub">Give a pack to any wallet, for example a content creator. No SOL moves. A gift comes out of the packs kept for creators; when those are used up, it takes one from the sale. It arrives like a bought pack: on launch day, or on the next save after it, once that wallet has signed in to the game.</p>
+      <div class="nums" id="giftN"></div>
+      <div class="bar"><select id="giftK" aria-label="Which pack"><option value="budget">Budget Pack</option><option value="starter">Starter Pack</option><option value="warrior">Warrior Pack</option><option value="premium">Premium Pass</option></select>
+        <input id="giftW" placeholder="Wallet address" aria-label="Wallet address" spellcheck="false" autocomplete="off"><input id="giftNote" placeholder="Who it is for (optional)" aria-label="Who it is for" maxlength="60" style="flex:0 1 220px"><button id="giftGo">Give pack</button></div>
+      <div class="tw"><table><thead><tr><th>Pack</th><th>For</th><th>Wallet</th><th>Player</th><th>Given</th><th>Status</th><th></th></tr></thead><tbody id="giftR"></tbody></table></div></section>
     <section id="inv"><h2>Invites</h2><p class="sub">Everybody who has an invite link, with the friends who joined through it. Click a row to see the friends. Amounts are MAGIC FIRE since the launch; packs are the SOL packs and Premium Passes the friend paid for.</p>
       <div class="nums" id="invN"></div>
       <div class="bar"><input id="invQ" type="search" placeholder="Search a username, wallet or code" aria-label="Search invites by username, wallet or code"><span id="invT" class="bar" style="margin:0" role="group" aria-label="Which players"></span><button id="invC">Download invites CSV</button></div>
@@ -78,7 +84,7 @@ td.det{white-space:normal;text-align:left;background:var(--panel);padding:14px 1
     <div class="tw"><table><thead><tr id="head"></tr></thead><tbody id="rows"></tbody></table></div>
   </div>
 </main>
-<script src="../game/cloud.js?v=8cad2e1e"></script>
+<script src="../game/cloud.js?v=fb5e196f"></script>
 <script>
 const $=id=>document.getElementById(id),el=(t,x,c)=>{const e=document.createElement(t);if(x!==undefined)e.textContent=x;if(c)e.className=c;return e;};
 const fmt=n=>{n=Math.floor(n||0);return Math.abs(n)>=1e6?(n/1e6).toFixed(2)+'M':n.toLocaleString('en-US');};
@@ -224,6 +230,24 @@ function packDraw(){const of=k=>buyers.filter(p=>k==='all'||p.kind===k),L=of(tab
   if(packErr.length)rows.unshift(note('Could not load everything: '+[...new Set(packErr)].join(' · '),true));
   else if(!L.length)rows.push(note(tab==='all'?'Nobody has bought a pack yet. Buyers show up here by themselves.':'Nobody has bought a '+packName(tab)+' Pack yet. Buyers show up here by themselves.'));
   $('pioR').replaceChildren(...rows);}
+// packs given by a developer (pack_gift in supabase/packs.sql)
+const GIFTK={budget:'Budget Pack',starter:'Starter Pack',warrior:'Warrior Pack',premium:'Premium Pass'};let G=null,giftErr='';
+async function gifts(){try{G=await PXCloud.packGifts();giftErr='';}catch(e){giftErr=e.message||String(e);}giftDraw();}
+function giftDraw(){const note=(s,bad)=>{const r=el('tr'),c=el('td',s,'det'+(bad?' flag':''));c.colSpan=7;r.append(c);return r;};
+  if(!G)return $('giftR').replaceChildren(note(giftErr?'Could not load the gifts: '+giftErr:'Loading...',!!giftErr));
+  $('giftN').replaceChildren(...G.packs.filter(p=>p.kind!=='premium'||p.given).map(p=>{const d=el('div');d.append(el('b',p.kind==='premium'?String(p.given):Math.max(0,p.kept-p.given)+' left'),GIFTK[p.kind]+(p.kind==='premium'?' given':': '+p.given+' given of '+p.kept+' kept'));return d;}));
+  const out=[];if(giftErr)out.push(note('Could not refresh the gifts: '+giftErr,true));
+  if(!G.gifts.length)out.push(note('No packs given yet.'));
+  for(const g of G.gifts){const r=el('tr',undefined,'r'),w=el('td',shortW(g.wallet)),a=el('a','solscan'),x=el('td');w.title=g.wallet;a.href='https://solscan.io/account/'+encodeURIComponent(g.wallet);a.target='_blank';a.rel='noopener';w.append(' ',a);
+    if(!g.delivered_at){const b=el('button','Take back');b.onclick=async()=>{if(!confirm('Take back this '+GIFTK[g.kind]+' from '+(g.note||shortW(g.wallet))+'? It has not arrived yet.'))return;b.disabled=true;try{const ok=await PXCloud.packGiftUndo(g.id);$('state').textContent=ok?'Gift taken back':'It arrived already, it can not be taken back';await gifts();}catch(e){b.disabled=false;$('state').textContent='Failed: '+(e.message||e);}};x.append(b);}
+    r.append(el('td',GIFTK[g.kind]),el('td',g.note||'-',g.note?'':'none'),w,el('td',g.name||'not signed in yet',g.name?'':'none'),el('td',new Date(g.at).toLocaleString()),el('td',g.delivered_at?'delivered '+new Date(g.delivered_at).toLocaleString():'arrives on launch day or next sign-in',g.delivered_at?'fine':''),x);out.push(r);}
+  $('giftR').replaceChildren(...out);}
+$('giftGo').onclick=async()=>{const k=$('giftK').value,w=$('giftW').value.trim(),n=$('giftNote').value.trim(),b=$('giftGo');
+  if(!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(w)){$('state').textContent='That is not a Solana wallet address';$('giftW').focus();return;}
+  if(!confirm('Give 1 '+GIFTK[k]+' to '+w+(n?' ('+n+')':'')+'?'))return;
+  b.disabled=true;try{const r=await PXCloud.packGift(k,w,n);
+    $('state').textContent=r.ok?GIFTK[k]+' given to '+(n||shortW(w)):r.no==='sold'?'No '+GIFTK[k]+' left to give: all are sold or given':r.no==='treasury'?'That is the treasury wallet':'That is not a Solana wallet address';
+    if(r.ok){$('giftW').value='';$('giftNote').value='';}await gifts();packs();}catch(e){$('state').textContent='Failed: '+(e.message||e);}finally{b.disabled=false;}};
 // who invites whom (invite_list in supabase/invite-list.sql)
 let I=null,invErr='',invTab='yes',invOpen=null,invAll=false;
 const INVF={yes:['With friends',p=>p.friends.length>0],buy:['Friend bought a pack',p=>p.friends.some(f=>(f.packs||[]).length)],no:['Link only',p=>!p.friends.length],all:['All',()=>true]},sumBy=(L,f)=>L.reduce((a,x)=>a+f(x),0);
@@ -251,7 +275,7 @@ function invDraw(){const note=(s,bad)=>{const r=el('tr'),c=el('td',s,'det'+(bad?
 $('invQ').oninput=()=>{if(I)invDraw();};$('invM').onclick=()=>{invAll=!invAll;invDraw();};
 $('invC').onclick=()=>{if(!I)return;const R=[['inviter','inviter_wallet','code','reward_earned','reward_claimed','friend','friend_wallet','joined','last_seen','minutes_played','best_stage','friend_spent','friend_packs','friend_pack_sol']];
   for(const p of invView()){const a=[p.name||'',p.wallet||'',p.code,p.earned,p.claimed];if(!p.friends.length)R.push([...a,'','','','','','','','','']);for(const f of p.friends)R.push([...a,f.name||'',f.wallet||'',f.at,f.seen||'',Math.round(f.played/60),f.best?stage(f.best):'',f.spent,pkList(f),sumBy(fPk(f),k=>+k.sol)]);}save(R,'pixeloria-invites.csv');};
-async function load(){clearTimeout(timer);packs();econ();invites();
+async function load(){clearTimeout(timer);packs();gifts();econ();invites();
   try{D=await PXCloud.testers();$('gate').hidden=true;$('app').hidden=false;$('again').hidden=false;draw();$('state').textContent='Updated '+new Date().toLocaleTimeString()+' · refreshes every 30 s';}
   catch(e){if(!D)throw e;$('state').textContent='Could not refresh: '+(e.message||e);}
   timer=setTimeout(()=>document.hidden?(timer=setTimeout(load,30000)):load(),30000);}

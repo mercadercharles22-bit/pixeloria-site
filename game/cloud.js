@@ -121,6 +121,10 @@
   const packOrder = kind => call('pack_order', { p_kind: kind });                                      // { ok, from, to, lamports, memo, blockhash } · { no: 'why', state }
   const packCheck = (kind, sig) => call('pack_check', sig ? { p_kind: kind, p_sig: sig } : { p_kind: kind }); // { see: 'ok' | 'wait' | 'failed' | 'other' | 'late' | 'none', state }
   const packList = () => call('pack_list');                                                        // developers: who bought them
+  // developers: give a pack to a wallet, no SOL (packs.sql) · { ok, id, kind, kept, given } or { no: 'wallet' | 'treasury' | 'sold' }
+  const packGift = (kind, wallet, note) => call('pack_gift', { p_kind: kind, p_wallet: wallet, p_note: note || null });
+  const packGiftUndo = id => call('pack_gift_undo', { p_id: id });                                  // true = taken back (only before it arrived)
+  const packGifts = () => call('pack_gifts_list');                                                  // { packs: [{ kind, name, stock, kept, sold, given }], gifts: [...] }
 
   // usernames (supabase/usernames.sql): the player's own or null · pick one: { ok: name } or { no: 'why' }
   const username = () => call('my_username');
@@ -156,5 +160,5 @@
     return data === true;
   }
 
-  window.PXCloud = { ready, hasSession, econStats, inviteList, betaClose, playerProfile, user, standardWallet, signIn, signOut, load, save, summon, arenaState, arenaStart, arenaFinish, arenaRivals, arenaBuy, itemsState, itemChest, itemTrash, itemWear, itemSell, itemMarket, itemBuy, goodsState, goodsMarket, goodsSell, goodsBack, goodsBuy, pioneerState, pioneerOrder, pioneerCheck, pioneerList, packState, packOrder, packCheck, packList, username, setUsername, resetUsername, leaderboard, referralInfo, useReferral, claimReferral, testers, topPlayers, review, playerCount, isDev };
+  window.PXCloud = { ready, hasSession, econStats, inviteList, betaClose, playerProfile, user, standardWallet, signIn, signOut, load, save, summon, arenaState, arenaStart, arenaFinish, arenaRivals, arenaBuy, itemsState, itemChest, itemTrash, itemWear, itemSell, itemMarket, itemBuy, goodsState, goodsMarket, goodsSell, goodsBack, goodsBuy, pioneerState, pioneerOrder, pioneerCheck, pioneerList, packState, packOrder, packCheck, packList, packGift, packGiftUndo, packGifts, username, setUsername, resetUsername, leaderboard, referralInfo, useReferral, claimReferral, testers, topPlayers, review, playerCount, isDev };
 })();
