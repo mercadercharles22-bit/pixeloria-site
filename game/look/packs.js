@@ -14,7 +14,8 @@ const { el } = D.kit, DIR = 'look/packs-art/', mode = () => (BC.shop ? 'server' 
 const TREASURY = 'f0ce7e6c9402614f4080afe00a989d97c0d0b8b005f2befb6d12f7692c8b3f55', KEY = 'pixeloria.packs';
 const KINDS = ['budget', 'starter', 'warrior'], MOST = { budget: 250000000, starter: 500000000, warrior: 1000000000 }, NAME = { budget: 'BUDGET PACK', starter: 'STARTER PACK', warrior: 'WARRIOR PACK' };
 const ALL = [...KINDS, 'premium']; MOST.premium = 500000000; NAME.premium = 'PREMIUM PASS';
-const STOCK = { budget: 100, starter: 50, warrior: 30, premium: 1000000 }, MINTS = { budget: 4, starter: 10, warrior: 10, premium: 0 };
+const STOCK = { budget: 100, starter: 50, warrior: 30, premium: 1000000 }, KEPT = { budget: 23, starter: 2, warrior: 1, premium: 0 },   // KEPT: set aside for content creators, the server's pack_cfg.kept
+      MINTS = { budget: 4, starter: 10, warrior: 10, premium: 0 };
 // what a pack holds when it arrives (the server sends the same: pack_deliver in supabase/packs.sql)
 const KIT = { budget: { s: 0, farm: 0, prem: 0, bless: 1, auto: 1 }, starter: { s: 2, farm: 3, prem: 0 }, warrior: { s: 3, farm: 3, prem: 7 }, premium: { s: 0, farm: 0, prem: 7 } };
 const print = async (a) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(a))))].map((b) => b.toString(16).padStart(2, '0')).join('');
@@ -22,7 +23,7 @@ const cut = (a) => a.slice(0, 4) + '..' + a.slice(-4), sol = (n) => +(n / 1e9).t
 const SOL = (z = 32) => `<img src="sprites/ui/i-sol.png" alt="SOL" style="width:${z}px;height:${z}px;image-rendering:pixelated">`;
 
 /* ---------- what the server knows, per pack ---------- */
-const NONE = (k) => ({ on: false, price: MOST[k], stock: STOCK[k], free: STOCK[k], launched: false, mine: 0, given: 0, open: false, left: 0, no: null, sig: null });
+const NONE = (k) => ({ on: false, price: MOST[k], stock: STOCK[k], free: STOCK[k] - KEPT[k], launched: false, mine: 0, given: 0, open: false, left: 0, no: null, sig: null });
 let st = Object.fromEntries(ALL.map((k) => [k, NONE(k)])), known = false, asked = 0, tries = 0; const watching = {};
 if (mode() === 'local') { known = true; for (const k of ALL) st[k].on = true; try { const s = JSON.parse(localStorage.getItem(KEY) || '{}'); for (const k of ALL) Object.assign(st[k], s[k] || {}); } catch {} }
 const keepLocal = () => { if (mode() === 'local' && !S.noSave) try { localStorage.setItem(KEY, JSON.stringify(st)); } catch {} };
@@ -83,7 +84,7 @@ document.head.append(css);
 function card(k, x, y, onBuy) {
   const s = st[k], hot = false, c = el(`<div class="pkC ol${hot ? ' hot' : ''}" style="left:${x}px;top:${y}px"><div class="lift">${pic('card', k, 'left:0;top:0')}</div></div>`), lift = c.firstChild;
   if (k === 'pioneer') {
-    const p = PIO.st, n = p.free > 0; lift.append(el(`<div class="pkLeft${n ? '' : ' out'}">${n ? p.free + ' LEFT' : 'SOLD OUT'}</div>`));
+    const p = PIO.st, n = p.free > 0; lift.append(el(`<div class="pkLeft${n ? '' : ' out'}">${n ? p.free + (p.paid ? '' : ' OF ' + p.stock) + ' LEFT' : 'SOLD OUT'}</div>`));
     lift.append(btn(p.paid ? 'YOU OWN IT' : SOL() + '<span>' + (n ? sol(p.price) : 'SOLD OUT') + '</span>', p.paid ? 'green' : n ? 'gold' : 'grey', () => { sfx('tap'); close(); PIO.open(); }, '', 'px' + (n && !p.paid ? ' buy' : '')));
     c.onclick = () => { sfx('tap'); close(); PIO.open(); }; return c;
   }
