@@ -48,7 +48,7 @@ const A = { on: false, team: [null, null, null, null], foe: [], level: 1, focus:
 try {
   const d = JSON.parse(localStorage.getItem('pixeloria.arenadraft') || '{}');
   if (d.team?.length === 4 && d.team.every((k) => !k || R.HEROES[k])) A.team = d.team;
-  if (d.level === 0) A.level = 0; if (d.speed === 2) A.speed = 2;
+  if (d.level === 0) A.level = 0;   // the Arena has no 2x and no AUTO any more (2026-12-20): every match plays at 1x, by hand
 } catch {}
 const keep = () => { S.eco.ar = A.team.every(Boolean) ? [...A.team] : S.eco.ar; try { localStorage.setItem('pixeloria.arenadraft', JSON.stringify({ team: A.team, level: A.level, speed: A.speed })); } catch {} };
 const shuffle = (a) => { a = [...a]; for (let i = a.length; i > 1;) { const j = Math.floor(Math.random() * i--); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -198,8 +198,6 @@ let M;
 function fight() {
   keep(); A.auto = false; screen();
   ui.append(el(pic('round', 0, 'position:absolute;left:8px;top:4px;display:block').replace('<i ', '<i id="arR" ')), el(pic('queue', 0, 'position:absolute;left:214px;top:2px;display:block').replace('<i ', '<i id="arQ" ')), el('<div id="arD"></div>'), el('<div id="arBar" class="off"></div>'));
-  const sp = button(724, 6, 64, 52, A.speed + 'x', 'blue', () => { A.speed = 3 - A.speed; sp.textContent = A.speed + 'x'; keep(); }); sp.dataset.b = 'speed';
-  const au = button(792, 6, 96, 52, mi('ai') + 'AUTO', 'violet', () => { A.auto = !A.auto; au.classList.toggle('on', A.auto); au.style.setProperty('--d', `url(${DIR}u-b-${A.auto ? 'green' : 'violet'}-dn.png)`); if (A.auto && M.ask) M.ask(null); }); au.dataset.b = 'auto';
   const gu = button(892, 6, 60, 52, mi('flag'), 'grey', () => { if (!M || M.s.over) return; M.s.over = true; M.s.win = 1; M.quit = true; if (M.ask) M.ask(null); }); gu.dataset.b = 'quit'; gu.title = 'Give up';
   const nm = label(0, 66, 'VS ' + foeName(), '#ffb3b3'); nm.id = 'arVs'; nm.style.left = 'auto'; nm.style.right = '12px'; ui.append(el('<div id="arEnd"></div>'));
   fairFoe(); const gw = [growOf(A.team), A.fm.g], s = R.start(A.team, A.foe, { grow: gw });
