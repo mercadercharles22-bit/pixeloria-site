@@ -16,18 +16,21 @@ const SOL = (z = 32) => `<img src="sprites/ui/i-sol.png" alt="SOL" style="width:
 
 /* ---------- what the server knows ---------- */
 const NONE = { on: false, price: MOST, stock: 20, free: 20, launched: false, no: null, paid: false, given: false, open: false, left: 0 };
-let st = { ...NONE }, known = false, asked = 0, watching = false, tries = 0;
+let st = { ...NONE }, known = false, asked = 0, watching = false, tries = 0, drawn = null; // drawn: what the open page says about a payment on its way
 if (mode() === 'local') { st.on = true; known = true; try { Object.assign(st, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch {} }
 const keepLocal = () => { if (mode() === 'local' && !S.noSave) try { localStorage.setItem(KEY, JSON.stringify(st)); } catch {} };
 // a payment that was sent and not seen yet is remembered here too: { w: wallet, sig, at }
 const PEND = KEY + '.sent', pending = () => { try { const p = JSON.parse(localStorage.getItem(PEND) || 'null'); return p && p.w === WALLET ? p : null; } catch { return null; } };
 const remember = (sig) => { try { sig ? localStorage.setItem(PEND, JSON.stringify({ w: WALLET, sig, at: Date.now() })) : localStorage.removeItem(PEND); } catch {} };
+// a payment is moving: sent less than 4 minutes ago, or the server still gives it time (left, 3 minutes). Solana forgets a payment that did not land within about
+// a minute and a half, so one that is older and was never seen will not come: the player may buy again (the server looks in the wallet once more before it sells)
+const moving = () => { const p = pending(); return !!(p && Date.now() - p.at < 240e3) || (st.open && st.left > 0); };
 const show = () => known && mode() !== 'out' && !st.given && (st.on || st.paid), selling = () => show() && st.on && !st.paid && st.free > 0;
 const sees = () => JSON.stringify([st.on, st.paid, st.given, st.open, st.launched, st.free]);
-function take(s) { if (!s) return; const was = sees(); st = { ...NONE, ...s }; known = true; if (st.paid) remember(null); if (was !== sees()) { hud(); if ($('mShop').classList.contains('show')) renderShop(); } }
+function take(s) { if (!s) return; const was = sees(); st = { ...NONE, ...s }; known = true; if (st.paid) remember(null); if (was !== sees()) { hud(); if ($('mShop').classList.contains('show')) renderShop(); } if (drawn !== null && drawn !== moving() && box.classList.contains('show') && !dlg) open(); }
 // a question the server never answers must not stop the search for a payment
 const soon = (p, ms = 15000) => Promise.race([p, nap(ms).then(() => { throw new Error('no answer'); })]);
-async function refresh() { if (mode() !== 'server') return; asked = Date.now(); tries++; try { take(await soon(PXCloud.pioneerState())); if (!st.paid && (st.open || pending())) watch(pending()?.sig); } catch (e) { console.warn('pioneer', e?.message || e); } }
+async function refresh() { if (mode() !== 'server') return; asked = Date.now(); tries++; try { take(await soon(PXCloud.pioneerState())); if (!st.paid && (st.open || pending())) watch(pending()?.sig, moving() ? 60 : 1); } catch (e) { console.warn('pioneer', e?.message || e); } }
 setInterval(() => { if (mode() === 'server' && !document.hidden && Date.now() - asked > (known ? (!st.paid && !watching && (st.open || pending()) ? 20e3 : 300e3) : tries < 5 ? 4e3 : 120e3)) refresh(); }, 1000);
 
 /* ---------- pictures ---------- */
@@ -110,8 +113,9 @@ function card(g) {
 
 /* ---------- the pack page ---------- */
 const box = el('<div id="mPio" class="modal"></div>'); $('mStage').after(box); box.onclick = (e) => { if (e.target === box && !dlg) close(); };
-const close = () => { shut(); box.classList.remove('show'); box.replaceChildren(); };
+const close = () => { shut(); box.classList.remove('show'); box.replaceChildren(); drawn = null; };
 function open(promo) {
+  drawn = moving();
   const R = 470, p = el(`<div class="piP ol">${pic('panel', 'left:0;top:0')}<div class="win">${rays(217, 138)}${pic('hoard', 'left:0;top:272px')}${dragon(217, 138)}${sparks([[40, 40, 0], [360, 50, .5], [90, 210, .9], [330, 200, .3], [200, 14, 1.2], [20, 130, .7], [400, 130, 1.1]])}</div>
     ${pic('ribbon', 'left:35px;top:322px')}${T(35, 338, 'DRAGON CROWN', '#fff6d0', 'px c', 'width:400px')}<div class="piL"></div>${T(18, 390, 'THE RAREST KIND OF ITEM THERE IS', '#ffe27a', 'c', 'width:434px')}${T(18, 410, 'WITH THE BEST STATS IT CAN HAVE', '#fff', 'c', 'width:434px')}
     ${pic('title', 'left:172px;top:-8px', 2, 1.6)}<div class="piLeft px piT${st.free > 0 ? '' : ' out'}">${st.free > 0 ? st.free + ' OF ' + st.stock + ' LEFT' : 'SOLD OUT'}</div>
@@ -123,8 +127,9 @@ function open(promo) {
   const x = el('<button class="btn x ol" style="left:auto;right:14px;top:14px;z-index:6">✕</button>'); x.onclick = () => { sfx('tap'); close(); }; p.append(x);
   const at = (x, w) => `left:${x}px;top:404px;width:${w}px;height:58px;`, line = (t) => p.append(el(T(R, 383, t, '#9fe0ff')));
   if (st.paid) { line(st.launched ? 'YOUR PACK IS ON ITS WAY INTO THE GAME' : 'YOUR PACK COMES BY ITSELF ON LAUNCH DAY'); p.append(btn('YOU ARE PIONEER #' + st.no, 'green', () => { close(); celebrate({ again: true }); }, at(R, st.sig ? 330 : 460))); if (st.sig) p.append(btn('RECEIPT', 'blue', receipt, at(R + 336, 124))); }
-  else if (st.open || pending()) { line('A PAYMENT IS ON ITS WAY'); p.append(btn('CHECK MY PAYMENT', 'blue', () => { chain(); watch(pending()?.sig); }, at(R, 460))); }
+  else if (drawn || (st.open && !(st.free > 0))) { line('A PAYMENT IS ON ITS WAY'); p.append(btn('CHECK MY PAYMENT', 'blue', () => { chain(); watch(pending()?.sig); }, at(R, 460))); }
   else if (!(st.free > 0)) { line('EVERY PACK FOUND ITS PIONEER'); p.append(btn('SOLD OUT', 'grey', () => { sfx('tap'); close(); }, at(R, 460), 'px')); }
+  else if (st.open || pending()) { line('YOUR LAST PAYMENT WAS NOT FOUND'); p.append(btn('CHECK', 'blue', () => { chain(); watch(pending()?.sig, 3); }, at(R, 124))); p.append(btn(SOL() + '<span>BUY · ' + sol(st.price) + '</span>', 'gold', () => no('lost'), at(R + 130, 330), 'px buy')); }
   else { line(st.launched ? 'YOU GET IT RIGHT AFTER THE PAYMENT' : 'PRE-ORDER: ARRIVES BY ITSELF ON LAUNCH DAY'); p.append(btn(SOL() + '<span>BUY · ' + sol(st.price) + '</span>', 'gold', confirm, at(R, promo ? 300 : 460), 'px buy')); if (promo) p.append(btn('MAYBE LATER', 'violet', () => { sfx('tap'); close(); }, at(R + 306, 154))); }
   box.replaceChildren(p); box.classList.add('show');
   if (mode() === 'server' && Date.now() - asked > 10e3) { const n = st.free, at = step; refresh().then(() => { if (st.free !== n && step === at && !dlg && p.isConnected) open(promo); }); }
@@ -147,9 +152,10 @@ const WHY = {
   closed: 'THE PACK IS NOT ON SALE RIGHT NOW.', treasury: 'THIS WALLET IS THE TREASURY ITSELF. USE ANOTHER ONE.', wallet: 'YOUR WALLET WAS NOT FOUND. SIGN IN AGAIN AND TRY ONCE MORE.', slow: 'ONE MOMENT, THEN TRY AGAIN.',
   node: 'SOLANA DOES NOT ANSWER RIGHT NOW. NOTHING WAS PAID, TRY AGAIN IN A MINUTE.', server: 'THE SERVER DID NOT ANSWER. NOTHING WAS PAID, TRY AGAIN.', price: 'THE PRICE CHANGED. CLOSE THIS PAGE AND OPEN IT AGAIN.',
   refused: 'YOU DID NOT APPROVE IT. NOTHING WAS PAID.', unsure: 'THE WALLET DID NOT FINISH. IF YOU DO SEE A PAYMENT IN IT, DO NOT PAY AGAIN: WAIT A MINUTE AND THE PACK SHOWS UP HERE.',
+  lost: 'WE DID NOT FIND YOUR PAYMENT ON SOLANA. LOOK IN YOUR WALLET FIRST: IF NO SOL LEFT IT, TRY AGAIN. IF IT DID, DO NOT PAY AGAIN AND WRITE TO US ON DISCORD.',
   failed: 'THE PAYMENT FAILED ON SOLANA. THE SOL STAYED IN YOUR WALLET. CHECK THAT YOU HAVE ENOUGH, THEN TRY AGAIN.', other: 'THIS PAYMENT DOES NOT MATCH THE PACK. WRITE TO US ON DISCORD WITH YOUR RECEIPT.',
 };
-const no = (why) => { sfx('no'); ask(`<h3 style="color:#ff9aa8">NOT PAID</h3><p>${why === 'account' ? 'YOUR WALLET APP IS ON ANOTHER ACCOUNT. SWITCH TO ' + key(mine()) + ' AND TRY AGAIN.' : WHY[why] || WHY.server}</p>`, two(back('CLOSE'), btn('TRY AGAIN', 'gold', confirm))); };
+const no = (why) => { sfx('no'); ask(`<h3 style="color:#ff9aa8">${why === 'lost' ? 'NOT FOUND' : 'NOT PAID'}</h3><p>${why === 'account' ? 'YOUR WALLET APP IS ON ANOTHER ACCOUNT. SWITCH TO ' + key(mine()) + ' AND TRY AGAIN.' : WHY[why] || WHY.server}</p>`, two(back('CLOSE'), btn('TRY AGAIN', 'gold', confirm))); };
 async function go(name) {
   const me = ask('<h3>ONE MOMENT</h3><div class="load"><i style="width:30%"></i></div><p>GETTING THE PAYMENT READY...</p>'); let order, sig;
   if (mode() === 'local') { await nap(500); if (step === me) pretend(); return; }
@@ -167,10 +173,11 @@ async function watch(sig, most = 60) {
   try { for (let i = 0; i < most && !st.paid; i++) {
     try { r = await soon(PXCloud.pioneerCheck(sig)); take(r.state); } catch (e) { r = null; console.warn('pioneer', e?.message || e); }
     if (['failed', 'other', 'late'].includes(r?.see)) { remember(null); st.open = false; hud(); if (dlg?.dataset.k === 'chain') no(r.see); return; }
-    if (r?.see === 'none' && !sig && i > 1 && !st.open) break; if (!st.paid) await nap(i < 20 ? 3000 : 8000);
+    if (r?.see === 'none' && !sig && i > 1 && !st.open) break; if (most > 6 && i > 3 && r && !moving()) break; if (!st.paid && i < most - 1) await nap(i < 20 ? 3000 : 8000);
   } } finally { watching = false; }
   if (st.paid) return won();
-  if (pending() && Date.now() - pending().at > 240e3 && r && r.see !== 'ok') { remember(null); st.open = false; hud(); } // minutes later, a payment that is not there never will be
+  if (pending() && Date.now() - pending().at > 240e3 && r && r.see !== 'ok') { remember(null); hud(); } // minutes later, a payment that is not there never will be
+  if (dlg?.dataset.k === 'chain' && r && !moving()) return no('lost');
   if (dlg?.dataset.k === 'chain') ask('<h3>NOT SEEN YET</h3><p>WE KEEP LOOKING. IF THE SOL LEFT YOUR WALLET, YOUR PACK IS SAFE: IT SHOWS UP HERE BY ITSELF. DO NOT PAY AGAIN.</p>', back('OK', 'blue'));
 }
 const calm = () => (BC.done || (!S.paused && !TV.on)) && !SUMC.on && !D.A.on && !$('itGot') && !$('pioWin') && (box.classList.contains('show') || !document.querySelector('.modal.show:not(#mClosed)'));
