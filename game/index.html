@@ -22,7 +22,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PIXELORIA — Demo</title>
-<meta name="description" content="PIXELORIA: a pixel auto-battler. Summon heroes, clear waves of yokai, climb three worlds and earn MAGIC FIRE. Free to play.">
+<meta name="description" content="PIXELORIA: a pixel auto-battler. Summon heroes, clear waves of monsters, climb three worlds and earn MAGIC FIRE. Free to play.">
 <link rel="icon" type="image/png" href="sprites/favicon.png?v=4"><link rel="apple-touch-icon" href="sprites/icon-180.png?v=4">
 <script>
 /* DEMO (game/?demo=1, or the site's demo/ page): anyone can play without a wallet, and nothing reaches the server. Every key this page
@@ -37,7 +37,7 @@ if(DEMO)try{const real=window.localStorage,P='pixeloria.demo:',mine=()=>{const L
 <script src="cloud.js?v=8cad2e1e"></script>
 <meta property="og:type" content="website">
 <meta property="og:title" content="PIXELORIA — Pixel auto-battler">
-<meta property="og:description" content="Summon heroes, clear waves of yokai, climb three worlds and earn MAGIC FIRE. Free to play in your browser.">
+<meta property="og:description" content="Summon heroes, clear waves of monsters, climb three worlds and earn MAGIC FIRE. Free to play in your browser.">
 <meta property="og:image" content="https://pixeloria.xyz/embed-v3.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -815,7 +815,7 @@ const ENEMY={
  // world 1 · Sakura District
  ninja:{elem:'dark',hp:110,atk:12,spd:40,gold:12,xp:8,look:{id:'ninja',skin:'#c9a48a',hair:'#2b2140',style:'short',eye:'#ff2e4d',angry:1,top:'#3d2b5c',pants:'#21183a',belt:'#8a2be2',weapon:'sword',mask:'#21183a',band:'#5a2d91'}},
  brute:{elem:'fire',hp:230,atk:18,spd:24,gold:20,xp:12,look:{id:'brute',skin:'#d9413a',hair:'#1a1a1a',style:'short',eye:'#ffd60a',angry:1,top:'#5a3a22',pants:'#2b1b10',belt:'#e9c46a',weapon:'club',horns:1}},
- // yokai drawn live by pixelfx critter effects (h = on-screen height for bars/hitbox)
+ // monsters drawn live by pixelfx critter effects (h = on-screen height for bars/hitbox)
  ghost:{elem:'dark',hp:95, atk:14,spd:34,gold:16,xp:10,fx:'critters/ghost',h:50,name:'YUREI',look:{id:'ghost',creature:1}},
  skull:{elem:'fire',hp:75, atk:21,spd:48,gold:18,xp:11,fx:'critters/flying-skull',h:68,name:'ONIBI SKULL',look:{id:'skull',creature:1}},
  slime:{elem:'water',hp:170,atk:10,spd:22,gold:14,xp:9, fx:'critters/slime',h:34,name:'SLIME',look:{id:'slime',creature:1}},
@@ -1174,13 +1174,13 @@ function addEnemy(k,x,y){
   e.maxShield=e.shield;
   if(fxBody(d))e.pf=pfx(d.fx,e.x,e.y,{keep:true,follow:e,flip:true});
   S.enemies.push(e);return e;}
-// yokai with a Pixelorama sheet use it; without one (PNG missing) they fall back to the live pixelfx critter
+// monsters with a Pixelorama sheet use it; without one (PNG missing) they fall back to the live pixelfx critter
 function fxBody(d){return !!d.fx&&!SHEETS[d.look&&d.look.id];}
 function spawnWave(){
   const n=S.wave,wi=worldOf(n)-1,W=WORLDS[wi];
   if(wi!==S.world)setWorld(wi);
   S.enemies.forEach(dropFx);S.enemies=[];
-  let pool=W.pool.filter(k=>!ENEMY[k].fx||PFX.ok&&PFX.mods[ENEMY[k].fx]); // yokai bodies need pixelfx
+  let pool=W.pool.filter(k=>!ENEMY[k].fx||PFX.ok&&PFX.mods[ENEMY[k].fx]); // monster bodies need pixelfx
   if(wi===0)pool=pool.slice(0,1+n); // world 1 introduces one new enemy per wave
   const list=[];
   if(n%5===0)list.push(W.boss,pool[0],pool[Math.min(pool.length-1,3)]);
@@ -1225,7 +1225,7 @@ const load=async u=>{u=new URL(u,location.href).href;await fetched(u);return imp
   const size=()=>{const w=480+2*VIEW.E,h=270+2*VIEW.F;PFX.frame=PFX.lib.createFrame(w,h,-VIEW.E,-VIEW.F);PFX.cv.width=w;PFX.cv.height=h;PFX.img=PFX.ctx.createImageData(w,h);};size();VIEW.then.push(size);
   PFX.ok=true;
   addAmbient(); // the world's petals / leaves
-  // enemies that spawned before the effects loaded get their yokai bodies now
+  // enemies that spawned before the effects loaded get their monster bodies now
   bodies();
   console.log('pixelfx: '+Object.keys(PFX.mods).length+' effects loaded');
 }catch(e){console.warn('pixelfx not loaded — run "node serve.mjs" and open http://localhost:8080',e);}})();
@@ -1248,7 +1248,7 @@ function pfxDraw(){
   PFX.lib.clearFrame(PFX.frame);for(const f of PFX.live)f.draw(PFX.frame,f.layer);
   PFX.lib.composite(PFX.frame,PFX.img.data,null);PFX.ctx.putImageData(PFX.img,0,0);ctx.drawImage(PFX.cv,-VIEW.E,-VIEW.F);}
 
-// stop the effects attached to an enemy (its yokai body, its stun stars)
+// stop the effects attached to an enemy (its monster body, its stun stars)
 function dropFx(e){if(e.pf){e.pf.stop();e.pf=null;}if(e.stunFx){e.stunFx.stop();e.stunFx=null;}}
 // stun with spinning stars over the head
 function stunE(e,dur){e.stun=Math.max(e.stun,dur);
@@ -1533,7 +1533,7 @@ function render(){
       let spr=sprite(e.d.look,poseOf(e));if(e.flash>0)spr=whiteOf(spr);
       drawSpr(e.stun>0&&!e.d.boss?tintOf(spr,'stun'):e.enraged?tintOf(spr,'rage'):spr,e.x,e.y,true,e.sc);
       if(e.shield>0){ctx.strokeStyle='rgba(140,220,255,'+(.35+.15*Math.sin(S.t*6))+')';ctx.lineWidth=1;ctx.beginPath();ctx.ellipse(Math.round(e.x),Math.round(e.y-22*e.sc),15*e.sc,25*e.sc,0,0,7);ctx.stroke();}
-      const bw=Math.round(24*Math.min(e.sc,1.6)),by=Math.round(e.d.h?e.y-e.d.h-6:e.y-50*e.sc); // small yokai keep their bar close
+      const bw=Math.round(24*Math.min(e.sc,1.6)),by=Math.round(e.d.h?e.y-e.d.h-6:e.y-50*e.sc); // small monsters keep their bar close
       if(!e.d.boss)LOOK.foeBar(e,bw,by);
       if(e.d.heal&&e.animT>0)outlineText('✚',e.x,by-4,'#7dff8a',8);}
   }
@@ -1776,7 +1776,7 @@ const IN_HELP={atk:'ATTACK: damage of one normal hit',rate:'ATTACK SPEED: hits p
 const SK_INFO={slash:'Hits enemies in front',pillar:'Hits every enemy',wave:'Hits nearby foes, stuns all 1.6s',rain:'Hits every enemy',ice:'Hits all, freezes them for 2.5s',reaper:'Hits every enemy',
   tide:'Hits and pushes back nearby foes',flame:'Burns the 3 closest enemies',tornado:'Hits all, pulls in, stuns 0.9s',bind:'Hits all, holds them for 2s',heal:'Heals team 35%, hits every enemy',meteor:'Hits every enemy'};
 const FOE_INFO={ninja:['NO SKILL','Fast and common'],brute:['NO SKILL','Slow, but it hits hard'],ghost:['NO SKILL','A floating ghost'],skull:['NO SKILL','Fast and strong, but low HP'],slime:['NO SKILL','Slow, with lots of HP'],
-  boss:['NO SKILL','Huge HP and heavy hits'],tengu:['NO SKILL','The fastest yokai'],frog:['NO SKILL','Steady all-rounder'],kappa:['HEALER','Heals nearby allies 12% every 4s'],tlord:['SUMMONER','Calls 2 TENGU every 7s'],
+  boss:['NO SKILL','Huge HP and heavy hits'],tengu:['NO SKILL','The fastest monster'],frog:['NO SKILL','Steady all-rounder'],kappa:['HEALER','Heals nearby allies 12% every 4s'],tlord:['SUMMONER','Calls 2 TENGU every 7s'],
   guard:['SHIELD','Shield takes 70% of each hit'],bomber:['BOMB','Explodes when it is defeated'],shogun:['SHIELD + RAGE','Below 50% HP: +50% ATK and speed']};
 const FOE_NAME={ninja:'NINJA',brute:'ONI BRUTE'},foeName=e=>e.d.name||FOE_NAME[e.k]||e.k.toUpperCase();
 (()=>{const p=document.createElement('div');p.id='insp';p.className='ol';
@@ -1811,7 +1811,7 @@ function inspUpdate(){let u=INSP.u;if(!u)return;
     inSet('inEl','BEATS '+el(BEATS[d.elem])+' · WEAK TO '+el(weak));
     inSet('inTag',u.ko?'K.O.':u.energy>=100?'SKILL READY':'',u.ko?'#ff5a5a':'#ffd84a');
   }else{const F=FOE_INFO[u.k]||['NO SKILL',''];
-    inSet('inLv',d.boss?'BOSS':'YOKAI');inSet('inNm',foeName(u),d.boss?'#ff6b81':'#ffffff');
+    inSet('inLv',d.boss?'BOSS':'MONSTER');inSet('inNm',foeName(u),d.boss?'#ff6b81':'#ffffff');
     inSet('inTy',el(d.elem)+' · WORLD '+worldOf(S.wave)+' · WAVE '+S.wave);
     inSet('inSk',(F[0]==='NO SKILL'?'':'SKILL: ')+F[0],F[0]==='NO SKILL'?'#8f8aa8':'#ffc46a');inSet('inDs',F[1]);
     inSet('inEl','WEAK TO '+el(weak)+' · BEATS '+el(BEATS[d.elem]));
@@ -1888,7 +1888,7 @@ $('rankB').onclick=openRanks;
    moment (never in an Arena match, a summon, a chest opening, a Pioneer payment or a cloud save; a window or the Arena
    screen holds it back for 3 minutes at most), counts down 10 seconds, saves to the cloud and loads the new game.
    On localhost nothing happens unless ?updTest=1, which pretends a new version is out after 5 seconds. */
-const GAME_VER='d4c07cacccb1';
+const GAME_VER='c31ee59f49f3';
 const RELOAD_ALL=1;   // raise this and publish to send every open game the newest page, even with nothing else changed
 const UPD={next:null,since:0,left:0,el:null,tries:+(sessionStorage.getItem('pixeloria.updTries')||0)};
 function updHard(){return !!((window.ArenaDraft?.A?.on&&ArenaDraft.A.M)||(typeof SUMC!=='undefined'&&SUMC.on)||$('itGot')||window.Pioneer?.coming||window.Packs?.coming||CLOUD.busy);}
@@ -1985,7 +1985,7 @@ setInterval(()=>{if(CLOUD.on&&!document.hidden)refLoad();},300000);
 $('inviteB').onclick=()=>{$('mRef').classList.add('show');refRender();refLoad();};
 async function copyText(s){try{await navigator.clipboard.writeText(s);return true;}catch(e){const t=document.createElement('textarea');t.value=s;document.body.appendChild(t);t.select();let ok=false;try{ok=document.execCommand('copy');}catch(e){}t.remove();return ok;}}
 $('rfCopy').onclick=async()=>{const ok=await copyText(refLink());sfx(ok?'tap':'no');toast(ok?'Invite link copied!':refLink());if(ok){$('rfCopy').textContent='COPIED!';setTimeout(()=>$('rfCopy').textContent='COPY LINK',1500);}};
-$('rfX').onclick=()=>open('https://x.com/intent/post?text='+encodeURIComponent('Join me in PIXELORIA, a pixel auto-battler! Summon heroes, beat yokai and climb the worlds. @pixeloriasol')+'&url='+encodeURIComponent(refLink()),'_blank','noopener');
+$('rfX').onclick=()=>open('https://x.com/intent/post?text='+encodeURIComponent('Join me in PIXELORIA, a pixel auto-battler! Summon heroes, beat monsters and climb the worlds. @pixeloriasol')+'&url='+encodeURIComponent(refLink()),'_blank','noopener');
 $('rfClaim').onclick=async()=>{if(RF.busy)return;if(!CLOUD.on){toast('☁️ Claiming needs the server: sign in again, or wait for the connection');return sfx('no');}
   RF.busy=true;refRender();
   try{saveGame();await cloudSettle();if(CLOUD.on){const r=await PXCloud.claimReferral();takeRolls(r.pending);}}
@@ -2879,7 +2879,7 @@ const TVF={};function tvFace(k){if(k in TVF)return TVF[k];const d=HEROES[k];if(!
   for(const [dx,dy] of [[0,3],[0,2],[1,3],[-1,3],[0,4],[1,2],[-1,2]]){const x=ex+dx,y=ey+dy;if(y<SH&&near(x,y,K,90)){m=[x,y];break;}}
   return TVF[k]={ex,ey,m:!!m,mx:m?m[0]:0,my:m?m[1]:0};}
 
-/* ---- actors: the heroes and yokai on the tutorial stage, drawn from their own sheets ---- */
+/* ---- actors: the heroes and monsters on the tutorial stage, drawn from their own sheets ---- */
 function tvA(k,x,o={}){const d=HEROES[k]||ENEMY[k];return Object.assign({k,d,x,y:TGY,sc:2,flip:!HEROES[k],atk:0,atkD:.3,jump:0,flash:0,alpha:1,walk:0,tx:null,hp:1,max:1,cd:.2+Math.random()*.5,dead:0,hx:Math.random()*8},o);}
 function tvPose(a){if(SHEETS[a.d.look.id]!==11)return a.atk>0?'0-strike':'0-idle';
   if(a.atk>0){const k=a.atk/a.atkD;return k>.62?'wind':k>.3?'strike':'recover';}
@@ -2928,7 +2928,7 @@ function tvHand(s,from,to,cb){s.hand={from,to,t:0,cb};}
 function tvHandUpd(s,dt){const h=s.hand;if(!h)return;h.t+=dt;if(!h.fired&&h.t>=.85){h.fired=1;sfx('tap');h.cb&&h.cb();}if(h.t>1.7)s.hand=null;}
 function tvHandDraw(s){const h=s.hand;if(!h)return;const k=tvEase(h.t/.7),x=tvE(k,h.from[0],h.to[0]),y=tvE(k,h.from[1],h.to[1]);
   const f=h.t<.7?Math.floor(h.t*6)%2:h.t<.85?2:Math.min(7,3+Math.floor((h.t-.85)/.07));tvF('hand',f,32,32,x-22,y-18,2,h.t>1.4?Math.max(0,(1.7-h.t)/.3):1);}
-// a simple battle: yokai walk in, the heroes with "fight" attack the first one standing
+// a simple battle: monsters walk in, the heroes with "fight" attack the first one standing
 function tvSpawn(s,k,x,o={}){const e=tvA(k,520+VIEW.E,Object.assign({tx:x,spd:80,bar:1,hp:60,max:60},o));if(o.hp)e.max=o.hp;s.E.push(e);return e;}
 function tvHit(s,e,dmg,col='#fff',size=8){if(e.dead)return;e.flash=.1;tvFx(s,{k:'num',x:e.x+(Math.random()*16-8),y:e.y-74,s:String(dmg),col,size});sfx('hit');
   if(s.noKill)return;e.hp-=dmg;if(e.hp>0)return;e.dead=1;tvBurst(s,e.x,e.y-30,'#ffd84a');
@@ -2970,7 +2970,7 @@ const TV_CH=[
   upd:(s,dt)=>tvFight(s,dt),
   draw:s=>{if(s.showMf||s.mf>0){tv9(360,8,112,30);tvI('mf',372,16);tvT(s.mf.toLocaleString(),428,23,'#9fe7ff',8);}},
   lines:[["Hi! I'm REN. Welcome to PIXELORIA!",s=>{s.A[1].jump=.45;sfx('up');}],
-   ["Yokai come from the right. ⚔ Our team fights them all by itself!",s=>{tvSpawn(s,'ninja',330);tvSpawn(s,'slime',395,{hp:40});s.respawn=1;}],
+   ["Monsters come from the right. ⚔ Our team fights them all by itself!",s=>{tvSpawn(s,'ninja',330);tvSpawn(s,'slime',395,{hp:40});s.respawn=1;}],
    ["Beating them gives ⚡ MAGIC FIRE. You use it for almost everything!",s=>{s.showMf=1;}]]},
  {title:'SKILLS',ic:'💥',who:'mika',bg:'w0',
   init:s=>{const m=tvA('mika',90,{fight:1,rate:.75,dmg:20});m.onAtk=()=>{s.en=Math.min(s.auto?100:99,s.en+(s.auto?34:20));};s.A=[m];s.noKill=1;s.en=0;
@@ -2988,7 +2988,7 @@ const TV_CH=[
     const wa=Math.max(0,s.wa);if(s.wf>=0&&wa>0){tvF('wheel',s.wf,160,112,ox,oy,1,wa);for(const k in N){const [x,y]=N[k],l=L[k];tvI(k,ox+x-8,oy+y-8,1,wa);tg.globalAlpha=wa;tvT(l[0],ox+x+l[2],oy+y+l[3],l[1],8,l[4]);tg.globalAlpha=1;}}
     if(s.ld>=0){tvF('ld',s.ld,120,40,ox-40,40,2);tvI('light',ox-40+24,64,2);tvI('dark',ox-40+184,64,2);tvT('LIGHT',ox,132,'#ffe27a');tvT('DARK',ox+160,132,'#c9a4ff');}
     if(s.demo){tvI('water',58,52);tvI('fire',352,50);tvT('WATER > FIRE',232,40,'#ff9a3d',8);}},
-  lines:[["Hi, I'm YUKI. Every hero and yokai has an ELEMENT.",s=>{s.wf=0;s.wa=-6;}],
+  lines:[["Hi, I'm YUKI. Every hero and monster has an ELEMENT.",s=>{s.wf=0;s.wa=-6;}],
    ["🔥 FIRE beats 🌪 WIND.",s=>{s.wf=1;s.wa=Math.max(s.wa,.3);sfx('tap');}],
    ["🌪 WIND beats 💧 WATER.",s=>{s.wf=2;s.wa=Math.max(s.wa,.3);sfx('tap');}],
    ["💧 WATER beats 🔥 FIRE.",s=>{s.wf=3;s.wa=Math.max(s.wa,.3);sfx('tap');}],
@@ -3200,7 +3200,7 @@ function loadSheets(){
       done();};
     img.onerror=done;img.src='sprites/'+o.id+'.png';}
   function done(){if(--pending)return;
-    // yokai already on screen as pixelfx critters switch to their sprite
+    // monsters already on screen as pixelfx critters switch to their sprite
     for(const e of S.enemies)if(e.d.fx&&!fxBody(e.d)){if(e.pf){e.pf.stop();e.pf=null;}e.sc=(e.d.scale||1)*HS;}
     if(ART.loaded.length){buildCards();console.log('Pixelorama sprites: '+ART.loaded.length);}}
 }
