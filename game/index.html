@@ -21,14 +21,14 @@
 <link rel="preload" as="image" href="look/art/u-elem.png" fetchpriority="high">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PIXELORIA — Demo</title>
+<title>PIXELORIA</title>
 <meta name="description" content="PIXELORIA: a pixel auto-battler. Summon heroes, clear waves of monsters, climb three worlds and earn MAGIC FIRE. Free to play.">
 <link rel="icon" type="image/png" href="sprites/favicon.png?v=4"><link rel="apple-touch-icon" href="sprites/icon-180.png?v=4">
 <script>
 /* DEMO (game/?demo=1, or the site's demo/ page): anyone can play without a wallet, and nothing reaches the server. Every key this page
    keeps in localStorage gets the prefix 'pixeloria.demo:', so a demo can never touch a real player's save, wallet, sign-in or invite code
    in the same browser. cloud.js still loads (the build expects it), but the game drops PXCloud right after, so it is never used. */
-var DEMO=new URLSearchParams(location.search).get('demo')==='1';
+var DEMO=new URLSearchParams(location.search).get('demo')==='1';if(DEMO)document.title='PIXELORIA — Demo';   // only the demo says so
 if(DEMO)try{const real=window.localStorage,P='pixeloria.demo:',mine=()=>{const L=[];for(let i=0;i<real.length;i++){const k=real.key(i);if(k&&k.startsWith(P))L.push(k.slice(P.length));}return L;},
   box={getItem:k=>real.getItem(P+k),setItem:(k,v)=>real.setItem(P+k,String(v)),removeItem:k=>real.removeItem(P+k),key:i=>mine()[i]??null,clear:()=>mine().forEach(k=>real.removeItem(P+k)),get length(){return mine().length;}},
   ls=new Proxy(box,{ownKeys:()=>mine(),getOwnPropertyDescriptor:(t,k)=>typeof k==='string'&&real.getItem(P+k)!==null?{configurable:true,enumerable:true,writable:true,value:real.getItem(P+k)}:undefined});
@@ -1889,7 +1889,7 @@ $('rankB').onclick=openRanks;
    moment (never in an Arena match, a summon, a chest opening, a Pioneer payment or a cloud save; a window or the Arena
    screen holds it back for 3 minutes at most), counts down 10 seconds, saves to the cloud and loads the new game.
    On localhost nothing happens unless ?updTest=1, which pretends a new version is out after 5 seconds. */
-const GAME_VER='6524665eb209';
+const GAME_VER='61de88068983';
 const RELOAD_ALL=1;   // raise this and publish to send every open game the newest page, even with nothing else changed
 const UPD={next:null,since:0,left:0,el:null,tries:+(sessionStorage.getItem('pixeloria.updTries')||0)};
 function updHard(){return !!((window.ArenaDraft?.A?.on&&ArenaDraft.A.M)||(typeof SUMC!=='undefined'&&SUMC.on)||$('itGot')||window.Pioneer?.coming||window.Packs?.coming||CLOUD.busy);}
@@ -2006,7 +2006,7 @@ $('wallet').onclick=async()=>{
     try{await cloudPush(true);if(window.PXCloud&&PXCloud.hasSession())await PXCloud.signOut();}catch(e){console.warn('sign out',e);}
     try{localStorage.removeItem('pixeloria.wallet');}catch(e){}
     CLOUD.on=false;S.noSave=true;location.href=ON_SITE?'../':location.pathname;return;}
-  S.wallet=S.wallet?null:W_ADDR;$('wallet').classList.toggle('on',!!S.wallet);walletLabel();toast(S.wallet?'Wallet connected (demo, no real transactions)':'Wallet disconnected');};
+  S.wallet=S.wallet?null:W_ADDR;$('wallet').classList.toggle('on',!!S.wallet);walletLabel();toast(S.wallet?(DEMO?'Wallet connected (demo, no real transactions)':'Wallet connected'):'Wallet disconnected');};
 if(WALLET){S.wallet=W_ADDR;$('wallet').classList.add('on');walletLabel();}   // the wallet connected on the website
 if(DEMO){$('wallet').classList.add('demo');$('wallet').title='This is the demo: nothing is saved on the server';}
 let teamSnap='';
@@ -2469,7 +2469,7 @@ function mkRender(keep){const M=S.mkt,b=$('mkBody'),sc0=keep&&$('mkScroll')?$('m
       +' <small style="color:#6a628f">'+ago+' ago</small></span><span class="'+(h.k==='sold'?'g':h.k==='buy'?'r':'')+'">'+(h.k==='sold'?'+⚡'+fmtT(h.v):h.k==='buy'?'-⚡'+fmtT(h.v):'—')+'</span></div>'));});}
   if(keep){while(MK.gridEl&&MK.shown<Math.min(want,MK.list.length))mkMore();sc.scrollTop=sc0;}}
 function mkMerchant(){if(window.Packs)return Packs.buy('merchant'); // the MERCHANT PASS is paid in SOL (look/packs.js)
-  if(!S.wallet){S.wallet=W_ADDR;document.getElementById('wallet').classList.add('on');walletLabel();toast('🦊 Wallet connected (demo, no real transactions)');mkRender(true);return;}
+  if(!S.wallet){S.wallet=W_ADDR;document.getElementById('wallet').classList.add('on');walletLabel();toast(DEMO?'🦊 Wallet connected (demo, no real transactions)':'🦊 Wallet connected');mkRender(true);return;}
   S.eco.merchant=true;showBanner('MERCHANT UNLOCKED!','#7dff8a');sfx('star');sfx('cash');
   toast('🏪 You are a MERCHANT! You can now sell heroes and 🔷 Shards');saveGame();mkRender(true);}
 function openMkt(tab){if(!MKT.open&&window.PxItems){PxItems.open('market');return;} // the market is drawn by look/items.js and look/goods.js
@@ -2612,7 +2612,7 @@ function openPrem(promo){premPromoOn=!!promo;const b=$('premBody');b.innerHTML='
   if(promo){const bx=c.querySelector('.pbtns'),l=document.createElement('button');l.className='btn ol alt';l.textContent='MAYBE LATER';
     l.onclick=()=>{sfx('up');$('mPrem').classList.remove('show');};bx.appendChild(l);}
   $('mPrem').classList.add('show');}
-function premConnect(){S.wallet=W_ADDR;$('wallet').classList.add('on');walletLabel();toast('🦊 Wallet connected (demo, no real transactions)');openPrem(premPromoOn);}
+function premConnect(){S.wallet=W_ADDR;$('wallet').classList.add('on');walletLabel();toast(DEMO?'🦊 Wallet connected (demo, no real transactions)':'🦊 Wallet connected');openPrem(premPromoOn);}
 function premPay(){if(!window.Packs?.buy)return toast('The PREMIUM PASS can not be bought here right now');$('mPrem').classList.remove('show');Packs.buy('premium');}
 // the days came (takeRoll gave them): the big moment
 function premFx(){const C=ECO_CFG.prem;
