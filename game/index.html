@@ -34,7 +34,7 @@ if(DEMO)try{const real=window.localStorage,P='pixeloria.demo:',mine=()=>{const L
   ls=new Proxy(box,{ownKeys:()=>mine(),getOwnPropertyDescriptor:(t,k)=>typeof k==='string'&&real.getItem(P+k)!==null?{configurable:true,enumerable:true,writable:true,value:real.getItem(P+k)}:undefined});
   Object.defineProperty(window,'localStorage',{configurable:true,enumerable:true,get:()=>ls});}catch(e){console.warn('demo storage',e);}
 </script>
-<script src="cloud.js?v=8a42a785"></script>
+<script src="cloud.js?v=25671adb"></script>
 <meta property="og:type" content="website">
 <meta property="og:title" content="PIXELORIA — Pixel auto-battler">
 <meta property="og:description" content="Summon heroes, clear waves of monsters, climb three worlds and earn MAGIC FIRE. Free to play in your browser.">
@@ -1890,7 +1890,7 @@ $('rankB').onclick=openRanks;
    moment (never in an Arena match, a summon, a chest opening, a Pioneer payment or a cloud save; a window or the Arena
    screen holds it back for 3 minutes at most), counts down 10 seconds, saves to the cloud and loads the new game.
    On localhost nothing happens unless ?updTest=1, which pretends a new version is out after 5 seconds. */
-const GAME_VER='aedb72698827';
+const GAME_VER='dbca6e3ef030';
 const RELOAD_ALL=1;   // raise this and publish to send every open game the newest page, even with nothing else changed
 const UPD={next:null,since:0,left:0,el:null,tries:+(sessionStorage.getItem('pixeloria.updTries')||0)};
 function updHard(){return !!((window.ArenaDraft?.A?.on&&ArenaDraft.A.M)||(typeof SUMC!=='undefined'&&SUMC.on)||$('itGot')||window.Pioneer?.coming||window.Packs?.coming||CLOUD.busy);}
@@ -2802,7 +2802,20 @@ let ecoGuide=false,ecoAsk=0; // ecoAsk: the amount the KEEP IN GAME warning is a
 // While the server keeps them for developer wallets only, everyone else still sees "off for now".
 let WD=null,wdBusy=false;
 const wdOn=()=>!!(WD&&WD.on&&CLOUD.on&&window.PXCloud&&PXCloud.withdraw);
-const WD_NO={off:'Withdrawing is off for now',token:'The $MAGIC token is not set up yet',save:'Play a little first: there is no cloud save yet',update:'Refresh the page to update the game, then try again',wallet:'Sign in with your wallet first',closed:'The game is closed right now',limit:'The daily withdraw limit is reached: try again after 00:00 UTC'};
+const WD_NO={off:'Withdrawing is off for now',token:'The $MAGIC token is not set up yet',save:'Play a little first: there is no cloud save yet',update:'Refresh the page to update the game, then try again',wallet:'Sign in with your wallet first',closed:'The game is closed right now',limit:'The daily withdraw limit is reached: try again after 00:00 UTC',
+  fee:'The SOL fee is missing: try again',fee_failed:'The SOL fee failed on the chain: nothing was taken',fee_other:'That is not the SOL fee of this withdrawal',
+  fee_gone:'The SOL fee never reached the chain: try again',fee_slow:'The SOL fee is not final yet: try again in a minute',node:'The Solana node did not answer: try again'};
+// the SOL fee of a withdrawal (withdraw-fee.sql), paid from the player's wallet first: { id, sig } for the request, {} when there is none
+async function wdFee(){if(WD.fee_free||!(WD.sol_fee>0))return {};
+  const f=await PXCloud.withdrawFee();if(f.no)throw new Error(WD_NO[f.no]||f.no);if(f.free)return {};if(f.paid)return {id:f.id};
+  if(f.sent)return {id:f.id,sig:f.sent,old:true}; // sent earlier: check that one, never pay twice
+  const L=window.SolPay?SolPay.wallets():[],last=(()=>{try{return localStorage.getItem('pixeloria.walletName')||'';}catch(e){return '';}})(),name=L.includes(last)?last:L[0];
+  if(!name)throw new Error('No Solana wallet found in this browser');
+  toast('🪙 Confirm the '+WD.sol_fee+' SOL fee in '+name+'…');
+  try{return {id:f.id,sig:await SolPay.pay(name,f)};}catch(e){throw e.why==='account'?new Error('Switch your wallet to the account you signed in with'):e;}}
+async function wdSend(amt,fee){for(let i=0;i<50;i++){const r=await PXCloud.withdraw(amt,fee.id,fee.sig);if(r.fee!=='wait')return r; // the fee is final in about 30 seconds
+    if(i===0)toast('⏳ Waiting for Solana to make the SOL fee final…');await new Promise(f=>setTimeout(f,4000));}
+  return {no:'fee_slow'};}
 async function wdLoad(){if(!CLOUD.on||!window.PXCloud||!PXCloud.withdrawState)return;
   try{WD=await PXCloud.withdrawState();}catch(e){console.warn('withdraw state',e);return;}
   const d=depOn()&&!DEP.busy&&!DEP.watch&&(WD.deps||[]).find(d=>!d.paid&&d.sent&&!DEP.seen.has(d.id+':'+d.sent));if(d)depWatch(d.id,d.sent).then(()=>wdLoad());
@@ -2811,8 +2824,9 @@ async function wdAsk(amt){if(wdBusy)return;amt=Math.floor(Math.min(amt,S.eco.fre
   if(amt<WD.min){toast(WD.left<WD.min?WD_NO.limit:'Withdraw at least '+fmtT(WD.min)+' ⚡');sfx('no');return;}
   wdBusy=true;toast('⏳ Asking the server…');
   try{await cloudSettle(); // the server reads the newest save
-    let r=await PXCloud.withdraw(amt);
-    if(r.pending){takeRolls(r.pending);await cloudSettle();r=await PXCloud.withdraw(amt);} // earlier rolls first
+    let fee=await wdFee(),r=await wdSend(amt,fee);
+    if(r.no==='fee_gone'&&fee.old){fee=await wdFee();r=await wdSend(amt,fee);} // the earlier fee never reached the chain: pay it now
+    if(r.pending){takeRolls(r.pending);await cloudSettle();r=await wdSend(amt,fee);} // earlier rolls first
     if(r.roll){takeRolls([r.roll]);await cloudSettle();}
     else if(r.no){toast(r.no==='little'?'Withdraw at least '+fmtT(r.min)+' ⚡':(WD_NO[r.no]||'Withdraw refused: '+r.no));sfx('no');}
     else toast('Try again in a moment');}
@@ -2914,7 +2928,7 @@ function renderEco(){const E=S.eco,T=E.T,C=ECO_CFG,pool=poolFor(E.day),rw=ecoRun
     <div>Pool lasts about <b style="color:${rw.days<60?'#ff6b6b':'#7dff8a'}">${rw.days===Infinity?'10+ years':rw.days+' days'}</b></div>`}</div>
   </div>
   <div class="ecr">
-   ${wdOn()?(a=>`<button class="btn ol" style="background:#3fbf5a" id="eWd">WITHDRAW ${fmtT(a)}<br><small>${fmtT(Math.ceil(a*WD.now))} now · ${fmtT(a-Math.ceil(a*WD.now))} after 00:00 UTC · ${Math.round(WD.fee*100)}% fee${WD.cluster==='mainnet'?'':' · '+WD.cluster.toUpperCase()}</small></button>`)(Math.floor(Math.max(0,Math.min(E.free,WD.left)))):`<button class="btn ol" style="background:${BETA?'#4a4568':'#3fbf5a'}" id="eWd">${BETA?'WITHDRAW<br><small>off for now</small>':`WITHDRAW ${fmtT(E.free)}<br><small>${fmtT(wNow)} now · ${fmtT(Math.floor(E.free)-wNow)} tomorrow · 5% fee</small>`}</button>`}
+   ${wdOn()?(a=>`<button class="btn ol" style="background:#3fbf5a" id="eWd">WITHDRAW ${fmtT(a)}<br><small>${fmtT(Math.ceil(a*WD.now))} now · ${fmtT(a-Math.ceil(a*WD.now))} after 00:00 UTC · ${Math.round(WD.fee*100)}% fee${WD.fee_free||!(WD.sol_fee>0)?'':' + '+WD.sol_fee+' SOL'}${WD.cluster==='mainnet'?'':' · '+WD.cluster.toUpperCase()}</small></button>`)(Math.floor(Math.max(0,Math.min(E.free,WD.left)))):`<button class="btn ol" style="background:${BETA?'#4a4568':'#3fbf5a'}" id="eWd">${BETA?'WITHDRAW<br><small>off for now</small>':`WITHDRAW ${fmtT(E.free)}<br><small>${fmtT(wNow)} now · ${fmtT(Math.floor(E.free)-wNow)} tomorrow · 5% fee</small>`}</button>`}
    <button class="btn ol" style="background:#9945ff" id="eCp">KEEP IN GAME +10%<br><small>${fmtT(ecoKeepable())} > ${fmtT(Math.floor(ecoKeepable()*(1+C.compound)))}</small></button>
   </div>
   ${depOn()?`<div class="ecr"><button class="btn ol" style="background:#3d86e8" id="eDep">🪙 DEPOSIT $MAGIC<br><small>from your wallet into the game${WD.cluster==='mainnet'?'':' · '+WD.cluster.toUpperCase()}</small></button></div>`:''}
