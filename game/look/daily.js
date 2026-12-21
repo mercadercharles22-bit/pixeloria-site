@@ -1,4 +1,5 @@
 // PIXELORIA — DAILY: 4 missions a day and the login streak, paid in Arena Medals (2026-12-22).
+//   The login reward opens only when all missions of the day are taken (the Arena one only counts with 4 heroes).
 //   The server (supabase/daily.sql) picks the missions, keeps the streak and pays: never MAGIC FIRE, never $MAGIC.
 //   This file counts what only the game sees, in the save (S.eco.day): bosses, monsters, level ups, seconds in the stages.
 //   Arena matches, wins and summons the server counts itself. Without a server (this PC) everything is kept here, for testing.
@@ -37,12 +38,13 @@ function localState() {
   let L = { day: null, streak: 0, best: 0, mday: null, done: [] }; try { L = { ...L, ...JSON.parse(localStorage.getItem(LKEY) || '{}') }; } catch {}
   const d = today(), y = new Date(Date.now() - 864e5).toISOString().slice(0, 10); if (L.mday !== d) { L.mday = d; L.done = []; }
   const a = window.ArenaShop?.st || {}, c = C(), have = { arena: a.n || 0, win: a.won ? 1 : 0, summon: c.sum, boss: c.boss, kill: c.kill, lvl: c.lvl, play: Math.floor(c.play) };
-  const run = L.day === d || L.day === y ? L.streak : 0;
-  return { L, st: { missions: pick(d).map((k) => ({ k, need: NEED[k], have: Math.min(NEED[k], have[k]), paid: L.done.includes(k) })), bonus: L.done.includes('bonus'), streak: run, best: L.best, taken: L.day === d, slot: L.day === d ? (run - 1) % 7 : run % 7, pay: PAY, medals: a.medals || 0, day_left: Math.ceil((864e5 - Date.now() % 864e5) / 1000) } };
+  const run = L.day === d || L.day === y ? L.streak : 0, few = Object.keys(S.owned).length < 4;
+  const left = pick(d).filter((k) => !L.done.includes(k) && !(few && (k === 'arena' || k === 'win'))).length;
+  return { L, st: { left, missions: pick(d).map((k) => ({ k, need: NEED[k], have: Math.min(NEED[k], have[k]), paid: L.done.includes(k) })), bonus: L.done.includes('bonus'), streak: run, best: L.best, taken: L.day === d, slot: L.day === d ? (run - 1) % 7 : run % 7, pay: PAY, medals: a.medals || 0, day_left: Math.ceil((864e5 - Date.now() % 864e5) / 1000) } };
 }
 function localClaim(w) {
   const { L, st: s } = localState(), d = today(); let pay = 0;
-  if (w === 'login') { if (s.taken) return { no: 'taken' }; L.streak = s.streak + 1; L.day = d; L.best = Math.max(L.best, L.streak); pay = PAY.login[(L.streak - 1) % 7]; }
+  if (w === 'login') { if (s.taken) return { no: 'taken' }; if (s.left > 0) return { no: 'missions' }; L.streak = s.streak + 1; L.day = d; L.best = Math.max(L.best, L.streak); pay = PAY.login[(L.streak - 1) % 7]; }
   else if (w === 'bonus') { if (s.bonus) return { no: 'taken' }; if (s.missions.some((m) => !m.paid)) return { no: 'not yet' }; pay = PAY.bonus; L.done.push('bonus'); }
   else { const m = s.missions.find((q) => q.k === w); if (!m) return { no: 'no mission' }; if (m.paid) return { no: 'taken' }; if (m.have < m.need) return { no: 'not yet' }; pay = PAY.mission; L.done.push(w); }
   localStorage.setItem(LKEY, JSON.stringify(L)); window.ArenaShop?.spend(-pay); return { ok: true, sum: pay, state: localState().st };
@@ -98,7 +100,7 @@ btn.onclick = () => { sfx('tap'); box.classList.add('show'); draw(); refresh(tru
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && shown()) shut(); });
 
 // something to take: the login reward, a mission done, or all four
-const ready = () => !!st && (!st.taken || st.missions.some((m) => !m.paid && m.have >= m.need) || (!st.bonus && st.missions.every((m) => m.paid)));
+const ready = () => !!st && ((!st.taken && !st.left) || st.missions.some((m) => !m.paid && m.have >= m.need) || (!st.bonus && st.missions.every((m) => m.paid)));
 let tagged = null;
 function badge() { const r = mode() !== 'out' && ready(); if (r === tagged) return; tagged = r; LOOK.tag('dailyB', r ? '!' : ''); }
 
@@ -120,9 +122,9 @@ function draw() {
   for (let i = 0; i < 7; i++) { const got = i < slot || (i === slot && s.taken), now = i === slot && !s.taken, f = (got ? 2 : now ? 1 : 0) + (i === 6 ? 3 : 0);
     D.append(el(`<div class="dyDay ol${now ? ' on' : got ? '' : ' off'}">${pic('day', f, 30, 38)}<b>DAY ${i + 1}</b><u>+${s.pay.login[i]}</u></div>`)); }
   L.append(D);
-  const ask = out ? B('CONNECT A WALLET', '#4a3fa6', false, () => {}, 'width:260px') : s.taken ? B('COME BACK TOMORROW', '#4a3fa6', false, () => {}, 'width:260px') : B('TAKE +' + s.pay.login[slot] + medal(), '#2f9a5a', !busy, () => claim('login'), 'width:260px');
+  const ask = out ? B('CONNECT A WALLET', '#4a3fa6', false, () => {}, 'width:260px') : s.taken ? B('COME BACK TOMORROW', '#4a3fa6', false, () => {}, 'width:260px') : s.left > 0 ? B(s.left > 1 ? s.left + ' MISSIONS FIRST' : '1 MISSION FIRST', '#4a3fa6', false, () => {}, 'width:260px') : B('TAKE +' + s.pay.login[slot] + medal(), '#2f9a5a', !busy, () => claim('login'), 'width:260px');
   const w = el('<div style="margin-top:4px"></div>'); w.append(ask); L.append(w);
-  L.append(el(`<div class="dyNote ol" style="margin-top:8px">${s.taken ? 'TOMORROW: +' + s.pay.login[(slot + 1) % 7] + ' MEDALS' : 'MISS A DAY AND IT STARTS AT DAY 1'}<br>MEDALS BUY THINGS IN THE ARENA SHOP</div>`));
+  L.append(el(`<div class="dyNote ol" style="margin-top:8px">${s.taken ? 'TOMORROW: +' + s.pay.login[(slot + 1) % 7] + ' MEDALS' : s.left > 0 ? 'TAKE ALL MISSIONS OF TODAY TO OPEN IT' : 'MISS A DAY AND IT STARTS AT DAY 1'}<br>MEDALS BUY THINGS IN THE ARENA SHOP</div>`));
   // right: the missions of today
   const R = el('<div class="dyR"></div>');
   R.append(el(`<div style="display:flex;justify-content:space-between;align-items:center;height:22px;padding:0 4px"><span class="dyH ol">TODAY'S MISSIONS</span><span class="dyS ol">NEW IN ${left()}</span></div>`));
@@ -139,7 +141,7 @@ function draw() {
   body.replaceChildren(L, R);
 }
 /* ---------- taking a reward ---------- */
-const NO = { taken: 'You took this already', 'not yet': 'Not done yet', 'no mission': 'That is not a mission of today' };
+const NO = { taken: 'You took this already', missions: 'Take all missions of today first', 'not yet': 'Not done yet', 'no mission': 'That is not a mission of today' };
 async function claim(w) {
   if (busy) return; busy = true; draw(); let r = null, why = '';
   try {
