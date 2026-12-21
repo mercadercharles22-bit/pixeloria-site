@@ -80,7 +80,7 @@ css.textContent = `
 .pkLeft.out{background:#4a4258}.pkMine{position:absolute;left:10px;top:-12px;z-index:2;background:#1f8a4a;color:#fff;padding:5px 8px 3px;box-shadow:0 0 0 2px #0e0716,0 0 0 4px #9fe0ff;font:12px/16px 'Press Start 2P',monospace}
 .pkC .piU{left:14px;top:380px;width:272px;height:44px}.pkP>.btn.x{right:-14px!important;top:-18px!important;z-index:9}.pkP>.piTest{top:auto;bottom:-34px}
 .pkShelf{grid-column:1/-1;position:relative;height:452px;margin:6px 0 4px}
-#mPk{z-index:6}#mPk.over{z-index:28}#pkWin{position:absolute;inset:0;z-index:30;background:rgba(14,3,12,.93);box-shadow:0 0 0 1000px rgba(14,3,12,.93);cursor:pointer}
+#mPk .pkP.solo{width:460px;background:none;border:0;box-shadow:none}#mPk .pkP.solo .piD{background:none}#mPk{z-index:6}#mPk.over{z-index:28}#pkWin{position:absolute;inset:0;z-index:30;background:rgba(14,3,12,.93);box-shadow:0 0 0 1000px rgba(14,3,12,.93);cursor:pointer}
 #pkWin>*{z-index:3}#pkWin .pop{animation:piPop .34s steps(6) both}
 .shNav .btn.nPACKS{background:#1f7a6a;color:#ffe9a0;animation:piBuy 1.1s steps(2) infinite}
 @media(prefers-reduced-motion:reduce){.pkC.hot,.pkC.hot .lift,.shNav .btn.nPACKS{animation:none}}`;
@@ -119,7 +119,9 @@ function shelf(g) {
 
 /* ---------- the big ad: every pack side by side ---------- */
 const box = el('<div id="mPk" class="modal"></div>'); $('mStage').after(box); box.onclick = (e) => { if (e.target === box && !dlg) close(); };
-const close = () => { shut(); box.classList.remove('show', 'over'); box.replaceChildren(); };
+const alone = (k) => { if (box.classList.contains('show') || (k !== 'merchant' && k !== 'premium')) return; solo = true; box.classList.toggle('over', k === 'merchant'); };
+let solo = false; // a pass is being bought: only its payment shows, not the window of the Hero Packs
+const close = () => { shut(); solo = false; box.classList.remove('show', 'over'); box.replaceChildren(); };
 function open() {
   const pio = PIO.show() && !PIO.st.given, list = ['budget', 'starter', ...(pio ? ['pioneer'] : []), 'warrior'].filter((k) => k === 'pioneer' || st[k].on || st[k].mine > st[k].given);
   const gap = 12, W0 = list.reduce((a, k) => a + 300 * (k === 'pioneer' ? 0.76 : 0.68), 0) + gap * (list.length - 1), PW = Math.min(916, Math.max(720, Math.ceil(W0) + 36)), fit = Math.min(1, (PW - 20) / W0); // four packs: a wider window, so the cards stay big
@@ -135,10 +137,10 @@ function open() {
 
 /* ---------- paying (the same steps as the Pioneer Pack) ---------- */
 let dlg = null, step = 0; const shut = () => { dlg?.remove(); dlg = null; step++; };
-function ask(html, ...buttons) { shut(); if (!box.classList.contains('show')) open(); dlg = el(`<div class="piD ol"><div class="in">${html}</div></div>`); dlg.firstChild.append(...buttons); box.firstChild.append(dlg); return step; }
+function ask(html, ...buttons) { shut(); if (!box.classList.contains('show')) { if (solo) { box.replaceChildren(el(`<div class="pkP solo ol">${mode() === 'local' ? '<div class="piTest">TEST ON THIS PC: NO REAL SOL</div>' : ''}</div>`)); box.classList.add('show'); } else open(); } dlg = el(`<div class="piD ol"><div class="in">${html}</div></div>`); dlg.firstChild.append(...buttons); box.firstChild.append(dlg); return step; }
 const IC = { 'YOU PAY': 0, SEND: 0, 'FROM YOUR WALLET': 1, TO: 2, 'YOU GET IT': 3 }, rs = (...r) => '<div class="rs">' + r.join('') + '</div>';
 const key = (a) => `<span class="piK">${a}</span>`, row = (a, b) => `<div class="r"><i style="--i:${IC[a] ?? 0}"></i><span>${a}</span><b>${b}</b></div>`, two = (...b) => { const d = el('<div class="two"></div>'); d.append(...b); return d; };
-const back = (t = 'BACK', col = 'violet') => btn(t, col, () => { sfx('tap'); shut(); });
+const back = (t = 'BACK', col = 'violet') => btn(t, col, () => { sfx('tap'); if (solo) close(); else shut(); });
 const named = (n) => n.toUpperCase().replace(/[^A-Z0-9 ]/g, '').slice(0, 20), mine = () => cut(mode() === 'local' ? '7XF3demo9CQA' : WALLET);
 const GET = { merchant: 'OPENS THE MARKET: BUY AND SELL HEROES, SHARDS AND ITEMS. ONE TIME, YOURS FOR GOOD', premium: '7 DAYS OF x2 SPEED · AUTO SKILL · SHRINE BLESSING · +10% MAGIC FIRE', budget: '4 MINTS · 1 DAY SHARD BOOST · 1 DAY AUTO SKILL', starter: '10 MINTS · 2 SHARDS · 3 DAYS OFFLINE FARM', warrior: '10 MINTS WITH A LEGENDARY · 3 SHARDS · 3 DAYS OFFLINE FARM · 7 DAYS PREMIUM' };
 function confirm(k, sure) {
@@ -155,7 +157,7 @@ const WHY = {
   lost: 'WE DID NOT FIND YOUR PAYMENT ON SOLANA. LOOK IN YOUR WALLET FIRST: IF NO SOL LEFT IT, TRY AGAIN. IF IT DID, DO NOT PAY AGAIN AND WRITE TO US ON DISCORD.',
   failed: 'THE PAYMENT FAILED ON SOLANA. THE SOL STAYED IN YOUR WALLET. CHECK THAT YOU HAVE ENOUGH, THEN TRY AGAIN.', other: 'THIS PAYMENT DOES NOT MATCH THE PACK. WRITE TO US ON DISCORD WITH YOUR RECEIPT.',
 };
-const no = (k, why) => { sfx('no'); ask(`<h3 style="color:#ff9aa8">${why === 'lost' ? 'NOT FOUND' : 'NOT PAID'}</h3><p>${why === 'account' ? 'YOUR WALLET APP IS ON ANOTHER ACCOUNT. SWITCH TO ' + key(mine()) + ' AND TRY AGAIN.' : WHY[why] || WHY.server}</p>`, two(back('CLOSE'), btn('TRY AGAIN', 'gold', () => confirm(k, true)))); };
+const no = (k, why) => { alone(k); sfx('no'); ask(`<h3 style="color:#ff9aa8">${why === 'lost' ? 'NOT FOUND' : 'NOT PAID'}</h3><p>${why === 'account' ? 'YOUR WALLET APP IS ON ANOTHER ACCOUNT. SWITCH TO ' + key(mine()) + ' AND TRY AGAIN.' : WHY[why] || WHY.server}</p>`, two(back('CLOSE'), btn('TRY AGAIN', 'gold', () => confirm(k, true)))); };
 async function go(k, name) {
   const me = ask('<h3>ONE MOMENT</h3><div class="load"><i style="width:30%"></i></div><p>GETTING THE PAYMENT READY...</p>'); let order, sig;
   if (mode() === 'local') { await nap(500); if (step === me) pretend(k); return; }
@@ -166,7 +168,7 @@ async function go(k, name) {
   try { sig = await PAY.pay(name, order); } catch (e) { console.warn('packs', e); const said = e?.why || (e?.code === 4001 || /reject|denied|declin|cancel/i.test(e?.message || '') ? 'refused' : 'unsure'); if (step === at) no(k, said); if (said === 'unsure') setTimeout(() => watch(k, null, 6), 8000); return; }
   remember(k, sig); st[k].open = true; hud(); chain(k); watch(k, sig);
 }
-const chain = (k) => { sfx('up'); ask('<h3>PAYMENT SENT!</h3><div class="load"><i style="width:100%;animation:piBar 28s linear"></i></div><p>SOLANA IS CONFIRMING IT. THIS TAKES ABOUT HALF A MINUTE.</p><p style="color:#9fe0ff">YOU CAN CLOSE THIS AND GO ON: THE PACK IS YOURS AS SOON AS IT IS CONFIRMED.</p>', btn(BC.done ? 'OK' : 'KEEP PLAYING', 'blue', () => { sfx('tap'); close(); })); dlg.dataset.k = 'chain'; };
+const chain = (k) => { alone(k); sfx('up'); ask('<h3>PAYMENT SENT!</h3><div class="load"><i style="width:100%;animation:piBar 28s linear"></i></div><p>SOLANA IS CONFIRMING IT. THIS TAKES ABOUT HALF A MINUTE.</p><p style="color:#9fe0ff">YOU CAN CLOSE THIS AND GO ON: THE ' + (solo ? 'PASS' : 'PACK') + ' IS YOURS AS SOON AS IT IS CONFIRMED.</p>', btn(BC.done ? 'OK' : 'KEEP PLAYING', 'blue', () => { sfx('tap'); close(); })); dlg.dataset.k = 'chain'; };
 // ask the server until it has seen the payment; it looks at the blockchain itself
 async function watch(k, sig, most = 60) {
   if (watching[k] || mode() === 'local') return; watching[k] = true; let r = null; const had = st[k].mine;
@@ -179,7 +181,7 @@ async function watch(k, sig, most = 60) {
   if (st[k].mine > had || r?.see === 'ok') { remember(k, null); return won(k); }
   if (pending(k) && Date.now() - pending(k).at > 240e3 && r && r.see !== 'ok') { remember(k, null); hud(); }
   if (dlg?.dataset.k === 'chain' && r && !moving(k)) return no(k, 'lost');
-  if (dlg?.dataset.k === 'chain') ask('<h3>NOT SEEN YET</h3><p>WE KEEP LOOKING. IF THE SOL LEFT YOUR WALLET, YOUR PACK IS SAFE: IT SHOWS UP HERE BY ITSELF. DO NOT PAY AGAIN.</p>', back('OK', 'blue'));
+  if (dlg?.dataset.k === 'chain') ask('<h3>NOT SEEN YET</h3><p>WE KEEP LOOKING. IF THE SOL LEFT YOUR WALLET, YOUR ' + (solo ? 'PASS' : 'PACK') + ' IS SAFE: IT SHOWS UP BY ITSELF. DO NOT PAY AGAIN.</p>', back('OK', 'blue'));
 }
 const calm = () => (BC.done || (!S.paused && !TV.on)) && !SUMC.on && !D.A.on && !$('itGot') && !$('pioWin') && !$('pkWin') && !PIO.coming && (box.classList.contains('show') || !document.querySelector('.modal.show:not(#mClosed)'));
 // may this player use the MARKETPLACE? null = not known yet. The demo sells pretend things; this PC needs the pretend Merchant Pass
@@ -243,7 +245,7 @@ function buy(k) {
   if (mode() === 'out') { sfx('no'); return toast(typeof DEMO !== 'undefined' && DEMO ? 'Nothing can be bought in the demo' : 'Sign in with your wallet to buy it'); }
   if (!known) { refresh(); return toast('One moment, then try again'); }
   if (!st[k].on) { sfx('no'); return toast(NAME[k] + ' is not on sale right now'); }
-  box.classList.toggle('over', k === 'merchant');   // the MERCHANT PASS is bought from the market or the bag: above them
+  close(); alone(k);   // the MERCHANT PASS is bought from the market or the bag: above them
   if (moving(k)) { chain(k); return watch(k, pending(k)?.sig); }
   confirm(k);
 }
