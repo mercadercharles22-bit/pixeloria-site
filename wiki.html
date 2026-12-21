@@ -439,10 +439,10 @@ html:not(.js) .book{display:block}html:not(.js) :is(.side,.find){display:none}ht
 <article class="topic paper" id="farmtime" data-g="With other players" data-n="Farm time">
   <h2>Farm time</h2>
   <p class="ans">Your team can fight in the stages for 24 hours. Every Arena match you finish gives time back: a win gives 2 hours, a loss 1 hour.</p>
-  <ul><li>A win gives 2 hours, a loss 1 hour. Giving up gives nothing.</li><li>24 hours is the most you can hold.</li><li>The clock only runs while your team fights in the stages.</li><li>It starts when you own 4 heroes, because the Arena needs 4.</li></ul>
-  <div class="ex"><b>Example</b>You left the game open all night: 8 hours are gone and 16 are left. <strong>Two Arena matches</strong> fill it back up to 24.</div>
+  <ul><li>A win gives 2 hours, a loss 1 hour. Giving up gives nothing.</li><li>24 hours is the most you can hold.</li><li>The clock also runs while the game is closed. It stands still while you are in the Arena.</li><li>It starts when you own 4 heroes, because the Arena needs 4.</li></ul>
+  <div class="ex"><b>Example</b>You slept for 8 hours, with the game open or closed: 8 hours are gone and 16 are left. <strong>Four Arena wins</strong> fill it back up to 24.</div>
   <figure class="pic"><img src="wiki/farm-time.png" width="960" height="540" loading="lazy" alt="The FARM window"><figcaption>Tap FARM, under the ARENA, to see your time.</figcaption></figure>
-  <ul><li>Double speed does not use it up faster.</li><li>OFFLINE FARM from the shop is separate and uses none of it.</li></ul>
+  <ul><li>Double speed does not use it up faster.</li><li>The hours while the game is closed earn MAGIC FIRE only with <a href="#offline">OFFLINE FARM</a>. Without it they pass and pay nothing.</li><li>OFFLINE FARM pays for all the days you bought, even after your farm time is empty.</li></ul>
 </article>
 
 <article class="topic paper" id="market" data-g="With other players" data-n="Market">
@@ -516,7 +516,7 @@ html:not(.js) .book{display:block}html:not(.js) :is(.side,.find){display:none}ht
   <div class="ex"><b>Example</b>With x2 SPEED you win twice as many fights, but each one pays 80%. So an hour pays <strong>1.6 times</strong> as much.</div>
   <figure class="pic"><img src="wiki/prem.png" width="960" height="540" loading="lazy" alt="The Premium Pass"></figure>
   <h3 id="offline">Offline Farm</h3>
-  <p>While the game is closed your heroes rest and earn nothing. With OFFLINE FARM they keep going: 100,000 for 1 day, 250,000 for 3 days.</p>
+  <p>While the game is closed your heroes rest and earn nothing, but your <a href="#farmtime">farm time</a> keeps running. With OFFLINE FARM they keep earning: 100,000 for 1 day, 250,000 for 3 days.</p>
   <div class="try"><b>Try it: is it worth it for you?</b><div class="fields"><label>Your stage<select id="ofS"></select></label><label>Hours away<input id="ofH" type="number" min="1" max="72" value="8"></label></div><p class="out" id="ofOut" aria-live="polite"></p></div>
   <details class="num"><summary>Exact numbers</summary><div><div class="tbl"><table><tr><th>Thing</th><th class="n">MAGIC FIRE</th></tr><tr><td>1 summon / 10 summons</td><td class="n">200,000 / 2,000,000</td></tr><tr><td>1, 5 or 15 Shards</td><td class="n">100,000 each</td></tr><tr><td>Arena Chest</td><td class="n">25,000</td></tr></table></div><p style="margin-top:12px">Buying a boost again adds 24 hours. Offline Farm beats a boss every 15 minutes, with the normal Shard chance. Each minute pays 2 x (20 + 7.5 x wave) x drop growth, turned into MAGIC FIRE like any drop. The calculator leaves out Premium.</p></div></details>
 </article>
@@ -561,7 +561,7 @@ html:not(.js) .book{display:block}html:not(.js) :is(.side,.find){display:none}ht
   <p class="ans">The last changes to the game, newest first.</p>
   <div class="log">
     <h3><span class="d">21</span> December</h3>
-    <ul><li>The <a href="#market">market</a> is open to everybody, no pass needed. Putting something up for sale and buying each cost 0.003 SOL.</li><li>Withdrawing has no 5% fee any more: you get the whole amount. The 0.015 SOL per withdrawal stays.</li><li><a href="#farmtime">Farm time</a> from the Arena: a win now gives 2 hours, a loss 1 hour.</li></ul>
+    <ul><li>The <a href="#market">market</a> is open to everybody, no pass needed. Putting something up for sale and buying each cost 0.003 SOL.</li><li>Withdrawing has no 5% fee any more: you get the whole amount. The 0.015 SOL per withdrawal stays.</li><li><a href="#farmtime">Farm time</a> from the Arena: a win now gives 2 hours, a loss 1 hour.</li><li><a href="#farmtime">Farm time</a> now also runs while the game is closed. Those hours earn MAGIC FIRE only with OFFLINE FARM.</li></ul>
     <h3><span class="d">19</span> December</h3>
     <ul><li>The <strong>PREMIUM PASS</strong> is no longer free in the real game: 0.5 SOL for 7 days, paid from your wallet.</li><li>New in the pre-sale: the <strong>BUDGET PACK</strong>, 0.25 SOL. 4 summons, 1 day of Shard boost and 1 day of AUTO SKILL. Only 100.</li><li><strong>The official launch is on 21 December 2026, 00:00 UTC.</strong></li><li><strong>Everyone starts fresh at the launch.</strong> Heroes, items, MAGIC FIRE, Shards and rankings of the pre-season are gone, and there is no starting gift any more. Your username, your invited friends, paid packs and the prizes of the top 3 stay.</li><li>The pre-season ended at 00:00 UTC, and the top 3 earners won free summons.</li><li>The <a href="#packs">Hero Packs</a> stay on sale until they are gone.</li><li>Heroes and Shards can be traded in the <a href="#market">market</a>.</li><li>On a phone: lists scroll again, and you can tap and hold heroes in the <a href="#arena">Arena</a>.</li><li>Hold any hero in the Arena to see its whole card: level, stars, ascends and stats, also for enemies.</li><li>The website and this wiki are new.</li><li>Cheaper day boosts: x2 SPEED 300,000 (was 500,000), AUTO SKILL 100,000 (was 200,000), SHRINE BLESSING 150,000 (was 200,000). OFFLINE FARM 100,000 for 1 day (was 200,000) and 250,000 for 3 days (was 500,000).</li><li><strong>A demo:</strong> <a href="game/?demo=1">play PIXELORIA without a wallet</a>. It starts with 2,000,000 pretend MAGIC FIRE. Nothing is saved on the server, and nothing can be withdrawn or bought.</li></ul>
     <h3><span class="d">18</span> December</h3>
@@ -581,7 +581,7 @@ html:not(.js) .book{display:block}html:not(.js) :is(.side,.find){display:none}ht
   <h3>Why did I go back to an earlier stage?</h3><p>Your whole team fell. Make your heroes stronger, then climb again.</p>
   <h3>Why can’t I enter World <span class="d">2</span> or <span class="d">3</span>?</h3><p>World 2 needs 3 heroes in your team and World 3 needs 4. Summon more and add them in HEROES.</p>
   <h3>My hero stopped at level <span class="d">20</span>.</h3><p>That is the first limit. ASCEND with a Shard opens 20 more levels. The next limits are 40, 60 and 80.</p>
-  <h3>Why did my team stop fighting?</h3><p>Your <a href="#farmtime">farm time</a> is used up. Finish an Arena match: a win gives 2 hours, a loss 1 hour.</p>
+  <h3>Why did my team stop fighting?</h3><p>Your <a href="#farmtime">farm time</a> is used up. It also runs while the game is closed. Finish an Arena match: a win gives 2 hours, a loss 1 hour.</p>
   <h3>Do I earn while the game is closed?</h3><p>Only with <a href="#offline">OFFLINE FARM</a> from the shop. While the game is open, also in another tab, your team keeps fighting. A phone usually stops the game when you lock it.</p>
   <h3>Is something sold for real money?</h3><p>Only the <a href="#packs">Hero Packs</a>, and you never need one.</p>
   <h3>What is the best team?</h3><p>Mix the elements. HIKARI keeps everybody alive, and KURO and RYU hit the hardest. Give your Shards to the heroes you will keep.</p>

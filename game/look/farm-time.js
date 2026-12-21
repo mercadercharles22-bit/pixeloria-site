@@ -1,7 +1,8 @@
 // PIXELORIA — FARM TIME: the stages use up time, the Arena gives it back.
 //   The tank holds 24 hours. One hour of fighting in the stages uses one hour (x2 speed does not use it faster). Every Arena match
 //   played to the end adds time: a win 2 hours, a loss 1 hour, never above 24. With nothing left the team finishes the wave and rests at the camp.
-//   Time does not run while the game is paused, in the Arena, or closed (OFFLINE FARM is bought apart and has its own time).
+//   Since 2026-12-21 it also runs while the game is closed or the device sleeps, down to 0, with or without OFFLINE FARM. That time EARNS only with
+//   OFFLINE FARM, which pays for all of its own days, also after the tank is empty. It stands still in the Arena and in the tutorial.
 //   It starts when the player owns the 4 heroes the Arena asks for: before that nobody could earn time back.
 // The time is kept in the save (S.eco.ftime, milliseconds). Pictures: tools/farm-time-art.mjs (Pixelorama). Arena hooks: FARM() in look/arena.js.
 (() => {
@@ -14,7 +15,7 @@ const set = (v) => { E().ftime = Math.round(Math.max(0, Math.min(MAX, v))); };
 /* ---------- the clock ---------- */
 // awayCheck runs on every step of the game, drawn or in the background, right before ranAt (when the game last ran) moves on
 const away0 = awayCheck;
-window.awayCheck = () => { const d = Date.now() - ranAt; if (d > 0 && d < 60e3) step(d); away0(); }; // a longer gap: the device slept, nothing was fought
+window.awayCheck = () => { const d = Date.now() - ranAt; if (d >= 60e3) { const n = gone(d); away0(); note(n); return; } if (d > 0) step(d); away0(); }; // a longer gap: the device slept
 function step(d) {
   if (resting()) { const go = !out(); S.heroes.forEach((h, i) => { h.hx = HOME[i][0] - (go ? 0 : BACK); }); if (go) { S.timer = 0; hud(); } return; } // time is back: the next step of the fight sends the wave in
   if (!on() || S.paused) return;
@@ -23,6 +24,10 @@ function step(d) {
   if (left() <= 0) { saveGame(); hud(); sfx('no'); tell('⏳ FARM TIME ends after this wave'); }
   else if (a > H && left() <= H) tell('⏳ 1 hour of FARM TIME left');
 }
+// time that passed without the game: it leaves the tank too. Gives back how much (nothing is saved here: ranAt has to move on first)
+function gone(d) { if (!on() || !(d > 0)) return 0; const a = left(); set(a - d); return a - left(); }
+// ...and it is told in the report that greets the player
+function note(ms) { const at = $('idleT').querySelector('.frows'); if (ms < 6e4 || !at || !$('mIdle').classList.contains('show')) return; at.append(el('<div class="fr"><span>FARM TIME</span><b class="r">-' + say(ms) + '</b></div>'), el('<div class="fr"><span>FARM TIME LEFT</span><b class="' + (left() > 0 ? 'g' : 'r') + '">' + (left() > 0 ? say(left()) : 'EMPTY') + '</b></div>')); }
 const tell = (s) => { toast(s); const t = $('toast'); clearTimeout(t._t); t._t = setTimeout(() => (t.style.opacity = 0), 4500); }; // long enough to read
 // no time, no new wave: the team goes to the camp instead
 const spawn0 = spawnWave;
@@ -107,6 +112,8 @@ const dev = el('<div style="display:flex;gap:6px;margin:6px 10px 0"></div>'); fo
 $('devBody').before(dev);
 
 window.FarmTime = { left, set, on, out, earn, team, result, info, hud, MAX, MATCH, WIN, LOSS };
+// the time since the last visit (lastAt: when this save last ran). A save from before this rule starts now: the time before it is not taken
+if (E().foff && lastAt) note(gone(Date.now() - lastAt)); E().foff = 1;
 if (out()) camp(); // the game was opened with no time left
 hud();
 })();
