@@ -1898,7 +1898,7 @@ $('rankB').onclick=openRanks;
    moment (never in an Arena match, a summon, a chest opening, a Pioneer payment or a cloud save; a window or the Arena
    screen holds it back for 3 minutes at most), counts down 10 seconds, saves to the cloud and loads the new game.
    On localhost nothing happens unless ?updTest=1, which pretends a new version is out after 5 seconds. */
-const GAME_VER='0570fd970e9c';
+const GAME_VER='fc329b097190';
 const RELOAD_ALL=1;   // raise this and publish to send every open game the newest page, even with nothing else changed
 const UPD={next:null,since:0,left:0,el:null,tries:+(sessionStorage.getItem('pixeloria.updTries')||0)};
 function updHard(){return !!((window.ArenaDraft?.A?.on&&ArenaDraft.A.M)||(typeof SUMC!=='undefined'&&SUMC.on)||$('itGot')||window.Pioneer?.coming||window.Packs?.coming||CLOUD.busy);}
@@ -2880,7 +2880,7 @@ const depEsc=s=>String(s).replace(/[<>&"']/g,'');
 function depPage(){const W=SolPay.tokenWallets(WD.cluster),last=(()=>{try{return localStorage.getItem('pixeloria.walletName')||'';}catch(e){return '';}})();
   W.sort((a,b)=>(b===last)-(a===last));if(!W.includes(DEP.wallet))DEP.wallet=W[0]||'';const busy=!!(DEP.busy||DEP.watch);
   $('ecoBody').innerHTML=ic(`<div class="ecw inset ol"><div class="h">🪙 DEPOSIT $MAGIC</div>
-     <div>From your wallet into the game, as MAGIC FIRE.<br>Spend it or withdraw it again. It can't be KEPT IN GAME.</div>
+     <div>From your wallet into the game, as MAGIC FIRE.<br>${wdOn()?'Spend it or withdraw it again.':'Spend it in the game. Withdrawing is not open yet.'} It can't be KEPT IN GAME.</div>
      <input id="dAmt" type="number" inputmode="numeric" min="${WD.dep_min}" step="1" value="${DEP.amt||''}" placeholder="How much $MAGIC?" aria-label="How much $MAGIC"${busy?' disabled':''}>
      ${W.length>1?`<div class="dWs"><span>WALLET</span>${W.map((n,i)=>`<button class="btn ol dW" data-i="${i}" style="background:${n===DEP.wallet?'#3fbf5a':'#4a4568'}">${n===DEP.wallet?'✔ ':''}${depEsc(n)}</button>`).join('')}</div>`:''}
      ${DEP.msg?`<div style="color:#ffd84a">${depEsc(DEP.msg)}</div>`:''}
