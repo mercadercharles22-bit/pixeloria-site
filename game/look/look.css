@@ -52,6 +52,7 @@ canvas.lkFace{image-rendering:pixelated}
 #curP img{position:absolute;margin:0}#curP .it{left:18px;top:9px}#curP .is{left:204px;top:12px}
 #curP b{position:absolute;top:12px;height:18px;line-height:18px;margin:0;text-align:right}#curP #gems{right:116px}#curP #shard{right:20px}
 #menuB{left:816px;top:54px;width:134px;height:44px;background:#4a3fa6}#menuB i{display:inline-block;width:32px;height:32px;margin:-10px 4px -10px -6px;vertical-align:middle;background:url(art/h-lines.png) 0 0/32px 32px}#menuB.on{background:#7d4fe6}
+#walB{left:676px;top:54px;width:134px;height:44px;background:#2e8a4a}#walB img{width:28px;height:28px;margin:-8px 4px -8px -4px;vertical-align:middle;image-rendering:pixelated}
 #menuN{position:absolute;left:934px;top:46px;display:none;pointer-events:none;z-index:1}#menuN.show{display:block;animation:lkGold .8s steps(2) infinite}
 #menuN,#hudM .g em{box-sizing:border-box;width:22px;height:24px;line-height:21px;text-align:center;font-style:normal;background:#e0354f;border:0 solid transparent;border-image:url(art/g-tag.png) 3 fill/6px}
 #hudM{position:absolute;left:606px;top:104px;width:344px;box-sizing:border-box;padding:4px;z-index:4;display:none}#hudM.show{display:block;animation:lkUp .14s steps(4)}
@@ -245,7 +246,7 @@ canvas.lkFace{image-rendering:pixelated}
 .narrow .card{width:170px;background-image:url(art/g-card-s.png);background-size:680px 96px}.narrow .card.c-E{background-position-x:-170px}.narrow .card.c-L{background-position-x:-340px}.narrow .card.c-M{background-position-x:-510px}
 .narrow .card .nm{left:103px;right:3px;letter-spacing:-.5px}.narrow .card .hp,.narrow .card .en{width:60px}.narrow .card .hp b{left:6px}.narrow .lvw{display:none}.narrow .card .lv .is{margin:0 -2px}.narrow .card.ready::after{background:url(art/g-cardon-s.png) 0 0/340px 96px;animation-name:lkRs}@keyframes lkRs{50%{background-position-x:-170px}}
 .narrow .card.ready .en{width:84px;background:url(art/g-skill-s.png) 0 0/672px 20px;animation-name:lkSs}@keyframes lkSs{to{background-position-x:-672px}}
-#curP,#menuB,#menuN,#hudM{margin-left:var(--ex);margin-top:calc(-1*var(--ey))}
+#curP,#menuB,#walB,#menuN,#hudM{margin-left:var(--ex);margin-top:calc(-1*var(--ey))}
 #devP{margin-right:calc(-1*var(--ex));margin-top:calc(-1*var(--ey))}
 #tv,#ar{overflow:visible!important}#tv{box-shadow:0 0 0 1000px #0d0608}#ar{box-shadow:0 0 0 1000px #0c0620}
 #arEnd{box-shadow:0 0 0 1000px rgba(10,4,22,.62)}#arCard{box-shadow:0 0 0 1000px rgba(10,4,22,.6)}#arHow{box-shadow:0 0 0 1000px rgba(10,4,22,.7)}#arGot{box-shadow:0 0 0 1000px rgba(10,4,22,.82)}

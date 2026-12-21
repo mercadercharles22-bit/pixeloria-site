@@ -495,7 +495,7 @@ b{font-weight:700}
 #devP .is{width:9px;height:9px;vertical-align:-1px}
 #devP .ii{width:16px;height:16px;margin:-4px 1px -3px 0}
 </style>
-<link rel="stylesheet" href="look/look.css?v=4f05cf97">
+<link rel="stylesheet" href="look/look.css?v=c50c0700">
 </head>
 <body>
 <canvas id="side" aria-hidden="true"></canvas>
@@ -510,6 +510,7 @@ b{font-weight:700}
 
   <div id="curP" class="inset ol" role="button" tabindex="0" title="REWARD POOL"><img class="it" src="sprites/token/magicfire-icon.png" alt="MAGIC FIRE"><b id="gems" class="px">0</b><span class="gap"></span><img class="is" src="sprites/ui/s-shard.png" alt="shard"><b id="shard" class="px">0</b></div>
   <button id="menuB" class="btn ol" aria-haspopup="true" aria-expanded="false" aria-controls="hudM"><i></i>MENU</button><span id="menuN" class="ol">!</span>
+  <button id="walB" class="btn ol" title="WALLET: deposit, keep in game, withdraw"><img src="sprites/token/magicfire-icon.png" alt="">WALLET</button>
   <div id="today" class="ol">TODAY +<span id="gold">0</span></div>
 
   <div id="menu"></div>
@@ -1871,6 +1872,7 @@ function buyPass(k){const P=PASS[k];if(!ecoSpend(P.price()))return false;
 function lockedPass(k){toast('🔒 '+PASS[k].n+' needs a day pass (⚡'+fmtT(PASS[k].price())+' / 24h)');sfx('no');openShop('BOOSTS');}
 $('speed').onclick=()=>{if(!passOn('speed')&&!DEV.speed)return lockedPass('speed');DEV.speed=false;S.speed=S.speed===2?1:2;hudLabels();saveGame();};
 $('auto').onclick=()=>{if(!passOn('auto'))return lockedPass('auto');S.auto=!S.auto;hudLabels();saveGame();toast(S.auto?'AUTO SKILL: ON':'AUTO OFF — click a card to use its skill');};
+$('walB').onclick=()=>{sfx('tap');openEco();}; // the WALLET button next to MENU: DEPOSIT, KEEP IN GAME and WITHDRAW live in the REWARD POOL
 $('curP').onclick=()=>openEco();$('curP').onkeydown=e=>{if(e.key==='Enter')openEco();}; // the purse opens the REWARD POOL
 // the leaderboards: the server counts and ranks (supabase/beta.sql)
 const RK={tab:'earned',d:null,win:p=>(4-p)+(p<3?' SUMMONS':' SUMMON'), // the prizes of the beta (private.prizes)
@@ -1898,7 +1900,7 @@ $('rankB').onclick=openRanks;
    moment (never in an Arena match, a summon, a chest opening, a Pioneer payment or a cloud save; a window or the Arena
    screen holds it back for 3 minutes at most), counts down 10 seconds, saves to the cloud and loads the new game.
    On localhost nothing happens unless ?updTest=1, which pretends a new version is out after 5 seconds. */
-const GAME_VER='fc329b097190';
+const GAME_VER='900e65f6e1c9';
 const RELOAD_ALL=1;   // raise this and publish to send every open game the newest page, even with nothing else changed
 const UPD={next:null,since:0,left:0,el:null,tries:+(sessionStorage.getItem('pixeloria.updTries')||0)};
 function updHard(){return !!((window.ArenaDraft?.A?.on&&ArenaDraft.A.M)||(typeof SUMC!=='undefined'&&SUMC.on)||$('itGot')||window.Pioneer?.coming||window.Packs?.coming||CLOUD.busy);}
