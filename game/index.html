@@ -197,6 +197,7 @@ b{font-weight:700}
 .mkNav .btn.on{background:#1f9e8a;color:#fff1a8}
 .mkNav .cnt{float:right;margin-right:4px;color:#cfc8ff}.mkNav .cnt.hot{color:#ffd84a;animation:ppb .6s steps(2) infinite}
 .mkNote{margin-top:auto;color:#9a92c8;line-height:18px}
+#mMkt #mkNav{display:none}#mMkt .mkFee{flex:1;align-self:center;text-align:center;color:#9a92c8;font-size:14px;line-height:16px}#mMkt .mkFee:empty{display:none}
 .mkBody{flex:1;display:flex;flex-direction:column;min-width:0}
 .mkBar{flex:none;display:flex;gap:6px;align-items:center;margin-bottom:6px}
 .mkBar .btn{position:relative;height:32px;padding:0 8px;background:#2e2a6a}
@@ -609,7 +610,7 @@ b{font-weight:700}
 
   <div id="mMkt" class="modal"><div class="mbox pnl mk">
     <button class="btn x ol" data-close>✕</button>
-    <div class="shTop"><div class="mt ol">🛒 SHOP</div><div class="shBal ol" id="mkBal"></div></div>
+    <div class="shTop"><div class="mt ol">🏪 MARKET</div><div class="mkFee ol"></div><div class="shBal ol" id="mkBal"></div></div>
     <div hidden><div id="mkTitle"></div><div class="mkSub"></div><div id="mkTick"></div></div>
     <div class="mkMain"><div class="shNav" id="mkNav"></div><div class="mkPage"><div id="mkTabs"></div><div class="mkBody" id="mkBody"></div></div></div>
   </div></div>
@@ -1754,10 +1755,10 @@ $('snd').onclick=()=>{audioInit();S.mute=!S.mute;sndLabel();if(AU.master)AU.mast
 
 /* =================== UI =================== */
 function toast(s){const t=$('toast');t.innerHTML=ic(s);t.style.opacity=1;clearTimeout(t._t);t._t=setTimeout(()=>t.style.opacity=0,1500);}
-// the five buttons on the left. PREMIUM and MARKET are in the SHOP, the ARENA is at the bottom right, everything else is in the MENU (look/hud.js)
-const MENU=[['STAGE','stageB',()=>openStages()],['HEROES','heroB',()=>openHeroes()],['ITEMS','itemB',()=>window.PxItems?PxItems.bag():toast('Your items are loading...')],['SHOP','shopB',()=>openShop()],
+// the six buttons on the left. PREMIUM is in the SHOP, the ARENA is at the bottom right, everything else is in the MENU (look/hud.js)
+const MENU=[['STAGE','stageB',()=>openStages()],['HEROES','heroB',()=>openHeroes()],['ITEMS','itemB',()=>window.PxItems?PxItems.bag():toast('Your items are loading...')],['SHOP','shopB',()=>openShop()],['MARKET','mktB',()=>openShop('MARKET')],
   ['GAMES','gamesB',()=>{sfx('no');toast('🔒 GAMES: COMING SOON');}]]; // shut until the first one is ready
-MENU.forEach(([n,id,go],i)=>{const b=document.createElement('button');b.className='btn mb ol';b.id=id;b.style.top=i===4?'calc(462px + var(--ey))':`calc(${78+i*96}px - var(--ey) + var(--es)*${i})`;
+MENU.forEach(([n,id,go],i)=>{const b=document.createElement('button');b.className='btn mb ol';b.id=id;b.style.top=i===MENU.length-1?'calc(462px + var(--ey))':`calc(${62+i*80}px - var(--ey) + var(--ey)*${(2*i/(MENU.length-1)).toFixed(2)})`;
   b.innerHTML=LOOK.menu(n);b.onclick=go;$('menu').appendChild(b);});
 LOOK.tag('gamesB','SOON','soon');
 function portrait(k,cnv,full){if(LOOK.portrait(k,cnv,full))return;const g=cnv.getContext('2d');g.imageSmoothingEnabled=false;g.clearRect(0,0,cnv.width,cnv.height);
@@ -1910,7 +1911,7 @@ $('rankB').onclick=openRanks;
    moment (never in an Arena match, a summon, a chest opening, a Pioneer payment or a cloud save; a window or the Arena
    screen holds it back for 3 minutes at most), counts down 10 seconds, saves to the cloud and loads the new game.
    On localhost nothing happens unless ?updTest=1, which pretends a new version is out after 5 seconds. */
-const GAME_VER='37cac3cbfee1';
+const GAME_VER='56279fae4b9d';
 const RELOAD_ALL=1;   // raise this and publish to send every open game the newest page, even with nothing else changed
 const UPD={next:null,since:0,left:0,el:null,tries:+(sessionStorage.getItem('pixeloria.updTries')||0)};
 function updHard(){return !!((window.ArenaDraft?.A?.on&&ArenaDraft.A.M)||(typeof SUMC!=='undefined'&&SUMC.on)||$('itGot')||window.Pioneer?.coming||window.Packs?.coming||CLOUD.busy);}
@@ -2294,7 +2295,7 @@ $('sumC').onpointerdown=e=>{e.stopPropagation();sumTap();};
 addEventListener('keydown',e=>{if(SUMC.on&&(e.key===' '||e.key==='Enter'||e.key==='Escape')){e.preventDefault();sumTap();}});
 $('sBack').onclick=()=>{$('mSum').classList.remove('show');openShop('SUMMON');};
 // SHOP — one place to browse and buy: summons, shards, boosts and tokens
-const SHOP_CATS=[['PREMIUM','👑PREMIUM'],['SUMMON','🌙SUMMON'],['ARENA','⚔ARENA SHOP'],['SHARDS','🔷SHARDS'],['BOOSTS','⛩BOOSTS'],['MARKET','🏪MARKET']]; // MARKET: the players' stalls, drawn by look/items.js in a window that looks the same (#mMkt)
+const SHOP_CATS=[['PREMIUM','👑PREMIUM'],['SUMMON','🌙SUMMON'],['ARENA','⚔ARENA SHOP'],['SHARDS','🔷SHARDS'],['BOOSTS','⛩BOOSTS']]; // MARKET: the players' stalls, drawn by look/items.js in a window that looks the same (#mMkt)
 const SHOP=[
   {cat:'PREMIUM',prem:1,name:'PREMIUM PASS'},
   {cat:'SUMMON',name:'CRIMSON MOON · x1',desc:'One summon. RARE 62% · EPIC 27% · LEGEND 9% · MYTHIC 2%. A MYTHIC is guaranteed by summon 60.',
@@ -2565,7 +2566,7 @@ function shopPics(){if(!shopPicL)shopPicL=['mk-floor','s-fire','s-light','mk-sol
 // once, and the MARKET's window (which looks the same) takes over without the opening move. `still` goes when that window closes (look.css)
 const shopBal=()=>ic('<span class="inset">⚡<b class="px">'+fmtT(ecoBal())+'</b></span><span class="inset">🔷<b class="px">'+S.shard+'</b></span>')+(window.ArenaShop?ArenaShop.badge():'');
 const putBal=el=>{const h=shopBal();if(el.bal!==h||!el.firstChild){el.bal=h;el.innerHTML=h;}}; // only when a number changed, or its icons blink
-function shopNav(nav,cur,can){const cats=SHOP_CATS.filter(([k])=>!((k==='ARENA'&&!window.ArenaShop)||(k==='MARKET'&&!window.PxItems))),key=document.documentElement.lang+cats;
+function shopNav(nav,cur,can){const cats=cur==='MARKET'?[]:SHOP_CATS.filter(([k])=>!((k==='ARENA'&&!window.ArenaShop)||(k==='MARKET'&&!window.PxItems))),key=document.documentElement.lang+cats;
   nav.cur=cur;nav.can=can;
   if(nav.key!==key){nav.key=key;nav.innerHTML='';cats.forEach(([k,l])=>{const b=document.createElement('button');b.cat=k;b.className='btn ol n'+k+(k==='PREMIUM'?' pnav':'');b.innerHTML=ic(l);
     b.onclick=()=>{if(k===nav.cur||(nav.can&&!nav.can()))return;sfx('up');const from=nav.closest('.modal'),to=$(k==='MARKET'?'mMkt':'mShop');
@@ -3244,7 +3245,7 @@ const TV_CH=[
     if(s.split){const t=s.split.t;tg.fillStyle='rgba(8,4,16,.55)';tg.fillRect(150,0,330,176);tvI('bank',400,92,2);tvT('10%',416,136,'#ffd84a');tvF('chest',4,32,28,214,80,2);tvT('90%',246,144,'#7dff8a');tvT('OPENS IN 24 H',246,156,'#ffd84a');
       if(t<.5){tvI('mf',322,44,2);tvT('SALE',332,82,'#ffffff');}
       if(t>.5&&!s.split.f){s.split.f=1;tvFx(s,{k:'coin',x:330,y:52,tx:246,ty:104,dur:.6,arc:20});tvFx(s,{k:'coin',x:330,y:52,tx:414,ty:104,dur:.6,arc:20});sfx('coin');}}},
-  lines:[["SORA here! In the 🏪 MARKET, inside the 🛒 SHOP, you buy and sell heroes.",null],
+  lines:[["SORA here! Tap 🏪 MARKET on the left: there you buy and sell heroes.",null],
    ["Buy heroes and 🔷 SHARDS. Look for DEALS: cheaper than usual!",s=>{s.deal=1;tvHand(s,[460,24],[316,92],()=>{s.bought=1;sfx('cash');tvBurst(s,316,90,'#ffd84a',16);});}],
    ["To SELL, become a MERCHANT once: 0.1 SOL, yours for good.",s=>{s.merch=1;sfx('up');}],
    ["A sale pays 10% to the Reward Pool. Your money opens after 24 h.",s=>{s.split={t:0};}]]},
@@ -3543,7 +3544,7 @@ POOL ${fmtT(e.T.bal)}`;}
 <script src="look/item-data.js?v=911de6c8"></script>
 <script src="look/item-win.js?v=1ddb4180"></script>
 <script src="look/goods.js?v=49ba075f"></script>
-<script src="look/items.js?v=cc0bf87d"></script>
+<script src="look/items.js?v=6af189c6"></script>
 <script src="look/sol-pay.js?v=c648ec0a"></script>
 <script src="look/pioneer.js?v=d603ca74"></script>
 <script src="look/packs.js?v=88023a31"></script>
