@@ -1,7 +1,7 @@
 // PIXELORIA — the HERO PACKS: BUDGET PACK (0.25 SOL: 4 summons, 1 day of SHRINE BLESSING, 1 day of AUTO SKILL), STARTER PACK (0.5 SOL: 10 summons, 2 Shards, 3 days of OFFLINE FARM) and WARRIOR PACK (1 SOL: 10 summons with a LEGENDARY
 // in them, 3 Shards, 3 days of OFFLINE FARM, 7 days of PREMIUM). Sold during the beta, handed over by themselves on launch day. A wallet may buy each as often
 // as it likes, until they are gone (supabase/packs.sql). The PREMIUM PASS (0.5 SOL, 7 days) is bought the same way, from its own card (premCard in index.html):
-// it has no card here and no stock to speak of. So is the MERCHANT PASS (0.1 SOL, once): only a merchant may SELL in the MARKETPLACE (look/items.js asks
+// it has no card here and no stock to speak of. So is the MERCHANT PASS (0.1 SOL, once): only a merchant may enter the MARKETPLACE (look/items.js asks
 // Packs.merchant, the server asks private.is_merchant); it counts as soon as it is paid, also before the launch. Works like the Pioneer Pack (pioneer.js), whose look and payment it shares:
 //   the player's wallet sends the SOL straight to the treasury (look/sol-pay.js); the server finds the payment on the blockchain and only then says "paid".
 // Where players see it: a little ad on the battle screen, a big ad once a day, the HERO PACKS shelf in the SHOP. Modes are the Arena Shop's
@@ -39,8 +39,8 @@ const show = () => known && mode() !== 'out' && KINDS.some((k) => st[k].on || st
 let drawn = '';
 const sees = () => JSON.stringify(KINDS.map((k) => [moving(k), st[k].on, st[k].mine, st[k].given, st[k].open, st[k].launched, st[k].free, st[k].price]));
 function take(s) {
-  if (!s || typeof s !== 'object') return; for (const k of ALL) if (s[k]) { st[k] = { ...NONE(k), ...s[k] }; if (st[k].mine && !st[k].open) remember(k, null); } known = true;
-  if (typeof s.is_merchant === 'boolean' && s.is_merchant !== isM) { isM = s.is_merchant; merchantNow(); }
+  if (!s || typeof s !== 'object') return; for (const k of ALL) if (s[k]) { st[k] = { ...NONE(k), ...s[k] }; if (st[k].mine && !st[k].open) remember(k, null); } const first = !known; known = true;
+  if (typeof s.is_merchant === 'boolean' && (first || s.is_merchant !== isM)) { isM = s.is_merchant; merchantNow(); }
   const now = sees(); if (drawn !== now) { drawn = now; hud(); if ($('mShop').classList.contains('show')) renderShop(); if (box.classList.contains('show') && !dlg) open(); }
 }
 const soon = (p, ms = 15000) => Promise.race([p, nap(ms).then(() => { throw new Error('no answer'); })]);
@@ -140,7 +140,7 @@ const IC = { 'YOU PAY': 0, SEND: 0, 'FROM YOUR WALLET': 1, TO: 2, 'YOU GET IT': 
 const key = (a) => `<span class="piK">${a}</span>`, row = (a, b) => `<div class="r"><i style="--i:${IC[a] ?? 0}"></i><span>${a}</span><b>${b}</b></div>`, two = (...b) => { const d = el('<div class="two"></div>'); d.append(...b); return d; };
 const back = (t = 'BACK', col = 'violet') => btn(t, col, () => { sfx('tap'); shut(); });
 const named = (n) => n.toUpperCase().replace(/[^A-Z0-9 ]/g, '').slice(0, 20), mine = () => cut(mode() === 'local' ? '7XF3demo9CQA' : WALLET);
-const GET = { merchant: 'OPEN YOUR OWN STALL: SELL HEROES, SHARDS AND ITEMS IN THE MARKET. ONE TIME, YOURS FOR GOOD', premium: '7 DAYS OF x2 SPEED · AUTO SKILL · SHRINE BLESSING · +10% MAGIC FIRE', budget: '4 MINTS · 1 DAY SHARD BOOST · 1 DAY AUTO SKILL', starter: '10 MINTS · 2 SHARDS · 3 DAYS OFFLINE FARM', warrior: '10 MINTS WITH A LEGENDARY · 3 SHARDS · 3 DAYS OFFLINE FARM · 7 DAYS PREMIUM' };
+const GET = { merchant: 'OPENS THE MARKET: BUY AND SELL HEROES, SHARDS AND ITEMS. ONE TIME, YOURS FOR GOOD', premium: '7 DAYS OF x2 SPEED · AUTO SKILL · SHRINE BLESSING · +10% MAGIC FIRE', budget: '4 MINTS · 1 DAY SHARD BOOST · 1 DAY AUTO SKILL', starter: '10 MINTS · 2 SHARDS · 3 DAYS OFFLINE FARM', warrior: '10 MINTS WITH A LEGENDARY · 3 SHARDS · 3 DAYS OFFLINE FARM · 7 DAYS PREMIUM' };
 function confirm(k, sure) {
   if (!(st[k].free > 0)) return no(k, 'sold'); if (!sure && (st[k].open || pending(k)) && !moving(k)) return no(k, 'lost'); // look in the wallet before paying a second time
   sfx('tap'); const L = mode() === 'local' ? ['TEST WALLET'] : PAY.wallets(), last = localStorage.getItem('pixeloria.walletName') || ''; L.sort((a, b) => (b === last) - (a === last));
@@ -182,11 +182,11 @@ async function watch(k, sig, most = 60) {
   if (dlg?.dataset.k === 'chain') ask('<h3>NOT SEEN YET</h3><p>WE KEEP LOOKING. IF THE SOL LEFT YOUR WALLET, YOUR PACK IS SAFE: IT SHOWS UP HERE BY ITSELF. DO NOT PAY AGAIN.</p>', back('OK', 'blue'));
 }
 const calm = () => (BC.done || (!S.paused && !TV.on)) && !SUMC.on && !D.A.on && !$('itGot') && !$('pioWin') && !$('pkWin') && !PIO.coming && (box.classList.contains('show') || !document.querySelector('.modal.show:not(#mClosed)'));
-// may this player SELL in the MARKETPLACE? null = not known yet. The demo sells pretend things; this PC needs the pretend Merchant Pass
+// may this player use the MARKETPLACE? null = not known yet. The demo sells pretend things; this PC needs the pretend Merchant Pass
 const merchant = () => (mode() === 'out' ? !!(typeof DEMO !== 'undefined' && DEMO) : mode() === 'local' ? st.merchant.mine > 0 : known ? isM || st.merchant.mine > 0 : null);
-function merchantNow() { if (mode() === 'server') S.eco.merchant = !!merchant(); window.dispatchEvent(new Event('px-merchant')); }   // the market draws its SELL tab again
+function merchantNow() { if (mode() === 'server') S.eco.merchant = !!merchant(); window.dispatchEvent(new Event('px-merchant')); }   // the market draws itself again
 async function won(k) {
-  if (k === 'merchant') { keepLocal(); close(); isM = true; sfx('star'); sfx('cash'); showBanner('MERCHANT UNLOCKED!', '#7dff8a'); toast('🏪 You are a MERCHANT! Sell heroes, 🔷 Shards and items in MARKET → SELL'); merchantNow(); return; }
+  if (k === 'merchant') { keepLocal(); close(); isM = true; sfx('star'); sfx('cash'); showBanner('MERCHANT UNLOCKED!', '#7dff8a'); toast('🏪 You are a MERCHANT! The MARKET is open: buy and sell heroes, 🔷 Shards and items'); merchantNow(); return; }
   if (k === 'premium') { // no pack to burst open: the pass is paid, and comes on launch day (or with the next save)
     keepLocal(); close(); const s = st[k];
     if (mode() === 'local') return takeRolls([{ id: (S.sid || 0) + 1, n: 0, cost: 0, got: [{ kit: 'premium', no: s.no || s.mine, ...KIT.premium }], pity: S.pity }]);
