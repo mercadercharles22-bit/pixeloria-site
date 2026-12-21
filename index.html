@@ -21,7 +21,7 @@
 <style>
 /* The page is one night in Pixeloria, from dusk at the top to dawn at the bottom. All pictures are Pixelorama projects
    (tools/site-art.mjs writes site/art/k/*.pxo and assets/k/*.png). --z = how big one art pixel is: always a whole number.
-   One page: the first screen, the Hero Packs, the questions, the developers. EXAMPLES are indigo cloth with white stitches. */
+   One page: the first screen, the questions, the developers. EXAMPLES are indigo cloth with white stitches. */
 :root{color-scheme:dark;--z:3;--ink:#160b1c;--night:#150f33;--plum:#1d0b1f;--text:#fff4e2;--soft:#d9c8dc;--gold:#ffd35c;--red:#c8322c;--paper:#f8ebcd;--pink:#ffa8c0;--pt:#3a1d2b;--pm:#6d4a4c;--cloth:#1d2560;
  --R:#4ea8ff;--E:#b36bff;--L:#ffc93c;--M:#ff3d6e;--fire:#ff8f4a;--water:#6cc0ff;--wind:#7ae6a4;--light:#ffe07a;--dark:#c59bff;
  --nu:'Press Start 2P','Jersey 15',monospace; /* numbers */
@@ -141,13 +141,6 @@ button.u:hover .spr,button.u:focus-visible .spr{filter:drop-shadow(0 0 0 #fff) d
 .river::before{content:"";position:absolute;inset:0;background:linear-gradient(#0a0618cc,#0a061800 180px)}
 .fit{background-position:center bottom;background-repeat:no-repeat;background-color:#0c1a14;image-rendering:pixelated}
 .bar{height:78px;background:url(assets/k/beam.png) 0 0/96px 78px repeat-x;image-rendering:pixelated;position:relative;z-index:3;margin-bottom:-18px}
-/* ---------- the castle: packs ---------- */
-.packs{padding:120px 0 110px;background-color:#140a1c}.packs::before{content:"";position:absolute;inset:0;background:linear-gradient(rgba(16,6,20,.82),rgba(16,6,20,.62))}
-.row{display:flex;justify-content:center;align-items:flex-start;gap:34px;margin:54px 0 36px}
-.pack{margin:0;text-align:center;width:300px}.pack img{display:block;width:300px;height:432px;filter:drop-shadow(0 8px 0 rgba(0,0,0,.45))}
-.packs .row .pack,.packs .row .pack img{width:252px}.packs .row .pack img{height:363px}.pack.mid{margin-top:-24px;position:relative}.pack.mid img{animation:glow 1.8s steps(6) infinite alternate}@keyframes glow{from{filter:drop-shadow(0 0 6px #ffc04acc)}to{filter:drop-shadow(0 0 24px #ffe27a)}}
-.pack figcaption{margin-top:16px;font-size:16px;color:var(--soft);line-height:1.45}.pack figcaption b{display:block;font:20px/1.6 var(--nu);color:var(--gold)}
-.buy{text-align:center}.buy p{max-width:36em;margin:18px auto 0;font-size:16px;color:var(--soft)}
 
 /* ---------- questions, makers, dawn ---------- */
 .ask{padding:110px 0 100px}
@@ -193,10 +186,9 @@ body.noscroll{overflow:hidden}
 @media (min-width:1900px) and (min-height:1000px){:root{--z:4}}
 @media (min-width:2200px){footer{--f:3;--x:100px}}
 @media (max-height:780px){:root{--z:2}.logo{--s:3}.say p{margin:12px 0 16px;font-size:20px}.hero{height:max(560px,100svh)}}
-@media (max-width:1160px){footer{--x:95px}.top nav{gap:18px}.top .in{gap:18px}.row{gap:16px}.pack,.pack img,.packs .row .pack,.packs .row .pack img{width:200px}.pack img,.packs .row .pack img{height:288px}.devs{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:1160px){footer{--x:95px}.top nav{gap:18px}.top .in{gap:18px}.devs{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:900px){footer{--x:-130px}.ema{display:none}.invm{display:inline-flex!important;margin-top:14px}:root{--z:2}.top nav a:not(.w){display:none}.hero{height:max(680px,min(100svh,860px))}.hero::after{inset:0;background:linear-gradient(rgba(10,6,24,.55),rgba(10,6,24,0) 60%)}.say{left:24px;right:24px;width:auto;top:104px;transform:none;text-align:center}.logo{--s:3;margin:0 auto}.say .go{justify-content:center}.say p{max-width:22em;margin-inline:auto}.moon{left:calc(50% - 84px*var(--z))}.gate{left:calc(50% - 90px*var(--z))}.tip{left:0;right:0;text-align:center;bottom:calc(14px*var(--z))}
- .qs{grid-template-columns:minmax(0,1fr)}.packs,.ask{padding-top:90px}}
-@media (max-width:740px){.row{flex-direction:column;align-items:center;gap:34px}.pack.mid{margin:0;order:-1}.pack,.pack img,.packs .row .pack,.packs .row .pack img{width:300px}.pack img,.packs .row .pack img{height:432px}}
+ .qs{grid-template-columns:minmax(0,1fr)}.ask{padding-top:90px}}
 /* no room between the buttons and the bridge: the gate would stand behind the text */
 @media (max-width:560px) and (max-height:760px),(min-width:561px) and (max-width:900px) and (max-height:859px){.gate{display:none}}
 @media (min-width:561px) and (max-width:900px) and (min-height:860px){.hero{height:940px}}
@@ -208,7 +200,7 @@ body.noscroll{overflow:hidden}
 <body>
 <header class="top"><div class="in">
   <a class="home" href="#home" data-ta="aria.home" aria-label="Pixeloria home"><img src="assets/logo.png" alt=""></a>
-  <nav><a href="#packs" data-t="nav.packs">Packs</a><a class="w" href="wiki.html" data-t="nav.wiki">Wiki</a></nav>
+  <nav><a class="w" href="wiki.html" data-t="nav.wiki">Wiki</a></nav>
   <div class="tools">
     <a class="ib soc" data-social="x" data-ta="aria.x" aria-label="Pixeloria on X"><img src="assets/ui/i-x.png" alt=""></a><a class="ib soc" data-social="discord" data-ta="aria.discord" aria-label="Pixeloria Discord server"><img src="assets/ui/i-discord.png" alt=""></a>
     <div class="lang"><button type="button" class="ib" id="langBtn" aria-expanded="false" aria-controls="langList" aria-label="Language: English"><img src="assets/ui/i-globe.png" alt=""><img class="flag" id="langFlag" src="assets/ui/flag-en-mini.png" alt=""></button><ul class="lang-list" id="langList" hidden></ul></div>
@@ -232,31 +224,15 @@ body.noscroll{overflow:hidden}
   <span class="tip" data-t="hero.tip">Tap a hero to use its skill</span>
 </section>
 
-<section class="fit packs" id="packs" style="background-image:url(assets/bg-3.png)">
-  <div class="wrap">
-    <h2 data-t="packs.h">Hero Packs: the pre-sale</h2>
-    <p class="lede" data-t="packs.lede">The game is free and you never need a pack. If you want a head start, everything inside arrives by itself on launch day.</p>
-    <div class="row">
-      <figure class="pack"><img src="assets/k/pack-budget.png" width="300" height="432" loading="lazy" alt="Budget Pack, 0.25 SOL: 4 summons, 1 day of Shard boost, 1 day of Auto Skill"><figcaption><b>0.25 SOL</b><span data-t="packs.b">Only 100. 4 summons, 1 day of Shard boost, 1 day of Auto Skill.</span></figcaption></figure>
-      <figure class="pack"><img src="assets/k/pack-starter.png" width="300" height="432" loading="lazy" alt="Starter Pack, 0.5 SOL: 10 summons, 2 Shards, 3 days of Offline Farm"><figcaption><b>0.5 SOL</b><span data-t="packs.s">Only 50. 10 summons, 2 Shards, 3 days of Offline Farm.</span></figcaption></figure>
-      <figure class="pack mid"><img src="assets/k/pack-pioneer.png" width="300" height="432" loading="lazy" alt="Pioneer Pack, 1.5 SOL: 5 Shards, 10 summons with 1 Mythic, 7 days of Premium, 3 days of Offline Farm, the Dragon Crown"><figcaption><b>1.5 SOL</b><span data-t="packs.p">Only 20. 10 summons with a sure MYTHIC, 5 Shards and the Dragon Crown.</span></figcaption></figure>
-      <figure class="pack"><img src="assets/k/pack-warrior.png" width="300" height="432" loading="lazy" alt="Warrior Pack, 1 SOL: 10 summons with 1 Legendary, 3 Shards, 3 days of Offline Farm, 7 days of Premium"><figcaption><b>1 SOL</b><span data-t="packs.w">Only 30. 10 summons with a sure LEGENDARY, 3 Shards, 7 days of Premium.</span></figcaption></figure>
-    </div>
-    <div class="buy"><a class="btn big" href="#play" data-t="packs.go">See the packs in the game</a>
-      <p data-t="packs.n">Packs are sold only inside the game, never in private messages. A payment on Solana can not be taken back.</p></div>
-  </div>
-</section>
-
-<div class="bar" aria-hidden="true"></div>
 <section class="river ask" id="questions">
   <div class="wrap">
     <h2 data-t="q.h">Questions</h2>
     <div class="qs">
-      <details class="paper"><summary data-t="q.1">Is it really free?</summary><p data-t="q.1a">It is free to play, but there are Founder Packs available for pre-sale.</p></details>
+      <details class="paper"><summary data-t="q.1">Is it really free?</summary><p data-t="q.1a">Yes. It is free to play.</p></details>
       <details class="paper"><summary data-t="q.2">Why do I need a wallet?</summary><p data-t="q.2a">It is your login. Phantom, Solflare or MetaMask signs a short message: no transaction, no fee. Your progress is saved to your wallet, so it follows you to any device.</p></details>
       <details class="paper"><summary data-t="q.3">Can I play on my phone?</summary><p data-t="q.3a">Yes. Open the game in your wallet app’s browser and turn the phone sideways.</p></details>
       <details class="paper"><summary data-t="q.4">Do I earn while the game is closed?</summary><p data-t="q.4a">Only with OFFLINE FARM from the shop. While the game is open, also in a background tab, your team keeps fighting.</p></details>
-      <details class="paper"><summary data-t="q.6">When does the game launch?</summary><p data-t="q.6a"><strong>The official launch is on 21 December 2026 at 00:00 UTC.</strong> Everyone starts fresh. The top 3 of the pre-season get their free summons and every pack you bought arrives then.</p></details>
+      <details class="paper"><summary data-t="q.6">When does the game launch?</summary><p data-t="q.6a"><strong>The official launch is on 21 December 2026 at 00:00 UTC.</strong> Everyone starts fresh. The top 3 of the pre-season get their free summons then.</p></details>
     </div>
   </div>
 </section>
@@ -277,7 +253,7 @@ body.noscroll{overflow:hidden}
 <footer><div class="wrap">
   <h2 data-t="foot.h">Your first hero is waiting.</h2>
   <div class="go"><a class="btn big" href="#play"><span data-t="hero.play">Play for free</span></a><a class="btn big ink" data-social="discord"><img src="assets/ui/i-discord.png" alt=""><span data-t="foot.discord">Join Discord</span></a></div>
-  <nav><a href="wiki.html" data-t="nav.wiki">Wiki</a><a href="#packs" data-t="nav.packs">Packs</a><a data-social="x" data-t="foot.x">Follow on X</a></nav>
+  <nav><a href="wiki.html" data-t="nav.wiki">Wiki</a><a data-social="x" data-t="foot.x">Follow on X</a></nav>
   <small data-t="foot.legal">© 2026 Pixeloria. Original heroes and pixel art.</small>
 </div></footer>
 
