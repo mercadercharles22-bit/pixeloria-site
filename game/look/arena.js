@@ -1,7 +1,7 @@
 // PIXELORIA — Arena PRACTICE MATCH (beta). serve.mjs loads it on this PC; publish/add-look.mjs puts it on the website.
 // The rules are in arena-rules.js. This file is the screens: team pick, the fight, the result. It never touches the player's save.
 // SHOP() is the Arena Shop with the Medals (look/arena-shop.js). Without that file the Arena still works and pays nothing.
-// FARM() is the farm time (look/farm-time.js): every match played to the end gives 4 hours of farming in the stages.
+// FARM() is the farm time (look/farm-time.js): every match played to the end gives farming time in the stages: a win 2 hours, a loss 1 hour.
 // All pictures are in look/art/, drawn by tools/arena-hero-art.mjs, arena-bg-art.mjs and arena-ui-art.mjs and baked by Pixelorama.
 (() => {
 const R = ArenaRules, K = Object.keys(R.HEROES), DIR = 'look/art/', SHOP = () => window.ArenaShop, FARM = () => window.FarmTime;

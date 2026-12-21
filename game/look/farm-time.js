@@ -1,11 +1,11 @@
 // PIXELORIA — FARM TIME: the stages use up time, the Arena gives it back.
 //   The tank holds 24 hours. One hour of fighting in the stages uses one hour (x2 speed does not use it faster). Every Arena match
-//   played to the end, won or lost, adds 4 hours, never above 24. With nothing left the team finishes the wave and rests at the camp.
+//   played to the end adds time: a win 2 hours, a loss 1 hour, never above 24. With nothing left the team finishes the wave and rests at the camp.
 //   Time does not run while the game is paused, in the Arena, or closed (OFFLINE FARM is bought apart and has its own time).
 //   It starts when the player owns the 4 heroes the Arena asks for: before that nobody could earn time back.
 // The time is kept in the save (S.eco.ftime, milliseconds). Pictures: tools/farm-time-art.mjs (Pixelorama). Arena hooks: FARM() in look/arena.js.
 (() => {
-const H = 3600e3, MAX = 24 * H, MATCH = 4 * H, NEED = 4, DIR = 'look/farm-art/', BACK = 15, E = () => S.eco;
+const H = 3600e3, MAX = 24 * H, MATCH = 4 * H, WIN = 2 * H, LOSS = 1 * H, NEED = 4, DIR = 'look/farm-art/', BACK = 15, E = () => S.eco;
 const on = () => Object.keys(S.owned).length >= NEED; // the clock runs
 const left = () => { const v = E().ftime; return Number.isFinite(v) ? Math.max(0, Math.min(MAX, v)) : MAX; };
 const out = () => on() && left() <= 0, resting = () => S.phase === 'rest';
@@ -29,7 +29,7 @@ const spawn0 = spawnWave;
 window.spawnWave = () => { if (out()) camp(); else spawn0(); };
 function camp() { const w = worldOf(S.wave) - 1; if (w !== S.world) setWorld(w); S.enemies.forEach(dropFx); S.enemies = []; S.projs = []; S.heroes.forEach((h) => { h.ko = false; h.hp = h.maxhp; }); S.phase = 'rest'; S.timer = 1e9; hud(); }
 // an Arena match played to the end. Gives back how much was added
-function earn() { const a = left(); set(a + MATCH); saveGame(); hud(); return left() - a; }
+function earn(win) { const a = left(); set(a + (win ? WIN : LOSS)); saveGame(); hud(); return left() - a; }
 
 /* ---------- pictures ---------- */
 const SH = { glass: [44, 56, 28], mini: [15, 17, 5], 'bar-s': [41, 4, 3], tag: [66, 22, 1], slot: [23, 14, 6], board: [236, 116, 2], strip: [302, 30, 1], badge: [30, 13, 2], camp: [60, 56, 6] }, PIC = {};
@@ -74,7 +74,7 @@ function hud() {
 function board(at, rest) {
   const ms = left(), run = on(), b = el(`<div class="fmB ol${out() ? ' red' : ''}"></div>`), T = (x, y, t, c = '#fff', k = '') => `<div class="fmT ${k}" style="left:${x}px;top:${y}px;color:${c}">${t}</div>`;
   b.innerHTML = glass(ms, 'left:30px;top:38px') + T(144, 22, out() ? 'OUT OF FARM TIME' : 'FARM TIME', out() ? '#ff9aa8' : '#ffd84a', 'px') + T(144, 62, out() ? 'YOUR TEAM RESTS AT THE CAMP' : run ? '<b style="color:#fff">' + say(ms) + '</b> OF 24 HOURS LEFT' : 'STARTS WITH 4 HEROES (' + Object.keys(S.owned).length + '/4)', '#cfc8ff') + parts(ms, 144, 88) +
-    T(144, 124, '1 ARENA MATCH = <span style="color:#8cf07a">+4 HOURS</span>') + T(144, 144, out() ? 'WIN OR LOSE, IT COUNTS' : run ? 'WIN OR LOSE. 24 IS THE MOST' : 'UNTIL THEN, FARM FREELY', '#b8b0dc');
+    T(144, 124, 'ARENA WIN <span style="color:#8cf07a">+2 HOURS</span> · LOSS <span style="color:#8cf07a">+1</span>') + T(144, 144, out() ? 'WIN OR LOSE, IT COUNTS' : run ? 'WIN OR LOSE. 24 IS THE MOST' : 'UNTIL THEN, FARM FREELY', '#b8b0dc');
   const B = (t, x, w, c, f) => { const q = el(ic(`<button class="btn ol" style="left:${x}px;width:${w}px;background:${c}">${t}</button>`)); q.onclick = f; b.append(q); return q; }, shut = () => { box.classList.remove('show'); hud(); };
   if (run) B('⚔ GO TO THE ARENA', 18, rest ? 436 : 300, '#c8562e', () => { shut(); $('mStage').classList.remove('show'); ArenaDraft.open(); }).dataset.a = 'arena'; else B('SUMMON HEROES', 18, 300, '#7d4fe6', () => { shut(); openShop('SUMMON'); });
   if (!rest) B('OK', 326, 128, '#4a3fa6', () => { sfx('tap'); shut(); }).dataset.a = 'ok';
@@ -95,9 +95,9 @@ window.render = () => { render0(); const i = PIC.camp; if (resting() && i.natura
 function team(ui) { const ms = left(); ui.append(el(`<div class="ol" id="arFarm" style="position:absolute;left:212px;top:484px;width:132px;height:44px">${pic('tag', 0, 'left:0;top:0')}${pic('mini', ms > 0 ? 0 : 4, 'left:6px;top:5px')}<div class="fmT" style="left:40px;top:5px;color:#8cf07a">+4 HRS</div>${pic('bar-s', tone(ms), 'left:40px;top:26px', null, full(ms, 6, 1))}</div>`)); }
 // on the result screen: the hours this match gave
 function result({ P, M }) {
-  if (!M.farm) { const was = left(); M.farm = { was, got: M.quit || !on() ? 0 : earn() }; }
-  const { was, got } = M.farm, w = el(`<div id="arHours" class="ol" style="position:absolute;left:200px;top:302px;width:604px;height:60px"></div>`); P.append(w);
-  const draw = (ms, end) => { const t = M.quit ? ['NO HOURS', 'YOU GAVE UP'] : got >= 6e4 ? [got >= MATCH - 1000 ? '+4 HOURS' : '+' + say(got), end && ms >= MAX ? 'FULL TANK' : 'FARM TIME'] : ['FULL TANK', '24 HOURS'];
+  if (!M.farm) { const was = left(); M.farm = { was, win: M.s.win === 0, got: M.quit || !on() ? 0 : earn(M.s.win === 0) }; }
+  const { was, got, win } = M.farm, w = el(`<div id="arHours" class="ol" style="position:absolute;left:200px;top:302px;width:604px;height:60px"></div>`); P.append(w);
+  const draw = (ms, end) => { const t = M.quit ? ['NO HOURS', 'YOU GAVE UP'] : got >= 6e4 ? [got >= (win ? WIN : LOSS) - 1000 ? (win ? '+2 HOURS' : '+1 HOUR') : '+' + say(got), end && ms >= MAX ? 'FULL TANK' : 'FARM TIME'] : ['FULL TANK', '24 HOURS'];
     w.innerHTML = pic('strip', 0, 'left:0;top:0') + pic('mini', ms > 0 ? 0 : 4, 'left:10px;top:13px', [4, .5]) + `<div class="fmT${t[0].length < 9 ? ' px' : ''}" style="left:56px;top:11px;color:${M.quit ? '#ff9aa8' : '#8cf07a'}">${t[0]}</div><div class="fmT" style="left:56px;top:34px;color:#b8b0dc">${t[1]}</div>` + parts(ms, 198, 16, end ? was : ms) + `<div class="fmT" style="right:14px;top:21px;color:#fff">${say(ms)}</div>`; };
   let k = 0; const go = () => { if (!w.isConnected) return; k = Math.min(1, k + .06); draw(was + got * k, k === 1); if (k < 1) { if (k * 16 % 3 < 1) sfx('coin'); setTimeout(go, 50); } else if (got) sfx('star'); }; draw(was); if (got) setTimeout(go, 700); else draw(was, true);
 }
@@ -106,7 +106,7 @@ function result({ P, M }) {
 const dev = el('<div style="display:flex;gap:6px;margin:6px 10px 0"></div>'); for (const [t, v] of [['FARM FULL', MAX], ['1 MINUTE', 60e3], ['EMPTY', 0]]) { const b = el(`<button class="btn ol" style="position:static;flex:1;height:34px;background:#2f9a5a">${t}</button>`); b.onclick = () => { if (!on()) return toast('FARM TIME starts with 4 heroes: use UNLOCK ALL first'); set(v); saveGame(); hud(); toast('DEV farm time: ' + say(left())); }; dev.append(b); }
 $('devBody').before(dev);
 
-window.FarmTime = { left, set, on, out, earn, team, result, info, hud, MAX, MATCH };
+window.FarmTime = { left, set, on, out, earn, team, result, info, hud, MAX, MATCH, WIN, LOSS };
 if (out()) camp(); // the game was opened with no time left
 hud();
 })();
