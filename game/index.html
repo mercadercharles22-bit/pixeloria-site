@@ -300,7 +300,8 @@ b{font-weight:700}
 /* the prize poster (tools/rank-art.mjs): the picture is drawn, the words and the names are text */
 .rkP{position:relative;flex:none;width:424px;height:508px;background:#23124e 0 0/800% 100%;image-rendering:pixelated;animation:rfB 1s steps(8) infinite}
 .rkPt,.rkPf,.rkS{position:absolute;text-align:center;line-height:20px;white-space:nowrap}.rkPt{left:0;right:0;top:86px;font-size:16px}.rkPt b{color:#ffe27a}.rkPf{left:0;right:0;bottom:8px;color:#ffe9b0}
-.rkS{width:132px;overflow:hidden}.rkS b{display:block;color:#ffe27a}.rkS.me span{color:#7dff8a}.rkS1{left:146px;top:372px}.rkS2{left:10px;top:400px}.rkS3{left:282px;top:420px}
+.rkS{width:132px;overflow:hidden}.rkS span{display:block}.rkS b{display:block;color:#ffe27a;font-weight:normal}.rkS b .is,.rkS b .it{width:16px;height:16px;vertical-align:-3px}.rkS.me span{color:#7dff8a}.rkS1{left:146px;top:342px}.rkS2{left:10px;top:370px}.rkS3{left:282px;top:390px}
+.rkPt i{font-style:normal;color:#7dff8a;animation:lkGold 1s steps(2) infinite}
 .rkR.go,.rkS.go{cursor:pointer}.rkR.go:hover{filter:brightness(1.25)}.rkS.go:hover span{text-decoration:underline}
 .rkR u{text-decoration:none;color:#ffb0d0}.rkR u,.rkR i,.rkR span{white-space:nowrap}.rkR span{min-width:0;overflow:hidden;text-align:left}.rkS span{display:inline-block}
 .rkTabs{display:flex;gap:8px;margin:4px 0 8px}.rkTabs .btn{position:relative;flex:1;height:44px;background:#3a3480}.rkTabs .btn.on{background:#b8700e}
@@ -576,7 +577,7 @@ b{font-weight:700}
 
   <div id="mRank" class="modal"><div class="mbox pnl">
     <button class="btn x ol" data-close>✕</button>
-    <div class="rkP ol" id="rkP"><div class="rkPt">PRE-SEASON WINNERS<br><b>FREE SUMMONS</b></div><div class="rkPf">GIVEN AT THE OFFICIAL LAUNCH</div></div>
+    <div class="rkP ol" id="rkP"><div class="rkPt" id="rkPt"></div><div class="rkPf" id="rkPf"></div></div>
     <div class="rkC"><div class="mt ol">LEADERBOARDS</div>
     <div class="rkTabs" id="rkTabs"></div><div class="rkSub ol" id="rkSub"></div>
     <div id="rkL" class="inset ol"></div><div id="rkMe" class="inset ol"></div></div>
@@ -1880,24 +1881,28 @@ $('auto').onclick=()=>{if(!passOn('auto'))return lockedPass('auto');S.auto=!S.au
 $('walB').onclick=()=>{sfx('tap');openEco();}; // the WALLET button next to MENU: DEPOSIT, KEEP IN GAME and WITHDRAW live in the REWARD POOL
 $('curP').onclick=()=>openEco();$('curP').onkeydown=e=>{if(e.key==='Enter')openEco();}; // the purse opens the REWARD POOL
 // the leaderboards: the server counts and ranks (supabase/beta.sql)
-const RK={tab:'earned',d:null,win:p=>(4-p)+(p<3?' SUMMONS':' SUMMON'), // the prizes of the beta (private.prizes)
+const RK={tab:'earned',d:null,tm:0, // live: read again every 15 seconds while RANKS is open
   T:{earned:['TOP EARNERS','Most MAGIC FIRE earned by playing. Gifts and market sales do not count',v=>fmtT(v)+' ⚡'],
   stage:['TOP STAGE','Highest stage reached',v=>'STAGE '+worldOf(v)+'-'+((stageOf(v)-1)%10+1)+' · WAVE '+((v-1)%5+1)],mints:['TOP MINTS','Most heroes summoned',v=>fmtT(v)]}};
 function rankRender(){const T=RK.T[RK.tab],L=$('rkL');$('rkTabs').innerHTML='';
   for(const k in RK.T){const b=document.createElement('button');b.className='btn ol'+(k===RK.tab?' on':'');b.textContent=RK.T[k][0];b.onclick=()=>{RK.tab=k;rankRender();};$('rkTabs').appendChild(b);}
   $('rkSub').textContent=T[1];L.innerHTML='';$('rkMe').textContent='';
-  $('rkP').querySelectorAll('.rkS').forEach(e=>e.remove());for(const p of [1,2,3]){const r={w:['jddddd','MeD','98luky'][p-1]},e=document.createElement('div'),b=document.createElement('b'),s=document.createElement('span'); // who won the beta
-    e.className='rkS rkS'+p+(r&&r.me?' me':'');b.textContent=RK.win(p);s.textContent=r.w;e.append(b,s);$('rkP').appendChild(e);for(let i=1;i<5&&s.offsetWidth>128;i++)s.style.letterSpacing=-i+'px';} // long names move closer together
+  $('rkPt').innerHTML=T[0]+'<br><i>● LIVE</i>';$('rkPf').textContent=RK.d&&RK.d.players?fmtT(RK.d.players)+' PLAYERS ON THE BOARD':'';$('rkP').querySelectorAll('.rkS').forEach(e=>e.remove()); // the top 3 of this list stand on the podium
+  for(const p of [1,2,3]){const r=RK.d&&!RK.d.err&&(RK.d[RK.tab]||[]).find(x=>x.pos===p);if(!r)continue;const e=document.createElement('div'),b=document.createElement('b'),s=document.createElement('span');
+    e.className='rkS rkS'+p+(r.me?' me':'');s.textContent=r.w;b.innerHTML=ic(RK.tab==='stage'?'STAGE '+worldOf(r.v)+'-'+((stageOf(r.v)-1)%10+1):T[2](r.v));e.append(s,b);$('rkP').appendChild(e);
+    for(let i=1;i<5&&s.scrollWidth>128;i++)s.style.letterSpacing=-i+'px';} // long names move closer together
   if(!RK.d||RK.d.err){L.textContent=RK.d?RK.d.err:'Loading...';return;}
   const rows=RK.d[RK.tab];if(!rows.length)L.textContent='Nobody here yet. Be the first!';
   rows.forEach(r=>{const e=document.createElement('div');e.className='rkR p'+r.pos+(r.me?' me':'');if(window.PxItems?.spy){e.classList.add('go');e.title='See the heroes and items of '+r.w;e.onclick=()=>rankSpy(RK.tab,r);}
     for(const [t,x] of [['b','#'+r.pos],['span',r.w+(r.me?' (YOU)':'')],['i']]){const c=document.createElement(t);if(x)c.textContent=x;else c.innerHTML=ic(T[2](r.v));e.appendChild(c);}L.appendChild(e);});
   const m=RK.d.me[RK.tab];$('rkMe').innerHTML=m?ic('YOU: #'+m.pos+' OF '+RK.d.players+' · '+T[2](m.v)):'You are not on this list yet';}
 function rankSpy(kind,r){const T=RK.T[kind];PxItems.spy(kind,r.pos,ic('#'+r.pos+' '+T[0]+' · '+T[2](r.v)));}
-async function openRanks(){RK.d=null;rankRender();$('mRank').classList.add('show');
+async function rankLive(){if(!$('mRank').classList.contains('show')){clearInterval(RK.tm);return;}
+  try{const d=await PXCloud.leaderboard();if(d&&!d.err){const L=$('rkL'),y=L?L.scrollTop:0;RK.d=d;rankRender();if(L)L.scrollTop=y;}}catch(e){console.warn('leaderboard',e);}}
+async function openRanks(){RK.d=null;clearInterval(RK.tm);rankRender();$('mRank').classList.add('show');
   if(!window.PXCloud||!PXCloud.hasSession()){RK.d={err:'Sign in with your wallet to see the leaderboards.'};rankRender();return;}
   try{if(CLOUD.on)await cloudPush(true);RK.d=await PXCloud.leaderboard();}catch(e){console.warn('leaderboard',e);RK.d={err:'The leaderboards are not reachable right now. Try again in a moment.'};}
-  rankRender();}
+  rankRender();RK.tm=setInterval(rankLive,15000);}
 $('rankB').onclick=openRanks;
 /* =================== UPDATES ===================
    Every build of the website has its own version (publish/stamp-version.mjs writes it here and into game/version.txt).
@@ -1905,7 +1910,7 @@ $('rankB').onclick=openRanks;
    moment (never in an Arena match, a summon, a chest opening, a Pioneer payment or a cloud save; a window or the Arena
    screen holds it back for 3 minutes at most), counts down 10 seconds, saves to the cloud and loads the new game.
    On localhost nothing happens unless ?updTest=1, which pretends a new version is out after 5 seconds. */
-const GAME_VER='033e288b64a9';
+const GAME_VER='37cac3cbfee1';
 const RELOAD_ALL=1;   // raise this and publish to send every open game the newest page, even with nothing else changed
 const UPD={next:null,since:0,left:0,el:null,tries:+(sessionStorage.getItem('pixeloria.updTries')||0)};
 function updHard(){return !!((window.ArenaDraft?.A?.on&&ArenaDraft.A.M)||(typeof SUMC!=='undefined'&&SUMC.on)||$('itGot')||window.Pioneer?.coming||window.Packs?.coming||CLOUD.busy);}
