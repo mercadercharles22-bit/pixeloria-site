@@ -1901,7 +1901,7 @@ $('rankB').onclick=openRanks;
    moment (never in an Arena match, a summon, a chest opening, a Pioneer payment or a cloud save; a window or the Arena
    screen holds it back for 3 minutes at most), counts down 10 seconds, saves to the cloud and loads the new game.
    On localhost nothing happens unless ?updTest=1, which pretends a new version is out after 5 seconds. */
-const GAME_VER='45a527bd4040';
+const GAME_VER='7230dfd2e1fd';
 const RELOAD_ALL=1;   // raise this and publish to send every open game the newest page, even with nothing else changed
 const UPD={next:null,since:0,left:0,el:null,tries:+(sessionStorage.getItem('pixeloria.updTries')||0)};
 function updHard(){return !!((window.ArenaDraft?.A?.on&&ArenaDraft.A.M)||(typeof SUMC!=='undefined'&&SUMC.on)||$('itGot')||window.Pioneer?.coming||window.Packs?.coming||CLOUD.busy);}
@@ -2813,7 +2813,8 @@ let ecoGuide=false,ecoAsk=0; // ecoAsk: the amount the KEEP IN GAME warning is a
 // While the server keeps them for developer wallets only, everyone else still sees "off for now".
 let WD=null,wdBusy=false;
 const wdOn=()=>!!(WD&&WD.on&&CLOUD.on&&window.PXCloud&&PXCloud.withdraw);
-const WD_NO={wait:'One withdrawal every 24 hours: try again later',off:'Withdrawing is off for now',token:'The $MAGIC token is not set up yet',save:'Play a little first: there is no cloud save yet',update:'Refresh the page to update the game, then try again',wallet:'Sign in with your wallet first',closed:'The game is closed right now',limit:'The daily withdraw limit is reached: try again after 00:00 UTC',
+const wdCan=()=>Math.floor(Math.max(0,Math.min(S.eco.free-((WD&&WD.hold)||0),WD?WD.left:0))); // half of today's earnings opens after 00:00 UTC
+const WD_NO={hold:"Half of today's earnings opens after 00:00 UTC: spend it in the game or withdraw it tomorrow",wait:'One withdrawal every 24 hours: try again later',off:'Withdrawing is off for now',token:'The $MAGIC token is not set up yet',save:'Play a little first: there is no cloud save yet',update:'Refresh the page to update the game, then try again',wallet:'Sign in with your wallet first',closed:'The game is closed right now',limit:'The daily withdraw limit is reached: try again after 00:00 UTC',
   fee:'The SOL fee is missing: try again',fee_failed:'The SOL fee failed on the chain: nothing was taken',fee_other:'That is not the SOL fee of this withdrawal',
   fee_gone:'The SOL fee never reached the chain: try again',fee_slow:'The SOL fee is not final yet: try again in a minute',node:'The Solana node did not answer: try again'};
 // the SOL fee of a withdrawal (withdraw-fee.sql), paid from the player's wallet first: { id, sig } for the request, {} when there is none
@@ -2833,8 +2834,8 @@ async function wdLoad(){if(!CLOUD.on||!window.PXCloud||!PXCloud.withdrawState)re
   if($('mEco').classList.contains('show')&&!ecoGuide&&!ecoAsk)renderEco();}
 // one withdrawal every 24 hours (withdraw-wait.sql): WD.next is when the next one may be asked for, null = now
 const wdWait=()=>{const t=WD&&WD.next?Date.parse(WD.next)-Date.now():0;return t>0?t:0;};
-async function wdAsk(amt){if(wdBusy)return;if(wdWait()){toast('⏳ One withdrawal every 24 hours: the next one in '+leftStr(wdWait()));sfx('no');return;}amt=Math.floor(Math.min(amt,S.eco.free,WD.left));
-  if(amt<WD.min){toast(WD.left<WD.min?WD_NO.limit:'Withdraw at least '+fmtT(WD.min)+' ⚡');sfx('no');return;}
+async function wdAsk(amt){if(wdBusy)return;if(wdWait()){toast('⏳ One withdrawal every 24 hours: the next one in '+leftStr(wdWait()));sfx('no');return;}amt=Math.floor(Math.min(amt,wdCan()));
+  if(amt<WD.min){toast(WD.left<WD.min?WD_NO.limit:S.eco.free>=WD.min&&WD.hold>0?WD_NO.hold:'Withdraw at least '+fmtT(WD.min)+' ⚡');sfx('no');return;}
   wdBusy=true;toast('⏳ Asking the server…');
   try{await cloudSettle(); // the server reads the newest save
     let fee=await wdFee(),r=await wdSend(amt,fee);
@@ -2909,7 +2910,7 @@ function renderEco(){const E=S.eco,T=E.T,C=ECO_CFG,pool=poolFor(E.day),rw=ecoRun
      <div>🎮 <b>1. PLAY.</b> Enemies and waves drop ⚡ MAGIC FIRE. No daily limit.</div>
      <div>🛒 <b>2. SPEND.</b> It buys level ups, summons, shards and blessings.</div>
      <div>🔓 <b>3. IT'S ALL YOURS.</b> Everything you earn can be used in the game right away.</div>
-     <div>⚡ <b>4. KEEP IT IN.</b> KEEP IN GAME adds 10% to what you earned by playing (not deposits, not market sales), but it can't be withdrawn. Withdrawals are split: half now, half after 00:00 UTC, and you can withdraw once every 24 hours.</div>
+     <div>⚡ <b>4. KEEP IT IN.</b> KEEP IN GAME adds 10% to what you earned by playing (not deposits, not market sales), but it can't be withdrawn. Half of what you earn each day can be withdrawn that day, up to 1,000,000 a day. The other half opens after 00:00 UTC, and you can spend it in the game right away. One withdrawal every 24 hours, fee 5% + 0.015 SOL.</div>
      <div>🔥 <b>5. SPENDING HELPS.</b> Everything you spend goes back to the Reward Pool.</div>
      <div>🏦 <b>6. ALWAYS FULL.</b> The Reward Pool refills every day.</div>
      <div style="color:#8f88c0">MAGIC FIRE is game points. It is not on a blockchain, has no money value and can't be withdrawn.</div></div>
@@ -2941,7 +2942,7 @@ function renderEco(){const E=S.eco,T=E.T,C=ECO_CFG,pool=poolFor(E.day),rw=ecoRun
     <div>Pool lasts about <b style="color:${rw.days<60?'#ff6b6b':'#7dff8a'}">${rw.days===Infinity?'10+ years':rw.days+' days'}</b></div>`}</div>
   </div>
   <div class="ecr">
-   ${wdOn()&&wdWait()?`<button class="btn ol" style="background:#4a4568" id="eWd">WITHDRAW<br><small>next one in ${leftStr(wdWait())}</small></button>`:wdOn()?(a=>`<button class="btn ol" style="background:#3fbf5a" id="eWd">WITHDRAW ${fmtT(a)}<br><small>${fmtT(Math.ceil(a*WD.now))} now · ${fmtT(a-Math.ceil(a*WD.now))} at 00:00 UTC</small></button>`)(Math.floor(Math.max(0,Math.min(E.free,WD.left)))):`<button class="btn ol" style="background:${BETA?'#4a4568':'#3fbf5a'}" id="eWd">${BETA?'WITHDRAW<br><small>off for now</small>':`WITHDRAW ${fmtT(E.free)}<br><small>${fmtT(wNow)} now · ${fmtT(Math.floor(E.free)-wNow)} tomorrow · 5% fee</small>`}</button>`}
+   ${wdOn()&&wdWait()?`<button class="btn ol" style="background:#4a4568" id="eWd">WITHDRAW<br><small>next one in ${leftStr(wdWait())}</small></button>`:wdOn()?(a=>`<button class="btn ol" style="background:#3fbf5a" id="eWd">WITHDRAW ${fmtT(a)}<br><small>${WD.now<1?fmtT(Math.ceil(a*WD.now))+' now · '+fmtT(a-Math.ceil(a*WD.now))+' at 00:00 UTC':WD.hold>0?fmtT(Math.min(WD.hold,E.free))+' more at 00:00 UTC':'max '+fmtT(WD.left)+' a day'}</small></button>`)(wdCan()):`<button class="btn ol" style="background:${BETA?'#4a4568':'#3fbf5a'}" id="eWd">${BETA?'WITHDRAW<br><small>off for now</small>':`WITHDRAW ${fmtT(E.free)}<br><small>${fmtT(wNow)} now · ${fmtT(Math.floor(E.free)-wNow)} tomorrow · 5% fee</small>`}</button>`}
    <button class="btn ol" style="background:#9945ff" id="eCp">KEEP IN GAME +10%<br><small>${fmtT(ecoKeepable())} > ${fmtT(Math.floor(ecoKeepable()*(1+C.compound)))}</small></button>
    ${depOn()?`<button class="btn ol" style="background:#3d86e8" id="eDep">🪙 DEPOSIT $MAGIC<br><small>wallet to game${WD.cluster==='mainnet'?'':' · '+WD.cluster.toUpperCase()}</small></button>`:''}
   </div>
@@ -3178,7 +3179,7 @@ const TV_CH=[
   lines:[["I'm HIKARI. ⚡ MAGIC FIRE comes from the 🏦 REWARD POOL.",s=>{s.bank=1;s.rain=1;sfx('cash');}],
    ["EVERYTHING you earn is yours to use in the game right away!",s=>{s.c1=0;sfx('coin');}],
    ["Tap your ⚡ at the top, then KEEP IN GAME: what you earned playing grows +10%!",s=>{s.bonus=1;tvFx(s,{k:'num',x:258,y:80,s:'+10%',col:'#7dff8a',size:16});sfx('up');}],
-   ["Only a WITHDRAWAL is split: half NOW, half TOMORROW. It is off for now.",s=>{s.c2=1;s.bonus=0;sfx('no');}],
+   ["You can WITHDRAW half of what you earn TODAY. The other half opens TOMORROW.",s=>{s.c2=1;s.bonus=0;sfx('no');}],
    ["Away? Get ⏳ OFFLINE FARM in the shop and we keep fighting for you! 🌙",s=>{s.sleep=1;}]]},
  {title:'MARKET',ic:'🏪',who:'sora',bg:'market',
   init:s=>{s.A=[tvA('sora',66)];Object.assign(s,{deal:0,bought:0,merch:0,split:null});},
