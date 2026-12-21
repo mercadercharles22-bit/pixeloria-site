@@ -66,7 +66,12 @@ const growOf = (t, w) => Object.fromEntries(t.filter(Boolean).map((k) => [k, w |
 const rivals = { list: [], state: '', at: 0, seen: [], look: 0 }, CLOSE = .12;
 const matchFoe = () => { const t = A.team.filter(Boolean), l = t.length ? t : have(); const g = growOf(l), my = R.teamMight(l, g); if (A.riv) { const w = A.riv.w, d = R.teamMight(A.foe, w) / my - 1; if (Math.abs(d) <= CLOSE) { const n = A.foe.length; return (A.fm = { g: w, lv: Math.round(A.foe.reduce((a, k) => a + w[k].lv, 0) / n), off: 0 }); } } const st = Math.round(l.reduce((a, k) => a + g[k].st, 0) / l.length); const q = R.matchTo(A.foe, my, st); return (A.fm = { g: growOf(A.foe, q.w), lv: q.w.lv, off: q.off, even: !!A.riv }); };
 const usable = (r) => r && Array.isArray(r.team) && r.team.length === NEED && new Set(r.team).size === NEED && r.team.every((k) => R.HEROES[k] && r.w?.[k]);
-const newFoe = () => { const L = rivals.list; if (!L.length) return training(); let r = L.filter((q) => !rivals.seen.includes(q.name)); if (!r.length) { rivals.seen = L.length > 1 && A.riv ? [A.riv.name] : []; r = L.filter((q) => !rivals.seen.includes(q.name)); }
+// Everyone takes a turn (no rematch): the next player is always from the half of the list you have not fought for the longest time (never
+// comes first). Giving up counts as fought. Kept on this PC, so leaving the Arena or loading the game again changes nothing. Only one player on the list: a TRAINING TEAM comes in between.
+let fought = []; try { const f = JSON.parse(localStorage.getItem('pixeloria.arenafought') || '[]'); if (Array.isArray(f)) fought = f.filter((n) => typeof n === 'string').slice(-60); } catch {}
+const met = () => { const n = A.riv ? A.riv.name : ''; A.done = true; fought = [...fought.filter((q) => q !== n), n].slice(-60); try { localStorage.setItem('pixeloria.arenafought', JSON.stringify(fought)); } catch {} }; // '' = a training team
+const waiting = () => { const L = rivals.list, at = (q) => fought.lastIndexOf(q.name); if (L.length === 1) return at(L[0]) >= 0 && at(L[0]) === fought.length - 1 ? [] : L; return [...L].sort((a, b) => at(a) - at(b)).slice(0, Math.ceil(L.length / 2)); };
+const newFoe = () => { A.done = false; const L = waiting(); if (!L.length) return training(); let r = L.filter((q) => !rivals.seen.includes(q.name)); if (!r.length) { rivals.seen = L.length > 1 && A.riv ? [A.riv.name] : []; r = L.filter((q) => !rivals.seen.includes(q.name)); }
   A.riv = r[Math.floor(Math.random() * Math.min(4, r.length))]; rivals.seen.push(A.riv.name); A.foe = A.riv.chosen ? [...A.riv.team] : line(A.riv.team); matchFoe(); };
 // ask the server for players about as strong as you: when the Arena opens, and again after 5 minutes
 async function findPlayers() {
@@ -80,7 +85,7 @@ async function findPlayers() {
 // on this PC there is no server: three made-up players, named TEST, to see how it looks
 const samples = () => [['TEST_1', 3, { frame: 'laurel', title: 'dragon' }], ['TEST_2', 0, {}], ['TEST_3', -4, { frame: 'frost', skin: { ren: true, kuro: true, ryu: true } }]].map(([name, d, o]) => { const t = shuffle(K).slice(0, NEED), m = have(), lv = Math.round(m.reduce((a, k) => a + mine(k).lv, 0) / m.length); return { name, team: t, w: Object.fromEntries(t.map((k, i) => [k, { lv: Math.max(1, Math.min(100, lv + d + i)), st: i % 3, asc: Math.ceil(Math.max(1, lv + d + i) / 20) - 1 }])), skin: {}, ...o }; });
 const training = () => { A.riv = null; let best = null; for (let i = 0; i < 24; i++) { A.foe = line(shuffle(K).slice(0, NEED)); const m = matchFoe(); if (!best || m.off < best.off - 1e-9) best = { off: m.off, foe: A.foe }; if (m.off <= .05) break; } A.foe = best.foe; matchFoe(); };
-const fairFoe = () => { A.team = A.team.map((k) => (k && S.owned[k] ? k : null)); if (A.foe.length !== NEED) newFoe(); else if (matchFoe().off > .07 && allIn() && !A.riv) newFoe(); };
+const fairFoe = () => { A.team = A.team.map((k) => (k && S.owned[k] ? k : null)); if (A.foe.length !== NEED || A.done) newFoe(); else if (matchFoe().off > .07 && allIn() && !A.riv) newFoe(); };
 const foeName = () => (A.riv ? A.riv.name : 'TRAINING TEAM');
 const fill = (t) => { const l = line(t); return [0, 1, 2, 3].map((i) => l[i] || null); };
 const say = (s) => { $('toast').style.zIndex = 40; toast(s); };
@@ -196,11 +201,11 @@ const W = { ren: 'sword', aka: 'sword', ryu: 'sword', kuro: 'scythe', taro: 'fis
 const NROW = { hit: 0, strong: 1, weak: 2, heal: 3, burn: 4, crit: 5 };
 let M;
 function fight() {
-  keep(); A.auto = false; screen();
+  fairFoe(); met(); keep(); A.auto = false; screen();
   ui.append(el(pic('round', 0, 'position:absolute;left:8px;top:4px;display:block').replace('<i ', '<i id="arR" ')), el(pic('queue', 0, 'position:absolute;left:214px;top:2px;display:block').replace('<i ', '<i id="arQ" ')), el('<div id="arD"></div>'), el('<div id="arBar" class="off"></div>'));
   const gu = button(892, 6, 60, 52, mi('flag'), 'grey', () => { if (!M || M.s.over) return; M.s.over = true; M.s.win = 1; M.quit = true; if (M.ask) M.ask(null); }); gu.dataset.b = 'quit'; gu.title = 'Give up';
   const nm = label(0, 66, 'VS ' + foeName(), '#ffb3b3'); nm.id = 'arVs'; nm.style.left = 'auto'; nm.style.right = '12px'; ui.append(el('<div id="arEnd"></div>'));
-  fairFoe(); const gw = [growOf(A.team), A.fm.g], s = R.start(A.team, A.foe, { grow: gw });
+  const gw = [growOf(A.team), A.fm.g], s = R.start(A.team, A.foe, { grow: gw });
   M = A.M = { s, t: 0, c: 0, fx: [], txt: [], num: [], pt: [], arrows: [], tw: [], waits: [], shake: 0, stop: 0, slow: 0, dim: 0, dimTo: 0, cheer: 0, word: null, cut: null, vs: null, timer: 0, act: 'attack', who: null, turn: -1, ask: null, vis: s.u.map((u) => ({ x: (u.side ? 480 + 60 + VIEW.E : -60 - VIEW.E) + (u.slot - 1.5) * 10, y: at(u)[1], z: 0, kx: 0, hp: u.hp, gh: u.hp, a: 'idle', at: u.id * -.23, flash: 0, ko: 0 })) };
   M.gw = gw; SHOP()?.begin(M, A.level); cv.onclick = tapScene; holds(); const me = M; deck(null); hud();
   play((dt) => { if (A.M !== me) return; step(dt); draw(); }); run(me).catch((e) => console.error(e));
@@ -431,7 +436,7 @@ function result() {
   const seat = [0, 0], rowY = (side, j) => 48 + (side * 4 + j) * 30 + side * 10;
   s.u.forEach((u) => { const y = rowY(u.side, seat[u.side]++), r = el(`<div class="row" style="top:${y}px"><span style="left:8px">${ei(HEROES[u.k].elem)}${HEROES[u.k].name}</span><span style="left:360px">${Math.round(u.dealt).toLocaleString()}</span><span style="left:444px;color:${u.healed ? '#8dff8a' : '#6a6398'}">${u.healed ? Math.round(u.healed).toLocaleString() : '-'}</span><span style="left:536px;color:${u.hp > 0 ? '#fff' : '#ff6b81'}">${u.hp > 0 ? Math.max(1, Math.round(u.hp / u.max * 100)) + '%' : 'K.O.'}</span></div>`); if (u === best) r.append(el(pic('mini', MINI.crown, 'position:absolute;left:106px;top:0')));
     r.append(el(`<div class="bar" style="left:134px;top:8px;height:12px;width:${Math.round(u.dealt / top * 106) * 2}px;background:${u.side ? '#f0505e' : '#4c9cf0'}"></div>`)); P.append(r); });
-  const b = (x, w, t, col, id, fn) => { button(x, 468, w, 60, t, col, fn, e).dataset.a = id; }; b(72, 180, 'REMATCH', 'green', 'again', fight); b(264, 212, mi('swap') + (rivals.list.length ? 'NEXT PLAYER' : 'NEW TEAM'), 'orange', 'new', () => { newFoe(); findPlayers(); fight(); }); b(488, 192, 'CHANGE TEAM', 'violet', 'team', setup); b(692, 196, mi('x') + 'EXIT ARENA', 'grey', 'exit', () => { sfx('tap'); close(); });
+  const b = (x, w, t, col, id, fn) => { button(x, 468, w, 60, t, col, fn, e).dataset.a = id; }; b(72, 300, mi('swap') + (rivals.list.length ? 'NEXT PLAYER' : 'NEW TEAM'), 'green', 'new', () => { newFoe(); findPlayers(); fight(); }); b(394, 236, 'CHANGE TEAM', 'violet', 'team', setup); b(652, 236, mi('x') + 'EXIT ARENA', 'grey', 'exit', () => { sfx('tap'); close(); });
   e.classList.add('show');
 }
 function open() {
