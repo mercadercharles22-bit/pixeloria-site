@@ -124,6 +124,7 @@
   const depositOrder = amount => call('deposit_order', { p_amount: amount });                       // { ok, id, from, treasury, mint, amount, memo, cluster, rpc, sent } · { no: 'why', min? }
   // the Solana node through the server (sol-node.sql): Solana's public node refuses calls from web pages. { result } · { error }
   const solNode = (method, params) => call('sol_node', { p_method: method, p_params: params });
+  const poolLive = () => call('pool_live');   // the REWARD POOL box, live totals for everyone (supabase/pool-live.sql)
   const depositCheck = (id, sig) => call('deposit_check', { p_id: id, p_sig: sig });                // { see: 'ok', roll, amount } · { see: 'wait' } · { see: 'failed' | 'other' | 'gone' | 'used' | 'none' }
   // the Budget, Starter and Warrior Packs (supabase/packs.sql). state = { budget: {...}, starter: {...}, warrior: {...} } each { on, price, stock, free, launched, mine, given, open, left, no, sig }
   const packState = () => call('pack_state');
@@ -169,5 +170,5 @@
     return data === true;
   }
 
-  window.PXCloud = { solNode, ready, hasSession, econStats, inviteList, betaClose, playerProfile, user, standardWallet, signIn, signOut, load, save, summon, arenaState, arenaStart, arenaFinish, arenaRivals, arenaBuy, itemsState, itemChest, itemTrash, itemWear, itemSell, itemMarket, itemBuy, goodsState, goodsMarket, goodsSell, goodsBack, goodsBuy, pioneerState, pioneerOrder, pioneerCheck, pioneerList, packState, packOrder, packCheck, packList, packGift, packGiftUndo, packGifts, username, setUsername, resetUsername, leaderboard, referralInfo, useReferral, claimReferral, testers, topPlayers, review, playerCount, isDev, withdrawState, withdraw, withdrawFee, depositOrder, depositCheck };
+  window.PXCloud = { solNode, poolLive, ready, hasSession, econStats, inviteList, betaClose, playerProfile, user, standardWallet, signIn, signOut, load, save, summon, arenaState, arenaStart, arenaFinish, arenaRivals, arenaBuy, itemsState, itemChest, itemTrash, itemWear, itemSell, itemMarket, itemBuy, goodsState, goodsMarket, goodsSell, goodsBack, goodsBuy, pioneerState, pioneerOrder, pioneerCheck, pioneerList, packState, packOrder, packCheck, packList, packGift, packGiftUndo, packGifts, username, setUsername, resetUsername, leaderboard, referralInfo, useReferral, claimReferral, testers, topPlayers, review, playerCount, isDev, withdrawState, withdraw, withdrawFee, depositOrder, depositCheck };
 })();

@@ -34,7 +34,7 @@ if(DEMO)try{const real=window.localStorage,P='pixeloria.demo:',mine=()=>{const L
   ls=new Proxy(box,{ownKeys:()=>mine(),getOwnPropertyDescriptor:(t,k)=>typeof k==='string'&&real.getItem(P+k)!==null?{configurable:true,enumerable:true,writable:true,value:real.getItem(P+k)}:undefined});
   Object.defineProperty(window,'localStorage',{configurable:true,enumerable:true,get:()=>ls});}catch(e){console.warn('demo storage',e);}
 </script>
-<script src="cloud.js?v=38c79872"></script>
+<script src="cloud.js?v=09fd9da3"></script>
 <meta property="og:type" content="website">
 <meta property="og:title" content="PIXELORIA — Pixel auto-battler">
 <meta property="og:description" content="Summon heroes, clear waves of monsters, climb three worlds and earn MAGIC FIRE. Free to play in your browser.">
@@ -439,6 +439,9 @@ b{font-weight:700}
 #mEco .dWs{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;margin:8px 0 2px}#mEco .dWs span{margin-right:4px;color:#cfc8ff}
 #mEco .dWs .btn{position:relative;box-sizing:border-box;height:36px;line-height:22px;padding:0 12px;min-width:120px;white-space:nowrap;font-size:15px}
 #mEco .ecw .dTx{margin:2px 0 4px;line-height:20px}#mEco .ecw .dTx em{font-style:normal;color:#ffd84a}
+#mEco .pk{display:grid;grid-template-columns:1fr 1fr;gap:2px 28px;margin:6px 10px 2px;line-height:22px;text-align:left}#mEco .pk div{display:flex;justify-content:space-between;gap:8px}#mEco .pk span{color:#cfc8ff}
+#mEco .eCh{margin:6px 0 2px}#mEco .eCh .btn{min-width:84px}#mEco #eAmt{margin:8px auto 2px}#mEco .ecw .w{margin-top:6px}
+#ePool .eh .lv{color:#7dff8a;font-size:13px;margin-left:6px;animation:lkGold 1s steps(2) infinite}#ePool .ft{color:#8f88c0;font-size:13px}
 #mEco .wdq{margin:2px 0 0;text-align:left;line-height:15px;font-size:13px;color:#8f88c0}
 .ecgd{padding:8px 12px;text-align:left;line-height:20px}
 .ecgd>div{margin-bottom:4px}
@@ -448,7 +451,7 @@ b{font-weight:700}
 .ecw{padding:16px 16px 18px;text-align:center;line-height:24px}
 .ecw .h{color:#ffb454;font-size:24px;line-height:32px}
 .ecw .n{font-size:24px;line-height:40px;color:#cfc8ff}.ecw .n b{color:#7dff8a}
-#dAmt{display:block;width:300px;height:48px;margin:12px auto 4px;box-sizing:border-box;font:inherit;font-size:24px;color:#ffd84a;text-align:center;background:#0d0919;border:3px solid #3b3477;outline:none}#dAmt:focus{border-color:#ffd84a}
+#dAmt,#eAmt{display:block;width:300px;height:48px;margin:12px auto 4px;box-sizing:border-box;font:inherit;font-size:24px;color:#ffd84a;text-align:center;background:#0d0919;border:3px solid #3b3477;outline:none}#dAmt:focus,#eAmt:focus{border-color:#ffd84a}
 .ecw .w{margin-top:10px;padding:8px 12px;background:#4a1226;box-shadow:0 0 0 2px #0e0716,inset 0 0 0 2px #e0354f;color:#ffd0d8}
 /* HOW TO PLAY video tutorial (art: tools/tut-art.mjs) */
 #tv{position:absolute;inset:0;z-index:30;display:none;background:#0d0608;overflow:hidden}#tv.show{display:block}
@@ -1901,7 +1904,7 @@ $('rankB').onclick=openRanks;
    moment (never in an Arena match, a summon, a chest opening, a Pioneer payment or a cloud save; a window or the Arena
    screen holds it back for 3 minutes at most), counts down 10 seconds, saves to the cloud and loads the new game.
    On localhost nothing happens unless ?updTest=1, which pretends a new version is out after 5 seconds. */
-const GAME_VER='7230dfd2e1fd';
+const GAME_VER='26b7999ec202';
 const RELOAD_ALL=1;   // raise this and publish to send every open game the newest page, even with nothing else changed
 const UPD={next:null,since:0,left:0,el:null,tries:+(sessionStorage.getItem('pixeloria.updTries')||0)};
 function updHard(){return !!((window.ArenaDraft?.A?.on&&ArenaDraft.A.M)||(typeof SUMC!=='undefined'&&SUMC.on)||$('itGot')||window.Pioneer?.coming||window.Packs?.coming||CLOUD.busy);}
@@ -2831,7 +2834,7 @@ async function wdSend(amt,fee){for(let i=0;i<50;i++){const r=await PXCloud.withd
 async function wdLoad(){if(!CLOUD.on||!window.PXCloud||!PXCloud.withdrawState)return;
   try{WD=await PXCloud.withdrawState();}catch(e){console.warn('withdraw state',e);return;}
   const d=depOn()&&!DEP.busy&&!DEP.watch&&(WD.deps||[]).find(d=>!d.paid&&d.sent&&!DEP.seen.has(d.id+':'+d.sent));if(d)depWatch(d.id,d.sent).then(()=>wdLoad());
-  if($('mEco').classList.contains('show')&&!ecoGuide&&!ecoAsk)renderEco();}
+  if($('mEco').classList.contains('show')&&!ecoGuide&&EP.pg!=='keep')renderEco();}
 // one withdrawal every 24 hours (withdraw-wait.sql): WD.next is when the next one may be asked for, null = now
 const wdWait=()=>{const t=WD&&WD.next?Date.parse(WD.next)-Date.now():0;return t>0?t:0;};
 async function wdAsk(amt){if(wdBusy)return;if(wdWait()){toast('⏳ One withdrawal every 24 hours: the next one in '+leftStr(wdWait()));sfx('no');return;}amt=Math.floor(Math.min(amt,wdCan()));
@@ -2894,17 +2897,56 @@ function depPage(){const W=SolPay.tokenWallets(WD.cluster),last=(()=>{try{return
   $('dNo').onclick=()=>{DEP.on=false;DEP.msg='';sfx('tap');renderEco();};
   $('dGo').onclick=()=>{if(!busy&&W.length)depGo();};
   for(const b of document.querySelectorAll('#ecoBody .dW'))b.onclick=()=>{DEP.amt=Math.floor(+($('dAmt')?.value||0));DEP.wallet=W[+b.dataset.i];sfx('tap');renderEco();};}
-function openEco(){ecoGuide=false;ecoAsk=0;DEP.on=false;DEP.msg='';renderEco();$('mEco').classList.add('show');wdLoad();}
+// WITHDRAW and KEEP IN GAME open a page of their own: how much is there, quick picks (25%, 50%, 75%, MAX) or a typed amount
+const EP={pg:'',amt:0};
+const epChips=max=>`<div class="dWs eCh">${[[.25,'25%'],[.5,'50%'],[.75,'75%'],[1,'MAX']].map(([p,l])=>{const v=Math.floor(max*p);return `<button class="btn ol" data-v="${v}" style="background:${EP.amt>0&&EP.amt===v?'#3fbf5a':'#4a4568'}">${l}</button>`;}).join('')}</div>`;
+function epWire(max,txt,lbl,ok,col){$('eBk').onclick=()=>{EP.pg='';EP.amt=0;sfx('tap');renderEco();};
+  const i=$('eAmt'),set=v=>{EP.amt=Math.max(0,Math.min(max,Math.floor(v)||0));if($('eGet'))$('eGet').innerHTML=txt(EP.amt);const g=$('eGo');if(g&&ok){g.innerHTML=lbl(EP.amt);g.style.background=ok(EP.amt)?col:'#4a4568';}
+    for(const b of document.querySelectorAll('#ecoBody .eCh .btn'))b.style.background=EP.amt>0&&+b.dataset.v===EP.amt?'#3fbf5a':'#4a4568';};
+  if(i){i.oninput=()=>set(+i.value);i.onchange=()=>{i.value=EP.amt||'';};}
+  for(const b of document.querySelectorAll('#ecoBody .eCh .btn'))b.onclick=()=>{sfx('tap');set(+b.dataset.v);if(i)i.value=EP.amt||'';};}
+function wdPage(){const E=S.eco,can=wdCan(),wait=wdWait(),pay=a=>fmtT(a-Math.round(a*WD.fee));if(EP.amt>can)EP.amt=can;
+  const txt=a=>a?'You get <em>'+pay(a)+' $MAGIC</em> in your wallet':'Pick how much · at least '+fmtT(WD.min),lbl=a=>'WITHDRAW'+(a?' '+fmtT(a):''),ok=a=>!wait&&a>=WD.min;
+  $('ecoBody').innerHTML=ic(`<div class="ecw inset ol"><div class="h">💸 WITHDRAW $MAGIC</div>
+     <div class="pk"><div><span>Can withdraw now</span><b style="color:#7dff8a">${fmtT(can)}</b></div><div><span>Opens at 00:00 UTC</span><b style="color:#ffd84a">${fmtT(Math.max(0,Math.min(WD.hold||0,E.free)))}</b></div>
+      <div><span>Left today</span><b>${fmtT(WD.left)}</b></div><div><span>Fee</span><b>${Math.round(WD.fee*100)}%${WD.fee_free||!(WD.sol_fee>0)?'':' + '+WD.sol_fee+' SOL'}</b></div></div>
+     ${wait?`<div class="w">One withdrawal every 24 hours · the next one in ${leftStr(wait)}</div>`:`<input id="eAmt" type="number" inputmode="numeric" min="0" step="1" value="${EP.amt||''}" placeholder="How much?" aria-label="How much to withdraw">${epChips(can)}
+     <div class="dTx" id="eGet">${txt(EP.amt)}</div>`}</div>
+    <div class="ecr"><button class="btn ol" style="background:${ok(EP.amt)?'#3fbf5a':'#4a4568'}" id="eGo">${wait?'NEXT IN '+leftStr(wait):lbl(EP.amt)}</button><button class="btn ol" style="background:#3d86e8" id="eBk">◀ BACK</button></div>
+    ${wdList()}`);
+  epWire(can,txt,lbl,wait?null:ok,'#3fbf5a');
+  $('eGo').onclick=()=>{if(!ok(EP.amt)){toast(wait?'⏳ The next withdrawal in '+leftStr(wait):can<WD.min?(WD.left<WD.min?WD_NO.limit:WD_NO.hold):'Withdraw at least '+fmtT(WD.min)+' ⚡');sfx('no');return;}wdAsk(EP.amt);};}
+function keepPage(){const C=ECO_CFG,k=Math.floor(ecoKeepable()),plus=a=>a+Math.floor(a*C.compound);if(EP.amt>k)EP.amt=k;
+  const txt=a=>a?fmtT(a)+' becomes <em>'+fmtT(plus(a))+' ⚡</em>':'Pick how much to keep',lbl=a=>'KEEP'+(a?' '+fmtT(a):''),ok=a=>a>=1;
+  $('ecoBody').innerHTML=ic(`<div class="ecw inset ol"><div class="h">🔒 KEEP IN GAME +10%</div>
+     <div class="pk"><div><span>Can be kept</span><b style="color:#c7a4ff">${fmtT(k)}</b></div><div><span>Bonus</span><b style="color:#7dff8a">+10%</b></div></div>
+     <input id="eAmt" type="number" inputmode="numeric" min="0" step="1" value="${EP.amt||''}" placeholder="How much?" aria-label="How much to keep">${epChips(k)}
+     <div class="dTx" id="eGet">${txt(EP.amt)}</div>
+     <div class="w">Kept MAGIC FIRE can NEVER be withdrawn. No undo.</div></div>
+    <div class="ecr"><button class="btn ol" style="background:${ok(EP.amt)?'#9945ff':'#4a4568'}" id="eGo">${lbl(EP.amt)}</button><button class="btn ol" style="background:#3d86e8" id="eBk">◀ BACK</button></div>`);
+  epWire(k,txt,lbl,ok,'#9945ff');
+  $('eGo').onclick=()=>{if(!ok(EP.amt)){toast('Pick how much to keep');sfx('no');return;}const n=EP.amt;EP.pg='';EP.amt=0;ecoCompound(n);renderEco();};}
+// the REWARD POOL box, live from the server for everyone (pool-live.sql): read every 10 seconds while the window is open
+const POOL={d:null,t:0,tm:0,busy:false};
+function poolBox(){const P=POOL.d,n=x=>fmtT(Math.floor(+x||0));
+  return `<div class="eh">🏦 REWARD POOL<span class="lv">● LIVE</span></div>
+    ${P.treasury!=null?`<div>Treasury <b style="color:#ffd84a">${n(P.treasury)} $MAGIC</b></div>`:''}
+    <div>Players today <b>${n(P.players)}</b></div>
+    <div>Earned today <b style="color:#ff8a8a">${n(P.earned)}</b></div>
+    <div>Spent in the game <b style="color:#7dff8a">${n(P.spent)}</b></div>
+    <div>Deposited today <b style="color:#9fe7ff">${n(P.deposited)}</b></div>
+    <div>Sent to wallets <b style="color:#9fe7ff">${n(P.sent)}</b></div>
+    <div class="sep ft">All players · new day in ${leftStr(Math.max(0,Date.parse(P.reset)-Date.now()))}</div>`;}
+async function poolLoad(){if(!window.PXCloud||!PXCloud.poolLive||POOL.busy||DEMO)return;POOL.busy=true;
+  try{const d=await PXCloud.poolLive();if(d&&d.at){POOL.d=d;POOL.t=Date.now();}}catch(e){console.warn('pool',e);}POOL.busy=false;
+  const b=$('ePool');if(b&&POOL.d)b.innerHTML=ic(poolBox());}
+function openEco(){ecoGuide=false;ecoAsk=0;EP.pg='';EP.amt=0;DEP.on=false;DEP.msg='';renderEco();$('mEco').classList.add('show');wdLoad();
+  poolLoad();clearInterval(POOL.tm);POOL.tm=setInterval(()=>{if(!$('mEco').classList.contains('show')){clearInterval(POOL.tm);return;}poolLoad();},10000);}
 function renderEco(){const E=S.eco,T=E.T,C=ECO_CFG,pool=poolFor(E.day),rw=ecoRunway(),wNow=Math.ceil(Math.floor(E.free)*C.unlockNow);
   const bl=(premOn()?'<div style="color:#ffd84a"><span>👑 PREMIUM +10% ⚡</span><span>'+leftStr(E.premUntil-Date.now())+'</span></div>':'')+(passOn('bless')?'<div style="color:#ffb3d1"><span>🧧 BLESSED</span><span>'+leftStr(untilOf('bless')-Date.now())+'</span></div>':'');
-  if(ecoAsk){ // what is kept can never be withdrawn: say so and ask first. CANCEL sits where KEEP IN GAME was, so a double tap can't confirm
-    $('ecoBody').innerHTML=ic(`<div class="ecw inset ol"><div class="h">⚠ KEEP IT IN THE GAME?</div>
-     <div class="n"><span>${fmtT(ecoAsk)}</span> &gt; <b>${fmtT(ecoAsk+Math.floor(ecoAsk*C.compound))} ⚡</b></div>
-     <div>You get +10% and can spend it right away.</div>
-     <div class="w">What you keep can NEVER be withdrawn,<br>and this can't be undone.</div></div>
-     <div class="ecr"><button class="btn ol" style="background:#9945ff" id="eYes">YES, KEEP IT</button><button class="btn ol" style="background:#3d86e8" id="eNo">◀ CANCEL</button></div>`);
-    $('eNo').onclick=()=>{ecoAsk=0;sfx('tap');renderEco();};$('eYes').onclick=()=>{const n=ecoAsk;ecoAsk=0;ecoCompound(n);renderEco();};return;}
   if(DEP.on&&depOn()){depPage();return;}
+  if(EP.pg==='wd'&&wdOn()){wdPage();return;}
+  if(EP.pg==='keep'){keepPage();return;}
   if(ecoGuide){ // the simple "how it works" page
     $('ecoBody').innerHTML=`<div class="ecgd inset ol">
      <div>🎮 <b>1. PLAY.</b> Enemies and waves drop ⚡ MAGIC FIRE. No daily limit.</div>
@@ -2921,7 +2963,7 @@ function renderEco(){const E=S.eco,T=E.T,C=ECO_CFG,pool=poolFor(E.day),rw=ecoRun
    <div class="ecb inset ol"><div class="eh">⚡ MY MAGIC FIRE</div>
     <div>Ready to use <b style="color:#7dff8a">${fmtT(ecoBal())}</b></div>
     <div>Earned <b style="color:#ffd84a">${fmtT(E.free)}</b></div>
-    <div>From play · can be kept <b style="color:#c7a4ff">${fmtT(ecoKeepable())}</b></div>
+    <div>Can be kept <b style="color:#c7a4ff">${fmtT(ecoKeepable())}</b></div>
     ${E.mkt>=1?`<div>Market · in ${mkLeft(ecoMktNext()-Date.now())} <b style="color:#ffd84a">${fmtT(E.mkt)}</b></div>`:''}
     <div>Game-only MAGIC FIRE <b style="color:#c7a4ff">${fmtT(E.game)}</b></div>
     ${E.dep>=1?`<div>Put in from my wallet <b style="color:#9fe7ff">${fmtT(E.dep)}</b></div>`:''}
@@ -2931,7 +2973,7 @@ function renderEco(){const E=S.eco,T=E.T,C=ECO_CFG,pool=poolFor(E.day),rw=ecoRun
     <div class="sep">Earned today <b>${fmtT(E.today)}</b></div>
     ${E.last?`<div style="color:#aaa">Yesterday you earned <b>${fmtT(E.last.me)}</b></div>`:''}
     ${bl}</div>
-   <div class="ecb inset ol"><div class="eh">🏦 REWARD POOL · DAY ${E.day+1}</div>
+   <div class="ecb inset ol" id="ePool">${POOL.d?poolBox():`<div class="eh">🏦 REWARD POOL · DAY ${E.day+1}</div>
     <div>Pool gives out today <b>${fmtT(pool)}</b></div>
     <div>Pool has <b style="color:#ffd84a">${fmtT(T.bal)}</b></div>
     <div>Given out so far <b style="color:#ff8a8a">${fmtT(T.out)}</b></div>
@@ -2939,21 +2981,20 @@ function renderEco(){const E=S.eco,T=E.T,C=ECO_CFG,pool=poolFor(E.day),rw=ecoRun
     ${T.mfee?`<div>Came back (market) <b style="color:#7dff8a">${fmtT(T.mfee)}</b></div>`:''}
     <div>Came back (spending) <b style="color:#7dff8a">${fmtT(T.sink)}</b></div>
     ${BETA?'<div class="sep">Refills <b style="color:#7dff8a">EVERY DAY</b></div>':`<div class="sep">Part that comes back <b>${Math.round(rw.ratio*100)}%</b></div>
-    <div>Pool lasts about <b style="color:${rw.days<60?'#ff6b6b':'#7dff8a'}">${rw.days===Infinity?'10+ years':rw.days+' days'}</b></div>`}</div>
+    <div>Pool lasts about <b style="color:${rw.days<60?'#ff6b6b':'#7dff8a'}">${rw.days===Infinity?'10+ years':rw.days+' days'}</b></div>`}`}</div>
   </div>
   <div class="ecr">
-   ${wdOn()&&wdWait()?`<button class="btn ol" style="background:#4a4568" id="eWd">WITHDRAW<br><small>next one in ${leftStr(wdWait())}</small></button>`:wdOn()?(a=>`<button class="btn ol" style="background:#3fbf5a" id="eWd">WITHDRAW ${fmtT(a)}<br><small>${WD.now<1?fmtT(Math.ceil(a*WD.now))+' now · '+fmtT(a-Math.ceil(a*WD.now))+' at 00:00 UTC':WD.hold>0?fmtT(Math.min(WD.hold,E.free))+' more at 00:00 UTC':'max '+fmtT(WD.left)+' a day'}</small></button>`)(wdCan()):`<button class="btn ol" style="background:${BETA?'#4a4568':'#3fbf5a'}" id="eWd">${BETA?'WITHDRAW<br><small>off for now</small>':`WITHDRAW ${fmtT(E.free)}<br><small>${fmtT(wNow)} now · ${fmtT(Math.floor(E.free)-wNow)} tomorrow · 5% fee</small>`}</button>`}
-   <button class="btn ol" style="background:#9945ff" id="eCp">KEEP IN GAME +10%<br><small>${fmtT(ecoKeepable())} > ${fmtT(Math.floor(ecoKeepable()*(1+C.compound)))}</small></button>
-   ${depOn()?`<button class="btn ol" style="background:#3d86e8" id="eDep">🪙 DEPOSIT $MAGIC<br><small>wallet to game${WD.cluster==='mainnet'?'':' · '+WD.cluster.toUpperCase()}</small></button>`:''}
+   <button class="btn ol" style="background:${(wdOn()&&!wdWait())||(!BETA&&!wdOn())?'#3fbf5a':'#4a4568'}" id="eWd">💸 WITHDRAW<br><small>${wdOn()?(wdWait()?'next in '+leftStr(wdWait()):'up to '+fmtT(wdCan())):BETA?'off for now':'up to '+fmtT(E.free)}</small></button>
+   <button class="btn ol" style="background:#9945ff" id="eCp">🔒 KEEP IN GAME<br><small>+10% · up to ${fmtT(ecoKeepable())}</small></button>
+   ${depOn()?`<button class="btn ol" style="background:#3d86e8" id="eDep">🪙 DEPOSIT<br><small>$MAGIC to the game${WD.cluster==='mainnet'?'':' · '+WD.cluster.toUpperCase()}</small></button>`:''}
   </div>
-  ${wdList()}
   <div class="ecs"><div class="ecn ol"><span style="color:#ffb454">⚠ KEPT MAGIC FIRE CAN'T BE WITHDRAWN.</span>${wdOn()?`<br>One withdrawal every 24 hours · fee ${Math.round(WD.fee*100)}%${WD.fee_free||!(WD.sol_fee>0)?'':' + '+WD.sol_fee+' SOL'}${WD.cluster==='mainnet'?'':' · '+WD.cluster.toUpperCase()}`:''}</div>
    <button class="btn ol" id="eHow" style="position:relative;background:#3d86e8;height:44px;width:220px">❓ HOW IT WORKS</button></div>`;
   $('ecoBody').innerHTML=ic($('ecoBody').innerHTML);
   $('eHow').onclick=()=>{ecoGuide=true;renderEco();};
-  $('eWd').onclick=()=>{if(ecoWithdraw(E.free))renderEco();};
+  $('eWd').onclick=()=>{if(wdOn()){EP.pg='wd';EP.amt=0;sfx('tap');renderEco();}else if(ecoWithdraw(E.free))renderEco();};
   if($('eDep'))$('eDep').onclick=()=>{DEP.on=true;DEP.msg='';sfx('tap');renderEco();};
-  $('eCp').onclick=()=>{if(ecoKeepable()<1){ecoCompound();return;}ecoAsk=ecoKeepable();sfx('tap');renderEco();};
+  $('eCp').onclick=()=>{if(ecoKeepable()<1){ecoCompound();return;}EP.pg='keep';EP.amt=0;sfx('tap');renderEco();};
 }
 
 /* =================== HOW TO PLAY · the video tutorial =================== */
