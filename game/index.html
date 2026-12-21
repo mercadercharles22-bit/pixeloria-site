@@ -34,7 +34,7 @@ if(DEMO)try{const real=window.localStorage,P='pixeloria.demo:',mine=()=>{const L
   ls=new Proxy(box,{ownKeys:()=>mine(),getOwnPropertyDescriptor:(t,k)=>typeof k==='string'&&real.getItem(P+k)!==null?{configurable:true,enumerable:true,writable:true,value:real.getItem(P+k)}:undefined});
   Object.defineProperty(window,'localStorage',{configurable:true,enumerable:true,get:()=>ls});}catch(e){console.warn('demo storage',e);}
 </script>
-<script src="cloud.js?v=0717cdf4"></script>
+<script src="cloud.js?v=dfe2040a"></script>
 <meta property="og:type" content="website">
 <meta property="og:title" content="PIXELORIA — Pixel auto-battler">
 <meta property="og:description" content="Summon heroes, clear waves of monsters, climb three worlds and earn MAGIC FIRE. Free to play in your browser.">
@@ -956,7 +956,7 @@ const SHARD_CFG={asc:[1,2,3,4,5], // shards for ASCEND 1, 2, 3, 4, 5 (15 in all)
 // Every SORA paid out comes from the treasury, so each player has a daily earning limit sized from the day's
 // pool. The treasury gets back everything players spend in the game (withdrawals have no % fee since 2026-12-21).
 // Prices and drops follow the pool ("scale"): when the pool shrinks, both shrink together, so play feels the same.
-// BETA: nothing is on a blockchain, withdrawing is off. Premium is the PREMIUM PASS (0.5 SOL) and the market needs the MERCHANT PASS (0.1 SOL): look/packs.js.
+// BETA: nothing is on a blockchain, withdrawing is off. Premium is the PREMIUM PASS (0.5 SOL) and the market takes 0.003 SOL for each sale and purchase: look/goods.js.
 const BETA=true;
 const ECO_CFG={
   supply:1e9,             // pump.fun supply
@@ -1911,7 +1911,7 @@ $('rankB').onclick=openRanks;
    moment (never in an Arena match, a summon, a chest opening, a Pioneer payment or a cloud save; a window or the Arena
    screen holds it back for 3 minutes at most), counts down 10 seconds, saves to the cloud and loads the new game.
    On localhost nothing happens unless ?updTest=1, which pretends a new version is out after 5 seconds. */
-const GAME_VER='654bc6db816f';
+const GAME_VER='0fed9b0dbcad';
 const RELOAD_ALL=1;   // raise this and publish to send every open game the newest page, even with nothing else changed
 const UPD={next:null,since:0,left:0,el:null,tries:+(sessionStorage.getItem('pixeloria.updTries')||0)};
 function updHard(){return !!((window.ArenaDraft?.A?.on&&ArenaDraft.A.M)||(typeof SUMC!=='undefined'&&SUMC.on)||$('itGot')||window.Pioneer?.coming||window.Packs?.coming||CLOUD.busy);}
@@ -2078,7 +2078,7 @@ function takeRoll(q,quiet){if(q.id<=(S.sid||0))return [];
     if(g.pack){S.eco.premUntil=Math.max(Date.now(),S.eco.premUntil||0)+g.prem*864e5;S.eco.farmUntil=Math.max(Date.now(),S.eco.farmUntil||0)+g.farm*864e5;if(S.speed===1)S.speed=2;S.auto=true;passCheck();hudLabels();passTimers();window.PxItems?.soon();} // the Pioneer Pack, on launch day (supabase/pioneer.sql). Its 10 summons come as a roll of their own
     if(g.kit){if(g.farm)S.eco.farmUntil=Math.max(Date.now(),S.eco.farmUntil||0)+g.farm*864e5;if(g.bless)S.eco.blessUntil=Math.max(Date.now(),S.eco.blessUntil||0)+g.bless*864e5;if(g.auto){S.eco.autoUntil=Math.max(Date.now(),S.eco.autoUntil||0)+g.auto*864e5;S.auto=true;}if(g.prem){S.eco.premUntil=Math.max(Date.now(),S.eco.premUntil||0)+g.prem*864e5;if(S.speed===1)S.speed=2;S.auto=true;}passCheck();hudLabels();passTimers();} // a Budget, Starter or Warrior Pack, on launch day (supabase/packs.sql): Shards, OFFLINE FARM, SHRINE BLESSING, AUTO SKILL and PREMIUM days; its summons are a roll of their own
     if(g.pass==='farm'){S.eco.farmUntil=Math.max(Date.now(),S.eco.farmUntil||0)+g.farm*864e5;passTimers();if(quiet!==true){toast('🎁 A gift from PIXELORIA: ⏳ OFFLINE FARM for '+g.farm+(g.farm>1?' days':' day'));sfx('star');}} // a pass given by a developer (pass-gift.sql)
-    if(g.pass==='merchant'){window.Packs?.refresh();if(quiet!==true){toast('🎁 A gift from PIXELORIA: the MERCHANT PASS! The MARKET is open for you');sfx('star');}}
+    if(g.pass==='merchant'){window.Packs?.refresh();if(quiet!==true){toast('🎁 A gift from PIXELORIA: the MERCHANT PASS');sfx('star');}}
     if(g.buy){ecoTake(q.cost);S.eco.T.bal+=Math.ceil(q.cost*.1);} // an item from another player: the price, 10% of it is the market's fee
     if(g.take)mkTake(g.take); // a hero or Shards that went on sale in the market
     if(g.give){if(q.cost>0){ecoTake(q.cost);S.eco.T.bal+=Math.ceil(q.cost*.1);}if(g.give.t==='shard')S.shard+=g.give.n;else mkGive(g.give);if(!quiet)toast('🏪 From the market: '+mkName(g.give));} // bought, or taken back
@@ -2328,7 +2328,7 @@ const SHOP=[
 // Heroes and 🔷 Shards trade for ⚡ MAGIC FIRE between players. CLOSED until the official launch (MKT.open): there are no
 // other traders yet, so MK.board is empty. Before opening it, the server has to keep the listings and the sales.
 // Money between players never comes out of the Game Bank: only the 10% fee goes to it. What you buy is TRADE LOCKED for 24 h.
-const MKT={open:false,merchantSol:.1, // the MERCHANT PASS, one-time 0.1 SOL (look/packs.js, supabase/packs.sql): only merchants can use the market
+const MKT={open:false,merchantSol:.1, // the MERCHANT PASS, one-time 0.1 SOL (look/packs.js, supabase/packs.sql): not sold any more
   fee:.10,lock:864e5,life:864e5,saleLock:864e5, // fee: 10% of every sale goes straight to the treasury (Game Bank) · saleLock: sale money can be taken out 24 h after the sale
   base:{R:60000,E:150000,L:420000,M:1400000}, // LV1 ★0 value, about 1/5 of the summons it takes to pull that rarity: summon then sell always loses
   shard:90000,        // what one 🔷 Shard goes for (the shop sells them at 100,000)
@@ -3545,11 +3545,11 @@ POOL ${fmtT(e.T.bal)}`;}
 <script src="look/farm-time.js?v=b1b97b27"></script>
 <script src="look/item-data.js?v=911de6c8"></script>
 <script src="look/item-win.js?v=1ddb4180"></script>
-<script src="look/goods.js?v=c18a2bb2"></script>
-<script src="look/items.js?v=37634066"></script>
+<script src="look/goods.js?v=5060252f"></script>
+<script src="look/items.js?v=b7565283"></script>
 <script src="look/sol-pay.js?v=c648ec0a"></script>
 <script src="look/pioneer.js?v=d603ca74"></script>
-<script src="look/packs.js?v=eedc6ee7"></script>
+<script src="look/packs.js?v=8253fc92"></script>
 <script src="look/hud.js?v=05449f5f"></script>
 </body>
 </html>

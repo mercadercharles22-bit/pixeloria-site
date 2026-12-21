@@ -1,7 +1,7 @@
 // PIXELORIA — the HERO PACKS: BUDGET PACK (0.25 SOL: 4 summons, 1 day of SHRINE BLESSING, 1 day of AUTO SKILL), STARTER PACK (0.5 SOL: 10 summons, 2 Shards, 3 days of OFFLINE FARM) and WARRIOR PACK (1 SOL: 10 summons with a LEGENDARY
 // in them, 3 Shards, 3 days of OFFLINE FARM, 7 days of PREMIUM). Sold during the beta, handed over by themselves on launch day. A wallet may buy each as often
 // as it likes, until they are gone (supabase/packs.sql). The PREMIUM PASS (0.5 SOL, 7 days) is bought the same way, from its own card (premCard in index.html):
-// it has no card here and no stock to speak of. So is the MERCHANT PASS (0.1 SOL, once): only a merchant may enter the MARKETPLACE (look/items.js asks
+// it has no card here and no stock to speak of. The MERCHANT PASS is not sold any more: the MARKETPLACE is open to all, with a SOL fee (look/goods.js). It worked like this (look/items.js asked
 // Packs.merchant, the server asks private.is_merchant); it counts as soon as it is paid, also before the launch. Works like the Pioneer Pack (pioneer.js), whose look and payment it shares:
 //   the player's wallet sends the SOL straight to the treasury (look/sol-pay.js); the server finds the payment on the blockchain and only then says "paid".
 // Where players see it: a little ad on the battle screen, a big ad once a day, the HERO PACKS shelf in the SHOP. Modes are the Arena Shop's

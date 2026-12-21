@@ -80,8 +80,6 @@ css.textContent = `
 .chB{grid-column:1/-1;position:relative;height:240px;box-sizing:border-box;text-align:left}.chB>.in{position:absolute;inset:0;overflow:hidden;background:radial-gradient(circle at 17% 52%,#e0912c99 0,#8a2c3c88 20%,transparent 42%),linear-gradient(#3a1430,#1b0d2c)}.chB .pic{display:inline-block;font-style:normal;image-rendering:pixelated}.chB .ch{position:absolute;left:4px;top:6px;width:224px;height:200px;cursor:pointer}.chB .ch:hover{filter:brightness(1.1)}.chB .ti{position:absolute;left:238px;top:8px;color:#ffd84a;font-family:'Press Start 2P',monospace;font-size:16px;line-height:20px}.chB .tx{position:absolute;left:238px;top:32px;right:4px;line-height:19px;color:#e0d8f0;white-space:nowrap;letter-spacing:-1px}.chB .od{position:absolute;left:238px;right:14px;top:76px;line-height:18px;display:flex;justify-content:space-between;text-align:center}.chB .ro{position:absolute;left:238px;right:8px;display:flex;gap:6px}.chB .ro .btn{position:relative;flex:1 1 0;min-width:0;padding:0 0 4px;height:50px;line-height:18px;white-space:nowrap}.chB .ro .btn.dim{background:#5a5474!important}
 @keyframes itShine{from{background-position-x:var(--a)}to{background-position-x:var(--b)}}
 .gr{font-weight:normal}.grS{color:#ff86f0}.grA{color:#ffd84a}.grB{color:#7dff8a}.grC{color:#7cc0ff}#itS .c .gr{position:absolute;right:8px;top:4px;line-height:20px}
-.mkGate{display:flex;flex-direction:column;align-items:center;text-align:center;padding:26px 16px 22px;margin:6px 2px;background:linear-gradient(#4a3410,#1a1238 62%);box-shadow:0 0 0 2px #0e0716,inset 0 0 0 2px #ffc93c;color:#e8e2ff;line-height:22px}.mkGate .gi{position:relative;width:96px;height:96px}.mkGate .gi img{width:96px;height:96px;image-rendering:pixelated}.mkGate .gi .lk{position:absolute;right:-16px;bottom:-8px;width:48px;height:48px}
-.mkGate h3{margin:18px 0 10px;font:normal 24px/30px 'Press Start 2P',monospace;color:#ffd84a}.mkGate p{margin:0 0 4px}.mkGate p b{color:#ffd84a;font-weight:normal}.mkGate .d,.mkGate small{color:#a59dd2;font-size:inherit}.mkGate .btn{position:relative;height:56px;padding:0 20px 4px;margin:18px 0 12px;background:#9945ff}.mkGate .btn img{width:24px;height:24px;image-rendering:pixelated;vertical-align:middle;margin-right:8px}
 #mMkt.its{z-index:26}#mMkB.its{z-index:27}body.itMk #toast{z-index:40}
 .its .mc.r-C,.its .mkPrev.r-C{border-image-source:url(${DIR}i-card.png)}.its .mc.r-C{animation:itC 1.6s steps(2) infinite}@keyframes itC{50%{filter:drop-shadow(0 0 8px #d8b0ff)}}
 .its .r-C .mcArt{background:radial-gradient(circle at 50% 60%,#8a6ae0aa,#1a1040 74%)}.its .mcArt::before,.its .mcArt::after{display:none!important}
@@ -203,7 +201,7 @@ function binPanel(L) {
   put(`<div class="mid wrap" style="left:708px;width:232px;top:226px;color:#9fe7ff">EACH ONE HAS A ${X.TRASH * 100}% CHANCE TO LEAVE <span style="white-space:nowrap">${lucky}</span></div>`);
   const all = (r, x) => { const K = L.filter((i) => BY[i.k].rar === r && canBin(i)).slice(0, X.BAG), on = K.length && K.every((i) => bin.has(i.id)), b = button(x, 296, 118, 44, on ? 'NO ' + IR[r].n : 'ALL ' + IR[r].n, on ? 'gold' : 'grey', () => { K.forEach((i) => (on ? bin.delete(i.id) : bin.add(i.id))); ask = false; sfx('tap'); render(); }, box); b.id = 'itAll' + r; if (!K.length || busy) b.disabled = true; }; all('R', 704); all('E', 826);
   mid(700, 248, 362, n ? n + (n > 1 ? ' ITEMS MARKED' : ' ITEM MARKED') : 'NOTHING MARKED YET', n ? '#fff' : '#8f88c0'); if (top) mid(700, 248, 386, top + ' OF THEM LEGEND OR BETTER!', '#ff9aa8');
-  act(416, busy ? 'ONE MOMENT...' : !n ? 'THROW AWAY' : ask === 'bin' ? 'SURE? TAP AGAIN' : 'THROW AWAY ' + n, n ? 'orange' : 'grey', () => { if (ask !== 'bin') { ask = 'bin'; sfx('tap'); return render(); } trash(marked); }, !n, 'itBinGo');
+  act(416, busy ? G.note || 'ONE MOMENT...' : !n ? 'THROW AWAY' : ask === 'bin' ? 'SURE? TAP AGAIN' : 'THROW AWAY ' + n, n ? 'orange' : 'grey', () => { if (ask !== 'bin') { ask = 'bin'; sfx('tap'); return render(); } trash(marked); }, !n, 'itBinGo');
   act(468, 'KEEP THEM', 'violet', tap(() => { bin = null; }), 0, 'itBinNo');
 }
 async function trash(L) {
@@ -227,7 +225,7 @@ function sell(i, q) {
 /* ---------- CHEST ---------- */
 // 1, 5 or 10 at once, for MAGIC FIRE or for Medals
 const CH = X.CHEST, medals = () => SH.st.medals, MANY = [1, 5, 10], cost = (n, p) => n * (p === 'token' ? X.CHEST_T : CH), has = (p) => (p === 'token' ? ecoBal() : medals()), coin = (p) => (p === 'token' ? sg('token') : medal());
-const shut2 = () => (mode() === 'out' ? (WALLET ? 'NOT CONNECTED' : 'SIGN IN FIRST') : busy ? 'ONE MOMENT...' : !known || !SH.known ? 'LOADING...' : '');
+const shut2 = () => (mode() === 'out' ? (WALLET ? 'NOT CONNECTED' : 'SIGN IN FIRST') : busy ? G.note || 'ONE MOMENT...' : !known || !SH.known ? 'LOADING...' : '');
 // the closed chest, with a light that runs over it now and then
 function alive(c) { let f = 0; const beat = () => { if (!c.isConnected) return; f++; const n = f % 26; c.firstElementChild.style.backgroundPositionX = -224 * (n < 23 ? 0 : n - 22) + 'px'; setTimeout(beat, 110); }; setTimeout(beat, 110); return c; }
 function chest() {
@@ -350,7 +348,7 @@ function side(L) {
     add('<div class="h16">THROW AWAY</div>'); add('<div class="w">TAP THE ITEMS YOU DO NOT NEED. THEY ARE GONE FOR GOOD.</div>'); add(`<div class="w" style="color:#9fe7ff">EACH ONE HAS A ${X.TRASH * 100}% CHANCE TO LEAVE ${lucky}</div>`);
     add(`<div class="l" style="margin-top:6px;color:${n ? '#fff' : '#8f88c0'}">${n ? n + (n > 1 ? ' ITEMS MARKED' : ' ITEM MARKED') : 'NOTHING MARKED YET'}</div>`); if (good) add(`<div class="l" style="color:#ff9aa8">${good} OF THEM LEGEND OR BETTER!</div>`);
     for (const r of ['R', 'E']) { const K = L.filter((q) => BY[q.k].rar === r && canBin(q)).slice(0, X.BAG), on = K.length && K.every((q) => V.bin.has(q.id)), e = b((on ? 'NO ' : 'ALL ') + IR[r].n, on ? '#c8862a' : '#565070', doInv(() => K.forEach((q) => (on ? V.bin.delete(q.id) : V.bin.add(q.id)))), 'ivAll' + r, 1); if (!K.length) e.disabled = true; } LOOK.snug(ac.children);
-    const go = b(busy ? 'ONE MOMENT...' : V.sure ? 'SURE? TAP AGAIN' : 'THROW AWAY' + (n ? ' ' + n : ''), n ? '#c8324e' : '#565070', async () => { if (!V.sure) { V.sure = true; sfx('tap'); return drawInv(); } V.sure = false; await trash(M); if (V && !M.some((q) => items.includes(q))) { V.how = ''; drawInv(); } }, 'ivBinGo'); if (!n) go.disabled = true;
+    const go = b(busy ? G.note || 'ONE MOMENT...' : V.sure ? 'SURE? TAP AGAIN' : 'THROW AWAY' + (n ? ' ' + n : ''), n ? '#c8324e' : '#565070', async () => { if (!V.sure) { V.sure = true; sfx('tap'); return drawInv(); } V.sure = false; await trash(M); if (V && !M.some((q) => items.includes(q))) { V.how = ''; drawInv(); } }, 'ivBinGo'); if (!n) go.disabled = true;
     b('KEEP THEM', '#4a3fa6', doInv(() => { V.how = ''; V.bin.clear(); }), 'ivBinNo'); d.append(ac); return;
   }
   if (!i) return void add(`<div class="w" style="margin-top:160px;color:#8f88c0">${known ? 'NO ITEM CHOSEN' : ''}</div>`);
@@ -366,7 +364,7 @@ function side(L) {
   if (i.w) { b('ON ITS WAY', '#565070', null, 'ivOff').disabled = true; d.append(ac); return; } // paid, and waiting for the next save
   if (i.p) { add(`<div class="l" style="margin-top:8px;color:#ffd84a">FOR SALE: ${sg('token') + price(i.p)}</div>`); b('TAKE IT BACK', '#7d4fe6', () => offer(i, null), 'ivTake'); d.append(ac); return; }
   if (i.h) { b('TAKE OFF', '#7d4fe6', () => wear(i, null), 'ivOffB', 1); b('MOVE', '#2f9a5a', doInv(() => { V.how = 'wear'; }), 'ivWear', 1); LOOK.snug(ac.children); } else b('EQUIP', '#2f9a5a', doInv(() => { V.how = 'wear'; }), 'ivWear');
-  b('SELL', '#1f9e8a', () => { if (merch() !== true) return toMerchant(); $('mMkB').classList.add('its'); sheet(i, 'sell'); }, 'ivSell');
+  b('SELL', '#1f9e8a', () => { $('mMkB').classList.add('its'); sheet(i, 'sell'); }, 'ivSell');
   b('THROW AWAY', '#565070', () => { if (!canBin(i)) { sfx('no'); return toast('Take it off first'); } doInv(() => { V.how = 'bin'; V.bin = new Set([i.id]); })(); }, 'ivBin'); d.append(ac);
 }
 // the line at the bottom: Shards, Medals, and the boosts that run now
@@ -379,10 +377,10 @@ setInterval(foot, 1000);
 
 /* ---------- wearing and offering ---------- */
 const paint = () => { if (box && !$('itGot')) render(); if (shopOn()) drawShop(true); drawInv(); }, tellU = (s) => (box && !shopOn() ? say : toast)(s);
-const NO = { merchant: 'The market needs the MERCHANT PASS: open the MARKET to get it', gone: 'This item is not yours any more', waiting: 'The payment for this item is on its way', listed: 'Take it out of the market first', hero: 'You need this hero first', price: 'This price is not allowed', name: 'Pick a username first', full: '20 items for sale is the most', sold: 'Too late: somebody was faster', own: 'This is your own item', changed: 'The price has changed', poor: 'Not enough ⚡ MAGIC FIRE', new: 'Trading opens after 1 hour of play', closed: 'The market is closed for this account', pending: 'One moment, try again' };
+const NO = { fee: 'The SOL fee is missing, try again', gone: 'This item is not yours any more', waiting: 'The payment for this item is on its way', listed: 'Take it out of the market first', hero: 'You need this hero first', price: 'This price is not allowed', name: 'Pick a username first', full: '20 items for sale is the most', sold: 'Too late: somebody was faster', own: 'This is your own item', changed: 'The price has changed', poor: 'Not enough ⚡ MAGIC FIRE', new: 'Trading opens after 1 hour of play', closed: 'The market is closed for this account', pending: 'One moment, try again' };
 async function tell(f) {
   busy = true; ask = false; selling = 0; paint(); let r = null, why = '';
-  try { if (mode() !== 'server') throw new Error('the connection was lost'); r = await f(); take(r); if (!r.ok) why = NO[r.no] || 'The server said no'; } catch (e) { console.warn('items', e); why = '☁️ The server did not answer, try again'; refresh(true); }
+  try { if (mode() !== 'server') throw new Error('the connection was lost'); r = await f(); take(r); if (!r.ok) why = r.why || NO[r.no] || 'The server said no'; } catch (e) { console.warn('items', e); why = '☁️ The server did not answer, try again'; refresh(true); }
   busy = false; paint(); if (why) sfx('no'), tellU(why); return !!r?.ok;
 }
 async function wear(i, k) {
@@ -412,7 +410,7 @@ async function auto(H) {
   sfx('star'); say('AUTO EQUIP: ' + L.length + (L.length > 1 ? ' items' : ' item') + ' put on');
 }
 async function offer(i, p) {
-  if (busy) return; if (mode() === 'local') { if (p) { i.p = p; i.at = Date.now(); delete i.h; } else { delete i.p; delete i.at; } selling = 0; take(loc); paint(); } else if (!(await tell(() => PXCloud.itemSell(i.id, p)))) return false;
+  if (busy) return; if (mode() === 'local') { if (p) { i.p = p; i.at = Date.now(); delete i.h; } else { delete i.p; delete i.at; } selling = 0; take(loc); paint(); } else if (!(await tell(() => G.withFee(() => PXCloud.itemSell(i.id, p))))) return false;
   sfx(p ? 'coin' : 'tap'); tellU(p ? '🏪 FOR SALE: ' + BY[i.k].n + ' for ⚡' + price(p) : BY[i.k].n + ' is back in your bag'); market(true); return true;
 }
 
@@ -422,7 +420,7 @@ const usual = (i) => IR[BY[i.k].rar].fair, off = (i) => Math.round((1 - i.p / us
 const SORT = { new: ['NEWEST', () => 0], low: ['CHEAPEST', (a, b) => a.p - b.p], deal: ['BEST DEAL', (a, b) => a.p / usual(a) - b.p / usual(b)], best: ['RAREST', (a, b) => RK.indexOf(BY[b.k].rar) - RK.indexOf(BY[a.k].rar) || a.p - b.p] };
 function openShop(tab) {
   shutInv(); if (tab) Q.tab = tab; const m = $('mMkt'); m.classList.add('its'); $('mMkB').classList.add('its');
-  inspClose(); m.classList.add('show'); sfx('coin'); if (mode() === 'local') stock(), G.stock(); drawShop(); mkAnim(); refresh(); market(true); if (gated()) window.Packs?.refresh(); // a pass from the admin may have come just now
+  inspClose(); m.classList.add('show'); sfx('coin'); if (mode() === 'local') stock(), G.stock(); drawShop(); mkAnim(); refresh(); market(true);
 }
 new MutationObserver(() => { const on = shopOn(); if (document.body.classList.contains('itMk') === on) return; document.body.classList.toggle('itMk', on); if (!on) { shut(); if (box) render(); } }).observe($('mMkt'), { attributes: true, attributeFilter: ['class'] });
 setInterval(() => { if (shopOn() && !document.hidden && !busy) market(Date.now() - shopAt > 20000); }, 4000);
@@ -450,9 +448,8 @@ function more() {
 }
 function drawShop(quiet) {
   if (!shopOn()) return; const old = quiet && Q.drawn === Q.tab ? $('mkScroll')?.scrollTop || 0 : 0, rows = quiet ? [...document.querySelectorAll('#mkScroll .mkHot')].map((s) => s.scrollLeft) : [], want = quiet ? Q.shown : 0, all = forSale(), deals = all.filter((i) => off(i) >= 10).sort(SORT.deal[1]); Q.drawn = Q.tab; Q.quiet = quiet; Q.grid = null;
-  putBal($('mkBal')); shopNav($('mkNav'), 'MARKET', () => !busy); const fee = document.querySelector('#mMkt .mkFee'); if (fee && !fee.textContent) fee.textContent = 'FEE 10% · SELLER GETS 90%'; // the MARKET has its own button now, no shop menu beside it
-  const tabs = $('mkTabs'); tabs.innerHTML = ''; if (gated()) return gate($('mkBody'));
-  for (const [k, n] of [['HOT', 'DEALS'], ['HEROES', 'HEROES'], ['SHARDS', 'SHARDS'], ['ALL', 'ITEMS'], ['SELL', 'SELL'], ['MINE', 'MY SALES']]) { const b = el(`<button class="btn ol${k === 'SELL' ? ' sell' : ''}${Q.tab === k ? ' on' : ''}" data-n="${k}">${n}</button>`); b.onclick = () => { if (busy) return; Q.tab = k; sfx('tap'); drawShop(); }; tabs.append(b); } LOOK.snug(tabs.children);
+  putBal($('mkBal')); shopNav($('mkNav'), 'MARKET', () => !busy); const fee = document.querySelector('#mMkt .mkFee'); if (fee && !fee.textContent) fee.textContent = 'FEE 10% + ' + G.SOLFEE + ' SOL'; // the MARKET has its own button now, no shop menu beside it
+  const tabs = $('mkTabs'); tabs.innerHTML = ''; for (const [k, n] of [['HOT', 'DEALS'], ['HEROES', 'HEROES'], ['SHARDS', 'SHARDS'], ['ALL', 'ITEMS'], ['SELL', 'SELL'], ['MINE', 'MY SALES']]) { const b = el(`<button class="btn ol${k === 'SELL' ? ' sell' : ''}${Q.tab === k ? ' on' : ''}" data-n="${k}">${n}</button>`); b.onclick = () => { if (busy) return; Q.tab = k; sfx('tap'); drawShop(); }; tabs.append(b); } LOOK.snug(tabs.children);
   const btn = (a, v, on, h, css = '') => `<button class="btn ol${on ? ' on' : ''}${a === 'sl' ? ' ic1' : ''}" data-${a}="${v}" style="${css}">${h}</button>`, body = $('mkBody');
   body.innerHTML = (Q.tab === 'HOT' ? `<div class="mkBar"><span class="ol">${ic('🔥')} THE BEST PRICES ON THE BOARD RIGHT NOW</span></div>` : Q.tab === 'ALL' ? '<div class="mkBar">' + btn('rr', 'all', rar === 'all', 'ALL') + RK.map((r) => btn('rr', r, rar === r, IR[r].n, 'color:' + IR[r].c)).join('') + '</div><div class="mkBar">' + ['all', ...SLOT].map((s) => btn('sl', s, slot === s, sg(s))).join('') + '<span class="gap"></span>' + btn('so', 1, 0, 'SORT: ' + SORT[sort][0] + ' ▼', 'background:#3a3480') + '</div>'
     : Q.tab === 'HEROES' || Q.tab === 'SHARDS' ? `<div class="mkBar">${G.bar(Q.tab)}</div>`
@@ -472,16 +469,6 @@ function drawShop(quiet) {
   else { sec('📊 ON SALE', G.mine.length + mineFor().length || ''); grid2([...G.mine, ...mineFor()], 'mine', 'NOTHING ON SALE YET.<br>GO TO SELL!'); sec('📅 HISTORY'); e.insertAdjacentHTML('beforeend', G.hist.length + hist.length ? G.history() + hist.map((h) => `<div class="mkHist ol"><span>${h.sold ? '<span class="g">SOLD</span>' : 'BOUGHT'} <span style="color:${IR[BY[h.k].rar].c}">${BY[h.k].n}</span> ${h.sold ? 'to' : 'from'} ${h.who}</span><span class="${h.sold ? 'g' : 'r'}">${!h.paid ? 'ON ITS WAY' : (h.sold ? '+' : '-') + ic('⚡') + fmtT(h.p)}</span></div>`).join('') : '<div class="mkEmpty ol">No trades yet.</div>'); }
   while (Q.grid && Q.shown < Math.min(want, Q.list.length)) more(); if (old) e.scrollTop = old; rows.forEach((x, n) => { const s = e.querySelectorAll('.mkHot')[n]; if (s) s.scrollLeft = x; }); Q.quiet = false;
 }
-// the whole market needs the MERCHANT PASS (0.1 SOL once: look/packs.js): without it, the first thing the player sees is where to get it
-const merch = () => (window.Packs ? Packs.merchant : true), solOf = () => (window.Packs?.st?.merchant?.price || 1e8) / 1e9, gated = () => mode() !== 'out' && merch() !== true;
-function gate(body) {
-  if (merch() === null) return void (body.innerHTML = '<div class="mkEmpty ol">LOADING...</div>');
-  body.innerHTML = `<div class="mkScroll" id="mkScroll"><div class="mkGate ol"><div class="gi"><img src="sprites/ui/i-market.png" alt=""><img class="lk" src="sprites/ui/i-lock.png" alt=""></div><h3>MARKET LOCKED</h3><p>YOU NEED THE <b>MERCHANT PASS</b> TO ENTER THE MARKET.</p><p class="d">BUY AND SELL HEROES, ${ic('🔷')} SHARDS AND ITEMS WITH OTHER PLAYERS.</p><button class="btn ol" id="mkMerB"><img src="sprites/ui/i-sol.png" alt="">GET THE PASS · ${solOf()} SOL</button><small>ONE TIME · YOURS FOR GOOD</small></div></div>`;
-  $('mkMerB').onclick = () => { if (!busy) window.Packs?.buy('merchant'); };
-  const left = [...G.mine, ...mineFor()]; if (!left.length) return; Q.el = $('mkScroll'); sec('📊 YOUR THINGS ON SALE', 'YOU CAN STILL TAKE THEM BACK'); grid2(left, 'mine', ''); while (Q.shown < Q.list.length) more();
-}
-function toMerchant() { sfx('no'); toast('🔒 The market needs the MERCHANT PASS (' + solOf() + ' SOL)'); if (merch() === false) window.Packs?.buy('merchant'); }
-window.addEventListener('px-merchant', () => drawShop(true));
 // the window to buy, sell or take back one thing
 const shut = () => { Q.sel = null; G.shut(); if ($('mMkB').classList.contains('its')) $('mMkB').classList.remove('show'); };
 function sheet(i, how) { G.shut(); Q.sel = i; Q.smode = how; Q.price = usual(i); sfx('tap'); MK.sel = null; drawSheet(); $('mMkB').classList.add('show'); }
@@ -490,9 +477,9 @@ function drawSheet() {
   let h = `<div class="mt" style="text-align:left;margin-bottom:8px">${how === 'buy' ? ic('🛒') + ' BUY' : how === 'sell' ? ic('🪙') + ' SELL' : 'YOUR ITEM ON SALE'}</div><div class="mkSheet"><div class="mkPrev r-${q.rar}"${q.rar === 'C' ? '' : ` style="border-image-source:url(sprites/ui/f-mcard-${q.rar}.png)"`}><div class="mcArt" style="position:absolute;inset:-8px;margin:0;height:auto;box-shadow:none">${item(i.k, 14, 4, 4)}</div></div><div class="mkInfo"><h3 class="ol" style="color:${R.c}">${q.n}</h3><div class="sub" style="margin:0 0 6px">${q.d}</div>`
     + row(STATS[q.stat].n, `<span class="g">+${X.pct(i.v)}%</span>` + use(q.stat)) + row(STATS[i.t].n, `<span class="g">+${X.pct(i.tv)}%</span>` + use(i.t)) + row('RARITY', `<span style="color:${R.c}">${R.n}</span>${R.n === SLOTS[q.slot] ? '' : ' · ' + SLOTS[q.slot]}`) + row('GRADE', grade(i) + ' · ' + X.quality(i) + '%') + (how === 'buy' ? row('SELLER', i.who) : i.h ? row('WORN BY', HEROES[i.h].name, 'r') : '') + '</div></div>';
   let goB = ''; const off2 = mode() === 'out' || !known;
-  if (how === 'buy') { const can = ecoBal() >= i.p, o = off(i); h += `<div class="mkPrice ol"><span>${o >= 1 ? `<span style="color:#7dff8a">${o}% UNDER</span><br>` : o <= -1 ? `<span style="color:#ff9a8a">${-o}% OVER</span><br>` : ''}<span style="color:#8a84b0">SUGGESTED ${ic('⚡')}${fmtT(usual(i))}</span></span><b>${ic('⚡')}${fmtT(i.p)}</b></div>` + row('YOUR BALANCE AFTER', ic('⚡') + (can ? fmtT(ecoBal() - i.p) : 'NEED ' + fmtT(i.p - ecoBal()) + ' MORE'), can ? '' : 'r'); goB = `<button class="btn ol mkGo${can && !off2 ? '' : ' dim'}" id="itPay" data-it="buy">${busy ? 'ONE MOMENT...' : off2 ? 'NOT CONNECTED' : ic('🛒') + ' BUY NOW'}</button>`; }
-  else if (how === 'sell') { const got = Math.floor(Q.price * (1 - X.FEE)); h += `<div class="mkPrice ol"><span>YOUR PRICE</span><b>${ic('⚡')}${fmtT(Q.price)}</b></div><div class="mkStep ol">PRICE <button class="btn ol" data-it="less">-</button><button class="btn ol" data-it="more">+</button><button class="btn ol q" data-it="usual">SUGGESTED</button> <span style="color:#9a92c8">UP TO ${mkK(R.hi)}</span></div>` + row('10% FEE TO THE REWARD POOL', '-' + ic('⚡') + fmtT(Q.price - got), 'r') + row('YOU GET', ic('⚡') + fmtT(got), 'g'); goB = `<button class="btn ol mkGo${off2 ? ' dim' : ''}" id="itList" data-it="list">${busy ? 'ONE MOMENT...' : off2 ? 'NOT CONNECTED' : 'PUT IT UP FOR SALE'}</button>`; }
-  else { h += `<div class="mkPrice ol"><span>YOUR PRICE</span><b>${ic('⚡')}${fmtT(i.p)}</b></div>` + row('YOU GET WHEN IT SELLS', ic('⚡') + fmtT(i.p * (1 - X.FEE)), 'g'); goB = `<button class="btn ol mkGo" style="background:#c2304e" data-it="cancel">${busy ? 'ONE MOMENT...' : 'TAKE IT BACK'}</button>`; }
+  if (how === 'buy') { const can = ecoBal() >= i.p, o = off(i); h += `<div class="mkPrice ol"><span>${o >= 1 ? `<span style="color:#7dff8a">${o}% UNDER</span><br>` : o <= -1 ? `<span style="color:#ff9a8a">${-o}% OVER</span><br>` : ''}<span style="color:#8a84b0">SUGGESTED ${ic('⚡')}${fmtT(usual(i))}</span></span><b>${ic('⚡')}${fmtT(i.p)}</b></div>` + row('YOUR BALANCE AFTER', ic('⚡') + (can ? fmtT(ecoBal() - i.p) : 'NEED ' + fmtT(i.p - ecoBal()) + ' MORE'), can ? '' : 'r') + row('MARKET FEE, FROM YOUR WALLET', G.SOLFEE + ' SOL'); goB = `<button class="btn ol mkGo${can && !off2 ? '' : ' dim'}" id="itPay" data-it="buy">${busy ? G.note || 'ONE MOMENT...' : off2 ? 'NOT CONNECTED' : ic('🛒') + ' BUY NOW'}</button>`; }
+  else if (how === 'sell') { const got = Math.floor(Q.price * (1 - X.FEE)); h += `<div class="mkPrice ol"><span>YOUR PRICE</span><b>${ic('⚡')}${fmtT(Q.price)}</b></div><div class="mkStep ol">PRICE <button class="btn ol" data-it="less">-</button><button class="btn ol" data-it="more">+</button><button class="btn ol q" data-it="usual">SUGGESTED</button> <span style="color:#9a92c8">UP TO ${mkK(R.hi)}</span></div>` + row('10% FEE TO THE REWARD POOL', '-' + ic('⚡') + fmtT(Q.price - got), 'r') + row('YOU GET', ic('⚡') + fmtT(got), 'g') + row('MARKET FEE, FROM YOUR WALLET', G.SOLFEE + ' SOL'); goB = `<button class="btn ol mkGo${off2 ? ' dim' : ''}" id="itList" data-it="list">${busy ? G.note || 'ONE MOMENT...' : off2 ? 'NOT CONNECTED' : 'PUT IT UP FOR SALE'}</button>`; }
+  else { h += `<div class="mkPrice ol"><span>YOUR PRICE</span><b>${ic('⚡')}${fmtT(i.p)}</b></div>` + row('YOU GET WHEN IT SELLS', ic('⚡') + fmtT(i.p * (1 - X.FEE)), 'g'); goB = `<button class="btn ol mkGo" style="background:#c2304e" data-it="cancel">${busy ? G.note || 'ONE MOMENT...' : 'TAKE IT BACK'}</button>`; }
   const b = $('mkSheet'); b.innerHTML = h + `<div class="mkBtns">${goB}<button class="btn ol mkNo" data-it="no">BACK</button></div>`;
   b.querySelectorAll('[data-it]').forEach((x) => (x.onclick = async () => { const a = x.dataset.it, L = STEPS.filter((v) => v >= R.lo && v <= R.hi), n = L.indexOf(Q.price); if (busy) return; if (a === 'no') { sfx('tap'); return shut(); }
     if (a === 'less' || a === 'more' || a === 'usual') { Q.price = a === 'usual' ? usual(i) : L[Math.max(0, Math.min(L.length - 1, n + (a === 'more' ? 1 : -1)))]; sfx('tap'); return drawSheet(); } if (off2) return sfx('no');
@@ -503,8 +490,8 @@ async function pay(i) {
   if (mode() === 'local') { ecoTake(i.p); loc.shop = shop = shop.filter((z) => z !== i); loc.items.unshift({ id: loc.id++, k: i.k, v: i.v, t: i.t, tv: i.tv }); loc.hist.unshift({ sold: false, k: i.k, p: i.p, paid: true, who: i.who }); take(loc); saveGame(); sold(i); sfx('cash'); sfx('star'); tellU(q.n + ' is yours!'); return true; }
   busy = true; let r = null, why = '';
   try { // the server pays with what its save of this player holds, so the newest save goes first. Something older that waits is taken before it
-    for (let n = 0; n < 2; n++) { saveGame(); await cloudSettle(); if (mode() !== 'server') throw new Error('the connection was lost'); r = await PXCloud.itemBuy(i.id, i.p); if (r.no !== 'pending') break; takeRolls(r.pending); }
-    if (r.ok) { for (const p of r.pending) takeRoll(p, true); saveGame(); await cloudSettle(); } else why = NO[r.no] || 'The server said no';
+    r = await G.withFee(async () => { let a; for (let n = 0; n < 2; n++) { saveGame(); await cloudSettle(); if (mode() !== 'server') throw new Error('the connection was lost'); a = await PXCloud.itemBuy(i.id, i.p); if (a.no !== 'pending') break; takeRolls(a.pending); } return a; });
+    if (r.ok) { for (const p of r.pending) takeRoll(p, true); saveGame(); await cloudSettle(); } else why = r.why || NO[r.no] || 'The server said no';
   } catch (e) { console.warn('item market', e); why = '☁️ The server did not answer. If the item was bought, it arrives with your next save'; }
   try { take(await PXCloud.itemsState()); } catch {} busy = false; if (r?.ok) { shop = shop.filter((z) => z.id !== i.id); sold(i); sfx('cash'); sfx('star'); } else { sfx('no'); market(true); } tellU(why || q.n + ' is yours!'); return !!r?.ok;
 }
@@ -517,7 +504,7 @@ setInterval(() => { if (mode() !== 'local') return; const i = loc.items.find((q)
 /* ---------- ways in ---------- */
 const count = (k) => worn().filter((i) => i.h === k).length;
 document.addEventListener('click', (e) => { const b = e.target.closest?.('.gearB'); if (b) open('bag', b.dataset.k); }); // on the hero page (LOOK.sheet)
-G.join({ mode, get busy() { return busy; }, set busy(v) { busy = v; }, draw: () => { if (shopOn() && !busy) drawShop(true); }, redraw: () => drawShop(), shut, sold, unwear: (k) => { for (const i of loc.items) if (i.h === k) delete i.h; take(loc); } });
+G.join({ mode, get busy() { return busy; }, set busy(v) { busy = v; }, draw: () => { if (shopOn() && !busy) drawShop(true); }, redraw: () => drawShop(), sheet: () => { if (Q.sel) drawSheet(); }, shut, sold, unwear: (k) => { for (const i of loc.items) if (i.h === k) delete i.h; take(loc); } });
 window.PxItems = { bag: openInv, spy: openSpy, gift: (i) => { if (mode() === 'local') { loc.items.unshift({ id: loc.id++, ...i }); take(loc); } }, openShop, banner, chest: buy, trash, item, of, team, open, close, refresh, soon, take, count, sign: sg, medal, get box() { return box; }, get items() { return items; }, get hist() { return hist; }, get shop() { return shop; }, get known() { return known; } };
 sum(); if (known) changed(); if (S.heroes?.length) { refreshStats(); buildCards(); } mkBadge(); hud(); refresh(true);
 })();

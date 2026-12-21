@@ -67,8 +67,8 @@ td.det{white-space:normal;text-align:left;background:var(--panel);padding:14px 1
       <div class="bar"><select id="giftK" aria-label="Which pack"><option value="pioneer">Pioneer Pack</option><option value="budget" selected>Budget Pack</option><option value="starter">Starter Pack</option><option value="warrior">Warrior Pack</option></select>
         <input id="giftW" placeholder="Wallet address" aria-label="Wallet address" spellcheck="false" autocomplete="off"><input id="giftNote" placeholder="Who it is for (optional)" aria-label="Who it is for" maxlength="60" style="flex:0 1 220px"><button id="giftGo">Give pack</button></div>
       <div class="tw"><table><thead><tr><th>Pack</th><th>For</th><th>Wallet</th><th>Player</th><th>Given</th><th>Status</th><th></th></tr></thead><tbody id="giftR"></tbody></table></div></section>
-    <section id="pass"><h2>Give passes</h2><p class="sub">Give OFFLINE FARM days, PREMIUM days or the Market Pass to a player. No SOL moves. Days are added to what the player has. The Market Pass (Merchant Pass in the game) opens the market for the player, for good. A gift arrives by itself within a minute while the player is in the game, or the next time they play.</p>
-      <div class="bar"><select id="passK" aria-label="Which pass"><option value="farm" selected>Offline Farm</option><option value="merchant">Market Pass</option><option value="premium">Premium Pass</option></select>
+    <section id="pass"><h2>Give passes</h2><p class="sub">Give OFFLINE FARM or PREMIUM days to a player. No SOL moves. Days are added to what the player has. A gift arrives by itself within a minute while the player is in the game, or the next time they play.</p>
+      <div class="bar"><select id="passK" aria-label="Which pass"><option value="farm" selected>Offline Farm</option><option value="premium">Premium Pass</option></select>
         <label id="passDL">Days <input id="passD" type="number" min="1" max="90" step="1" value="1" style="width:76px;flex:none;min-width:0"></label>
         <input id="passW" placeholder="Username or wallet address" aria-label="Username or wallet address" spellcheck="false" autocomplete="off"><input id="passNote" placeholder="Why (optional)" aria-label="Why" maxlength="60" style="flex:0 1 220px"><button id="passGo">Give pass</button></div>
       <div class="tw"><table><thead><tr><th>Pass</th><th>Why</th><th>Wallet</th><th>Player</th><th>Given</th><th>Status</th><th></th></tr></thead><tbody id="passR"></tbody></table></div></section>
@@ -89,7 +89,7 @@ td.det{white-space:normal;text-align:left;background:var(--panel);padding:14px 1
     <div class="tw"><table><thead><tr id="head"></tr></thead><tbody id="rows"></tbody></table></div>
   </div>
 </main>
-<script src="../game/cloud.js?v=0717cdf4"></script>
+<script src="../game/cloud.js?v=dfe2040a"></script>
 <script>
 const $=id=>document.getElementById(id),el=(t,x,c)=>{const e=document.createElement(t);if(x!==undefined)e.textContent=x;if(c)e.className=c;return e;};
 const fmt=n=>{n=Math.floor(n||0);return Math.abs(n)>=1e6?(n/1e6).toFixed(2)+'M':n.toLocaleString('en-US');};
