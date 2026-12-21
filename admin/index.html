@@ -33,7 +33,7 @@ tr.hid{opacity:.5}
 #inv{margin-bottom:32px}#inv .tw>table{min-width:1000px}#inv th,#inv td{text-align:left}#inv th{cursor:default}#inv th:hover{color:var(--mute)}#inv .sub{margin:-4px 0 12px;color:var(--mute);max-width:75ch}
 #inv .det .tw{margin-top:8px}#inv .det table{min-width:640px}#inv code{font:600 14px ui-monospace,Consolas,monospace;color:var(--gold)}
 h2{margin:0 0 10px;font-size:18px}#pio{margin-bottom:32px}#pio table{min-width:820px}#pio th,#pio tr.r{cursor:default}#pio th:hover{color:var(--mute)}#pio :is(th,td){text-align:left}#pio a{color:var(--sky)}
-:is(#gift,#pass){margin-bottom:32px}:is(#gift,#pass) table{min-width:820px}:is(#gift,#pass) :is(th,td){text-align:left;cursor:default}:is(#gift,#pass) th:hover{color:var(--mute)}:is(#gift,#pass) .sub{margin:-4px 0 12px;color:var(--mute);max-width:75ch}:is(#gift,#pass) select{font:600 14px Poppins,system-ui,sans-serif;color:var(--ink);background:#2a2054;border:2px solid var(--line);padding:8px 10px;min-height:40px}:is(#gift,#pass) a{color:var(--sky)}
+:is(#gift,#pass,#magic){margin-bottom:32px}:is(#gift,#pass,#magic) table{min-width:820px}:is(#gift,#pass,#magic) :is(th,td){text-align:left;cursor:default}:is(#gift,#pass,#magic) th:hover{color:var(--mute)}:is(#gift,#pass,#magic) .sub{margin:-4px 0 12px;color:var(--mute);max-width:75ch}:is(#gift,#pass,#magic) select{font:600 14px Poppins,system-ui,sans-serif;color:var(--ink);background:#2a2054;border:2px solid var(--line);padding:8px 10px;min-height:40px}:is(#gift,#pass,#magic) a{color:var(--sky)}
 .dot{display:inline-block;width:10px;height:10px;margin-right:8px;background:#544a7c}.dot.on{background:var(--ok)}
 .none{color:var(--mute)}.flag{color:var(--warn)}.fine{color:var(--ok)}.tag{color:var(--sky);margin-left:8px}
 td.det{white-space:normal;text-align:left;background:var(--panel);padding:14px 18px}
@@ -67,6 +67,11 @@ td.det{white-space:normal;text-align:left;background:var(--panel);padding:14px 1
       <div class="bar"><select id="giftK" aria-label="Which pack"><option value="pioneer">Pioneer Pack</option><option value="budget" selected>Budget Pack</option><option value="starter">Starter Pack</option><option value="warrior">Warrior Pack</option></select>
         <input id="giftW" placeholder="Wallet address" aria-label="Wallet address" spellcheck="false" autocomplete="off"><input id="giftNote" placeholder="Who it is for (optional)" aria-label="Who it is for" maxlength="60" style="flex:0 1 220px"><button id="giftGo">Give pack</button></div>
       <div class="tw"><table><thead><tr><th>Pack</th><th>For</th><th>Wallet</th><th>Player</th><th>Given</th><th>Status</th><th></th></tr></thead><tbody id="giftR"></tbody></table></div></section>
+    <section id="magic"><h2>Give MAGIC FIRE</h2><p class="sub">Give MAGIC FIRE to a player, 1 to 10,000,000 at a time. It is GAME ONLY: it can be spent in the game (summons, levels, shop, market) but never withdrawn as $MAGIC. No token moves on Solana. It arrives by itself within a minute while the player is in the game, or the next time they play.</p>
+      <div class="nums" id="magN"></div>
+      <div class="bar"><label>Amount <input id="magA" type="number" min="1" max="10000000" step="1" value="100000" style="width:130px;flex:none;min-width:0"></label>
+        <input id="magW" placeholder="Username or wallet address" aria-label="Username or wallet address" spellcheck="false" autocomplete="off"><input id="magNote" placeholder="Why (optional)" aria-label="Why" maxlength="60" style="flex:0 1 220px"><button id="magGo">Give MAGIC FIRE</button></div>
+      <div class="tw"><table><thead><tr><th>MAGIC FIRE</th><th>Why</th><th>Wallet</th><th>Player</th><th>Given</th><th>Status</th><th></th></tr></thead><tbody id="magR"></tbody></table></div></section>
     <section id="pass"><h2>Give passes</h2><p class="sub">Give OFFLINE FARM or PREMIUM days to a player. No SOL moves. Days are added to what the player has. A gift arrives by itself within a minute while the player is in the game, or the next time they play.</p>
       <div class="bar"><select id="passK" aria-label="Which pass"><option value="farm" selected>Offline Farm</option><option value="premium">Premium Pass</option></select>
         <label id="passDL">Days <input id="passD" type="number" min="1" max="90" step="1" value="1" style="width:76px;flex:none;min-width:0"></label>
@@ -89,7 +94,7 @@ td.det{white-space:normal;text-align:left;background:var(--panel);padding:14px 1
     <div class="tw"><table><thead><tr id="head"></tr></thead><tbody id="rows"></tbody></table></div>
   </div>
 </main>
-<script src="../game/cloud.js?v=dfe2040a"></script>
+<script src="../game/cloud.js?v=0a1bc397"></script>
 <script>
 const $=id=>document.getElementById(id),el=(t,x,c)=>{const e=document.createElement(t);if(x!==undefined)e.textContent=x;if(c)e.className=c;return e;};
 const fmt=n=>{n=Math.floor(n||0);return Math.abs(n)>=1e6?(n/1e6).toFixed(2)+'M':n.toLocaleString('en-US');};
@@ -241,13 +246,31 @@ async function gifts(){try{G=await PXCloud.packGifts();giftErr='';}catch(e){gift
 function giftDraw(){const note=(s,bad)=>{const r=el('tr'),c=el('td',s,'det'+(bad?' flag':''));c.colSpan=7;r.append(c);return r;};
   if(!G)return ['giftR','passR'].forEach(t=>$(t).replaceChildren(note(giftErr?'Could not load the gifts: '+giftErr:'Loading...',!!giftErr)));
   $('giftN').replaceChildren(...G.packs.filter(p=>!ISPASS.includes(p.kind)).map(p=>{const d=el('div');d.append(el('b',p.kind==='pioneer'?Math.max(0,p.stock-p.sold-p.given)+' left':Math.max(0,p.kept-p.given)+' left'),GIFTK[p.kind]+(p.kind==='pioneer'?': '+p.sold+' sold, '+p.given+' given of '+p.stock:': '+p.given+' given of '+p.kept+' kept'));return d;}));
-  for(const [t,L,none] of [['giftR',G.gifts.filter(g=>!ISPASS.includes(g.kind)),'No packs given yet.'],['passR',G.gifts.filter(g=>ISPASS.includes(g.kind)),'No passes given yet.']]){
+  for(const [t,L,none] of [['giftR',G.gifts.filter(g=>g.kind!=='magic'&&!ISPASS.includes(g.kind)),'No packs given yet.'],['passR',G.gifts.filter(g=>ISPASS.includes(g.kind)),'No passes given yet.']]){
   const out=[];if(giftErr)out.push(note('Could not refresh the gifts: '+giftErr,true));
   if(!L.length)out.push(note(none));
   for(const g of L){const r=el('tr',undefined,'r'),w=el('td',shortW(g.wallet)),a=el('a','solscan'),x=el('td');w.title=g.wallet;a.href='https://solscan.io/account/'+encodeURIComponent(g.wallet);a.target='_blank';a.rel='noopener';w.append(' ',a);
     if(!g.delivered_at){const b=el('button','Take back');b.onclick=async()=>{if(!confirm('Take back this '+giftName(g)+' from '+(g.name?g.name+', ':'')+(g.note||shortW(g.wallet))+'? It has not arrived yet.'))return;b.disabled=true;try{const ok=await PXCloud.packGiftUndo(g.id);$('state').textContent=ok?'Gift taken back':'It arrived already, it can not be taken back';await gifts();}catch(e){b.disabled=false;$('state').textContent='Failed: '+(e.message||e);}};x.append(b);}
     r.append(el('td',giftName(g)),el('td',g.note||'-',g.note?'':'none'),w,el('td',g.name||'not signed in yet',g.name?'':'none'),el('td',new Date(g.at).toLocaleString()),el('td',g.delivered_at?'delivered '+new Date(g.delivered_at).toLocaleString():'arrives the next time they play',g.delivered_at?'fine':''),x);out.push(r);}
   $(t).replaceChildren(...out);}}
+// MAGIC FIRE given by a developer (magic_gift in supabase/magic-gift.sql): game only, never withdrawn
+let MG=null,magErr='';const nf=n=>Number(n||0).toLocaleString('en-US');
+async function magics(){try{MG=await PXCloud.magicGifts();magErr='';}catch(e){magErr=e.message||String(e);}magDraw();}
+function magDraw(){const note=(s,bad)=>{const r=el('tr'),c=el('td',s,'det'+(bad?' flag':''));c.colSpan=7;r.append(c);return r;};
+  if(!MG)return $('magR').replaceChildren(note(magErr?'Could not load the gifts: '+magErr:'Loading...',!!magErr));
+  $('magN').replaceChildren(...[[nf(MG.given),'MAGIC FIRE given in all'],[nf(MG.delivered),'arrived'],[nf(MG.given-MG.delivered),'not arrived yet']].map(([b,t])=>{const d=el('div');d.append(el('b',b),t);return d;}));
+  const out=[];if(magErr)out.push(note('Could not refresh the gifts: '+magErr,true));if(!MG.gifts.length)out.push(note('No MAGIC FIRE given yet.'));
+  for(const g of MG.gifts){const r=el('tr',undefined,'r'),w=el('td',shortW(g.wallet)),a=el('a','solscan'),x=el('td');w.title=g.wallet;a.href='https://solscan.io/account/'+encodeURIComponent(g.wallet);a.target='_blank';a.rel='noopener';w.append(' ',a);
+    if(!g.delivered_at){const b=el('button','Take back');b.onclick=async()=>{if(!confirm('Take back '+nf(g.amount)+' MAGIC FIRE from '+(g.name?g.name+', ':'')+(g.note||shortW(g.wallet))+'? It has not arrived yet.'))return;b.disabled=true;try{const ok=await PXCloud.packGiftUndo(g.id);$('state').textContent=ok?'Gift taken back':'It arrived already, it can not be taken back';await magics();}catch(e){b.disabled=false;$('state').textContent='Failed: '+(e.message||e);}};x.append(b);}
+    r.append(el('td',nf(g.amount)),el('td',g.note||'-',g.note?'':'none'),w,el('td',g.name||'not signed in yet',g.name?'':'none'),el('td',new Date(g.at).toLocaleString()),el('td',g.delivered_at?'delivered '+new Date(g.delivered_at).toLocaleString():'arrives the next time they play',g.delivered_at?'fine':''),x);out.push(r);}
+  $('magR').replaceChildren(...out);}
+$('magGo').onclick=async()=>{const w=$('magW').value.trim(),n=$('magNote').value.trim(),b=$('magGo'),v=Number($('magA').value);
+  if(!(Number.isInteger(v)&&v>=1&&v<=1e7)){$('state').textContent='The amount must be a whole number from 1 to 10,000,000';$('magA').focus();return;}
+  if(!/^([A-Za-z0-9_]{3,12}|[1-9A-HJ-NP-Za-km-z]{32,44})$/.test(w)){$('state').textContent='Type a username or a Solana wallet address';$('magW').focus();return;}
+  if(!confirm('Give '+nf(v)+' MAGIC FIRE (game only) to '+w+(n?' ('+n+')':'')+'?'))return;
+  b.disabled=true;try{const r=await PXCloud.magicGift(w,v,n);
+    $('state').textContent=r.ok?nf(v)+' MAGIC FIRE given to '+(r.name?r.name+' ('+shortW(r.wallet)+')':shortW(r.wallet)+', a wallet with no username yet'):r.no==='treasury'?'That is the treasury wallet':r.no==='amount'?'The amount must be a whole number from 1 to 10,000,000':'There is no player with the username '+w;
+    if(r.ok){$('magW').value='';$('magNote').value='';}await magics();}catch(e){$('state').textContent='Failed: '+(e.message||e);}finally{b.disabled=false;}};
 // passes given by a developer (pass_gift): farm and premium days, or the market pass
 $('passK').onchange=()=>{$('passDL').hidden=$('passK').value==='merchant';};
 $('passGo').onclick=async()=>{const k=$('passK').value,w=$('passW').value.trim(),n=$('passNote').value.trim(),b=$('passGo'),m=k==='merchant',d=m?null:Number($('passD').value),what=giftName({kind:k,days:d});
@@ -290,7 +313,7 @@ function invDraw(){const note=(s,bad)=>{const r=el('tr'),c=el('td',s,'det'+(bad?
 $('invQ').oninput=()=>{if(I)invDraw();};$('invM').onclick=()=>{invAll=!invAll;invDraw();};
 $('invC').onclick=()=>{if(!I)return;const R=[['inviter','inviter_wallet','code','reward_earned','reward_claimed','friend','friend_wallet','joined','last_seen','minutes_played','best_stage','friend_spent','friend_packs','friend_pack_sol']];
   for(const p of invView()){const a=[p.name||'',p.wallet||'',p.code,p.earned,p.claimed];if(!p.friends.length)R.push([...a,'','','','','','','','','']);for(const f of p.friends)R.push([...a,f.name||'',f.wallet||'',f.at,f.seen||'',Math.round(f.played/60),f.best?stage(f.best):'',f.spent,pkList(f),sumBy(fPk(f),k=>+k.sol)]);}save(R,'pixeloria-invites.csv');};
-async function load(){clearTimeout(timer);packs();gifts();econ();invites();
+async function load(){clearTimeout(timer);packs();gifts();magics();econ();invites();
   try{D=await PXCloud.testers();$('gate').hidden=true;$('app').hidden=false;$('again').hidden=false;draw();$('state').textContent='Updated '+new Date().toLocaleTimeString()+' · refreshes every 30 s';}
   catch(e){if(!D)throw e;$('state').textContent='Could not refresh: '+(e.message||e);}
   timer=setTimeout(()=>document.hidden?(timer=setTimeout(load,30000)):load(),30000);}

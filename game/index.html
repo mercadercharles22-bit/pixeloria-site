@@ -34,7 +34,7 @@ if(DEMO)try{const real=window.localStorage,P='pixeloria.demo:',mine=()=>{const L
   ls=new Proxy(box,{ownKeys:()=>mine(),getOwnPropertyDescriptor:(t,k)=>typeof k==='string'&&real.getItem(P+k)!==null?{configurable:true,enumerable:true,writable:true,value:real.getItem(P+k)}:undefined});
   Object.defineProperty(window,'localStorage',{configurable:true,enumerable:true,get:()=>ls});}catch(e){console.warn('demo storage',e);}
 </script>
-<script src="cloud.js?v=dfe2040a"></script>
+<script src="cloud.js?v=0a1bc397"></script>
 <meta property="og:type" content="website">
 <meta property="og:title" content="PIXELORIA — Pixel auto-battler">
 <meta property="og:description" content="Summon heroes, clear waves of monsters, climb three worlds and earn MAGIC FIRE. Free to play in your browser.">
@@ -1911,7 +1911,7 @@ $('rankB').onclick=openRanks;
    moment (never in an Arena match, a summon, a chest opening, a Pioneer payment or a cloud save; a window or the Arena
    screen holds it back for 3 minutes at most), counts down 10 seconds, saves to the cloud and loads the new game.
    On localhost nothing happens unless ?updTest=1, which pretends a new version is out after 5 seconds. */
-const GAME_VER='13fdc76b6f8b';
+const GAME_VER='dd4347e3796b';
 const RELOAD_ALL=1;   // raise this and publish to send every open game the newest page, even with nothing else changed
 const UPD={next:null,since:0,left:0,el:null,tries:+(sessionStorage.getItem('pixeloria.updTries')||0)};
 function updHard(){return !!((window.ArenaDraft?.A?.on&&ArenaDraft.A.M)||(typeof SUMC!=='undefined'&&SUMC.on)||$('itGot')||window.Pioneer?.coming||window.Packs?.coming||CLOUD.busy);}
@@ -2085,7 +2085,7 @@ function takeRoll(q,quiet){if(q.id<=(S.sid||0))return [];
     if(g.sale){S.eco.game+=-q.cost;toast('🏪 SOLD: '+mkName(g.sale)+' · +'+fmtT(-q.cost)+' ⚡');sfx('cash');window.PxGoods?.refresh(true);}
     if(g.sold){S.eco.game+=-q.cost;toast('🏪 SOLD: '+(window.ItemData?.BY[g.sold]?.n||'your item')+' · +'+fmtT(-q.cost)+' ⚡');sfx('cash');}}
     if(window.PxItems)PxItems.refresh(true);saveGame();return [];} // Arena supplies (supabase/arena.sql)
-  if(!q.n){const v=-q.cost;S.eco.game+=v;S.eco.T.bal-=v;saveGame();if(q.pity&&q.pity.ref){toast('💌 +'+fmtT(v)+' ⚡ from your friends!');sfx('star');}else starterShow(v);return [];} // 2% from invited friends, or: // not a summon: a gift of MAGIC FIRE (the 10,000,000 of the beta is gone since the launch)
+  if(!q.n){const v=-q.cost;S.eco.game+=v;S.eco.T.bal-=v;saveGame();if(q.pity&&q.pity.ref){toast('💌 +'+fmtT(v)+' ⚡ from your friends!');sfx('star');}else if(q.pity&&q.pity.gift){if(quiet!==true){toast('🎁 A gift from PIXELORIA: +'+fmtT(v)+' ⚡ MAGIC FIRE');sfx('star');}}else starterShow(v);return [];} // 2% from invited friends, or: // not a summon: a gift of MAGIC FIRE (the 10,000,000 of the beta is gone since the launch)
   ecoTake(q.cost);S.eco.T.bal+=q.cost;S.eco.T.sink+=q.cost;S.eco.backT+=q.cost;S.pity={m:q.pity.m,l:q.pity.l};return takeHeroes(q.got);}
 function starterShow(v){if(TV.on){setTimeout(starterShow,500,v);return;}$('startN').textContent='+'+Math.round(v).toLocaleString('en-US')+' MAGIC FIRE';$('mStart').classList.add('show');sfx('star');} // after the tutorial
 // summons the server rolled but this game never got (the connection dropped in between)
