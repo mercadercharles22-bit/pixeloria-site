@@ -442,6 +442,7 @@ b{font-weight:700}
 #mEco .pk{display:grid;grid-template-columns:1fr 1fr;gap:2px 28px;margin:6px 10px 2px;line-height:22px;text-align:left}#mEco .pk div{display:flex;justify-content:space-between;gap:8px}#mEco .pk span{color:#cfc8ff}
 #mEco .eCh{margin:6px 0 2px}#mEco .eCh .btn{min-width:84px}#mEco #eAmt{margin:8px auto 2px}#mEco .ecw .w{margin-top:6px}
 #ePool .eh .lv{color:#7dff8a;font-size:13px;margin-left:6px;animation:lkGold 1s steps(2) infinite}#ePool .ft{color:#8f88c0;font-size:13px}
+#mEco .ecr .eBt{height:44px;line-height:20px;font-size:18px}#mEco .ecw .dTx b{color:#ffd84a;font-weight:normal}
 #mEco .wdq{margin:2px 0 0;text-align:left;line-height:15px;font-size:13px;color:#8f88c0}
 .ecgd{padding:8px 12px;text-align:left;line-height:20px}
 .ecgd>div{margin-bottom:4px}
@@ -1904,7 +1905,7 @@ $('rankB').onclick=openRanks;
    moment (never in an Arena match, a summon, a chest opening, a Pioneer payment or a cloud save; a window or the Arena
    screen holds it back for 3 minutes at most), counts down 10 seconds, saves to the cloud and loads the new game.
    On localhost nothing happens unless ?updTest=1, which pretends a new version is out after 5 seconds. */
-const GAME_VER='26b7999ec202';
+const GAME_VER='bb61f4793ef8';
 const RELOAD_ALL=1;   // raise this and publish to send every open game the newest page, even with nothing else changed
 const UPD={next:null,since:0,left:0,el:null,tries:+(sessionStorage.getItem('pixeloria.updTries')||0)};
 function updHard(){return !!((window.ArenaDraft?.A?.on&&ArenaDraft.A.M)||(typeof SUMC!=='undefined'&&SUMC.on)||$('itGot')||window.Pioneer?.coming||window.Packs?.coming||CLOUD.busy);}
@@ -2908,6 +2909,7 @@ function epWire(max,txt,lbl,ok,col){$('eBk').onclick=()=>{EP.pg='';EP.amt=0;sfx(
 function wdPage(){const E=S.eco,can=wdCan(),wait=wdWait(),pay=a=>fmtT(a-Math.round(a*WD.fee));if(EP.amt>can)EP.amt=can;
   const txt=a=>a?'You get <em>'+pay(a)+' $MAGIC</em> in your wallet':'Pick how much · at least '+fmtT(WD.min),lbl=a=>'WITHDRAW'+(a?' '+fmtT(a):''),ok=a=>!wait&&a>=WD.min;
   $('ecoBody').innerHTML=ic(`<div class="ecw inset ol"><div class="h">💸 WITHDRAW $MAGIC</div>
+     <div class="dTx">Sends your MAGIC FIRE to your wallet as $MAGIC.<br>Half of today's earnings opens at <b>00:00 UTC</b> · 1 a day</div>
      <div class="pk"><div><span>Can withdraw now</span><b style="color:#7dff8a">${fmtT(can)}</b></div><div><span>Opens at 00:00 UTC</span><b style="color:#ffd84a">${fmtT(Math.max(0,Math.min(WD.hold||0,E.free)))}</b></div>
       <div><span>Left today</span><b>${fmtT(WD.left)}</b></div><div><span>Fee</span><b>${Math.round(WD.fee*100)}%${WD.fee_free||!(WD.sol_fee>0)?'':' + '+WD.sol_fee+' SOL'}</b></div></div>
      ${wait?`<div class="w">One withdrawal every 24 hours · the next one in ${leftStr(wait)}</div>`:`<input id="eAmt" type="number" inputmode="numeric" min="0" step="1" value="${EP.amt||''}" placeholder="How much?" aria-label="How much to withdraw">${epChips(can)}
@@ -2919,6 +2921,7 @@ function wdPage(){const E=S.eco,can=wdCan(),wait=wdWait(),pay=a=>fmtT(a-Math.rou
 function keepPage(){const C=ECO_CFG,k=Math.floor(ecoKeepable()),plus=a=>a+Math.floor(a*C.compound);if(EP.amt>k)EP.amt=k;
   const txt=a=>a?fmtT(a)+' becomes <em>'+fmtT(plus(a))+' ⚡</em>':'Pick how much to keep',lbl=a=>'KEEP'+(a?' '+fmtT(a):''),ok=a=>a>=1;
   $('ecoBody').innerHTML=ic(`<div class="ecw inset ol"><div class="h">🔒 KEEP IN GAME +10%</div>
+     <div class="dTx">Adds <b>10%</b> to MAGIC FIRE you earned by playing.<br>Kept MAGIC FIRE stays in the game: spend it on anything</div>
      <div class="pk"><div><span>Can be kept</span><b style="color:#c7a4ff">${fmtT(k)}</b></div><div><span>Bonus</span><b style="color:#7dff8a">+10%</b></div></div>
      <input id="eAmt" type="number" inputmode="numeric" min="0" step="1" value="${EP.amt||''}" placeholder="How much?" aria-label="How much to keep">${epChips(k)}
      <div class="dTx" id="eGet">${txt(EP.amt)}</div>
@@ -2984,12 +2987,11 @@ function renderEco(){const E=S.eco,T=E.T,C=ECO_CFG,pool=poolFor(E.day),rw=ecoRun
     <div>Pool lasts about <b style="color:${rw.days<60?'#ff6b6b':'#7dff8a'}">${rw.days===Infinity?'10+ years':rw.days+' days'}</b></div>`}`}</div>
   </div>
   <div class="ecr">
-   <button class="btn ol" style="background:${(wdOn()&&!wdWait())||(!BETA&&!wdOn())?'#3fbf5a':'#4a4568'}" id="eWd">💸 WITHDRAW<br><small>${wdOn()?(wdWait()?'next in '+leftStr(wdWait()):'up to '+fmtT(wdCan())):BETA?'off for now':'up to '+fmtT(E.free)}</small></button>
-   <button class="btn ol" style="background:#9945ff" id="eCp">🔒 KEEP IN GAME<br><small>+10% · up to ${fmtT(ecoKeepable())}</small></button>
-   ${depOn()?`<button class="btn ol" style="background:#3d86e8" id="eDep">🪙 DEPOSIT<br><small>$MAGIC to the game${WD.cluster==='mainnet'?'':' · '+WD.cluster.toUpperCase()}</small></button>`:''}
+   <button class="btn ol eBt" style="background:${(wdOn()&&!wdWait())||(!BETA&&!wdOn())?'#3fbf5a':'#4a4568'}" id="eWd">WITHDRAW</button>
+   <button class="btn ol eBt" style="background:#9945ff" id="eCp">KEEP IN GAME</button>
+   ${depOn()?`<button class="btn ol eBt" style="background:#3d86e8" id="eDep">DEPOSIT</button>`:''}
   </div>
-  <div class="ecs"><div class="ecn ol"><span style="color:#ffb454">⚠ KEPT MAGIC FIRE CAN'T BE WITHDRAWN.</span>${wdOn()?`<br>One withdrawal every 24 hours · fee ${Math.round(WD.fee*100)}%${WD.fee_free||!(WD.sol_fee>0)?'':' + '+WD.sol_fee+' SOL'}${WD.cluster==='mainnet'?'':' · '+WD.cluster.toUpperCase()}`:''}</div>
-   <button class="btn ol" id="eHow" style="position:relative;background:#3d86e8;height:44px;width:220px">❓ HOW IT WORKS</button></div>`;
+  <div class="ecs" style="justify-content:flex-end"><button class="btn ol" id="eHow" style="position:relative;background:#3d86e8;height:44px;width:220px">HOW IT WORKS</button></div>`;
   $('ecoBody').innerHTML=ic($('ecoBody').innerHTML);
   $('eHow').onclick=()=>{ecoGuide=true;renderEco();};
   $('eWd').onclick=()=>{if(wdOn()){EP.pg='wd';EP.amt=0;sfx('tap');renderEco();}else if(ecoWithdraw(E.free))renderEco();};
