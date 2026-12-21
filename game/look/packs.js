@@ -215,7 +215,7 @@ async function celebrate(k, { kit = null, got = [] } = {}) {
 }
 // launch day: the server handed a pack over and the save has it already (takeRolls in index.html). got: the 10 summons, when they came with it
 async function arrive(kits, got = []) {
-  for (const kit of kits.filter((q) => q.kit === 'premium')) { st.premium.given++; keepLocal(); window.premFx?.(); } kits = kits.filter((q) => q.kit !== 'premium'); if (!kits.length) return refresh();
+  for (const kit of kits.filter((q) => q.kit === 'premium')) { st.premium.given++; keepLocal(); window.premFx?.(kit.prem); } kits = kits.filter((q) => q.kit !== 'premium'); if (!kits.length) return refresh();
   coming = true; for (const kit of kits) { const k = kit.kit; if (st[k]) st[k].given++; } keepLocal(); hud(); if ($('mShop').classList.contains('show')) renderShop();
   await nap(1200); for (const [i, kit] of kits.entries()) { while (!calm()) await nap(500); close(); await celebrate(kit.kit, { kit, got: i ? [] : got }); while ($('pkWin')) await nap(300); }
   coming = false; refresh();

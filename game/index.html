@@ -34,7 +34,7 @@ if(DEMO)try{const real=window.localStorage,P='pixeloria.demo:',mine=()=>{const L
   ls=new Proxy(box,{ownKeys:()=>mine(),getOwnPropertyDescriptor:(t,k)=>typeof k==='string'&&real.getItem(P+k)!==null?{configurable:true,enumerable:true,writable:true,value:real.getItem(P+k)}:undefined});
   Object.defineProperty(window,'localStorage',{configurable:true,enumerable:true,get:()=>ls});}catch(e){console.warn('demo storage',e);}
 </script>
-<script src="cloud.js?v=09fd9da3"></script>
+<script src="cloud.js?v=0717cdf4"></script>
 <meta property="og:type" content="website">
 <meta property="og:title" content="PIXELORIA — Pixel auto-battler">
 <meta property="og:description" content="Summon heroes, clear waves of monsters, climb three worlds and earn MAGIC FIRE. Free to play in your browser.">
@@ -1017,7 +1017,7 @@ let ranAt=Date.now(); // when the game last really ran: it keeps fighting in the
 function saveGame(){
   if(S.noSave)return; // test runs
   try{if(WALLET&&localStorage.getItem('pixeloria.saveOwner')!==WALLET)return;}catch(e){} // another wallet signed in from another tab: this save is not theirs
-  try{const data={v:2,cap:5,season:SEASON,at:ranAt}; // cap: what this version can take from the server (1 = the beta starter, 2 = the Pioneer Pack, 3 = the Starter and Warrior Packs, 4 = withdrawals, 5 = deposits)
+  try{const data={v:2,cap:6,season:SEASON,at:ranAt}; // cap: what this version can take from the server (1 = the beta starter, 2 = the Pioneer Pack, 3 = the Starter and Warrior Packs, 4 = withdrawals, 5 = deposits, 6 = passes given by a developer)
     for(const k of SAVE_FIELDS)data[k]=S[k];
     localStorage.setItem(SAVE_KEY,JSON.stringify(data));}catch(e){console.warn('save failed',e);}
   cloudPush(false);}
@@ -1911,7 +1911,7 @@ $('rankB').onclick=openRanks;
    moment (never in an Arena match, a summon, a chest opening, a Pioneer payment or a cloud save; a window or the Arena
    screen holds it back for 3 minutes at most), counts down 10 seconds, saves to the cloud and loads the new game.
    On localhost nothing happens unless ?updTest=1, which pretends a new version is out after 5 seconds. */
-const GAME_VER='55815303efef';
+const GAME_VER='d044172448d4';
 const RELOAD_ALL=1;   // raise this and publish to send every open game the newest page, even with nothing else changed
 const UPD={next:null,since:0,left:0,el:null,tries:+(sessionStorage.getItem('pixeloria.updTries')||0)};
 function updHard(){return !!((window.ArenaDraft?.A?.on&&ArenaDraft.A.M)||(typeof SUMC!=='undefined'&&SUMC.on)||$('itGot')||window.Pioneer?.coming||window.Packs?.coming||CLOUD.busy);}
@@ -2077,6 +2077,8 @@ function takeRoll(q,quiet){if(q.id<=(S.sid||0))return [];
     if(g.box){const T=S.eco.T;ecoTake(q.cost);T.bal+=q.cost;T.sink+=q.cost;S.eco.backT+=q.cost;if(!quiet){toast('🎁 From the Arena Chest: '+g.box.length+(g.box.length>1?' items':' item')+' for your bag');window.PxItems?.soon();}} // Arena Chests paid with MAGIC FIRE
     if(g.pack){S.eco.premUntil=Math.max(Date.now(),S.eco.premUntil||0)+g.prem*864e5;S.eco.farmUntil=Math.max(Date.now(),S.eco.farmUntil||0)+g.farm*864e5;if(S.speed===1)S.speed=2;S.auto=true;passCheck();hudLabels();passTimers();window.PxItems?.soon();} // the Pioneer Pack, on launch day (supabase/pioneer.sql). Its 10 summons come as a roll of their own
     if(g.kit){if(g.farm)S.eco.farmUntil=Math.max(Date.now(),S.eco.farmUntil||0)+g.farm*864e5;if(g.bless)S.eco.blessUntil=Math.max(Date.now(),S.eco.blessUntil||0)+g.bless*864e5;if(g.auto){S.eco.autoUntil=Math.max(Date.now(),S.eco.autoUntil||0)+g.auto*864e5;S.auto=true;}if(g.prem){S.eco.premUntil=Math.max(Date.now(),S.eco.premUntil||0)+g.prem*864e5;if(S.speed===1)S.speed=2;S.auto=true;}passCheck();hudLabels();passTimers();} // a Budget, Starter or Warrior Pack, on launch day (supabase/packs.sql): Shards, OFFLINE FARM, SHRINE BLESSING, AUTO SKILL and PREMIUM days; its summons are a roll of their own
+    if(g.pass==='farm'){S.eco.farmUntil=Math.max(Date.now(),S.eco.farmUntil||0)+g.farm*864e5;passTimers();if(quiet!==true){toast('🎁 A gift from PIXELORIA: ⏳ OFFLINE FARM for '+g.farm+(g.farm>1?' days':' day'));sfx('star');}} // a pass given by a developer (pass-gift.sql)
+    if(g.pass==='merchant'){window.Packs?.refresh();if(quiet!==true){toast('🎁 A gift from PIXELORIA: you are a MERCHANT now! Sell in MARKET → SELL');sfx('star');}}
     if(g.buy){ecoTake(q.cost);S.eco.T.bal+=Math.ceil(q.cost*.1);} // an item from another player: the price, 10% of it is the market's fee
     if(g.take)mkTake(g.take); // a hero or Shards that went on sale in the market
     if(g.give){if(q.cost>0){ecoTake(q.cost);S.eco.T.bal+=Math.ceil(q.cost*.1);}if(g.give.t==='shard')S.shard+=g.give.n;else mkGive(g.give);if(!quiet)toast('🏪 From the market: '+mkName(g.give));} // bought, or taken back
@@ -2642,12 +2644,12 @@ function openPrem(promo){premPromoOn=!!promo;const b=$('premBody');b.innerHTML='
 function premConnect(){S.wallet=W_ADDR;$('wallet').classList.add('on');walletLabel();toast(DEMO?'🦊 Wallet connected (demo, no real transactions)':'🦊 Wallet connected');openPrem(premPromoOn);}
 function premPay(){if(!window.Packs?.buy)return toast('The PREMIUM PASS can not be bought here right now');$('mPrem').classList.remove('show');Packs.buy('premium');}
 // the days came (takeRoll gave them): the big moment
-function premFx(){const C=ECO_CFG.prem;
+function premFx(days){const C=ECO_CFG.prem;
   DEV.speed=false;if(S.speed===1)S.speed=2;S.auto=true;passCheck();hudLabels();passTimers();
   $('mPrem').classList.remove('show');if($('mShop').classList.contains('show'))renderShop();
   showBanner('PREMIUM UNLOCKED!','#ffd84a');S.flash=.45;S.shake=.3;sfx('sumMythic');
   pfx('ui/level-up',240,190,{palette:['#5a3410','#d49a2c','#f6cf58','#fff1a8','#ffffff']});
-  toast('👑 PREMIUM PASS · '+C.days+' days: x2 SPEED · AUTO SKILL · BLESSING · +10% ⚡');saveGame();}
+  toast('👑 PREMIUM PASS · '+(days||C.days)+((days||C.days)>1?' days':' day')+': x2 SPEED · AUTO SKILL · BLESSING · +10% ⚡');saveGame();}
 // the offer greets once a day (once the tutorial / welcome-back screens are out of the way) until it is bought
 /* the DEMO window: what the demo is. Opens once per visit, and from the DEMO button (where the wallet is in the real game) */
 function demoNote(){if($('mDemo'))return;try{sessionStorage.setItem('pixeloria.demoNote','1');}catch(e){}
@@ -3547,7 +3549,7 @@ POOL ${fmtT(e.T.bal)}`;}
 <script src="look/items.js?v=6af189c6"></script>
 <script src="look/sol-pay.js?v=c648ec0a"></script>
 <script src="look/pioneer.js?v=d603ca74"></script>
-<script src="look/packs.js?v=88023a31"></script>
+<script src="look/packs.js?v=51a6df04"></script>
 <script src="look/hud.js?v=05449f5f"></script>
 </body>
 </html>
