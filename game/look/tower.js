@@ -713,7 +713,42 @@ img.twIc{width:36px;height:36px;margin:2px;background:none}.twShI{width:18px;hei
     const own = Object.keys(S.owned).filter((k) => HEROES[k]); hudCard(pick && S.owned[pick] ? pick : own[0]);
     modal('pick'); tsLoad(); cancelAnimationFrame(raf); raf = requestAnimationFrame((t) => { last = t; loop(t); });
   }
-  function close() { on = false; cancelAnimationFrame(raf); R = null; FX.live = []; $('tw').classList.remove('show'); modal(null); S.paused = wasPaused; for (const k in keys) keys[k] = false; sfx('tap'); }
+  function close() { on = false; cancelAnimationFrame(raf); R = null; FX.live = []; $('tw').classList.remove('show'); modal(null); S.paused = wasPaused; for (const k in keys) keys[k] = false; sfx('tap');
+    if (adNext) { const f = adNext; adNext = null; setTimeout(f, 700); } }   // climbed from the ad: the next ad (Premium Pass) comes after
+  // the ad: the first time the game opens on a day it pops up before the Premium Pass one (premPromo in index.html). CLIMB NOW opens the tower,
+  // LATER and ✕ go on to the next ad. Art: the moonlit window with the player's strongest hero, the slate tablets and the treasure (tools/tower-ui-art.mjs)
+  let adNext = null;
+  function ad(next = () => {}) {
+    build(); const own = Object.keys(S.owned).filter((k) => HEROES[k]); if (!own.length) return next();
+    const k = own.sort((a, b) => heroStats(b).atk - heroStats(a).atk)[0]; let m = $('twAd');
+    if (!m) { document.head.insertAdjacentHTML('beforeend', `<style>
+#twAd .mbox{width:820px;min-height:0;zoom:.8;padding:4px 18px 16px;border-image:url(${TA}u-panel.png) 14/28px round;background:linear-gradient(#0000 50%,#06030f99),#160e2c url(${TA}u-wall.png) 0 0/80px 80px border-box;image-rendering:pixelated}
+#twAd .mt{height:60px;line-height:36px;padding:14px 10px 0;border-width:0 76px;border-image:url(${TA}u-title.png) 0 38 fill/0 76px round;margin:-2px auto 6px;width:fit-content}
+.twAdNew{position:absolute;left:22px;top:22px;padding:2px 8px;background:#e0354f;color:#fff;box-shadow:0 0 0 2px #0e0716;font-size:16px;line-height:22px;animation:ppb .6s steps(2) infinite;rotate:-8deg}
+.twAdR{display:flex;gap:16px;align-items:center;text-align:left}.twAdS{position:relative;flex:none;width:248px;height:200px;background:url(${TA}u-show.png) 0 0/248px 200px;box-shadow:0 0 0 2px #0e0716}
+.twAdS .lkLive{position:absolute;left:40px;top:-4px;width:168px;height:200px;image-rendering:pixelated}.twAdT{flex:1;min-width:0}
+.twAdT h3{margin:0 0 4px;color:#ffe08a;font-size:20px;line-height:28px;font-weight:normal}.twAdT>p{margin:0 0 8px;color:#c8c0f0;font-size:13px;line-height:20px}
+.twAdG{display:grid;grid-template-columns:1fr 1fr;gap:6px}.twAdG>div{display:flex;align-items:center;gap:6px;border:8px solid transparent;border-image:url(${TA}u-tab.png) 8 fill/16px;padding:0 2px;min-height:40px}
+.twAdG b{display:block;color:#ffe08a;font-size:14px;line-height:18px;font-weight:normal;white-space:nowrap}.twAdG small{display:block;color:#c8c0f0;font-size:10px;line-height:14px;white-space:nowrap}
+.twAdG .twIc{width:32px;height:32px;background-size:128px 32px}.twAdG img.twIc{width:30px;height:30px;margin:1px}.twAdH{display:flex;align-items:center;justify-content:center;gap:10px;margin:10px 0 2px;color:#7dff8a;font-size:13px}
+</style>`);
+      document.getElementById('mSum').insertAdjacentHTML('beforebegin', '<div class="modal" id="twAd"><div class="mbox pnl"></div></div>'); m = $('twAd'); }
+    const B = m.querySelector('.mbox');
+    B.innerHTML = `<button class="btn x ol" data-x>✕</button><div class="twAdNew ol">NEW!</div><div class="mt ol">ENDLESS TOWER</div>
+      <div class="twAdR"><div class="twAdS">${live(k, 84, 100, 40, 96)}</div><div class="twAdT">
+        <h3 class="ol">HOW HIGH CAN ${HEROES[k].name} CLIMB?</h3><p class="ol">You move the hero yourself: jump, dash, combo and skill. Every floor you clear pays MAGIC FIRE you can withdraw.</p>
+        <div class="twAdG">
+          <div><img class="twIc" src="sprites/token/magicfire-icon.png" alt=""><p style="margin:0"><b>700 × FLOOR</b><small>WITHDRAWABLE MAGIC FIRE</small></p></div>
+          <div><i class="twIc ch"></i><p style="margin:0"><b>BOSS ×2</b><small>EVERY 5 FLOORS · ITEMS 0.3%</small></p></div>
+          <div><img class="twIc" src="sprites/ui/s-shard.png" alt=""><p style="margin:0"><b>1 SHARD</b><small>A CLIMB · 5 A DAY</small></p></div>
+          <div><i class="twIc"></i><p style="margin:0"><b>${fmt(TOWER.cap)}</b><small>A DAY AT MOST</small></p></div>
+        </div></div></div>
+      <div class="twAdH ol"><i class="twHoard"></i>TAP BATTLE, THEN ENDLESS TOWER</div>
+      <button class="btn sbtn ol" id="twAdGo" style="background:#3fbf5a">▶ CLIMB NOW</button><button class="btn sbtn ol" id="twAdNo" style="background:#c2304e">LATER</button>`;
+    const later = () => { m.classList.remove('show'); sfx('tap'); setTimeout(next, 400); };
+    B.querySelector('[data-x]').onclick = later; $('twAdNo').onclick = later;
+    $('twAdGo').onclick = () => { m.classList.remove('show'); adNext = next; open(); };
+    m.classList.add('show'); sfx('up'); if (look()) LOOK.alive(); }
 
   // keys: taken before the main game sees them while the tower is open
   const MAP = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'jump', KeyW: 'jump', Space: 'jump', ArrowDown: 'down', KeyS: 'skill', ShiftLeft: 'run', ShiftRight: 'run', KeyJ: 'attack', KeyZ: 'attack', KeyK: 'skill', KeyX: 'skill' };
@@ -722,7 +757,7 @@ img.twIc{width:36px;height:36px;margin:2px;background:none}.twShI{width:18px;hei
   addEventListener('keyup', (e) => { if (!on) return; e.stopImmediatePropagation(); const k = MAP[e.code]; if (k) keys[k] = false; }, true);
   addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 
-  window.Tower = { open, close, get run() { return R; }, get best() { return best; }, get on() { return on; } };   // on: the main game stops drawing its battle under the tower (tick in index.html)
+  window.Tower = { open, close, get run() { return R; }, get best() { return best; }, get on() { return on; }, ad };   // on: the main game stops drawing its battle under the tower (tick in index.html)
 })();
 // GAMES opens the tower (index.html keeps "COMING SOON" otherwise). On this PC always; on the website only for developer wallets,
 // The tower lives in the ARENA tile (since 2026-12-22; GAMES stays COMING SOON): a click there asks ARENA or ENDLESS TOWER.

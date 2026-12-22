@@ -1911,7 +1911,7 @@ $('rankB').onclick=openRanks;
    moment (never in an Arena match, a summon, a chest opening, a Pioneer payment or a cloud save; a window or the Arena
    screen holds it back for 3 minutes at most), counts down 10 seconds, saves to the cloud and loads the new game.
    On localhost nothing happens unless ?updTest=1, which pretends a new version is out after 5 seconds. */
-const GAME_VER='a342bbb5a3f6';
+const GAME_VER='bf81e64bb8e8';
 const RELOAD_ALL=1;   // raise this and publish to send every open game the newest page, even with nothing else changed
 const UPD={next:null,since:0,left:0,el:null,tries:+(sessionStorage.getItem('pixeloria.updTries')||0)};
 function updHard(){return !!((window.ArenaDraft?.A?.on&&ArenaDraft.A.M)||(typeof SUMC!=='undefined'&&SUMC.on)||$('itGot')||window.Pioneer?.coming||window.Packs?.coming||CLOUD.busy);}
@@ -2663,12 +2663,12 @@ function demoNote(){if($('mDemo'))return;try{sessionStorage.setItem('pixeloria.d
   m.innerHTML='<div class="mbox pnl"><div class="mt ol">🧪 THIS IS THE DEMO</div><div class="ol dmT">Play PIXELORIA without a wallet.<p>• Your progress stays in this browser only: nothing is saved on the server and nothing counts on the leaderboards.</p><p>• You start with 2,000,000 pretend MAGIC FIRE: try a x10 summon!</p><p>• Nothing can be withdrawn or bought. MAGIC FIRE, Medals and sales here are pretend.</p></div><div class="dmB"><button class="btn sbtn ol" id="dmP" style="background:#3fbf5a">PLAY THE DEMO</button>'+(site?'<button class="btn sbtn ol" id="dmR" style="background:#7b5cff">PLAY FOR REAL</button>':'')+'</div></div>';
   game.appendChild(m);const go=()=>{m.remove();if(film)TV.play=true;S.paused=was;sfx('tap');};
   $('dmP').onclick=go;if(site)$('dmR').onclick=()=>{location.href='../#play';};}
-function premPromo(){let tries=0;const K='pixeloria.promoDay',day=new Date().toDateString();try{if(localStorage.getItem(K)===day)return;}catch(e){}
+function premPromo(){let tries=0;const K='pixeloria.adDay',day=new Date().toDateString();try{if(localStorage.getItem(K)===day)return;}catch(e){}
   const go=()=>{if(S.noSave)return;
-  const pk=window.Packs?Packs.promo():false; // the first time the game opens on a day: the pre-sale ad (Pioneer, Starter and Warrior Packs) while one is for sale
-  if(pk==='wait'||document.querySelector('.modal.show')||SUMC.on||TV.on){if(++tries<300)setTimeout(go,1000);return;}
+  if(document.querySelector('.modal.show')||SUMC.on||TV.on){if(++tries<300)setTimeout(go,1000);return;}
   try{localStorage.setItem(K,day);}catch(e){}
-  if(pk)Packs.open();else if(!premOn())openPrem(true);};setTimeout(go,1800);}
+  const next=()=>{if(!premOn())openPrem(true);}; // the Endless Tower ad first (look/tower.js), then the Premium Pass ad; no Hero Pack ad (user, 2026-12-22)
+  if(window.Tower&&Tower.ad)Tower.ad(next);else next();};setTimeout(go,1800);}
 
 
 // heroes: grid of all 12 + a detail panel for the selected one
@@ -3553,7 +3553,7 @@ POOL ${fmtT(e.T.bal)}`;}
 <script src="look/goods.js?v=e95acf18"></script>
 <script src="look/items.js?v=7f673767"></script>
 <script src="look/market-stats.js?v=03d764bd"></script>
-<script src="look/tower.js?v=0f42744f"></script>
+<script src="look/tower.js?v=46e18fef"></script>
 <script src="look/sol-pay.js?v=c648ec0a"></script>
 <script src="look/pioneer.js?v=d603ca74"></script>
 <script src="look/packs.js?v=8253fc92"></script>
