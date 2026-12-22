@@ -597,11 +597,11 @@
 #twCtl span{display:flex;align-items:center;gap:6px;height:36px;padding:0 10px 0 5px;background:#1d1542d0;box-shadow:0 0 0 2px #0e0716,inset 0 0 0 2px #4e4190;font-size:12px;color:#c8c0f0;transition:opacity .2s,box-shadow .2s}
 #twCtl .twI{margin:0;width:28px;height:28px}#twCtl .da.off{opacity:.45}#twCtl .sk.on{color:#fff;box-shadow:0 0 0 2px #0e0716,inset 0 0 0 2px #ffd84a,0 0 12px #ffd84a;animation:twPulse .6s ease-in-out infinite alternate}
 @keyframes twPulse{to{box-shadow:0 0 0 2px #0e0716,inset 0 0 0 2px #fff3b0,0 0 20px #ffd84a}}
-#twPot{position:absolute;left:10px;top:200px;width:204px;height:80px;background:url(${TA}p-board.png) 0 0/204px 80px;image-rendering:pixelated}
-.twPs{position:absolute;top:12px;width:56px;height:56px;cursor:pointer}.twPs:nth-child(1){left:12px}.twPs:nth-child(2){left:76px}.twPs:nth-child(3){left:140px}
-.twPs i{position:absolute;left:4px;top:3px;width:48px;height:48px;background:0 0/192px 48px no-repeat;image-rendering:pixelated;animation:twPotF .8s steps(4) infinite}
-@keyframes twPotF{to{background-position:-192px 0}}.twPs:hover{filter:brightness(1.2)}
-.twPs b{position:absolute;right:3px;bottom:0;font-size:13px;line-height:15px;color:#fff;font-weight:normal}
+#twPot{position:absolute;left:404px;top:478px;width:153px;height:60px;background:url(${TA}p-board.png) 0 0/153px 60px;image-rendering:pixelated}   /* in the dark stone under the floor's gold line (GY 236 = 472 here), in the middle */
+.twPs{position:absolute;top:9px;width:42px;height:42px;cursor:pointer}.twPs:nth-child(1){left:9px}.twPs:nth-child(2){left:57px}.twPs:nth-child(3){left:105px}
+.twPs i{position:absolute;left:3px;top:2px;width:36px;height:36px;background:0 0/144px 36px no-repeat;image-rendering:pixelated;animation:twPotF .8s steps(4) infinite}
+@keyframes twPotF{to{background-position:-144px 0}}.twPs:hover{filter:brightness(1.2)}
+.twPs b{position:absolute;right:2px;bottom:-1px;font-size:11px;line-height:13px;color:#fff;font-weight:normal}
 .twPs.none i{filter:grayscale(1) brightness(.7);opacity:.5;animation:none}.twPs.none b{color:#ff8a9a}
 .twPs.use{animation:twPotUse .45s ease-out}@keyframes twPotUse{0%{transform:scale(1.25);filter:brightness(1.9)}100%{transform:none}}
 .twPs.bad{animation:twPotBad .3s}@keyframes twPotBad{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
