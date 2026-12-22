@@ -37,8 +37,9 @@
   const SKFX = { slash: 'melee/sword-slash', pillar: 'holy/holy-pillar', wave: 'impacts/ground-slam', rain: 'impacts/crit-hit', ice: 'ice/ice-spikes', reaper: 'melee/scythe-reap',
     tide: 'water/wave-crash', bind: 'shadow/shadow-tendrils', flame: 'fire/flame-pillar', heal: 'holy/heal-aoe', meteor: 'fire/meteor', tornado: 'nature/tornado' };
   const FXN = ['fire/torch', 'fire/flamethrower', 'impacts/hit-spark', 'impacts/crit-hit', 'impacts/heavy-landing', 'impacts/ground-slam', 'spawn/poof', 'spawn/spawn-portal', 'ui/exclamation',
-    'explosions/small-explosion', 'shadow/dark-explosion', ...new Set(Object.values(SKFX))];
+    'explosions/small-explosion', 'shadow/dark-explosion', 'holy/heal', ...new Set(Object.values(SKFX))];
   const RED = ['#ffb0a8', '#f04a5c', '#9c1c40'];
+  const POTK = ['small', 'medium', 'full'];   // the potions on the board, keys 1, 2, 3 (look/potions.js)
   const IMG = {}, img = (n, dir = TA) => IMG[n] || (IMG[n] = Object.assign(new Image(), { src: dir + n + '.png' }));
   for (const n of ['t-bg', 't-tile', 't-plat', 't-door', 't-orb', 't-wave', 't-warn', 't-bomb', 't-spike', 't-blade', 't-vent', 't-chain', 't-hud', 't-bg-ember', 't-bg-frost', 't-bg-jade', 't-tile-ember', 't-tile-frost', 't-tile-jade']) img(n);
   // the halls: every 5 floors the stone, the night and the torches change colour
@@ -91,7 +92,7 @@
   async function call(fn, args) { const sb = await PXCloud.ready(); const { data, error } = await sb.rpc(fn, args || {}); if (error) throw error; return data; }
   const takeAll = (list) => { for (const q of list || []) takeRoll(q, !!(q.got && q.got[0] && q.got[0].tower)); };   // the tower's own rolls quietly: its window tells
   async function tsLoad() { if (!srv() || tsBusy) return; tsBusy = true;
-    try { const r = await call('tower_state'); TS = r; tsAt = Date.now(); if (r.pending && r.pending.length) { takeRolls(r.pending); saveGame(); } } catch (e) { console.warn('tower', e); }
+    try { const r = await call('tower_state'); TS = r; tsAt = Date.now(); window.Potions?.set(r.potions); if (r.pending && r.pending.length) { takeRolls(r.pending); saveGame(); } } catch (e) { console.warn('tower', e); }
     tsBusy = false; if (on && !R && $('twM').classList.contains('show')) modal('pick'); }
   const NO = { off: 'The prize tower is not open yet', runs: 'No runs left today', shard: 'You need 1 Shard to climb', hero: 'That hero is not in your saved game yet: wait a moment', pending: 'Wait a moment and try again' };
   const left = () => { const s = Math.max(0, (TS ? TS.day_left : 0) - (Date.now() - tsAt) / 1000); return Math.floor(s / 3600) + 'H ' + Math.floor(s % 3600 / 60) + 'M'; };
@@ -101,7 +102,7 @@
       saveGame(); await cloudSettle();
       let r = await call('tower_start', { p_hero: k });
       if (r.no === 'pending') { takeRolls(r.pending); saveGame(); await cloudSettle(); r = await call('tower_start', { p_hero: k }); }
-      if (r.state) { TS = r.state; tsAt = Date.now(); }
+      if (r.state) { TS = r.state; tsAt = Date.now(); window.Potions?.set(r.state.potions); }
       busy = false;
       if (!r.ok) { sfx('no'); toast(NO[r.no] || 'The server said no'); return modal('pick'); }
       takeAll(r.pending); saveGame(); cloudPush(true);   // the Shard
@@ -130,7 +131,7 @@
     img('x-' + k);
     R = { run: run ? run.run : null, top: run ? run.top : 0, hero: heroOf(k), floor: 0, mobs: [], shots: [], waves: [], warns: [], nums: [], parts: [], rings: [], plats: [], torches: [], portal: null, cam: 0, t: 0, kills: 0, bosses: 0,
       fade: 1, fadeTo: 0, hits: [], paused: false, over: false, boss: null, shake: 0, banner: 0, stop: 0, slow: 0, flash: 0, combo: 0, comboT: 0, clearT: 0, bossHp: 1, endT: 0, best0: best };
-    next(); modal(null); hudFloor(); loop0();
+    next(); modal(null); hudFloor(); potHud(); loop0();
   }
   // a new floor: ledges, torches, monsters (or the boss)
   function next() {
@@ -394,9 +395,26 @@
   function puff(x, y, n, k = 1, dir = 0) { for (let i = 0; i < n; i++) R.parts.push({ dust: 1, x: x + rnd(-4, 4), y: y - rnd(0, 3), vx: (dir || (Math.random() < .5 ? -1 : 1)) * rnd(14, 46) * k, vy: -rnd(8, 34) * k, life: rnd(.25, .45), max: .45, sz: Math.random() < .4 ? 3 : 2, g: -20 }); }
   function sparks(x, y, col, n) { for (let i = 0; i < n; i++) { const a = rnd(0, Math.PI * 2), v = rnd(60, 170); R.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 40, life: rnd(.18, .38), max: .38, col: Math.random() < .35 ? '#ffffff' : col, sz: 2, g: 420 }); } }
   function num(s, x, y, col, big = 0) { R.nums.push({ s, x, y, col, big, life: big ? 1.3 : .85, vy: big ? -22 : -46 }); }
+  // a potion (look/potions.js): the keys 1, 2, 3 or a tap on the board. It heals at once; signed in, the server takes it and lets this climb count higher
+  function drink(i) {
+    const P = window.Potions, q = P && P.by(POTK[i]); if (!q || !R || R.paused || R.over || R.shown) return; const h = R.hero; if (h.dead) return;
+    const no = (t) => { num(t, h.x, h.y - h.hh - 12, '#ffb0b8', 1); sfx('no'); potHud(i, false); };
+    if (P.count(q.k) < 1) return no('NO ' + q.n + ' LEFT');
+    if (h.hp >= h.max) return no('HP IS FULL');
+    if (R.potT > 0) return no('WAIT');
+    const v = Math.min(h.max - h.hp, h.max * q.heal); h.hp = Math.min(h.max, h.hp + h.max * q.heal); R.potT = 1; hk = '';
+    num('+' + fmt(v), h.x, h.y - h.hh - 8, '#7dff8a', 1); sfx('heal'); fx('holy/heal', h.x, h.y, { life: 1.2 }); sparks(h.x, h.y - h.hh / 2, '#ff8aa0', 12);
+    const rr = R; P.use(q.k, R.run).then((r) => { if (r && r.top && rr === R) rr.top = r.top; potHud(); });
+    potHud(i, true);
+  }
+  // the board: how many are left of each, and a flash on the one just pressed (used = true: drunk · false: it could not be)
+  function potHud(flash, used) { const b = $('twPot'), P = window.Potions; if (!b || !P) return;
+    b.querySelectorAll('.twPs').forEach((s, i) => { const n = P.count(POTK[i]); s.querySelector('b').textContent = 'x' + n; s.classList.toggle('none', n < 1); });
+    if (flash !== undefined) { const s = b.children[flash]; s.classList.remove('use', 'bad'); void s.offsetWidth; s.classList.add(used ? 'use' : 'bad'); } }
 
   /* ---------- one frame ---------- */
   function step(dt) {
+    R.potT = Math.max(0, (R.potT || 0) - dt);
     R.t += dt; R.shake = Math.max(0, R.shake - dt); R.banner = Math.max(0, R.banner - dt); R.flash = Math.max(0, R.flash - dt); R.comboT = Math.max(0, R.comboT - dt); if (!R.comboT) R.combo = 0;
     for (const p of R.parts) { p.life -= dt; p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= p.dust ? .92 : 1; } R.parts = R.parts.filter((p) => p.life > 0); if (R.parts.length > 300) R.parts.splice(0, R.parts.length - 300);
     for (const r of R.rings) r.t += dt; R.rings = R.rings.filter((r) => r.t < .35);
@@ -579,6 +597,14 @@
 #twCtl span{display:flex;align-items:center;gap:6px;height:36px;padding:0 10px 0 5px;background:#1d1542d0;box-shadow:0 0 0 2px #0e0716,inset 0 0 0 2px #4e4190;font-size:12px;color:#c8c0f0;transition:opacity .2s,box-shadow .2s}
 #twCtl .twI{margin:0;width:28px;height:28px}#twCtl .da.off{opacity:.45}#twCtl .sk.on{color:#fff;box-shadow:0 0 0 2px #0e0716,inset 0 0 0 2px #ffd84a,0 0 12px #ffd84a;animation:twPulse .6s ease-in-out infinite alternate}
 @keyframes twPulse{to{box-shadow:0 0 0 2px #0e0716,inset 0 0 0 2px #fff3b0,0 0 20px #ffd84a}}
+#twPot{position:absolute;left:10px;top:200px;width:204px;height:80px;background:url(${TA}p-board.png) 0 0/204px 80px;image-rendering:pixelated}
+.twPs{position:absolute;top:12px;width:56px;height:56px;cursor:pointer}.twPs:nth-child(1){left:12px}.twPs:nth-child(2){left:76px}.twPs:nth-child(3){left:140px}
+.twPs i{position:absolute;left:4px;top:3px;width:48px;height:48px;background:0 0/192px 48px no-repeat;image-rendering:pixelated;animation:twPotF .8s steps(4) infinite}
+@keyframes twPotF{to{background-position:-192px 0}}.twPs:hover{filter:brightness(1.2)}
+.twPs b{position:absolute;right:3px;bottom:0;font-size:13px;line-height:15px;color:#fff;font-weight:normal}
+.twPs.none i{filter:grayscale(1) brightness(.7);opacity:.5;animation:none}.twPs.none b{color:#ff8a9a}
+.twPs.use{animation:twPotUse .45s ease-out}@keyframes twPotUse{0%{transform:scale(1.25);filter:brightness(1.9)}100%{transform:none}}
+.twPs.bad{animation:twPotBad .3s}@keyframes twPotBad{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
 #twCard{left:10px;top:8px;scale:1.5;transform-origin:0 0}   /* big, in the top corner: at the bottom it would hide the hero's feet by the left wall */
 #twPad{position:absolute;left:0;top:0;width:960px;height:540px;pointer-events:none;display:none}#tw.touch #twPad{display:block}
 .twB{position:absolute;border-radius:50%;background:#1d1542b8;box-shadow:0 0 0 4px #0e0716,inset 0 0 0 3px #4e4190,inset 0 -6px 0 #0e071680;pointer-events:auto;display:flex;align-items:center;justify-content:center;color:#fff;font-size:28px}
@@ -631,6 +657,7 @@ img.twIc{width:36px;height:36px;margin:2px;background:none}.twShI{width:18px;hei
       <div id="twInfo" class="inset ol"><span id="twLeft"></span><span id="twBest"></span></div>
       <div id="twCtl" class="ol"><span class="at"><i class="twI" style="background-position:-56px 0"></i>ATTACK</span><span class="da"><i class="twI" style="background-position:-84px 0"></i>DASH</span><span class="sk"><i class="twI" style="background-position:-112px 0"></i>SKILL</span></div>
       <div id="twCard" class="card"></div>
+      <div id="twPot">${POTK.map((k, i) => `<div class="twPs" data-i="${i}" title="${k.toUpperCase()} POTION · KEY ${i + 1}"><i style="background-image:url(${TA}p-${k}.png)"></i><b class="ol"></b></div>`).join('')}</div>
       <div id="twPad">
         <div class="twB" data-k="left" style="left:24px;top:420px;width:100px;height:100px">◀</div><div class="twB" data-k="right" style="left:144px;top:420px;width:100px;height:100px">▶</div>
         <div class="twB" data-k="down" style="left:94px;top:330px;width:70px;height:70px;font-size:20px">▼</div>
@@ -641,6 +668,8 @@ img.twIc{width:36px;height:36px;margin:2px;background:none}.twShI{width:18px;hei
       <div class="modal" id="twM"><div class="mbox pnl" id="twBox"></div></div>`;
     $('game').append(root);
     cv = $('twCv'); g = cv.getContext('2d');
+    $('twPot').addEventListener('pointerdown', (e) => { const s = e.target.closest('.twPs'); if (!s) return; e.preventDefault(); e.stopPropagation(); drink(+s.dataset.i); });
+    if (window.Potions) Potions.on(() => potHud()); else $('twPot').hidden = true;
     $('twPlate').onclick = () => { if (R && !R.over && !R.paused) { R.paused = true; modal('menu'); sfx('tap'); } };   // no PAUSE button: Esc, or a tap on the floor plate (on a phone)
     // touch: hold to walk, run is a switch, the rest are taps
     root.querySelectorAll('.twB').forEach((b) => { const k = b.dataset.k;
@@ -650,7 +679,7 @@ img.twIc{width:36px;height:36px;margin:2px;background:none}.twShI{width:18px;hei
     if (matchMedia('(pointer:coarse)').matches) root.classList.add('touch');
     addEventListener('resize', padPlace);
     // the mouse on a PC: left click attacks (held: the whole combo), right click dashes. Not on the HUD, the windows or a phone.
-    root.addEventListener('mousedown', (e) => { if (root.classList.contains('touch') || !R || R.paused || R.over || e.target.closest('button, .card, .modal, .twB, #twPlate')) return; e.preventDefault();
+    root.addEventListener('mousedown', (e) => { if (root.classList.contains('touch') || !R || R.paused || R.over || e.target.closest('button, .card, .modal, .twB, #twPlate, #twPot')) return; e.preventDefault();
       if (e.button === 0) { if (!keys.attack) tap.attack = true; keys.attack = true; } else if (e.button === 2) tap.dash = true; });
     addEventListener('mouseup', (e) => { if (e.button === 0) keys.attack = false; });
     root.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -678,7 +707,7 @@ img.twIc{width:36px;height:36px;margin:2px;background:none}.twShI{width:18px;hei
         <div class="twList" id="twHs"></div></div>
         ${entry()}
         <button class="btn sbtn ol" id="twGo" style="background:#3fbf5a"${go ? '' : ' disabled'}>${busy ? 'OPENING...' : prize() ? '▶ CLIMB · 1 <img class="twShI" src="sprites/ui/s-shard.png" alt="">' : '▶ CLIMB'}</button><button class="btn sbtn ol" id="twLeave" style="background:#c2304e">LEAVE</button>
-        <div class="twKeys ol">LEFT CLICK: ATTACK (HOLD FOR THE COMBO) · RIGHT CLICK: DASH · S: SKILL · A D: WALK · SPACE: JUMP, AGAIN IN THE AIR · SHIFT: RUN · ↓ + SPACE: DROP · ESC: PAUSE</div>`;
+        <div class="twKeys ol">LEFT CLICK: ATTACK (HOLD FOR THE COMBO) · RIGHT CLICK: DASH · S: SKILL · A D: WALK · SPACE: JUMP, AGAIN IN THE AIR · SHIFT: RUN · ↓ + SPACE: DROP · 1 2 3: POTIONS${window.Potions ? ' (YOU HAVE ' + POTK.map((k) => Potions.count(k)).join(' · ') + ')' : ''} · ESC: PAUSE</div>`;
       const hs = $('twHs'); for (const k of own) { const s = heroStats(k), b = document.createElement('div'); b.className = 'twH ol' + (k === pick ? ' on' : ''); b.style.setProperty('--rc', RAR[HEROES[k].rar].c);
         const c = document.createElement('canvas'); c.width = c.height = 32; if (look()) LOOK.portrait(k, c); b.append(c); b.insertAdjacentHTML('beforeend', `${HEROES[k].name}<small>LV ${S.owned[k]}</small><small>ATK ${kfmt(s.atk)}</small>`);
         b.onclick = () => { pick = k; sfx('tap'); hudCard(k); modal('pick'); }; hs.append(b); }
@@ -753,6 +782,7 @@ img.twIc{width:36px;height:36px;margin:2px;background:none}.twShI{width:18px;hei
   // keys: taken before the main game sees them while the tower is open
   const MAP = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'jump', KeyW: 'jump', Space: 'jump', ArrowDown: 'down', KeyS: 'skill', ShiftLeft: 'run', ShiftRight: 'run', KeyJ: 'attack', KeyZ: 'attack', KeyK: 'skill', KeyX: 'skill' };
   addEventListener('keydown', (e) => { if (!on) return; e.stopImmediatePropagation(); if (e.code === 'Escape') { e.preventDefault(); if (R && !R.over) { if (R.paused) { R.paused = false; modal(null); last = performance.now(); } else { R.paused = true; modal('menu'); } } return; }
+    const pi = { Digit1: 0, Digit2: 1, Digit3: 2, Numpad1: 0, Numpad2: 1, Numpad3: 2 }[e.code]; if (pi !== undefined) { e.preventDefault(); if (!e.repeat && R && !R.paused) drink(pi); return; }
     const k = MAP[e.code]; if (!k || !R || R.paused) return; e.preventDefault(); if (!keys[k]) tap[k] = true; keys[k] = true; }, true);
   addEventListener('keyup', (e) => { if (!on) return; e.stopImmediatePropagation(); const k = MAP[e.code]; if (k) keys[k] = false; }, true);
   addEventListener('blur', () => { for (const k in keys) keys[k] = false; });

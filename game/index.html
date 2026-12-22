@@ -1911,7 +1911,7 @@ $('rankB').onclick=openRanks;
    moment (never in an Arena match, a summon, a chest opening, a Pioneer payment or a cloud save; a window or the Arena
    screen holds it back for 3 minutes at most), counts down 10 seconds, saves to the cloud and loads the new game.
    On localhost nothing happens unless ?updTest=1, which pretends a new version is out after 5 seconds. */
-const GAME_VER='1b3be74677a2';
+const GAME_VER='2452c851ff75';
 const RELOAD_ALL=1;   // raise this and publish to send every open game the newest page, even with nothing else changed
 const UPD={next:null,since:0,left:0,el:null,tries:+(sessionStorage.getItem('pixeloria.updTries')||0)};
 function updHard(){return !!((window.ArenaDraft?.A?.on&&ArenaDraft.A.M)||(typeof SUMC!=='undefined'&&SUMC.on)||$('itGot')||window.Pioneer?.coming||window.Packs?.coming||CLOUD.busy);}
@@ -2075,7 +2075,8 @@ function takeRoll(q,quiet){if(q.id<=(S.sid||0))return [];
       if(!quiet){toast('🪙 +'+fmtT(g.dep.amount)+' ⚡ deposited from your wallet');sfx('coin');}}
     if(g.s){S.shard+=g.s;if(!quiet&&!g.pack&&!g.kit&&!g.tower)toast((g.trash?'🔷 Found in the trash: +':'🏪 From the Arena Shop: +')+g.s+(g.s>1?' Shards':' Shard'));}if(g.x2){moreSpeed(g.x2);if(!quiet)toast('🏪 From the Arena Shop: x2 speed for '+g.x2+' hour');}
     if(g.tower){const E=S.eco,v=g.tower.free||0,n=(g.tower.items||[]).length;if(v>0){E.free+=v;E.T.tower=(E.T.tower||0)+v;}if(!quiet&&(v>0||n)){toast('🗼 Endless Tower: '+(v>0?'+'+fmtT(v)+' ⚡ (withdrawable after 00:00 UTC)':'')+(n?(v>0?' · ':'')+'+'+n+(n>1?' items':' item'):''));sfx('coin');}} // the Endless Tower (supabase/tower.sql): its prize goes to eco.free, never to T.out, so the half-a-day hold does not count it twice; the Shard it took is g.s above
-    if(g.box){const T=S.eco.T;ecoTake(q.cost);T.bal+=q.cost;T.sink+=q.cost;S.eco.backT+=q.cost;if(!quiet){toast('🎁 From the Arena Chest: '+g.box.length+(g.box.length>1?' items':' item')+' for your bag');window.PxItems?.soon();}} // Arena Chests paid with MAGIC FIRE
+    if(g.potion&&!quiet){toast('❤ +'+g.potion.n+' '+String(g.potion.k).toUpperCase()+' POTION for the Endless Tower');sfx('coin');}
+    if(g.box){const T=S.eco.T;ecoTake(q.cost);T.bal+=q.cost;T.sink+=q.cost;S.eco.backT+=q.cost;if(!quiet&&!g.potion){toast('🎁 From the Arena Chest: '+g.box.length+(g.box.length>1?' items':' item')+' for your bag');window.PxItems?.soon();}} // Arena Chests paid with MAGIC FIRE
     if(g.pack){S.eco.premUntil=Math.max(Date.now(),S.eco.premUntil||0)+g.prem*864e5;S.eco.farmUntil=Math.max(Date.now(),S.eco.farmUntil||0)+g.farm*864e5;if(S.speed===1)S.speed=2;S.auto=true;passCheck();hudLabels();passTimers();window.PxItems?.soon();} // the Pioneer Pack, on launch day (supabase/pioneer.sql). Its 10 summons come as a roll of their own
     if(g.kit){if(g.farm)S.eco.farmUntil=Math.max(Date.now(),S.eco.farmUntil||0)+g.farm*864e5;if(g.bless)S.eco.blessUntil=Math.max(Date.now(),S.eco.blessUntil||0)+g.bless*864e5;if(g.auto){S.eco.autoUntil=Math.max(Date.now(),S.eco.autoUntil||0)+g.auto*864e5;S.auto=true;}if(g.prem){S.eco.premUntil=Math.max(Date.now(),S.eco.premUntil||0)+g.prem*864e5;if(S.speed===1)S.speed=2;S.auto=true;}passCheck();hudLabels();passTimers();} // a Budget, Starter or Warrior Pack, on launch day (supabase/packs.sql): Shards, OFFLINE FARM, SHRINE BLESSING, AUTO SKILL and PREMIUM days; its summons are a roll of their own
     if(g.pass==='farm'){S.eco.farmUntil=Math.max(Date.now(),S.eco.farmUntil||0)+g.farm*864e5;passTimers();if(quiet!==true){toast('🎁 A gift from PIXELORIA: ⏳ OFFLINE FARM for '+g.farm+(g.farm>1?' days':' day'));sfx('star');}} // a pass given by a developer (pass-gift.sql)
@@ -2298,7 +2299,7 @@ $('sumC').onpointerdown=e=>{e.stopPropagation();sumTap();};
 addEventListener('keydown',e=>{if(SUMC.on&&(e.key===' '||e.key==='Enter'||e.key==='Escape')){e.preventDefault();sumTap();}});
 $('sBack').onclick=()=>{$('mSum').classList.remove('show');openShop('SUMMON');};
 // SHOP — one place to browse and buy: summons, shards, boosts and tokens
-const SHOP_CATS=[['PREMIUM','👑PREMIUM'],['SUMMON','🌙SUMMON'],['ARENA','⚔ARENA SHOP'],['SHARDS','🔷SHARDS'],['BOOSTS','⛩BOOSTS']]; // MARKET: the players' stalls, drawn by look/items.js in a window that looks the same (#mMkt)
+const SHOP_CATS=[['PREMIUM','👑PREMIUM'],['SUMMON','🌙SUMMON'],['ARENA','⚔ARENA SHOP'],['POTIONS','❤POTIONS'],['SHARDS','🔷SHARDS'],['BOOSTS','⛩BOOSTS']]; // MARKET: the players' stalls, drawn by look/items.js in a window that looks the same (#mMkt)
 const SHOP=[
   {cat:'PREMIUM',prem:1,name:'PREMIUM PASS'},
   {cat:'SUMMON',name:'CRIMSON MOON · x1',desc:'One summon. RARE 62% · EPIC 27% · LEGEND 9% · MYTHIC 2%. A MYTHIC is guaranteed by summon 60.',
@@ -2573,7 +2574,7 @@ const putBal=(el,mk)=>{const h=shopBal(mk);if(el.bal!==h||!el.firstChild){el.bal
 // withdrawn, so game-only MAGIC FIRE (admin gifts, KEEP IN GAME) must not buy, or a second account turns it into $MAGIC. goods_buy/item_buy check it too
 const mkFree=()=>Math.floor(Math.max(0,S.eco.free));
 function mkSpend(c){const E=S.eco,u=Math.min(Math.max(0,E.free),c);E.free-=u;if(c-u>0)ecoTake(c-u);ecoPlayFit();}
-function shopNav(nav,cur,can){const cats=cur==='MARKET'?[]:SHOP_CATS.filter(([k])=>!((k==='ARENA'&&!window.ArenaShop)||(k==='MARKET'&&!window.PxItems))),key=document.documentElement.lang+cats;
+function shopNav(nav,cur,can){const cats=cur==='MARKET'?[]:SHOP_CATS.filter(([k])=>!((k==='ARENA'&&!window.ArenaShop)||(k==='POTIONS'&&!window.Potions)||(k==='MARKET'&&!window.PxItems))),key=document.documentElement.lang+cats;
   nav.cur=cur;nav.can=can;
   if(nav.key!==key){nav.key=key;nav.innerHTML='';cats.forEach(([k,l])=>{const b=document.createElement('button');b.cat=k;b.className='btn ol n'+k+(k==='PREMIUM'?' pnav':'');b.innerHTML=ic(l);
     b.onclick=()=>{if(k===nav.cur||(nav.can&&!nav.can()))return;sfx('up');const from=nav.closest('.modal'),to=$(k==='MARKET'?'mMkt':'mShop');
@@ -2594,6 +2595,7 @@ function renderShop(){
   putBal($('shBal'));shopNav($('shNav'),shopCat);
   const g=$('shGrid'),top=g.scrollTop;g.innerHTML='';
   [shopCat].forEach(cat=>{
+    if(cat==='POTIONS'){if(window.Potions)Potions.shelf(g);return;} // the Endless Tower's potions (look/potions.js)
     if(cat==='ARENA'){if(window.ArenaShop)ArenaShop.shelf(g,false);return;} // Medals and the Arena Chest (arena-shop.js)
     const items=SHOP.filter(i=>i.cat===cat);if(!items.length)return;
     if(cat==='PREMIUM'){window.Pioneer?.card(g);window.Packs?.shelf(g);g.appendChild(premCard('shop'));return;} // PREMIUM heads the shop: the pre-sale packs (look/pioneer.js, look/packs.js), then the glowing pass card
@@ -3553,7 +3555,8 @@ POOL ${fmtT(e.T.bal)}`;}
 <script src="look/goods.js?v=e95acf18"></script>
 <script src="look/items.js?v=7f673767"></script>
 <script src="look/market-stats.js?v=03d764bd"></script>
-<script src="look/tower.js?v=9b1899c5"></script>
+<script src="look/tower.js?v=fe47121d"></script>
+<script src="look/potions.js?v=66f8ed06"></script>
 <script src="look/sol-pay.js?v=c648ec0a"></script>
 <script src="look/pioneer.js?v=d603ca74"></script>
 <script src="look/packs.js?v=8253fc92"></script>
