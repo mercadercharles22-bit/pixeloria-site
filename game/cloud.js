@@ -96,6 +96,8 @@
   const arenaBuy = item => call('arena_buy', { p_item: item });                                    // { ok, state, pending: [...] } · { no: 'why', state }
   // the daily missions and the login streak (supabase/daily.sql). state = { missions: [{ k, need, have, paid }], bonus, streak, best, taken, slot, pay, medals, day_left }
   const dailyState = () => call('daily_state');
+  // the SALES board of the market (supabase/market-stats.sql): { today, week, all: { n, vol, fee, buyers, sellers }, days, top, big, recent }
+  const marketStats = () => call('market_stats');
   const dailyClaim = what => call('daily_claim', { p_what: what });                               // { ok, sum, state } · { no: 'taken' | 'not yet' | 'no mission', state }
 
   // items (supabase/items.sql). state = { items: [{ id, k, v, t, tv, h: hero, p: price, w: not paid yet }], hist }
@@ -180,5 +182,5 @@
     return data === true;
   }
 
-  window.PXCloud = { solNode, poolLive, ready, hasSession, econStats, inviteList, betaClose, playerProfile, user, standardWallet, signIn, signOut, load, save, summon, arenaState, arenaStart, arenaFinish, arenaRivals, arenaBuy, dailyState, dailyClaim, itemsState, itemChest, itemTrash, itemWear, itemSell, itemMarket, itemBuy, goodsState, goodsMarket, goodsSell, goodsBack, goodsBuy, marketFee, marketFeeCheck, pioneerState, pioneerOrder, pioneerCheck, pioneerList, packState, packOrder, packCheck, packList, packGift, passGift, magicGift, magicGifts, packGiftUndo, packGifts, username, setUsername, resetUsername, leaderboard, referralInfo, useReferral, claimReferral, testers, topPlayers, review, playerCount, isDev, withdrawState, withdraw, withdrawFee, depositOrder, depositCheck };
+  window.PXCloud = { solNode, poolLive, ready, hasSession, econStats, inviteList, betaClose, playerProfile, user, standardWallet, signIn, signOut, load, save, summon, arenaState, arenaStart, arenaFinish, arenaRivals, arenaBuy, dailyState, dailyClaim, marketStats, itemsState, itemChest, itemTrash, itemWear, itemSell, itemMarket, itemBuy, goodsState, goodsMarket, goodsSell, goodsBack, goodsBuy, marketFee, marketFeeCheck, pioneerState, pioneerOrder, pioneerCheck, pioneerList, packState, packOrder, packCheck, packList, packGift, passGift, magicGift, magicGifts, packGiftUndo, packGifts, username, setUsername, resetUsername, leaderboard, referralInfo, useReferral, claimReferral, testers, topPlayers, review, playerCount, isDev, withdrawState, withdraw, withdrawFee, depositOrder, depositCheck };
 })();
