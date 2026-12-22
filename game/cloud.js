@@ -148,6 +148,8 @@
   const chatList = (after = 0) => call('chat_list', { p_after: after }), chatSend = (body) => call('chat_send', { p_body: body }), chatPeek = () => call('chat_peek');
   const chatHide = (id, hide = true) => call('chat_hide', { p_id: id, p_hide: hide }), chatMute = (id, hours = 24, why = null) => call('chat_mute', { p_id: id, p_hours: hours, p_why: why });
   const towerAdmin = () => call('tower_admin');   // the ENDLESS TOWER for the admin panel (supabase/tower-admin.sql), developers only
+  const shardGift = (to, amount, note) => call('shard_gift', { p_to: to, p_amount: amount, p_note: note || null }); // Shards to a wallet or username (shard-gift.sql): { ok, amount, wallet, name } or { no }
+  const shardGifts = () => call('shard_gifts_list');                                                // { given, delivered, gifts: [...] }
   const magicGifts = () => call('magic_gifts_list');                                                // { given, delivered, gifts: [...] }
   const packGiftUndo = id => call('pack_gift_undo', { p_id: id });                                  // true = taken back (only before it arrived)
   const packGifts = () => call('pack_gifts_list');                                                  // { packs: [{ kind, name, stock, kept, sold, given }], gifts: [...] }
@@ -186,5 +188,5 @@
     return data === true;
   }
 
-  window.PXCloud = { solNode, poolLive, ready, hasSession, econStats, inviteList, towerAdmin, chatList, chatSend, chatPeek, chatHide, chatMute, betaClose, playerProfile, user, standardWallet, signIn, signOut, load, save, summon, arenaState, arenaStart, arenaFinish, arenaRivals, arenaBuy, dailyState, dailyClaim, marketStats, itemsState, itemChest, itemTrash, itemWear, itemSell, itemMarket, itemBuy, goodsState, goodsMarket, goodsSell, goodsBack, goodsBuy, marketFee, marketFeeCheck, pioneerState, pioneerOrder, pioneerCheck, pioneerList, packState, packOrder, packCheck, packList, packGift, passGift, magicGift, magicGifts, packGiftUndo, packGifts, username, setUsername, resetUsername, leaderboard, referralInfo, useReferral, claimReferral, testers, topPlayers, review, playerCount, isDev, withdrawState, withdraw, withdrawFee, depositOrder, depositCheck };
+  window.PXCloud = { solNode, poolLive, ready, hasSession, econStats, inviteList, towerAdmin, chatList, chatSend, chatPeek, chatHide, chatMute, betaClose, playerProfile, user, standardWallet, signIn, signOut, load, save, summon, arenaState, arenaStart, arenaFinish, arenaRivals, arenaBuy, dailyState, dailyClaim, marketStats, itemsState, itemChest, itemTrash, itemWear, itemSell, itemMarket, itemBuy, goodsState, goodsMarket, goodsSell, goodsBack, goodsBuy, marketFee, marketFeeCheck, pioneerState, pioneerOrder, pioneerCheck, pioneerList, packState, packOrder, packCheck, packList, packGift, passGift, magicGift, magicGifts, shardGift, shardGifts, packGiftUndo, packGifts, username, setUsername, resetUsername, leaderboard, referralInfo, useReferral, claimReferral, testers, topPlayers, review, playerCount, isDev, withdrawState, withdraw, withdrawFee, depositOrder, depositCheck };
 })();
