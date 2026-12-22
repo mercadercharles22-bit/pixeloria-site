@@ -205,14 +205,15 @@ function drawEcon(){const T=E.totals,K=T.by_kind||{},M=E.market,ec=$('ecoC'),mc=
   c=card(ec,'Top 15 earners: earned and spent','Earned in play, and everything they spent.',[{n:'Earned',c:C1},{n:'Spent',c:C2}]);
   hbars(c,E.players.map(p=>({label:p.w,e:p.earned,s:p.spent})),[{k:'e',n:'Earned',c:C1},{k:'s',n:'Spent',c:C2}]);
   tiles('mktN',[['Sales',fmt(M.sales)],['Waiting for payment',fmt(M.waiting)],['Traded',fmt(M.volume)],['Fees kept (10%)',fmt(M.fees)],['Buyers',fmt(M.buyers)],['Sellers',fmt(M.sellers)],['For sale now',fmt(M.listed.reduce((a,r)=>a+r.n,0))]]);
-  c=card(mc,'Sales per hour','Items sold and paid for.');columns(c,fill(M.hours,['n','vol']),[{k:'n',n:'Sales',c:C1}],v=>fmt(v),true);
+  const GN=g=>String(g).replace(/· (\w)$/,(m,r)=>'· '+(RN[r]||r));
+  c=card(mc,'Sales per hour','Heroes, Shards and items sold, once the buyer\'s game took them.');columns(c,fill(M.hours,['n','vol']),[{k:'n',n:'Sales',c:C1}],v=>fmt(v),true);
   c=card(mc,'MAGIC FIRE traded per hour','What buyers paid, fee included.');columns(c,fill(M.hours,['n','vol']),[{k:'vol',n:'Traded',c:C1}]);
-  c=card(mc,'Average sale price by rarity','Hover for how many sold and the lowest and highest price.');
-  hbars(c,M.rarity.map(r=>({label:RN[r.r]+' ('+r.n+')',v:r.avg})),[{k:'v',n:'Average price',c:C1}]);
-  c=card(mc,'For sale now, by rarity','How many are listed, with their average asking price.');
-  hbars(c,M.listed.map(r=>({label:RN[r.r]+' · ask '+fmt(r.avg),v:r.n})),[{k:'v',n:'Listed',c:C1}],v=>fmt(v));
+  c=card(mc,'Average sale price, by what was sold','Heroes and items by rarity, and Shards (a whole sale, all its Shards). Hover for how many sold.');
+  hbars(c,M.rarity.map(r=>({label:GN(r.g)+' ('+r.n+')',v:r.avg})),[{k:'v',n:'Average price',c:C1}]);
+  c=card(mc,'For sale now','How many are listed, with their average asking price (one Shard for Shards).');
+  hbars(c,M.listed.map(r=>({label:GN(r.g)+' · ask '+fmt(r.avg),v:r.n})),[{k:'v',n:'Listed',c:C1}],v=>fmt(v));
   c=card(mc,'Top sellers and buyers','By MAGIC FIRE: sellers after the fee, buyers what they paid.');const sp=el('div',undefined,'split');c.append(sp);
-  for(const [title,L] of [['Sellers',M.top_sellers],['Buyers',M.top_buyers]]){const t=el('table'),h=el('tr');['#',title,'Items','MAGIC FIRE'].forEach(x=>h.append(el('th',x)));t.append(h);
+  for(const [title,L] of [['Sellers',M.top_sellers],['Buyers',M.top_buyers]]){const t=el('table'),h=el('tr');['#',title,'Sales','MAGIC FIRE'].forEach(x=>h.append(el('th',x)));t.append(h);
     if(!L.length){const r=el('tr'),d=el('td','Nobody yet.','none');d.colSpan=4;r.append(d);t.append(r);}
     L.forEach((x,i)=>{const r=el('tr');r.append(el('td','#'+(i+1)),el('td',x.w),el('td',fmt(x.n)),el('td',fmt(x.vol)));t.append(r);});sp.append(t);}}
 
