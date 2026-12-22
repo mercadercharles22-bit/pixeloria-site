@@ -1911,7 +1911,7 @@ $('rankB').onclick=openRanks;
    moment (never in an Arena match, a summon, a chest opening, a Pioneer payment, a cloud save or the Endless Tower; a window or the Arena
    screen holds it back for 3 minutes at most), counts down 10 seconds, saves to the cloud and loads the new game.
    On localhost nothing happens unless ?updTest=1, which pretends a new version is out after 5 seconds. */
-const GAME_VER='cb963a4f3e9a';
+const GAME_VER='66eac2634e0e';
 const RELOAD_ALL=1;   // raise this and publish to send every open game the newest page, even with nothing else changed
 const UPD={next:null,since:0,left:0,el:null,tries:+(sessionStorage.getItem('pixeloria.updTries')||0)};
 function updHard(){return !!(window.Tower?.on||(window.ArenaDraft?.A?.on&&ArenaDraft.A.M)||(typeof SUMC!=='undefined'&&SUMC.on)||$('itGot')||window.Pioneer?.coming||window.Packs?.coming||CLOUD.busy);}
@@ -1934,7 +1934,7 @@ setInterval(()=>{if(!UPD.next||UPD.done)return;
   UPD.el.textContent='⬆ NEW UPDATE · RELOADING IN '+UPD.left;if(UPD.left===10)toast('⬆ A new update is out! Your progress is saved first');
   if(--UPD.left<0)updGo();},1000);
 if(sessionStorage.getItem('pixeloria.updTo')===GAME_VER){sessionStorage.removeItem('pixeloria.updTo');sessionStorage.removeItem('pixeloria.updTries');UPD.tries=0;}   // the new game came
-{const p=new URLSearchParams(location.search);if(p.has('u')){p.delete('u');history.replaceState(null,'',location.pathname+(p.toString()?'?'+p:'')+location.hash);}
+{const p=new URLSearchParams(location.search);window.UPD_RELOAD=p.has('u');if(p.has('u')){p.delete('u');history.replaceState(null,'',location.pathname+(p.toString()?'?'+p:'')+location.hash);}
  UPD.test=!ON_SITE&&p.get('updTest')==='1';}
 if(ON_SITE||DEMO||UPD.test){setTimeout(updCheck,UPD.test?5000:60000);setInterval(updCheck,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)updCheck();});}
 /* =================== THE END OF THE BETA ===================
@@ -2657,7 +2657,8 @@ function premFx(days){const C=ECO_CFG.prem;
   showBanner('PREMIUM UNLOCKED!','#ffd84a');S.flash=.45;S.shake=.3;sfx('sumMythic');
   pfx('ui/level-up',240,190,{palette:['#5a3410','#d49a2c','#f6cf58','#fff1a8','#ffffff']});
   toast('👑 PREMIUM PASS · '+(days||C.days)+((days||C.days)>1?' days':' day')+': x2 SPEED · AUTO SKILL · BLESSING · +10% ⚡');saveGame();}
-// the offer greets once a day (once the tutorial / welcome-back screens are out of the way) until it is bought
+// the ads greet every time the game is opened (user, 2026-12-22), once the tutorial / welcome-back screens are out of the way;
+// not after a reload that only loads a new version (?u=), and the Premium Pass one not while the pass is on
 /* the DEMO window: what the demo is. Opens once per visit, and from the DEMO button (where the wallet is in the real game) */
 function demoNote(){if($('mDemo'))return;try{sessionStorage.setItem('pixeloria.demoNote','1');}catch(e){}
   const was=S.paused,film=typeof TV!=='undefined'&&TV.on&&TV.play;S.paused=true;if(film)TV.play=false;
@@ -2665,10 +2666,9 @@ function demoNote(){if($('mDemo'))return;try{sessionStorage.setItem('pixeloria.d
   m.innerHTML='<div class="mbox pnl"><div class="mt ol">🧪 THIS IS THE DEMO</div><div class="ol dmT">Play PIXELORIA without a wallet.<p>• Your progress stays in this browser only: nothing is saved on the server and nothing counts on the leaderboards.</p><p>• You start with 2,000,000 pretend MAGIC FIRE: try a x10 summon!</p><p>• Nothing can be withdrawn or bought. MAGIC FIRE, Medals and sales here are pretend.</p></div><div class="dmB"><button class="btn sbtn ol" id="dmP" style="background:#3fbf5a">PLAY THE DEMO</button>'+(site?'<button class="btn sbtn ol" id="dmR" style="background:#7b5cff">PLAY FOR REAL</button>':'')+'</div></div>';
   game.appendChild(m);const go=()=>{m.remove();if(film)TV.play=true;S.paused=was;sfx('tap');};
   $('dmP').onclick=go;if(site)$('dmR').onclick=()=>{location.href='../#play';};}
-function premPromo(){let tries=0;const K='pixeloria.adDay',day=new Date().toDateString();try{if(localStorage.getItem(K)===day)return;}catch(e){}
+function premPromo(){let tries=0;if(window.UPD_RELOAD)return;
   const go=()=>{if(S.noSave)return;
-  if(document.querySelector('.modal.show')||SUMC.on||TV.on){if(++tries<300)setTimeout(go,1000);return;}
-  try{localStorage.setItem(K,day);}catch(e){}
+  if(document.querySelector('.modal.show')||SUMC.on||TV.on||window.Tower?.on){if(++tries<300)setTimeout(go,1000);return;}
   const next=()=>{if(!premOn())openPrem(true);}; // the Endless Tower ad first (look/tower.js), then the Premium Pass ad; no Hero Pack ad (user, 2026-12-22)
   if(window.Tower&&Tower.ad)Tower.ad(next);else next();};setTimeout(go,1800);}
 
