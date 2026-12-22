@@ -9,8 +9,8 @@
 //   floor and on ledges, fire vents (from floor 4) and swinging blades (from floor 6); each one shows itself before it hurts.
 //   Room art: tools/tower-art.mjs (Pixelorama). Effects: pixelfx. Strength: heroStats() (level, stars, ascends, items).
 //   THE PRIZE RUN (phase 2, supabase/tower.sql): a signed-in player pays 1 Shard to climb, 5 runs a day. The server opens and closes the
-//   run, counts the floors only as fast and as high as the hero could really go, and pays 1,000 MAGIC FIRE x the floor for every floor
-//   cleared (boss floors twice), at most 300,000 a day, withdrawable after the next 00:00 UTC; a boss floor may leave an item (0.3%).
+//   run, counts the floors only as fast and as high as the hero could really go, and pays 700 MAGIC FIRE x the floor for every floor
+//   cleared (boss floors twice), at most 210,000 a day, withdrawable after the next 00:00 UTC; a boss floor may leave an item (0.3%).
 //   Until the server's switch is on, only developer wallets climb for prizes; everyone else (and anyone not signed in) gets a practice run.
 //   PC: A/D or arrows walk · LEFT CLICK attack (hold for the whole combo) · RIGHT CLICK dash · S skill when the blue bar is full ·
 //   SPACE/W/UP jump, again in the air, hold for higher · SHIFT run (or tap a direction twice) · DOWN + jump drops from a ledge · ESC
@@ -25,7 +25,10 @@
   const BLOW = [{ w: .05, s: .13, r: .1, m: 1, kb: 70, go: 115, y: .55 }, { w: .05, s: .12, r: .1, m: 1.1, kb: 70, go: 95, y: .42 },
     { w: .06, s: .14, r: .1, m: 1.25, kb: 90, go: 70, y: .62 }, { w: .1, s: .17, r: .2, m: 2, kb: 200, go: 185, y: .55, big: 1 }];
   const BLOWX = { sword: [{}, { pop: 1 }, { around: 1 }, {}], scythe: [{}, { pop: 1 }, { around: 1 }, {}], fist: [{}, {}, { pop: 1 }, {}], staff: [{}, {}, {}, {}], bow: [{}, {}, {}, {}] };
-  const C = { walk: 96, dash: 430, dashT: .17, dashCd: .42, sprint: 184, accG: 1350, accA: 820, fric: 1500, jump: 395, jump2: 350, cut: 170, coyote: .1, buffer: .13, hang: .28, inv: 1, mpHit: 6, mpSec: 3, bossEvery: 5, grow: 1.13, hitGrow: 1.1 };
+  const C = { walk: 96, dash: 430, dashT: .17, dashCd: .42, sprint: 184, accG: 1350, accA: 820, fric: 1500, jump: 395, jump2: 350, cut: 170, coyote: .1, buffer: .13, hang: .28, inv: 1, mpHit: 6, mpSec: 3, bossEvery: 5, grow: 1.16, hitGrow: 1.12, match: .8 };   // a floor up: monsters 1.16x health, 1.12x blows (was 1.13 / 1.1 till 2026-12-22)
+  // match: the monsters grow with the hero. All that makes a hero stronger than it was at LV 1 (level, stars, ascension, gear, items) makes them
+  // stronger too, to the power .8: their health follows the hero's attack, their blows the hero's health. A LV 37 hero (16x) keeps a 1.7x edge
+  // on each side instead of 16x, so levels still help a few floors but never walk through the tower. The server's floor cap counts the same (tower.sql)
   // monsters of the tower, by floor: the game's own (ENEMY in index.html). kind: melee · bomb (throws) · shot (spits)
   const MOBS = [{ k: 'ninja', from: 1, kind: 'melee' }, { k: 'brute', from: 1, kind: 'melee' }, { k: 'tengu', from: 4, kind: 'melee' }, { k: 'kappa', from: 6, kind: 'shot' },
     { k: 'bomber', from: 8, kind: 'bomb' }, { k: 'guard', from: 11, kind: 'melee' }];
@@ -56,14 +59,15 @@
   const look = () => typeof LOOK !== 'undefined';
 
   /* ---------- pixelfx: the game's loaded effects, and the few more the tower needs ---------- */
-  const FX = { mods: {}, live: [], frame: null, cv: null, g: null, img: null };
+  const FX = { mods: {}, back: {}, live: [], frame: null, cv: null, g: null, img: null, o32: null };
   async function fxLoad() {
     if (FX.frame || typeof PFX === 'undefined' || !PFX.lib) return;
-    FX.cv = document.createElement('canvas'); FX.cv.width = VW; FX.cv.height = VH; FX.g = FX.cv.getContext('2d'); FX.img = FX.g.createImageData(VW, VH); FX.frame = PFX.lib.createFrame(VW, VH);
+    FX.cv = document.createElement('canvas'); FX.cv.width = VW; FX.cv.height = VH; FX.g = FX.cv.getContext('2d'); FX.img = FX.g.createImageData(VW, VH); FX.o32 = new Uint32Array(FX.img.data.buffer); FX.frame = PFX.lib.createFrame(VW, VH);
     let base = './node_modules/pixelfx/src/'; if (await fetch(base + 'core/index.js').then((r) => r.status === 404, () => false)) base = './lib/pixelfx/src/';
     for (const n of FXN) { if (PFX.mods[n]) { FX.mods[n] = PFX.mods[n]; continue; } try { FX.mods[n] = await import(new URL(base + 'fx/' + n + '.js', location.href).href); } catch (e) { console.warn('tower effect', n, e); } }
+    for (const n in FX.mods) FX.back[n] = Object.values(FX.mods[n]).some((v) => typeof v === 'function' && /drawBack/.test(String(v)));   // does it ever draw behind the characters?
   }
-  function fx(n, x, y, o = {}) { if (!FX.frame || !FX.mods[n]) return null; const f = PFX.lib.createFx(FX.mods[n], { x: Math.round(x), y: Math.round(y), seed: (Math.random() * 1e6) | 0, ...o }); f.life = o.life ?? Infinity; f.keep = !!o.keep; FX.live.push(f);
+  function fx(n, x, y, o = {}) { if (!FX.frame || !FX.mods[n]) return null; const f = PFX.lib.createFx(FX.mods[n], { x: Math.round(x), y: Math.round(y), seed: (Math.random() * 1e6) | 0, ...o }); f.life = o.life ?? Infinity; f.keep = !!o.keep; f.back = !!FX.back[n]; FX.live.push(f);
     const one = FX.live.filter((l) => !l.keep); if (one.length > 14) FX.live.splice(FX.live.indexOf(one[0]), 1); return f; }
 
   /* ---------- hero frames ---------- */
@@ -79,7 +83,7 @@
   /* ---------- the run ---------- */
   let R = null, on = false, raf = 0, last = 0, wasPaused = false, best = +(localStorage.getItem('pixeloria.tower.best') || 0);
   // the prize run: what it costs and pays must match private.tower_rule() in supabase/tower.sql
-  const TOWER = { runs: 5, shard: 1, pay: 1000, cap: 300000 };
+  const TOWER = { runs: 5, shard: 1, pay: 700, cap: 210000 };   // 30% less since 2026-12-22 (was 1000 / 300000), the same in tower.sql
   const payOf = (f) => { const b = Math.floor(f / 5); return TOWER.pay * (f * (f + 1) / 2 + 5 * b * (b + 1) / 2); };
   let TS = null, tsAt = 0, tsBusy = false, busy = false;   // the server's tower state, and when it came
   const srv = () => typeof CLOUD !== 'undefined' && CLOUD.on && !S.noSave && !!window.PXCloud;
@@ -119,7 +123,8 @@
   function heroOf(k) {
     const d = HEROES[k], s = typeof heroStats === 'function' ? heroStats(k) : { hp: d.hp, atk: d.atk };
     return { k, d, x: 60, y: GY, vx: 0, vy: 0, face: 1, ground: true, air: 0, hp: s.hp, max: s.hp, atk: s.atk, mp: 30, inv: 0, hurt: 0, land: 0, coyote: 0, jbuf: 0, abuf: 0, drop: 0, hang: .28, dashT: 0, dashCd: 0, airDashed: false, w: WPN[k] || (d.melee ? 'sword' : 'staff'),
-      act: null, t: 0, run: 0, dbl: 9, dblD: 0, dash: false, sprint: false, dustT: 0, trailT: 0, trail: [], dead: false, deadT: 0, hh: Math.min(look() ? LOOK.tall(k) : 64, 76), ranged: !d.melee, padRun: false };
+      act: null, t: 0, run: 0, dbl: 9, dblD: 0, dash: false, sprint: false, dustT: 0, trailT: 0, trail: [], dead: false, deadT: 0, hh: Math.min(look() ? LOOK.tall(k) : 64, 76), ranged: !d.melee, padRun: false,
+      mh: Math.pow(Math.max(1, s.hp / d.hp), C.match), ma: Math.pow(Math.max(1, s.atk / d.atk), C.match) };   // how much the monsters grow for this hero
   }
   function start(k, run) {
     img('x-' + k);
@@ -135,7 +140,7 @@
     R.cam = 0;
     // ledges: two rows, never on top of each other, all reachable with one jump from the row under them
     R.plats = []; if (!boss || rng() < .5) { for (const [y, n] of [[176, 2 + (rng() * 2 | 0)], [116, 1 + (rng() * 2 | 0)]]) { for (let i = 0; i < n; i++) { const w = 16 * (5 + (rng() * 4 | 0)); let x = 0, fit = false; for (let t = 0; t < 24 && !fit; t++) { x = 112 + Math.floor(rng() * (RW - 220 - w) / 16) * 16; fit = !R.plats.some((p) => p.y === y && x < p.x + p.w + 40 && x + w + 40 > p.x); } if (fit) R.plats.push({ x, y, w }); } } }
-    R.torches = [150, 400, 650].map((x) => ({ x, f: null }));   // lit in step(), once the effect has loaded
+    R.torches = [150, 400, 650].map((x) => ({ x }));   // drawn from a baked strip (torchStrip)
     R.hall = hallOf(f);
     // traps: spikes from floor 2, fire vents from 4, swinging blades from 6; never by the door you come in by or the door up, never two close together
     R.traps = []; const nT = boss ? Math.floor(f / 10) : f < 2 ? 0 : f < 4 ? 1 : f < 10 ? 2 : f < 15 ? 3 : 4, kinds = ['spike', ...(f >= 4 ? ['vent'] : []), ...(f >= 6 ? ['blade'] : [])];
@@ -171,7 +176,7 @@
     }
   }
   function mob(k, x, y, kind, f) {
-    const d = ENEMY[k], B = kind === 'boss', sc = HS * (d.scale || 1), hp = d.hp * (B ? .8 : 1) * Math.pow(C.grow, f - 1), atk = d.atk * (B ? 1.5 : 2.1) * Math.pow(C.hitGrow, f - 1);
+    const d = ENEMY[k], B = kind === 'boss', sc = HS * (d.scale || 1), H = R.hero, hp = d.hp * (B ? .8 : 1) * Math.pow(C.grow, f - 1) * H.ma, atk = d.atk * (B ? 1.5 : 2.1) * Math.pow(C.hitGrow, f - 1) * H.mh;
     return { k, d, kind, x, y, vx: 0, vy: 0, face: -1, hp, max: hp, atk, sc, w: 18 * sc, h: 40 * sc, st: 'idle', stT: rnd(.3, 1.2), cd: rnd(.8, 1.8), flash: 0, stun: 0, ground: true, home: null, t: rnd(0, 9), skill: 0, sk: null, rage: false };
   }
 
@@ -393,7 +398,7 @@
   /* ---------- one frame ---------- */
   function step(dt) {
     R.t += dt; R.shake = Math.max(0, R.shake - dt); R.banner = Math.max(0, R.banner - dt); R.flash = Math.max(0, R.flash - dt); R.comboT = Math.max(0, R.comboT - dt); if (!R.comboT) R.combo = 0;
-    for (const p of R.parts) { p.life -= dt; p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= p.dust ? .92 : 1; } R.parts = R.parts.filter((p) => p.life > 0);
+    for (const p of R.parts) { p.life -= dt; p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= p.dust ? .92 : 1; } R.parts = R.parts.filter((p) => p.life > 0); if (R.parts.length > 300) R.parts.splice(0, R.parts.length - 300);
     for (const r of R.rings) r.t += dt; R.rings = R.rings.filter((r) => r.t < .35);
     for (const n of R.nums) { n.life -= dt; n.y += n.vy * dt; n.vy *= .94; } R.nums = R.nums.filter((n) => n.life > 0);
     if (R.stop > 0) { R.stop -= dt; return; }   // the hit stops the world for a moment
@@ -406,13 +411,15 @@
     if (R.portal) { R.portal.t += dt; if (!R.fadeTo && !R.over && Math.abs(R.hero.x - R.portal.x) < 20 && R.hero.y > GY - 30) { R.fadeTo = 1; sfx('up'); } }
     if (R.over && R.endT > 0) { R.endT -= dt; if (R.endT <= 0) { R.shown = true; modal('over'); } }
     const h = R.hero, want = clamp(h.x - VW / 2 + h.face * 36, 0, RW - VW); R.cam += (want - R.cam) * Math.min(1, dt * 5);
-    for (const t of R.torches) if (!t.f) t.f = fx('fire/torch', t.x, 116, { keep: true, light: .5, ...(R.hall.torch ? { palette: R.hall.torch } : {}) });
     for (const f of FX.live) { f.update(dt); if (f.t > f.life) f.stop(); } FX.live = FX.live.filter((f) => !f.done());
   }
 
   /* ---------- drawing ---------- */
   let cv, g, VIG = null;
   const word = (s, x, y, col, size = 8, al = 'center') => { if (look() && LOOK.word(g, s, x, y, col, size, al)) return; g.font = size + 'px "Press Start 2P", monospace'; g.textAlign = al; g.textBaseline = 'alphabetic'; g.lineJoin = 'round'; g.lineWidth = 3; g.strokeStyle = '#0e0716'; g.strokeText(s, x, y); g.fillStyle = col; g.fillText(s, x, y); };
+  // numbers change all the time: drawn a letter at a time, so only a few dozen little pictures are made (a whole new picture for every new number was slow)
+  const nword = (s, x, y, col, size = 8, al = 'center') => { s = String(s); if (!look()) return word(s, x, y, col, size, al); let x0 = al === 'left' ? x : al === 'right' ? x - s.length * size : x - s.length * size / 2;
+    for (const ch of s) { if (ch !== ' ') word(ch, x0 + size / 2, y, col, size); x0 += size; } };
   const floorUnder = (b) => { let y = GY; for (const p of R.plats) if (p.y >= b.y - 1 && p.y < y && b.x > p.x - 4 && b.x < p.x + p.w + 4) y = p.y; return y; };
   function shadow(x, y, r, k = 1) { if (k <= 0) return; r = Math.max(4, Math.round(r * k)); g.globalAlpha = .42 * k; g.fillStyle = '#0e0512'; x = Math.round(x); y = Math.round(y); g.fillRect(x - r + 3, y - 2, r * 2 - 6, 1); g.fillRect(x - r + 1, y - 1, r * 2 - 2, 1); g.fillRect(x - r, y, r * 2, 2); g.fillRect(x - r + 1, y + 2, r * 2 - 2, 1); g.globalAlpha = 1; }
   const MPOSE = (e) => { if (e.dead !== undefined || (e.sk && e.sk.k === 'bonk')) return 'recover'; if (e.st === 'wind' || (e.sk && e.sk.t < .75 && !e.sk.up)) return 'wind'; if (e.st === 'strike' || (e.sk && (e.sk.up || e.sk.go))) return 'strike'; if (e.st === 'rec') return 'recover';
@@ -453,10 +460,38 @@
     const x = 155, y = 48; g.drawImage(i, e.rage ? 170 : 0, 0, 170, 30, x, y, 170, 30); const bx = x + 27, by = y + 15, w = 136, n = Math.round(w * k), m = Math.round(w * R.bossHp);
     g.fillStyle = '#ffe0c8'; g.fillRect(bx, by, m, 6); ['#ffd4cc', '#ff7c80', '#f04c62', '#e03a54', '#b82448', '#84163c'].forEach((q, j) => { g.fillStyle = q; g.fillRect(bx, by + j, n, 1); });
     g.fillStyle = 'rgba(14,7,22,.55)'; for (let q = 1; q < 10; q++) g.fillRect(bx + Math.round(w * q / 10), by, 1, 6);
-    word(e.d.name, bx + 1, y + 12, e.rage ? '#ffb04a' : '#ffd8dc', 8, 'left'); word(Math.ceil(k * 100) + '%', bx + w, y + 12, '#ffffff', 8, 'right'); }
+    word(e.d.name, bx + 1, y + 12, e.rage ? '#ffb04a' : '#ffd8dc', 8, 'left'); nword(Math.ceil(k * 100) + '%', bx + w, y + 12, '#ffffff', 8, 'right'); }
   // big words sit on a dark band with gold edges, like the battle's
   function band(y, k, a, b, col) { const i = IMG['g-band']; if (!ok(i) || k <= 0) return; const hh = Math.max(2, Math.round(40 * k)); g.drawImage(i, 0, 0, 480, 40, 0, Math.round(y - hh / 2), 480, hh); if (k > .8) { word(a, VW / 2, y + 2, col, 16); if (b) word(b, VW / 2, y + 16, '#ffffff', 8); } }
-  function fxLayer(layer) { if (!FX.frame) return; PFX.lib.clearFrame(FX.frame); FX.frame.ox = Math.round(R.cam); for (const f of FX.live) f.draw(FX.frame, layer); PFX.lib.composite(FX.frame, FX.img.data, null); FX.g.putImageData(FX.img, 0, 0); g.drawImage(FX.cv, 0, 0); }
+  // the wall torches: one fire baked per hall into a strip of 60 pictures (its 2 s loop at 30 a second), then drawn like any picture.
+  // Painting three fires every frame was most of what the effects cost; each torch starts at its own place in the loop
+  const TORCH = {};
+  function torchStrip(pal) { const key = pal ? pal.join() : '-'; if (TORCH[key]) return TORCH[key]; const mod = FX.mods['fire/torch']; if (!mod || !FX.frame) return null;
+    const m = mod.meta, [W, H] = m.size, [ox, oy] = m.origin, N = Math.round(m.duration * m.fps), fr = PFX.lib.createFrame(W, H), c = document.createElement('canvas'); c.width = W * N; c.height = H;
+    const q = c.getContext('2d'), im = q.createImageData(W, H), f = PFX.lib.createFx(mod, { x: ox, y: oy, light: .5, ...(pal ? { palette: pal } : {}) });
+    for (let i = 0; i < N; i++) { PFX.lib.clearFrame(fr); f.draw(fr, 'front'); PFX.lib.composite(fr, im.data, null); q.putImageData(im, i * W, 0); f.update(1 / m.fps); }
+    return (TORCH[key] = { c, W, H, ox, oy, N, fps: m.fps }); }
+  // pixelfx paints into a frame; only the box it painted is turned into pixels and drawn. The whole view, twice a frame, was most of the tower's time
+  function fxLayer(layer) {
+    if (!FX.frame || !FX.live.length) return; const back = layer === 'back'; if (back && !FX.live.some((f) => f.back)) return;
+    const F = FX.frame, C = F.color, L = F.light, O = FX.o32; C.fill(0); L.fill(0); F.ox = Math.round(R.cam);
+    let bx0 = VW, bx1 = 0, by0 = VH, by1 = 0;   // the box all of them can paint in: each effect stays inside its size around its origin
+    for (const f of FX.live) { if (back && !f.back) continue; f.draw(F, layer); const m = f.meta, o = f.options, sz = m.size, og = m.origin;
+      if (!sz || !og) { bx0 = by0 = 0; bx1 = VW - 1; by1 = VH - 1; continue; }
+      let rx = Math.max(og[0], sz[0] - og[0]), ru = og[1], rd = sz[1] - og[1]; if (o.angle) rx = ru = rd = Math.hypot(rx, Math.max(ru, rd));
+      const sx = (o.x ?? 0) - F.ox, sy = o.y ?? 0; bx0 = Math.min(bx0, sx - rx); bx1 = Math.max(bx1, sx + rx); by0 = Math.min(by0, sy - ru); by1 = Math.max(by1, sy + rd); }
+    bx0 = Math.max(0, Math.floor(bx0)); bx1 = Math.min(VW - 1, Math.ceil(bx1)); by0 = Math.max(0, Math.floor(by0)); by1 = Math.min(VH - 1, Math.ceil(by1)); if (bx1 < bx0 || by1 < by0) return;
+    let x0 = VW, x1 = -1, y0 = -1, y1 = -1;
+    for (let y = by0; y <= by1; y++) { let hit = false;
+      for (let x = bx0, i = y * VW + bx0; x <= bx1; x++, i++) { const c = C[i], l = L[i] & 0xffffff; if (c === 0 && l === 0) { O[i] = 0; continue; }
+        let r = c & 255, gg = (c >>> 8) & 255, b = (c >>> 16) & 255, a = c >>> 24;   // as PFX.lib.composite does over nothing: colour keeps its alpha, light is added
+        if (l) { const lr = l & 255, lg = (l >>> 8) & 255, lb = (l >>> 16) & 255;
+          if (a < 255) { const pa = a / 255, na = Math.min(1, Math.max(pa, Math.max(lr, lg, lb) / 255)); if (na > 0) { r = Math.min(255, (r * pa + lr) / na); gg = Math.min(255, (gg * pa + lg) / na); b = Math.min(255, (b * pa + lb) / na); a = na * 255; } }
+          else { r = Math.min(255, r + lr); gg = Math.min(255, gg + lg); b = Math.min(255, b + lb); } }
+        O[i] = (((a + .5) | 0) << 24 | ((b + .5) | 0) << 16 | ((gg + .5) | 0) << 8 | ((r + .5) | 0)) >>> 0; hit = true; if (x < x0) x0 = x; if (x > x1) x1 = x; }
+      if (hit) { if (y0 < 0) y0 = y; y1 = y; } }
+    if (x1 < 0) return; const w = x1 - x0 + 1, hh = y1 - y0 + 1; FX.g.putImageData(FX.img, 0, 0, x0, y0, w, hh); g.drawImage(FX.cv, x0, y0, w, hh, x0, y0, w, hh);
+  }
   function draw() {
     const h = R.hero, sx = R.shake > 0 ? Math.round(rnd(-2, 2)) : 0, sy = R.shake > 0 ? Math.round(rnd(-2, 2)) : 0, cam = R.cam;
     g.setTransform(1, 0, 0, 1, sx, sy); g.imageSmoothingEnabled = false; g.fillStyle = '#120a24'; g.fillRect(-4, -4, VW + 8, VH + 8);
@@ -464,6 +499,7 @@
     if (ok(BG)) { const bx = -Math.round(cam * .5); g.drawImage(BG, bx, 0); if (bx + 600 < VW) g.drawImage(BG, bx + 600, 0); }
     // chains with lanterns hang between the wall and the room, so they move at their own speed
     if (ok(IMG['t-chain'])) for (const x0 of [90, 330, 570, 810]) { const x = Math.round(x0 - cam * .75); if (x > -14 && x < VW + 2) g.drawImage(IMG['t-chain'], x, -4 + (x0 % 3) * 6); }
+    const ts = torchStrip(R.hall.torch); if (ts) for (const t of R.torches) { const x = Math.round(t.x - cam) - ts.ox; if (x > -ts.W && x < VW) g.drawImage(ts.c, ((Math.floor(R.t * ts.fps) + t.x) % ts.N) * ts.W, 0, ts.W, ts.H, x, 116 - ts.oy, ts.W, ts.H); }
     // the floor and the ledges
     if (ok(TI)) for (let x = -(Math.round(cam) % 16) - 16; x < VW + 16; x += 16) { g.drawImage(TI, 0, 0, 16, 16, x, GY, 16, 16); g.drawImage(TI, 16, 0, 16, 16, x, GY + 16, 16, 16); g.drawImage(TI, 16, 0, 16, 16, x, GY + 32, 16, 16); }
     if (ok(IMG['t-plat'])) for (const p of R.plats) for (let i = 0; i < p.w; i += 16) g.drawImage(IMG['t-plat'], (i === 0 ? 0 : i + 16 >= p.w ? 2 : 1) * 16, 0, 16, 10, Math.round(p.x + i - cam), p.y, 16, 10);
@@ -491,7 +527,7 @@
     fxLayer('front');
     for (const p of R.parts) { if (p.arrow) { const x = Math.round(p.x - cam), y = Math.round(p.y); g.globalAlpha = .9; g.fillStyle = p.col; g.fillRect(x - 2, y - 8, 1, 7); g.fillStyle = '#ffffff'; g.fillRect(x - 1, y - 1, 1, 2); continue; }
       const a = clamp(p.life / p.max * 1.6, 0, 1); g.globalAlpha = p.dust ? a * .7 : a; g.fillStyle = p.dust ? (p.sz > 2 ? '#b8b0d8' : '#d8d0f0') : p.col; g.fillRect(Math.round(p.x - cam), Math.round(p.y), p.sz, p.sz); } g.globalAlpha = 1;
-    for (const n of R.nums) { g.globalAlpha = Math.min(1, n.life * 3); const x = clamp(Math.round(n.x - cam), n.s.length * 5 + 4, VW - n.s.length * 5 - 4); word(n.s, x, Math.round(n.y), n.col, n.big === 2 ? 16 : 8); } g.globalAlpha = 1;
+    for (const n of R.nums) { g.globalAlpha = Math.min(1, n.life * 3); const x = clamp(Math.round(n.x - cam), n.s.length * 5 + 4, VW - n.s.length * 5 - 4); nword(n.s, x, Math.round(n.y), n.col, n.big === 2 ? 16 : 8); } g.globalAlpha = 1;
     g.setTransform(1, 0, 0, 1, 0, 0);
     if (!VIG) { VIG = document.createElement('canvas'); VIG.width = VW; VIG.height = VH; const q = VIG.getContext('2d'), gr = q.createRadialGradient(VW / 2, VH / 2, VH * .45, VW / 2, VH / 2, VW * .62); gr.addColorStop(0, 'rgba(10,5,22,0)'); gr.addColorStop(1, 'rgba(10,5,22,.55)'); q.fillStyle = gr; q.fillRect(0, 0, VW, VH); }
     g.drawImage(VIG, 0, 0);   // the edges of the view a little darker
@@ -499,7 +535,7 @@
     if (ok(IMG['t-hud'])) for (const e of R.mobs) { if (e.hp <= 0) continue; const sx = e.x - cam, L = sx < -6, Rt = sx > VW + 6; if (!L && !Rt) continue; const y = Math.round(clamp(e.y - e.h / 2, 64, 226) + Math.sin(R.t * 6) * 2), x = L ? 3 : VW - 17;
       g.save(); g.translate(x + 7, y); if (L) g.scale(-1, 1); g.drawImage(IMG['t-hud'], 5 * 14, 0, 14, 14, -7, -7, 14, 14); g.restore(); }
     bossBar();
-    if (R.combo >= 3) { const k = Math.min(1, R.comboT * 3); g.globalAlpha = k; word(R.combo + ' HITS', VW - 10, 112, R.combo >= 20 ? '#ff9a3c' : '#ffd84a', 16, 'right'); word('COMBO', VW - 10, 124, '#ffffff', 8, 'right'); g.globalAlpha = 1; }
+    if (R.combo >= 3) { const k = Math.min(1, R.comboT * 3); g.globalAlpha = k; nword(R.combo + ' HITS', VW - 10, 112, R.combo >= 20 ? '#ff9a3c' : '#ffd84a', 16, 'right'); word('COMBO', VW - 10, 124, '#ffffff', 8, 'right'); g.globalAlpha = 1; }
     if (R.banner > 0) { const t = 2.4 - R.banner, k = Math.min(1, t * 6, R.banner * 4), boss = !!R.boss; band(130, k, 'FLOOR ' + R.floor, boss ? 'BOSS: ' + R.boss.d.name : NEWTRAP[R.floor] || (R.floor % 5 === 1 && R.floor > 1 ? R.hall.n : 'DEFEAT EVERY MONSTER'), boss ? '#ff8a96' : '#ffe08a'); }
     else if (R.clearT > 0 && R.clearT < 1.6 && !R.over) band(130, Math.min(1, R.clearT * 6, (1.6 - R.clearT) * 4), 'CLEAR!', 'THE WAY UP IS OPEN', '#7dff8a');
     if (R.over && h.deadT > .4) band(130, Math.min(1, (h.deadT - .4) * 5), 'KNOCKED OUT', 'FLOORS CLEARED: ' + (R.floor - 1), '#ff8a96');
@@ -526,7 +562,7 @@
 
   /* ---------- the loop ---------- */
   function loop0() { cancelAnimationFrame(raf); last = performance.now(); raf = requestAnimationFrame(loop); }
-  function loop(now) { if (!on) return; let dt = Math.min(.05, (now - last) / 1000); last = now; if (R && !R.paused) { if (R.slow > 0) { R.slow -= dt; dt *= .35; } step(dt); for (const k in tap) tap[k] = false; } if (R) draw(); raf = requestAnimationFrame(loop); }
+  function loop(now) { if (!on) return; let dt = Math.min(.05, (now - last) / 1000); last = now; if (R && !R.paused) { if (R.slow > 0) { R.slow -= dt; dt *= .35; } step(dt); for (const k in tap) tap[k] = false; } if (R && !(R.still && (R.paused || R.shown))) draw(); if (R) R.still = R.paused || R.shown; raf = requestAnimationFrame(loop); }
 
   /* ---------- the window: pick a hero, pause, the end ---------- */
   const css = `
@@ -581,8 +617,11 @@ img.twIc{width:36px;height:36px;margin:2px;background:none}.twShI{width:18px;hei
 .twMed b{position:absolute;left:0;right:0;top:40px;font-size:30px;line-height:32px;color:#ffe08a;font-weight:normal}.twMed small{position:absolute;left:0;right:0;top:76px;font-size:10px;color:#c8c0f0}
 .twWon{display:flex;align-items:center;gap:8px;text-align:left;border:8px solid transparent;border-image:url(${TA}u-tab.png) 8 fill/16px;padding:2px 8px 2px 2px;margin-top:6px}
 .twHoard{flex:none;width:160px;height:68px;background:url(${TA}u-hoard.png) 0 0/640px 68px;image-rendering:pixelated;animation:twGlint 1.2s steps(4) infinite}@keyframes twGlint{to{background-position:-640px 0}}
+/* the tower's windows a size smaller: at full size the hero list ran off the screen (2026-12-22) */
+#twM .mbox{zoom:.76}.twH{height:112px}.twH small{font-size:10px;line-height:13px;white-space:nowrap;overflow:hidden}
 .twFl{display:inline-block;width:20px;height:20px;background:url(${TA}u-icons.png) -60px 0/80px 20px;image-rendering:pixelated;vertical-align:-4px;margin-right:6px}.twGo{background-position:-40px 0}
 `;
+  const kfmt = (n) => n < 1e4 ? fmt(Math.round(n)) : n < 1e6 ? (n / 1e3).toFixed(n < 1e5 ? 1 : 0).replace(/\.0$/, '') + 'K' : (n / 1e6).toFixed(n < 1e7 ? 2 : 1).replace(/\.?0+$/, '') + 'M';   // 348295 -> 348K: fits a hero card
   function build() {
     if ($('tw')) return;
     document.head.insertAdjacentHTML('beforeend', '<style>' + css + '</style>');
@@ -627,7 +666,7 @@ img.twIc{width:36px;height:36px;margin:2px;background:none}.twShI{width:18px;hei
       const P = prize(), go = !busy && (!P || (S.shard >= TOWER.shard && TS.runs < TS.max));
       const entry = () => P ? `<div class="twPrize ol"><div><img class="twIc" src="sprites/ui/s-shard.png" alt=""><p><span>ENTRY</span><b>1 SHARD</b><small>YOU HAVE ${fmt(S.shard || 0)}</small></p></div>
           <div><i class="twIc"></i><p><span>RUNS TODAY</span><b>${TS.max - TS.runs} OF ${TS.max} LEFT</b><small>${TS.runs >= TS.max ? 'NEW RUNS IN ' + left() : 'NEW DAY 00:00 UTC'}</small></p></div>
-          <div><img class="twIc" src="sprites/token/magicfire-icon.png" alt=""><p><span>PRIZE</span><b>1,000 × FLOOR</b><small>BOSS ×2 · ITEMS 0.3%</small></p></div>
+          <div><img class="twIc" src="sprites/token/magicfire-icon.png" alt=""><p><span>PRIZE</span><b>700 × FLOOR</b><small>BOSS ×2 · ITEMS 0.3%</small></p></div>
           <div><i class="twIc ch"></i><p><span>WON TODAY</span><b>${fmt(TS.paid)} / ${fmt(TS.cap)}</b><small>WITHDRAW AFTER 00:00 UTC</small></p></div></div>
           <div class="twNote ol">${S.shard < TOWER.shard ? 'You need 1 Shard to climb: Shards drop from bosses and are sold in the SHOP and the MARKET.' : TS.runs >= TS.max ? 'No runs left today. Come back after 00:00 UTC.' : TS.live ? 'The server counts every floor you clear, as fast and as high as your hero can really go.' : 'DEVELOPER TEST: the prize tower is not open to players yet.'}${TS.best ? ' · YOUR BEST: FLOOR ' + TS.best : ''}</div>`
         : `<div class="twNote ol">${srv() ? (TS ? 'PRACTICE RUN: the prize tower opens soon. Nothing is taken and nothing is won.' : tsBusy ? 'Asking the server...' : 'PRACTICE RUN: the server did not answer, so nothing is taken and nothing is won.') : 'PRACTICE RUN: connect a wallet to climb for MAGIC FIRE. Nothing is taken and nothing is won.'}${best ? ' · YOUR BEST: FLOOR ' + best : ''}</div>`;
@@ -641,7 +680,7 @@ img.twIc{width:36px;height:36px;margin:2px;background:none}.twShI{width:18px;hei
         <button class="btn sbtn ol" id="twGo" style="background:#3fbf5a"${go ? '' : ' disabled'}>${busy ? 'OPENING...' : prize() ? '▶ CLIMB · 1 <img class="twShI" src="sprites/ui/s-shard.png" alt="">' : '▶ CLIMB'}</button><button class="btn sbtn ol" id="twLeave" style="background:#c2304e">LEAVE</button>
         <div class="twKeys ol">LEFT CLICK: ATTACK (HOLD FOR THE COMBO) · RIGHT CLICK: DASH · S: SKILL · A D: WALK · SPACE: JUMP, AGAIN IN THE AIR · SHIFT: RUN · ↓ + SPACE: DROP · ESC: PAUSE</div>`;
       const hs = $('twHs'); for (const k of own) { const s = heroStats(k), b = document.createElement('div'); b.className = 'twH ol' + (k === pick ? ' on' : ''); b.style.setProperty('--rc', RAR[HEROES[k].rar].c);
-        const c = document.createElement('canvas'); c.width = c.height = 32; if (look()) LOOK.portrait(k, c); b.append(c); b.insertAdjacentHTML('beforeend', `${HEROES[k].name}<small>LV ${S.owned[k]} · ATK ${fmt(s.atk)}</small>`);
+        const c = document.createElement('canvas'); c.width = c.height = 32; if (look()) LOOK.portrait(k, c); b.append(c); b.insertAdjacentHTML('beforeend', `${HEROES[k].name}<small>LV ${S.owned[k]}</small><small>ATK ${kfmt(s.atk)}</small>`);
         b.onclick = () => { pick = k; sfx('tap'); hudCard(k); modal('pick'); }; hs.append(b); }
       $('twGo').onclick = () => { if (!pick || !go) return; if (P) return climb(pick); sfx('up'); hudCard(pick); start(pick); }; $('twLeave').onclick = close;
     } else if (w === 'menu') {
@@ -668,7 +707,8 @@ img.twIc{width:36px;height:36px;margin:2px;background:none}.twShI{width:18px;hei
     if (look()) LOOK.alive();
   }
   function open() {
-    build(); fxLoad(); on = true; wasPaused = S.paused; S.paused = true; $('tw').classList.add('show'); R = null; hudFloor(); padPlace();
+    // the torches are baked while the hero is chosen, not on the way up
+    build(); fxLoad().then(() => HALLS.forEach((h, i) => setTimeout(() => { if (on) torchStrip(h.torch); }, 150 + i * 120))); on = true; wasPaused = S.paused; S.paused = true; $('tw').classList.add('show'); R = null; hudFloor(); padPlace();
     g.imageSmoothingEnabled = false; g.fillStyle = '#120a24'; g.fillRect(0, 0, VW, VH); if (ok(IMG['t-bg'])) g.drawImage(IMG['t-bg'], 0, 0);
     const own = Object.keys(S.owned).filter((k) => HEROES[k]); hudCard(pick && S.owned[pick] ? pick : own[0]);
     modal('pick'); tsLoad(); cancelAnimationFrame(raf); raf = requestAnimationFrame((t) => { last = t; loop(t); });
@@ -682,7 +722,7 @@ img.twIc{width:36px;height:36px;margin:2px;background:none}.twShI{width:18px;hei
   addEventListener('keyup', (e) => { if (!on) return; e.stopImmediatePropagation(); const k = MAP[e.code]; if (k) keys[k] = false; }, true);
   addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 
-  window.Tower = { open, close, get run() { return R; }, get best() { return best; } };
+  window.Tower = { open, close, get run() { return R; }, get best() { return best; }, get on() { return on; } };   // on: the main game stops drawing its battle under the tower (tick in index.html)
 })();
 // GAMES opens the tower (index.html keeps "COMING SOON" otherwise). On this PC always; on the website only for developer wallets,
 // until the tower is opened to everyone on the server (update private.tower_cfg set live = true): then for every signed-in player
