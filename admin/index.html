@@ -88,13 +88,20 @@ td.det{white-space:normal;text-align:left;background:var(--panel);padding:14px 1
     <section id="arn"><h2>Arena: most battles</h2><div class="nums" id="arnN"></div>
       <div class="tw"><table><thead><tr><th>#</th><th>Username</th><th>Wallet</th><th>Battles</th><th>Wins</th><th>Losses</th><th>Win rate</th><th>Today</th><th>Medals now</th><th>Medals won</th><th>Last played</th></tr></thead><tbody id="arnR"></tbody></table></div>
       <div class="bar" style="margin-top:12px"><button id="arnM">Show all</button></div></section>
+    <section id="twr" style="margin-bottom:32px"><h2>Endless Tower</h2><p class="sub" id="twrS">Loading...</p>
+      <h3>Today (since 00:00 UTC)</h3><div class="nums" id="twrT"></div><h3>Since it opened</h3><div class="nums" id="twrA"></div>
+      <h3>Heroes used</h3><div class="nums" id="twrH"></div>
+      <h3>Players</h3><p class="sub">Best floor first. "Claimed more" counts climbs where the game reported more floors than the server believed (the server pays only what it believes). Click a row to find the player below.</p>
+      <div class="tw"><table><thead><tr><th>#</th><th>Username</th><th>Wallet</th><th>Climbs</th><th>Today</th><th>Best floor</th><th>Paid</th><th>Paid today</th><th>Items</th><th>Claimed more</th><th>Last climb</th></tr></thead><tbody id="twrP"></tbody></table></div>
+      <div class="bar" style="margin-top:12px"><button id="twrM">Show all</button></div>
+      <h3>Last climbs</h3><div class="tw"><table><thead><tr><th>When</th><th>Username</th><th>Hero</th><th>Floors</th><th>Game said</th><th>Can reach</th><th>Paid</th><th>Items</th><th>Time</th><th>End</th></tr></thead><tbody id="twrR"></tbody></table></div></section>
     <h2>Players</h2>
     <div class="nums" id="nums"></div>
     <div class="bar"><input id="q" type="search" placeholder="Search a username or wallet" aria-label="Search a username or wallet"><span id="chips" class="bar" style="margin:0"></span><button id="csv">Download CSV</button></div>
     <div class="tw"><table><thead><tr id="head"></tr></thead><tbody id="rows"></tbody></table></div>
   </div>
 </main>
-<script src="../game/cloud.js?v=72bb5653"></script>
+<script src="../game/cloud.js?v=01a9d2b9"></script>
 <script>
 const $=id=>document.getElementById(id),el=(t,x,c)=>{const e=document.createElement(t);if(x!==undefined)e.textContent=x;if(c)e.className=c;return e;};
 const fmt=n=>{n=Math.floor(n||0);return Math.abs(n)>=1e6?(n/1e6).toFixed(2)+'M':n.toLocaleString('en-US');};
@@ -313,7 +320,29 @@ function invDraw(){const note=(s,bad)=>{const r=el('tr'),c=el('td',s,'det'+(bad?
 $('invQ').oninput=()=>{if(I)invDraw();};$('invM').onclick=()=>{invAll=!invAll;invDraw();};
 $('invC').onclick=()=>{if(!I)return;const R=[['inviter','inviter_wallet','code','reward_earned','reward_claimed','friend','friend_wallet','joined','last_seen','minutes_played','best_stage','friend_spent','friend_packs','friend_pack_sol']];
   for(const p of invView()){const a=[p.name||'',p.wallet||'',p.code,p.earned,p.claimed];if(!p.friends.length)R.push([...a,'','','','','','','','','']);for(const f of p.friends)R.push([...a,f.name||'',f.wallet||'',f.at,f.seen||'',Math.round(f.played/60),f.best?stage(f.best):'',f.spent,pkList(f),sumBy(fPk(f),k=>+k.sol)]);}save(R,'pixeloria-invites.csv');};
-async function load(){clearTimeout(timer);packs();gifts();magics();econ();invites();
+// the ENDLESS TOWER (supabase/tower-admin.sql): totals and today without the developer wallets; the lists mark them DEV
+let TW=null,twErr='',twAll=false;const WHY={ko:'fell',quit:'left',left:'new climb',gone:'page closed',open:'climbing now'};
+const twAgo=t=>{if(!t)return '-';const s=(Date.now()-new Date(t))/1000;return s<90?'just now':s<5400?Math.round(s/60)+' min ago':s<129600?Math.round(s/3600)+' h ago':Math.round(s/86400)+' days ago';};
+async function tower(){try{TW=await PXCloud.towerAdmin();twErr='';}catch(e){twErr=e.message||String(e);}twDraw();}
+function twDraw(){const note=(id,s,n)=>{const r=el('tr'),c=el('td',s,'det'+(twErr?' flag':''));c.colSpan=n;r.append(c);$(id).replaceChildren(r);};
+  if(!TW){$('twrS').textContent=twErr?'Could not load the tower: '+twErr:'Loading...';return;}
+  const R=TW.rule||{},A=TW.all,T=TW.today;
+  $('twrS').textContent=(TW.live?'OPEN to everyone':'SHUT (developers only)')+' · '+nf(R.pay)+' MAGIC FIRE x the floor, boss floors x'+R.boss+', at most '+nf(R.cap)+' a day per player, '+R.runs+' climbs a day, '+R.shard+' Shard a climb. Developer wallets are left out of these numbers.';
+  tiles('twrT',[['Climbs',nf(T.runs)],['Players',nf(T.players)],['Floors cleared',nf(T.floors)],['MAGIC FIRE paid',nf(T.paid)],['Best floor',nf(T.best)],['Items found',nf(T.items)],['Reached the daily cap',nf(T.capped)],['Climbing now',nf(TW.open)]]);
+  tiles('twrA',[['Climbs',nf(A.runs)],['Players',nf(A.players)],['Floors cleared',nf(A.floors)],['MAGIC FIRE paid',nf(A.paid)],['Best floor',nf(A.best)],['Average floor',A.avg],['Items found',nf(A.items)],...Object.entries(TW.why||{}).map(([k,v])=>['Ended: '+(WHY[k]||k),nf(v)])]);
+  tiles('twrH',TW.heroes.length?TW.heroes.map(h=>[h.hero.toUpperCase()+' · avg '+h.avg+' · best '+h.best,nf(h.runs)+' climbs']):[['Nobody has climbed yet','-']]);
+  const P=TW.players;$('twrM').hidden=P.length<=10;$('twrM').textContent=twAll?'Show top 10':'Show all '+P.length;
+  if(!P.length)note('twrP','Nobody has climbed yet.',11);
+  else $('twrP').replaceChildren(...P.slice(0,twAll?P.length:10).map((p,i)=>{const r=el('tr',undefined,'r'),w=el('td',p.wallet?p.wallet.slice(0,6)+'...'+p.wallet.slice(-4):'-');w.title=p.wallet||'';
+    const n=el('td',p.name||'no name yet',p.name?'':'none');if(p.dev)n.append(el('span','DEV','tag'));
+    r.append(el('td','#'+(i+1)),n,w,el('td',nf(p.runs)),el('td',p.today+' / '+(R.runs||5)),el('td',nf(p.best)),el('td',nf(p.paid)),el('td',nf(p.paid_today)),el('td',nf(p.items)),el('td',nf(p.claimed_more),p.claimed_more?'flag':''),el('td',twAgo(p.last)));
+    if(p.wallet)r.onclick=()=>{open=p.wallet;filter='All';$('q').value=p.wallet;draw();$('rows').scrollIntoView({behavior:'smooth'});};return r;}));
+  if(!TW.recent.length)note('twrR','No climbs yet.',10);
+  else $('twrR').replaceChildren(...TW.recent.map(x=>{const r=el('tr'),n=el('td',x.name||'no name yet',x.name?'':'none');if(x.dev)n.append(el('span','DEV','tag'));
+    const it=(x.items||[]).map(i=>i.name||i.id||i).join(', ');
+    r.append(el('td',twAgo(x.started)),n,el('td',String(x.hero).toUpperCase()),el('td',nf(x.floor)),el('td',nf(x.said),x.said>x.floor?'flag':''),el('td',nf(x.top)),el('td',nf(x.pay)),el('td',it||'-'),el('td',Math.floor(x.secs/60)+':'+String(x.secs%60).padStart(2,'0')),el('td',WHY[x.why]||x.why,x.why==='open'?'fine':''));return r;}));}
+$('twrM').onclick=()=>{twAll=!twAll;twDraw();};
+async function load(){clearTimeout(timer);packs();gifts();magics();econ();invites();tower();
   try{D=await PXCloud.testers();$('gate').hidden=true;$('app').hidden=false;$('again').hidden=false;draw();$('state').textContent='Updated '+new Date().toLocaleTimeString()+' · refreshes every 30 s';}
   catch(e){if(!D)throw e;$('state').textContent='Could not refresh: '+(e.message||e);}
   timer=setTimeout(()=>document.hidden?(timer=setTimeout(load,30000)):load(),30000);}

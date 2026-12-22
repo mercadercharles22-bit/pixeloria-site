@@ -144,6 +144,7 @@
   const packGift = (kind, wallet, note) => call('pack_gift', { p_kind: kind, p_wallet: wallet, p_note: note || null });
   const passGift = (kind, to, days, note) => call('pass_gift', { p_kind: kind, p_to: to, p_days: days ?? null, p_note: note || null }); // farm / premium (days) or merchant, to a wallet or username: { ok, kind, days, wallet, name } or { no }
   const magicGift = (to, amount, note) => call('magic_gift', { p_to: to, p_amount: amount, p_note: note || null }); // GAME-ONLY MAGIC FIRE to a wallet or username (magic-gift.sql): { ok, amount, wallet, name } or { no }
+  const towerAdmin = () => call('tower_admin');   // the ENDLESS TOWER for the admin panel (supabase/tower-admin.sql), developers only
   const magicGifts = () => call('magic_gifts_list');                                                // { given, delivered, gifts: [...] }
   const packGiftUndo = id => call('pack_gift_undo', { p_id: id });                                  // true = taken back (only before it arrived)
   const packGifts = () => call('pack_gifts_list');                                                  // { packs: [{ kind, name, stock, kept, sold, given }], gifts: [...] }
@@ -182,5 +183,5 @@
     return data === true;
   }
 
-  window.PXCloud = { solNode, poolLive, ready, hasSession, econStats, inviteList, betaClose, playerProfile, user, standardWallet, signIn, signOut, load, save, summon, arenaState, arenaStart, arenaFinish, arenaRivals, arenaBuy, dailyState, dailyClaim, marketStats, itemsState, itemChest, itemTrash, itemWear, itemSell, itemMarket, itemBuy, goodsState, goodsMarket, goodsSell, goodsBack, goodsBuy, marketFee, marketFeeCheck, pioneerState, pioneerOrder, pioneerCheck, pioneerList, packState, packOrder, packCheck, packList, packGift, passGift, magicGift, magicGifts, packGiftUndo, packGifts, username, setUsername, resetUsername, leaderboard, referralInfo, useReferral, claimReferral, testers, topPlayers, review, playerCount, isDev, withdrawState, withdraw, withdrawFee, depositOrder, depositCheck };
+  window.PXCloud = { solNode, poolLive, ready, hasSession, econStats, inviteList, towerAdmin, betaClose, playerProfile, user, standardWallet, signIn, signOut, load, save, summon, arenaState, arenaStart, arenaFinish, arenaRivals, arenaBuy, dailyState, dailyClaim, marketStats, itemsState, itemChest, itemTrash, itemWear, itemSell, itemMarket, itemBuy, goodsState, goodsMarket, goodsSell, goodsBack, goodsBuy, marketFee, marketFeeCheck, pioneerState, pioneerOrder, pioneerCheck, pioneerList, packState, packOrder, packCheck, packList, packGift, passGift, magicGift, magicGifts, packGiftUndo, packGifts, username, setUsername, resetUsername, leaderboard, referralInfo, useReferral, claimReferral, testers, topPlayers, review, playerCount, isDev, withdrawState, withdraw, withdrawFee, depositOrder, depositCheck };
 })();
