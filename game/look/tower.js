@@ -762,7 +762,8 @@ img.twIc{width:36px;height:36px;margin:2px;background:none}.twShI{width:18px;hei
 // GAMES opens the tower (index.html keeps "COMING SOON" otherwise). On this PC always; on the website only for developer wallets,
 // The tower lives in the ARENA tile (since 2026-12-22; GAMES stays COMING SOON): a click there asks ARENA or ENDLESS TOWER.
 // Everyone gets the question, and both choices are open. The Arena choice shows the hero count while there are fewer than 4 (arena.js puts it on the tile)
-(() => { if (!document.getElementById('arenaB')) return; const ok = true;   // open to everyone since 2026-12-22 (private.tower_cfg.live = true); signed out it is a practice climb const TA = 'look/tower-art/', LA = 'look/art/';   // outside the tower's own closure
+// open to everyone since 2026-12-22 (private.tower_cfg.live = true); signed out it is a practice climb. TA and LA: this runs outside the tower's own closure
+(() => { if (!document.getElementById('arenaB')) return; const ok = true, TA = 'look/tower-art/', LA = 'look/art/';
   document.head.insertAdjacentHTML('beforeend', `<style>
 #twC .mbox{width:600px;min-height:0;padding:4px 16px 16px;border-image:url(${TA}u-panel.png) 14/28px round;background:linear-gradient(#0000 50%,#06030f99),#160e2c url(${TA}u-wall.png) 0 0/80px 80px border-box;image-rendering:pixelated}
 #twC .mt{height:60px;line-height:36px;padding:14px 10px 0;border-width:0 76px;border-image:url(${TA}u-title.png) 0 38 fill/0 76px round;margin:-2px auto 10px;width:fit-content}
