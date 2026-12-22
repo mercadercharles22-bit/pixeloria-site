@@ -536,7 +536,7 @@ b{font-weight:700}
     <button id="devB" class="r ol"><span>DEV TESTING</span><b>F2</b></button>
   </div>
   <div id="cards"></div>
-  <div id="arenaB" class="ol" role="button" tabindex="0" title="ARENA"><div class="h">ARENA</div><div class="n"></div></div>
+  <div id="arenaB" class="ol" role="button" tabindex="0" title="BATTLE"><div class="h">BATTLE</div><div class="n"></div></div>
   <div id="toast" class="ol"></div>
   <canvas id="sumC" width="480" height="270"></canvas>
   <div id="devP" class="ol"><div class="dh">DEV TESTING <button class="btn ol" id="devX">✕</button></div><div id="devBody"></div></div>
@@ -1911,7 +1911,7 @@ $('rankB').onclick=openRanks;
    moment (never in an Arena match, a summon, a chest opening, a Pioneer payment or a cloud save; a window or the Arena
    screen holds it back for 3 minutes at most), counts down 10 seconds, saves to the cloud and loads the new game.
    On localhost nothing happens unless ?updTest=1, which pretends a new version is out after 5 seconds. */
-const GAME_VER='244214718a6f';
+const GAME_VER='a342bbb5a3f6';
 const RELOAD_ALL=1;   // raise this and publish to send every open game the newest page, even with nothing else changed
 const UPD={next:null,since:0,left:0,el:null,tries:+(sessionStorage.getItem('pixeloria.updTries')||0)};
 function updHard(){return !!((window.ArenaDraft?.A?.on&&ArenaDraft.A.M)||(typeof SUMC!=='undefined'&&SUMC.on)||$('itGot')||window.Pioneer?.coming||window.Packs?.coming||CLOUD.busy);}
@@ -3545,7 +3545,7 @@ POOL ${fmtT(e.T.bal)}`;}
 </script>
 <script src="look/lang.js?v=b3dd10b3"></script>
 <script src="look/arena-rules.js?v=f7fb5d6a"></script>
-<script src="look/arena.js?v=434e2bdc"></script>
+<script src="look/arena.js?v=d680b961"></script>
 <script src="look/arena-shop.js?v=222d02ef"></script>
 <script src="look/farm-time.js?v=b793eb1d"></script>
 <script src="look/item-data.js?v=911de6c8"></script>
@@ -3553,7 +3553,7 @@ POOL ${fmtT(e.T.bal)}`;}
 <script src="look/goods.js?v=e95acf18"></script>
 <script src="look/items.js?v=7f673767"></script>
 <script src="look/market-stats.js?v=03d764bd"></script>
-<script src="look/tower.js?v=2a5ab670"></script>
+<script src="look/tower.js?v=0f42744f"></script>
 <script src="look/sol-pay.js?v=c648ec0a"></script>
 <script src="look/pioneer.js?v=d603ca74"></script>
 <script src="look/packs.js?v=8253fc92"></script>

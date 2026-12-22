@@ -425,6 +425,26 @@ html:not(.js) .book{display:block}html:not(.js) :is(.side,.find){display:none}ht
   <details class="num"><summary>Exact numbers</summary><div><p>Heroes start with 1 energy and hold 5 at most. A critical hit does 50% more. After 15 rounds the team with more health left wins, and a tie goes to the enemy. In the Arena every level gives 2%, every star 6% and every ascend 6%. Teams more than 12% apart are evened.</p><h3>At level <span class="d">1</span></h3><div class="tbl"><table id="arenaT"></table></div></div></details>
 </article>
 
+<article class="topic paper" id="tower" data-g="With other players" data-n="Endless Tower">
+  <h2>Endless Tower</h2>
+  <p class="ans">Tap BATTLE and choose ENDLESS TOWER. You control one hero yourself and climb floor after floor. Every floor you clear pays MAGIC FIRE.</p>
+  <ul>
+    <li>A climb costs <b>1 Shard</b>. You can climb <b>5 times a day</b>.</li>
+    <li>Clear every monster on a floor to go up. Every <b>5th floor</b> has a boss, and every 5 floors the hall changes.</li>
+    <li>The monsters grow with your hero: a stronger hero goes higher, but never walks through. Every floor up they get tougher.</li>
+    <li>Traps hurt you too: spikes, fire vents and swinging blades.</li>
+    <li>PC: A and D walk, SPACE jumps (again in the air), left click attacks (hold it for the combo), right click dashes, S is the skill, SHIFT runs, ESC pauses. Phone: the buttons on the screen.</li>
+  </ul>
+  <div class="ex"><b>Example</b>You clear 10 floors. Floors 1 to 10 pay 700 each times the floor, and floors 5 and 10 pay twice: <strong>49,000 MAGIC FIRE</strong>.</div>
+  <h3>Good to know</h3>
+  <ul>
+    <li>The prize is withdrawable MAGIC FIRE, but you can withdraw it only after the next 00:00 UTC. You can spend it in the game right away.</li>
+    <li>A climb pays at most <b>210,000</b> MAGIC FIRE a day in all.</li>
+    <li>A boss floor can drop an item (0.3%).</li>
+    <li>Without a wallet you can still climb for practice. Nothing is taken and nothing is won.</li>
+  </ul>
+</article>
+
 <article class="topic paper" id="daily" data-g="With other players" data-n="Daily missions">
   <h2>Daily missions</h2>
   <p class="ans">Tap DAILY, under the WALLET. Every day there is a login reward and 4 missions, and they all pay Arena Medals.</p>
@@ -580,7 +600,7 @@ html:not(.js) .book{display:block}html:not(.js) :is(.side,.find){display:none}ht
   <p class="ans">The last changes to the game, newest first.</p>
   <div class="log">
     <h3><span class="d">22</span> December</h3>
-    <ul><li>New: <a href="#daily">DAILY</a>. 4 missions a day, and a login reward that grows for 7 days in a row once the missions are done. Everything pays Arena Medals.</li><li>What you get for a sale in the <a href="#market">market</a> can now be withdrawn as $MAGIC. Before, it stayed in the game. New in the market: STATS, where everybody sees every sale. To buy, you now pay with withdrawable MAGIC FIRE: gifts and KEEP IN GAME can't be used there.</li><li><a href="#farmtime">Farm time</a> now also runs while the game is closed. Those hours earn MAGIC FIRE only with OFFLINE FARM.</li></ul>
+    <ul><li>New: the <a href="#tower">ENDLESS TOWER</a>. The ARENA button is now <b>BATTLE</b>: tap it and choose the Arena or the tower. One hero, a boss every 5 floors, 700 MAGIC FIRE times the floor, up to 210,000 a day.</li><li>New: <a href="#daily">DAILY</a>. 4 missions a day, and a login reward that grows for 7 days in a row once the missions are done. Everything pays Arena Medals.</li><li>What you get for a sale in the <a href="#market">market</a> can now be withdrawn as $MAGIC. Before, it stayed in the game. New in the market: STATS, where everybody sees every sale. To buy, you now pay with withdrawable MAGIC FIRE: gifts and KEEP IN GAME can't be used there.</li><li><a href="#farmtime">Farm time</a> now also runs while the game is closed. Those hours earn MAGIC FIRE only with OFFLINE FARM.</li></ul>
     <h3><span class="d">21</span> December</h3>
     <ul><li>The <a href="#market">market</a> is open to everybody, no pass needed. Putting something up for sale and buying each cost 0.003 SOL.</li><li>Withdrawing has no 5% fee any more: you get the whole amount. The 0.015 SOL per withdrawal stays.</li><li><a href="#farmtime">Farm time</a> from the Arena: a win now gives 2 hours, a loss 1 hour.</li><li><a href="#farmtime">Farm time</a> now also runs while the game is closed. Those hours earn MAGIC FIRE only with OFFLINE FARM.</li></ul>
     <h3><span class="d">19</span> December</h3>
@@ -657,7 +677,7 @@ const MOVED={overview:'start',token:'magic',economy:'magic',balances:'magic',pre
 const groups=[...new Set(T.map(a=>a.dataset.g))],SUB={'New here? Start with these':'Five short pages, and you know the game.','Your heroes':'Who they are and how they grow.','With other players':'Fight them, trade with them, invite them.','Shop and MAGIC FIRE':'What things cost and where the coins go.','More':''};
 T.forEach((a,i)=>{const h=a.querySelector('h2');h.innerHTML=ico(a.id,'x2')+`<span>${h.textContent}</span>`;h.tabIndex=-1;
   const p=T[i-1],n=T[i+1],d=document.createElement('div');d.className='turn';d.innerHTML=(p?`<a class="btn ink" href="#${p.id}">${p.dataset.n}</a>`:'<a class="btn ink" href="#home">All topics</a>')+(n?`<a class="btn" href="#${n.id}">Next: ${n.dataset.n}</a>`:'<a class="btn" href="#home">All topics</a>');a.append(d);});
-$('rails').innerHTML=`<a class="paper news" href="#new" style="text-decoration:none">${ico('new','x2')}<span><b>What’s new</b><p>Hero Packs, 50 items, the Arena against real players, farm time and more.</p></span></a>`+groups.map(g=>`<h2>${g}</h2><p>${SUB[g]||''}</p><div class="rail">${T.filter(a=>a.dataset.g===g).map(a=>`<a class="ema" href="#${a.id}">${ico(a.id,'x2')}<b>${a.dataset.n}</b></a>`).join('')}</div>`).join('');
+$('rails').innerHTML=`<a class="paper news" href="#new" style="text-decoration:none">${ico('new','x2')}<span><b>What’s new</b><p>The Endless Tower, daily missions, the market STATS and more.</p></span></a>`+groups.map(g=>`<h2>${g}</h2><p>${SUB[g]||''}</p><div class="rail">${T.filter(a=>a.dataset.g===g).map(a=>`<a class="ema" href="#${a.id}">${ico(a.id,'x2')}<b>${a.dataset.n}</b></a>`).join('')}</div>`).join('');
 $('side').innerHTML='<a href="#home">All topics</a>'+groups.map(g=>`<h3>${g==='New here? Start with these'?'Start':g}</h3>`+T.filter(a=>a.dataset.g===g).map(a=>`<a href="#${a.id}">${a.dataset.n}</a>`).join('')).join('');
 function show(first){let id=decodeURIComponent(location.hash.slice(1)),to=null;id=MOVED[id]||id;let a=$(id);
   if(a&&!a.classList.contains('topic')){to=a;a=a.closest('.topic');}                          // a heading inside a topic: #offline, #bestiary, #pioneer
@@ -728,7 +748,7 @@ $('ofS').oninput=$('ofH').oninput=ofCalc;ofCalc();
 $('numT').innerHTML=[['Team','Up to 4 heroes. World 2 needs 3, World 3 needs 4'],['Stages','3 worlds x 10 stages x 5 waves. Wave 5 is the boss'],['Monsters grow','HP x1.085 and attack x1.06 every wave'],['Critical hit','15% chance, double damage'],['Elements','Strong +30%, weak -20%. Light and dark +30% both ways'],['Energy','+9.8 per attack, +3.5 when hit. Skill at 100'],['Losing','Back one world, to its stage 1'],
  ['Level','+8% each. Costs 500 x 1.059 for every level. Limit 20, and 20 more with each ascend'],['Star','1, 2, 3, 4, 5 copies. +20% each'],['Ascend','1, 2, 3, 4, 5 Shards. +10% each'],['Summon','200,000, or 2,000,000 for ten. RARE 62%, EPIC 27%, LEGEND 9%, MYTHIC 2%'],['Sure summons','LEGEND or better within 20. MYTHIC chance climbs from 46 and is sure at 60'],['Shard','100,000 in the shop. Bosses 0.3% to 1.39%'],
  ['Boosts, 24 hours','x2 SPEED 300,000. AUTO SKILL 100,000. SHRINE BLESSING 150,000'],['Offline Farm','100,000 for 1 day, 250,000 for 3 days. A boss every 15 minutes'],['Premium','0.5 SOL, 7 days. All boosts and 10% more MAGIC FIRE'],['Drops','Reward x 0.2 x drop growth. +3% every wave, half in World 2 and 3, 80% per kill at double speed'],['Keep in game','+10%'],
- ['Arena','Win 10 Medals, EASY 5, loss 3, first win of the day +20. 20 paid matches a day'],['Farm time','24 hours at most. Arena win +2, loss +1'],['Arena Chest','25,000 MAGIC FIRE or 100 Medals. RARE 71.4%, EPIC 27%, LEGEND 0.8%, MYTHIC 0.5%, CROWN 0.3%'],['Items','6 for each hero, 300 in the bag. MAGIC FIRE and SHARD LUCK 15% at most for the team'],['Market','10% fee. 20 items for sale at once. Buying after 1 hour of play'],['Invite','2% of what your friends spend'],
+ ['Endless Tower','1 Shard a climb, 5 a day. 700 MAGIC FIRE x the floor, boss floors x2, 210,000 a day at most, withdrawable after 00:00 UTC. Items 0.3% a boss floor'],['Arena','Win 10 Medals, EASY 5, loss 3, first win of the day +20. 20 paid matches a day'],['Farm time','24 hours at most. Arena win +2, loss +1'],['Arena Chest','25,000 MAGIC FIRE or 100 Medals. RARE 71.4%, EPIC 27%, LEGEND 0.8%, MYTHIC 0.5%, CROWN 0.3%'],['Items','6 for each hero, 300 in the bag. MAGIC FIRE and SHARD LUCK 15% at most for the team'],['Market','10% fee. 20 items for sale at once. Buying after 1 hour of play'],['Invite','2% of what your friends spend'],
  ['Hero Packs','BUDGET 0.25 SOL (100). STARTER 0.5 SOL (50). WARRIOR 1 SOL (30). PIONEER 1.5 SOL (20, one per wallet)'],['Token','1,000,000,000 in all. Reward Pool 300,000,000, up to 30,000,000 a day for all players']].map(([a,b])=>row(`<b style="color:var(--gold)">${a}</b>`,b)).join('');
 /* after the beta closes the first page says so */
 if(Date.now()>=Date.UTC(2026,11,21))$('betaNote').innerHTML='<b>PIXELORIA is out!</b> The official launch was on 21 December 2026, 00:00 UTC.';

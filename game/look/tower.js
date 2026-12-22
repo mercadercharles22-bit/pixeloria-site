@@ -725,10 +725,32 @@ img.twIc{width:36px;height:36px;margin:2px;background:none}.twShI{width:18px;hei
   window.Tower = { open, close, get run() { return R; }, get best() { return best; }, get on() { return on; } };   // on: the main game stops drawing its battle under the tower (tick in index.html)
 })();
 // GAMES opens the tower (index.html keeps "COMING SOON" otherwise). On this PC always; on the website only for developer wallets,
-// until the tower is opened to everyone on the server (update private.tower_cfg set live = true): then for every signed-in player
-(() => { const b = document.getElementById('gamesB'); if (!b) return;
-  const wire = () => { b.onclick = () => { sfx('tap'); Tower.open(); }; if (typeof LOOK !== 'undefined') LOOK.tag('gamesB', 'NEW'); };
-  if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return wire();
-  const ask = async (n = 0) => { if (!window.PXCloud || !PXCloud.hasSession()) { if (n < 20) setTimeout(() => ask(n + 1), 3000); return; }
-    try { if (await PXCloud.isDev()) return wire(); const sb = await PXCloud.ready(), { data } = await sb.rpc('tower_state'); if (data && data.live) wire(); } catch (e) { console.warn('tower', e); } };
-  ask(); })();
+// The tower lives in the ARENA tile (since 2026-12-22; GAMES stays COMING SOON): a click there asks ARENA or ENDLESS TOWER.
+// Everyone gets the question, and both choices are open. The Arena choice shows the hero count while there are fewer than 4 (arena.js puts it on the tile)
+(() => { if (!document.getElementById('arenaB')) return; const ok = true;   // open to everyone since 2026-12-22 (private.tower_cfg.live = true); signed out it is a practice climb const TA = 'look/tower-art/', LA = 'look/art/';   // outside the tower's own closure
+  document.head.insertAdjacentHTML('beforeend', `<style>
+#twC .mbox{width:600px;min-height:0;padding:4px 16px 16px;border-image:url(${TA}u-panel.png) 14/28px round;background:linear-gradient(#0000 50%,#06030f99),#160e2c url(${TA}u-wall.png) 0 0/80px 80px border-box;image-rendering:pixelated}
+#twC .mt{height:60px;line-height:36px;padding:14px 10px 0;border-width:0 76px;border-image:url(${TA}u-title.png) 0 38 fill/0 76px round;margin:-2px auto 10px;width:fit-content}
+.twCh{display:flex;gap:14px}.twCh>div{flex:1;cursor:pointer;border:8px solid transparent;border-image:url(${TA}u-tab.png) 8 fill/16px;padding:8px 6px 10px;text-align:center;transition:filter .1s}
+.twCh>div:hover{filter:brightness(1.18)}.twCh>div:active{transform:translateY(2px)}.twCh i{display:block;margin:0 auto 8px;image-rendering:pixelated}
+.twCh .a i{width:120px;height:110px;background:url(${LA}h-arena.png) 0 0/240px 110px}.twCh .t i{width:136px;height:110px;background:url(${TA}u-show.png) 0 0/136px 110px}
+.twCh b{display:block;color:#ffe08a;font-size:18px;line-height:26px;font-weight:normal}.twCh small{display:block;color:#c8c0f0;font-size:11px;line-height:16px}
+#twC .mbox{zoom:.85}.twCh em{display:none;font-style:normal;color:#ff8a9a;font-size:12px;line-height:18px;margin-top:4px}.twCh .lk em{display:block}
+.twCh .a.lk i{background-position:-120px 0}.twCh .t.lk i{filter:grayscale(.75) brightness(.7)}.twCh .lk b{color:#a9a0cc}
+</style>`);
+  const box = () => { let m = document.getElementById('twC'); if (m) return m;
+    document.body.querySelector('#mSum')?.insertAdjacentHTML('beforebegin', `<div class="modal" id="twC"><div class="mbox pnl"><button class="btn x ol" data-x>✕</button><div class="mt ol">CHOOSE A BATTLE</div>
+      <div class="twCh"><div class="a ol" data-g="arena"><i></i><b>ARENA</b><small>4 HEROES · PLAYERS' TEAMS<br>MEDALS AND FARM TIME</small><em></em></div>
+      <div class="t ol" data-g="tower"><i></i><b>ENDLESS TOWER</b><small>1 HERO · A BOSS EVERY 5 FLOORS<br>WITHDRAWABLE MAGIC FIRE</small><em>🔒 COMING SOON</em></div></div></div></div>`);
+    m = document.getElementById('twC'); const shut = () => m.classList.remove('show');
+    m.querySelector('[data-x]').onclick = () => { sfx('tap'); shut(); }; m.onclick = (e) => { if (e.target === m) shut(); };
+    m.querySelector('[data-g=arena]').onclick = () => { shut(); LOOK.arena(); };
+    m.querySelector('[data-g=tower]').onclick = () => { if (!ok) { sfx('no'); toast('🔒 ENDLESS TOWER: COMING SOON'); return; } shut(); sfx('tap'); Tower.open(); };
+    return m; };
+  const ask = () => { sfx('tap'); const m = box(), a = m.querySelector('.a'), n = +($('arenaB').dataset.heroes ?? 4);
+    a.classList.toggle('lk', n < 4); a.querySelector('em').textContent = '🔒 YOU HAVE ' + n + '/4 HEROES'; m.querySelector('.t').classList.toggle('lk', !ok); m.classList.add('show'); };
+  // caught on the way down from the page, before the tile's own handler (the tile may be rebuilt, so it is found by its id each time)
+  const mine = (e) => e.target.closest && e.target.closest('#arenaB') && !e.target.closest('.fmI');
+  document.addEventListener('click', (e) => { if (!mine(e)) return; e.stopPropagation(); e.preventDefault(); ask(); }, true);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && mine(e)) { e.stopPropagation(); e.preventDefault(); ask(); } }, true);
+})();

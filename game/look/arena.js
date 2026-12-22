@@ -448,9 +448,9 @@ function close() { if (!A.on) return; A.on = false; A.M = null; A.view = null; c
 window.ArenaDraft = { rivals, findPlayers, open, close, A, pick, setup, kit: { load, el, pic, mi, button, label, say, portrait, txt, root, IMG, ORDER, ELS } };
 // the way in: a button on top of the DEV panel
 const way = el(ic('<button class="btn ol" style="display:block;margin:8px 10px 0;height:34px;background:#c8562e">⚔ ARENA PRACTICE</button>')); way.onclick = open; $('devBody').before(way);
-// the ARENA panel at the bottom right: shut, with a count, until the player has 4 heroes
+// the BATTLE panel at the bottom right (Arena or Endless Tower, look/tower.js) is never shut: the hero count shows inside, on the Arena choice
 let shut = null;
-const gate = () => { const b = $('arenaB'); if (!b) return; const n = have().length, now = n < NEED, t = b.querySelector('.n'), s = n + '/4 HEROES'; if (now && t.textContent !== s) t.textContent = s; b.classList.toggle('shut', now); if (shut && !now) { sfx('star'); toast('⚔ The ARENA is open! You have 4 heroes'); } shut = now; };
+const gate = () => { const b = $('arenaB'); if (!b) return; const n = have().length, now = n < NEED; b.dataset.heroes = n; if (shut && !now) { sfx('star'); toast('⚔ The ARENA is open! You have 4 heroes'); } shut = now; };
 $('arenaB').onclick = () => LOOK.arena(); $('arenaB').onkeydown = (e) => { if (e.key === 'Enter') LOOK.arena(); };
 gate(); setInterval(gate, 1000);
 })();
