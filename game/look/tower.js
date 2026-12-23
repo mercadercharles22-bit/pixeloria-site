@@ -121,15 +121,17 @@
     if (R === rr && rr.shown) modal('over');   // the window is already up: show the prize in it
   }
   const keys = {}, tap = {};   // keys held · pressed this frame
-  function heroOf(k) {
-    const d = HEROES[k], s = typeof heroStats === 'function' ? heroStats(k) : { hp: d.hp, atk: d.atk };
+  function heroOf(k, same) {
+    const d = HEROES[k], s = same ? same : typeof heroStats === 'function' ? heroStats(k) : { hp: d.hp, atk: d.atk };
     return { k, d, x: 60, y: GY, vx: 0, vy: 0, face: 1, ground: true, air: 0, hp: s.hp, max: s.hp, atk: s.atk, mp: 30, inv: 0, hurt: 0, land: 0, coyote: 0, jbuf: 0, abuf: 0, drop: 0, hang: .28, dashT: 0, dashCd: 0, airDashed: false, w: WPN[k] || (d.melee ? 'sword' : 'staff'),
       act: null, t: 0, run: 0, dbl: 9, dblD: 0, dash: false, sprint: false, dustT: 0, trailT: 0, trail: [], dead: false, deadT: 0, hh: Math.min(look() ? LOOK.tall(k) : 64, 76), ranged: !d.melee, padRun: false,
-      mh: Math.pow(Math.max(1, s.hp / d.hp), C.match), ma: Math.pow(Math.max(1, s.atk / d.atk), C.match) };   // how much the monsters grow for this hero
+      mh: same ? 1 : Math.pow(Math.max(1, s.hp / d.hp), C.match), ma: same ? 1 : Math.pow(Math.max(1, s.atk / d.atk), C.match) };   // how much the monsters grow for this hero
   }
-  function start(k, run) {
+  // ev: an event that changes the climb (developers only for now): its own room, doors, monsters and windows. Without it R.ev is null and nothing changes
+  function start(k, run, ev) {
+    if ($('twPot')) $('twPot').style.visibility = ev && ev.dry ? 'hidden' : '';
     img('x-' + k);
-    R = { run: run ? run.run : null, top: run ? run.top : 0, hero: heroOf(k), floor: 0, mobs: [], shots: [], waves: [], warns: [], nums: [], parts: [], rings: [], plats: [], torches: [], portal: null, cam: 0, t: 0, kills: 0, bosses: 0,
+    R = { ev: ev || null, run: run ? run.run : null, top: run ? run.top : 0, hero: heroOf(k, ev && ev.same), floor: 0, mobs: [], shots: [], waves: [], warns: [], nums: [], parts: [], rings: [], plats: [], torches: [], portal: null, cam: 0, t: 0, kills: 0, bosses: 0,
       fade: 1, fadeTo: 0, hits: [], paused: false, over: false, boss: null, shake: 0, banner: 0, stop: 0, slow: 0, flash: 0, combo: 0, comboT: 0, clearT: 0, bossHp: 1, endT: 0, best0: best };
     next(); modal(null); hudFloor(); potHud(); loop0();
   }
@@ -139,6 +141,7 @@
     Object.assign(R, { mobs: [], shots: [], waves: [], warns: [], parts: [], rings: [], hits: [], portal: null, boss: null, banner: 2.4, clearT: 0, combo: 0 }); FX.live = [];
     const h = R.hero; Object.assign(h, { x: 60, y: GY, vx: 0, vy: 0, face: 1, ground: true, air: 0, inv: 1, act: null, trail: [] }); if (boss) h.hp = Math.min(h.max, h.hp + h.max * .1);
     R.cam = 0;
+    if (R.ev && R.ev.room) return R.ev.room();
     // ledges: two rows, never on top of each other, all reachable with one jump from the row under them
     R.plats = []; if (!boss || rng() < .5) { for (const [y, n] of [[176, 2 + (rng() * 2 | 0)], [116, 1 + (rng() * 2 | 0)]]) { for (let i = 0; i < n; i++) { const w = 16 * (5 + (rng() * 4 | 0)); let x = 0, fit = false; for (let t = 0; t < 24 && !fit; t++) { x = 112 + Math.floor(rng() * (RW - 220 - w) / 16) * 16; fit = !R.plats.some((p) => p.y === y && x < p.x + p.w + 40 && x + w + 40 > p.x); } if (fit) R.plats.push({ x, y, w }); } } }
     R.torches = [150, 400, 650].map((x) => ({ x }));   // drawn from a baked strip (torchStrip)
@@ -318,11 +321,12 @@
     if ((d < 0 && h.x < 44) || (d > 0 && h.x > RW - 44)) { d = -d; up = 330; }   // against a wall: thrown over the monster, never pinned there
     h.vx = d * (up > 300 ? 210 : 170); h.vy = -up; h.ground = false; h.air = 1;
     R.shake = .25; R.stop = .06; R.combo = 0; num('-' + fmt(dmg), h.x, h.y - h.hh, '#ff5a6a'); fx('impacts/hit-spark', h.x, h.y - h.hh / 2, { life: .5 }); sparks(h.x, h.y - h.hh / 2, '#ff6a7a', 6); sfx('hit');
-    if (h.hp <= 0) { h.hp = 0; h.dead = true; h.deadT = 0; R.over = true; R.slow = 1.3; R.endT = 2; sfx('ko'); const got = R.floor - 1; if (got > best) { best = got; localStorage.setItem('pixeloria.tower.best', best); } finish(); }
+    if (h.hp <= 0) { h.hp = 0; h.dead = true; h.deadT = 0; R.over = true; R.slow = 1.3; R.endT = 2; sfx('ko'); const got = R.floor - 1; if (got > best) { best = got; localStorage.setItem('pixeloria.tower.best', best); } if (R.ev) R.ev.ko(); else finish(); }
   }
 
   /* ---------- the monsters ---------- */
   function hurtMob(e, dmg, kb, c, big) {
+    if (e.own && e.own.hurt && !(dmg = e.own.hurt(e, dmg))) return;
     if (e.kind === 'melee' && e.d.shield && Math.sign(R.hero.x - e.x) === e.face && e.st !== 'strike') dmg *= 1 - e.d.shield;   // the Oni Guard blocks from the front
     if (e.kind === 'boss' && e.d.shield && e.rage) dmg *= 1 - e.d.shield;
     dmg = Math.max(1, Math.round(dmg * rnd(.92, 1.08))); e.hp -= dmg; e.flash = .1;
@@ -330,18 +334,19 @@
     R.combo++; R.comboT = 1.4;
     num(fmt(dmg) + (c ? '!' : ''), e.x + rnd(-6, 6), e.y - e.h - 6, c ? '#ffd84a' : big ? '#ffe9a0' : '#ffffff', c ? 1 : 0); fx('impacts/hit-spark', e.x, e.y - e.h / 2, { life: .4 }); sparks(e.x, e.y - e.h / 2, R.hero.d.skill.c || '#ffffff', c ? 8 : 4);
     if (e.hp <= 0) { e.hp = 0; e.dead = .55; R.kills++; fx('spawn/poof', e.x, e.y, { life: 1 }); sparks(e.x, e.y - e.h / 2, '#c8b8ff', 10);
-      if (e.kind === 'boss') { R.bosses++; R.shake = .6; R.slow = .8; fx('shadow/dark-explosion', e.x, e.y, { life: 1.8 }); sfx('win'); } else sfx('ko'); }
+      if (e.kind === 'boss') { R.bosses++; R.shake = .6; R.slow = .8; fx('shadow/dark-explosion', e.x, e.y, { life: 1.8 }); sfx('win'); } else sfx('ko'); if (R.ev && R.ev.down) R.ev.down(e); }
   }
   function mobStep(e, dt) {
     const h = R.hero; e.t += dt; e.flash = Math.max(0, e.flash - dt); e.cd -= dt;
     if (e.dead !== undefined) { e.dead -= dt; e.vx *= .9; move(e, dt); return; }
     if (e.stun > 0) { e.stun -= dt; e.vx = toward(e.vx, 0, 700 * dt); move(e, dt); return; }
+    if (e.own && e.own.step) return e.own.step(e, dt);
     if (e.kind === 'boss') return bossStep(e, dt);
     const dx = h.x - e.x, dy = h.y - e.y, near = Math.abs(dx) < 240 && Math.abs(dy) < 70 && !h.dead, edge = e.home ? [e.home.x + 8, e.home.x + e.home.w - 8] : [20, RW - 20];
     if (e.st === 'wind') { e.stT -= dt; e.vx = 0; if (e.stT <= 0) { e.st = 'strike'; e.stT = .2;
         if (e.kind === 'melee') { if (Math.abs(dx) < 30 + e.w / 2 && Math.abs(dy) < 40 && Math.sign(dx) === e.face) hurtHero(e.atk, e.x); }
         else if (e.kind === 'bomb') R.shots.push({ bomb: 1, x: e.x, y: e.y - 40, vx: clamp(dx * 1.1, -200, 200), vy: -280, life: 3, dmg: e.atk * 1.2, r: 5 });
-        else R.shots.push({ x: e.x + e.face * 16, y: e.y - 30, vx: e.face * 180, vy: 0, life: 2.4, dmg: e.atk * .9, col: '#5ab8ff', r: 4 }); } }
+        else R.shots.push({ x: e.x + e.face * 16, y: e.y - 30, vx: e.face * 180, vy: 0, life: 2.4, dmg: e.atk * .9, col: '#5ab8ff', r: 4, own: e.d.shot }); } }
     else if (e.st === 'strike') { e.stT -= dt; if (e.stT <= 0) { e.st = 'rec'; e.stT = .22; } }
     else if (e.st === 'rec') { e.stT -= dt; if (e.stT <= 0) { e.st = 'idle'; e.cd = rnd(1, 1.7); } }
     else {
@@ -398,7 +403,7 @@
   // a potion (look/potions.js): the keys 1, 2, 3 or a tap on the board. It heals at once; signed in, the server takes it and lets this climb count higher
   function drink(i) {
     const P = window.Potions, q = P && P.by(POTK[i]); if (!q || !R || R.paused || R.over || R.shown) return; const h = R.hero; if (h.dead) return;
-    const no = (t) => { num(t, h.x, h.y - h.hh - 12, '#ffb0b8', 1); sfx('no'); potHud(i, false); };
+    const no = (t) => { num(t, h.x, h.y - h.hh - 12, '#ffb0b8', 1); sfx('no'); potHud(i, false); }; if (R.ev && R.ev.dry) return no('NO POTIONS HERE');
     if (P.count(q.k) < 1) return no('NO ' + q.n + ' LEFT');
     if (h.hp >= h.max) return no('HP IS FULL');
     if (R.potT > 0) return no('WAIT');
@@ -424,12 +429,26 @@
     if (!R.fadeTo) { const due = []; R.hits = R.hits.filter((q) => ((q.t -= dt) > 0 ? true : (due.push(q), false))); due.forEach((q) => q.fn());
       heroStep(dt); for (const e of R.mobs) mobStep(e, dt); shotsStep(dt); trapsStep(dt); }
     R.mobs = R.mobs.filter((e) => !(e.dead !== undefined && e.dead <= 0));
-    if (!R.portal && !R.mobs.some((e) => e.hp > 0) && !R.over) { R.portal = { x: RW - 50, t: 0 }; R.clearT = .01; fx('spawn/spawn-portal', RW - 50, GY, { life: 3 }); sfx('win'); }
+    if (R.ev && R.ev.step) R.ev.step(dt);
+    if (!R.portal && !R.mobs.some((e) => e.hp > 0) && !R.over && !(R.ev && R.ev.room)) { R.portal = { x: RW - 50, t: 0 }; R.clearT = .01; fx('spawn/spawn-portal', RW - 50, GY, { life: 3 }); sfx('win'); }
     if (R.clearT) R.clearT += dt;
     if (R.portal) { R.portal.t += dt; if (!R.fadeTo && !R.over && Math.abs(R.hero.x - R.portal.x) < 20 && R.hero.y > GY - 30) { R.fadeTo = 1; sfx('up'); } }
     if (R.over && R.endT > 0) { R.endT -= dt; if (R.endT <= 0) { R.shown = true; modal('over'); } }
     const h = R.hero, want = clamp(h.x - VW / 2 + h.face * 36, 0, RW - VW); R.cam += (want - R.cam) * Math.min(1, dt * 5);
     for (const f of FX.live) { f.update(dt); if (f.t > f.life) f.stop(); } FX.live = FX.live.filter((f) => !f.done());
+  }
+
+  // DEV_ON: what players do not have yet (this, the side of the combo, the short HP, the new sounds) is for developers only for now
+  // keeps the numbers and words over the fight readable, just before they are drawn: the newest one stays in its place and pushes the older ones up,
+  // a skill's name has a line of its own with the numbers above or under it, and no more than four stand over one spot; it makes room for CLEAR!
+  function tidyNums() {
+    const w = (n) => n.s.length * (n.big === 2 ? 8 : 4), by = (a, b) => Math.abs(a.x - b.x) < w(a) + w(b) + 4, live = (n) => n.life > 0, clear = R.clearT > 0 && R.clearT < 1.6;
+    const big = R.nums.filter((n) => n.big === 2 && live(n)), sm = R.nums.filter((n) => n.big !== 2 && live(n));
+    big.forEach((n, i) => { if (clear || big.some((b, k) => k > i && by(n, b))) n.life = 0; });
+    const names = big.filter(live), on = (n) => names.find((B) => by(n, B) && n.y > B.y - 24 && n.y < B.y + 14);
+    for (const n of sm) { const B = on(n); if (B) n.y = n.y <= B.y - 6 ? B.y - 24 : B.y + 14; }
+    for (let i = sm.length - 1; i > 0; i--) { const n = sm[i]; let over = 0; if (!live(n)) continue;
+      for (let k = i - 1; k >= 0; k--) { const o = sm[k]; if (!live(o) || !by(n, o)) continue; const d = n.y - o.y; if (d > -30 && d < 12) o.y = n.y - 12; if (++over > 3 || on(o)) o.life = 0; } }
   }
 
   /* ---------- drawing ---------- */
@@ -443,6 +462,7 @@
   const MPOSE = (e) => { if (e.dead !== undefined || (e.sk && e.sk.k === 'bonk')) return 'recover'; if (e.st === 'wind' || (e.sk && e.sk.t < .75 && !e.sk.up)) return 'wind'; if (e.st === 'strike' || (e.sk && (e.sk.up || e.sk.go))) return 'strike'; if (e.st === 'rec') return 'recover';
     if (Math.abs(e.vx) > 6 && e.ground) return 'walk' + (Math.floor(e.t * 9) % 4); return 'idle' + (Math.floor(e.t * 5) % 4); };
   function drawMob(e) {
+    if (e.own && e.own.draw) return e.own.draw(e);
     let spr = sprite(e.d.look, MPOSE(e)); if (!spr) return; const x = Math.round(e.x - R.cam), dead = e.dead !== undefined, a = dead ? clamp(e.dead / .4, 0, 1) : 1;
     if (dead) spr = e.dead > .45 ? whiteOf(spr) : tintOf(spr, 'ko'); else if (e.flash > 0) spr = whiteOf(spr); else if (e.stun > .25 || (e.sk && e.sk.k === 'bonk')) spr = tintOf(spr, 'stun'); else if (e.rage) spr = tintOf(spr, 'rage');
     const fy = floorUnder(e); shadow(e.x - R.cam, fy, 11 * e.sc, clamp(1 - (fy - e.y) / 120, .3, 1));
@@ -516,7 +536,7 @@
     const hk2 = R.hall.k, BG = art('t-bg', hk2), TI = art('t-tile', hk2);
     if (ok(BG)) { const bx = -Math.round(cam * .5); g.drawImage(BG, bx, 0); if (bx + 600 < VW) g.drawImage(BG, bx + 600, 0); }
     // chains with lanterns hang between the wall and the room, so they move at their own speed
-    if (ok(IMG['t-chain'])) for (const x0 of [90, 330, 570, 810]) { const x = Math.round(x0 - cam * .75); if (x > -14 && x < VW + 2) g.drawImage(IMG['t-chain'], x, -4 + (x0 % 3) * 6); }
+    if (ok(IMG['t-chain']) && !(R.ev && R.ev.room)) for (const x0 of [90, 330, 570, 810]) { const x = Math.round(x0 - cam * .75); if (x > -14 && x < VW + 2) g.drawImage(IMG['t-chain'], x, -4 + (x0 % 3) * 6); }
     const ts = torchStrip(R.hall.torch); if (ts) for (const t of R.torches) { const x = Math.round(t.x - cam) - ts.ox; if (x > -ts.W && x < VW) g.drawImage(ts.c, ((Math.floor(R.t * ts.fps) + t.x) % ts.N) * ts.W, 0, ts.W, ts.H, x, 116 - ts.oy, ts.W, ts.H); }
     // the floor and the ledges
     if (ok(TI)) for (let x = -(Math.round(cam) % 16) - 16; x < VW + 16; x += 16) { g.drawImage(TI, 0, 0, 16, 16, x, GY, 16, 16); g.drawImage(TI, 16, 0, 16, 16, x, GY + 16, 16, 16); g.drawImage(TI, 16, 0, 16, 16, x, GY + 32, 16, 16); }
@@ -527,7 +547,7 @@
       if (t.k === 'spike' && ok(IMG['t-spike'])) { const f = st === 2 ? 2 + Math.floor(R.t * 6) % 2 : st; for (let i = 0; i < t.w; i += 16) g.drawImage(IMG['t-spike'], f * 16, 0, 16, 14, x - t.w / 2 + i, t.y - 12, 16, 14); }
       if (t.k === 'vent' && ok(IMG['t-vent'])) { g.drawImage(IMG['t-vent'], (st === 1 && Math.floor(R.t * 10) % 2 ? 1 : st === 2 ? 1 : 0) * 24, 0, 24, 8, x - 12, GY - 6, 24, 8);
         if (st === 2 && !t.fire) { g.fillStyle = '#ff8a2a'; g.fillRect(x - 6, GY - 66, 12, 62); g.fillStyle = '#ffe26b'; g.fillRect(x - 3, GY - 60, 6, 56); } } }   // the effect not loaded yet: a plain column
-    fxLayer('back');
+    fxLayer('back'); if (R.ev && R.ev.under) R.ev.under(cam);
     for (const e of R.mobs) drawMob(e);
     drawHero(h);
     // swinging blades: a chain from the dark above, the blade in front of everyone
@@ -536,16 +556,16 @@
       for (let i = 1; i < n; i++) { const k = i / n, x = Math.round(ax + (b.px - t.x) * k), y = Math.round(b.py * k); g.fillStyle = i % 2 ? '#5a5470' : '#2a2436'; g.fillRect(x - 1, y - 1, 3, 3); if (i % 2) { g.fillStyle = '#0e0716'; g.fillRect(x, y, 1, 1); } }
       if (ok(IMG['t-blade'])) { const f = clamp(Math.round((b.a + 60) / 10), 0, 12); g.drawImage(IMG['t-blade'], f * 64, 0, 64, 44, Math.round(b.px - cam) - 32, Math.round(b.py) - 5, 64, 44); } }
     for (const r of R.rings) { const k = r.t / .35, rad = 6 + k * 18; g.globalAlpha = 1 - k; g.fillStyle = r.col; for (let i = 0; i < 20; i++) { const a = i / 20 * Math.PI * 2; g.fillRect(Math.round(r.x - cam + Math.cos(a) * rad), Math.round(r.y + Math.sin(a) * rad * .35), 2, 1); } g.globalAlpha = 1; }
-    for (const s of R.shots) { const x = Math.round(s.x - cam), y = Math.round(s.y);
+    for (const s of R.shots) { const x = Math.round(s.x - cam), y = Math.round(s.y); if (s.own) { s.own(s, x, y); continue; }
       if (s.orb && ok(IMG['t-orb'])) g.drawImage(IMG['t-orb'], (Math.floor(R.t * 12) % 4) * 12, 0, 12, 12, x - 6, y - 6, 12, 12);
       else if (s.bomb && ok(IMG['t-bomb'])) g.drawImage(IMG['t-bomb'], (Math.floor(R.t * 10) % 2) * 10, 0, 10, 10, x - 5, y - 5, 10, 10);
       else if (s.arrow) { const d = Math.sign(s.vx); g.fillStyle = '#5a3a22'; g.fillRect(x - 8, y, 16, 1); g.fillStyle = '#ffffff'; g.fillRect(x + (d > 0 ? 6 : -8), y - 1, 2, 3); g.fillStyle = s.col; g.fillRect(x - (d > 0 ? 9 : -7), y - 1, 2, 3); g.globalAlpha = .35; g.fillRect(x - d * 14, y, 6, 1); g.globalAlpha = 1; }
       else { g.fillStyle = s.col; g.globalAlpha = .35; g.fillRect(x - 6 - Math.sign(s.vx) * 6, y - 3, 12, 6); g.globalAlpha = 1; g.fillRect(x - 3, y - 3, 6, 6); g.fillRect(x - 4, y - 2, 8, 4); g.fillStyle = '#fff'; g.fillRect(x - 1, y - 1, 2, 2); } }
     for (const w of R.waves) if (ok(IMG['t-wave'])) { g.save(); g.translate(Math.round(w.x - cam), GY); if (w.dir < 0) g.scale(-1, 1); g.drawImage(IMG['t-wave'], (Math.floor(R.t * 12) % 4) * 20, 0, 20, 18, -10, -18, 20, 18); g.restore(); }
-    fxLayer('front');
+    fxLayer('front'); if (R.ev && R.ev.above) R.ev.above(cam);
     for (const p of R.parts) { if (p.arrow) { const x = Math.round(p.x - cam), y = Math.round(p.y); g.globalAlpha = .9; g.fillStyle = p.col; g.fillRect(x - 2, y - 8, 1, 7); g.fillStyle = '#ffffff'; g.fillRect(x - 1, y - 1, 1, 2); continue; }
       const a = clamp(p.life / p.max * 1.6, 0, 1); g.globalAlpha = p.dust ? a * .7 : a; g.fillStyle = p.dust ? (p.sz > 2 ? '#b8b0d8' : '#d8d0f0') : p.col; g.fillRect(Math.round(p.x - cam), Math.round(p.y), p.sz, p.sz); } g.globalAlpha = 1;
-    for (const n of R.nums) { g.globalAlpha = Math.min(1, n.life * 3); const x = clamp(Math.round(n.x - cam), n.s.length * 5 + 4, VW - n.s.length * 5 - 4); nword(n.s, x, Math.round(n.y), n.col, n.big === 2 ? 16 : 8); } g.globalAlpha = 1;
+    if (DEV_ON) tidyNums(); for (const n of R.nums) { g.globalAlpha = Math.min(1, n.life * 3); const hw = DEV_ON ? n.s.length * (n.big === 2 ? 8 : 4) + 4 : n.s.length * 5 + 4, x = clamp(Math.round(n.x - cam), hw, VW - hw); nword(n.s, x, Math.round(n.y), n.col, n.big === 2 ? 16 : 8); } g.globalAlpha = 1;
     g.setTransform(1, 0, 0, 1, 0, 0);
     if (!VIG) { VIG = document.createElement('canvas'); VIG.width = VW; VIG.height = VH; const q = VIG.getContext('2d'), gr = q.createRadialGradient(VW / 2, VH / 2, VH * .45, VW / 2, VH / 2, VW * .62); gr.addColorStop(0, 'rgba(10,5,22,0)'); gr.addColorStop(1, 'rgba(10,5,22,.55)'); q.fillStyle = gr; q.fillRect(0, 0, VW, VH); }
     g.drawImage(VIG, 0, 0);   // the edges of the view a little darker
@@ -553,10 +573,13 @@
     if (ok(IMG['t-hud'])) for (const e of R.mobs) { if (e.hp <= 0) continue; const sx = e.x - cam, L = sx < -6, Rt = sx > VW + 6; if (!L && !Rt) continue; const y = Math.round(clamp(e.y - e.h / 2, 64, 226) + Math.sin(R.t * 6) * 2), x = L ? 3 : VW - 17;
       g.save(); g.translate(x + 7, y); if (L) g.scale(-1, 1); g.drawImage(IMG['t-hud'], 5 * 14, 0, 14, 14, -7, -7, 14, 14); g.restore(); }
     bossBar();
-    if (R.combo >= 3) { const k = Math.min(1, R.comboT * 3); g.globalAlpha = k; nword(R.combo + ' HITS', VW - 10, 112, R.combo >= 20 ? '#ff9a3c' : '#ffd84a', 16, 'right'); word('COMBO', VW - 10, 124, '#ffffff', 8, 'right'); g.globalAlpha = 1; }
-    if (R.banner > 0) { const t = 2.4 - R.banner, k = Math.min(1, t * 6, R.banner * 4), boss = !!R.boss; band(130, k, 'FLOOR ' + R.floor, boss ? 'BOSS: ' + R.boss.d.name : NEWTRAP[R.floor] || (R.floor % 5 === 1 && R.floor > 1 ? R.hall.n : 'DEFEAT EVERY MONSTER'), boss ? '#ff8a96' : '#ffe08a'); }
+    // the combo stands on the side of the view where the hero is not, so the damage numbers never run into it
+    if (R.combo >= 3) { const k = Math.min(1, R.comboT * 3), hx = h.x - cam; if (!DEV_ON) R.comboL = false; else if (hx > 320) R.comboL = true; else if (hx < 180) R.comboL = false; const X = R.comboL ? 10 : VW - 10, al = R.comboL ? 'left' : 'right'; g.globalAlpha = k; nword(R.combo + ' HITS', X, 112, R.combo >= 20 ? '#ff9a3c' : '#ffd84a', 16, al); word('COMBO', X, 124, '#ffffff', 8, al); g.globalAlpha = 1; }
+    if (R.banner > 0 && R.ev && R.ev.title) band(130, Math.min(1, R.banner * 4), ...R.ev.title);
+    else if (R.banner > 0) { const t = 2.4 - R.banner, k = Math.min(1, t * 6, R.banner * 4), boss = !!R.boss; band(130, k, 'FLOOR ' + R.floor, boss ? 'BOSS: ' + R.boss.d.name : NEWTRAP[R.floor] || (R.floor % 5 === 1 && R.floor > 1 ? R.hall.n : 'DEFEAT EVERY MONSTER'), boss ? '#ff8a96' : '#ffe08a'); }
     else if (R.clearT > 0 && R.clearT < 1.6 && !R.over) band(130, Math.min(1, R.clearT * 6, (1.6 - R.clearT) * 4), 'CLEAR!', 'THE WAY UP IS OPEN', '#7dff8a');
-    if (R.over && h.deadT > .4) band(130, Math.min(1, (h.deadT - .4) * 5), 'KNOCKED OUT', 'FLOORS CLEARED: ' + (R.floor - 1), '#ff8a96');
+    if (R.over && h.deadT > .4) band(130, Math.min(1, (h.deadT - .4) * 5), 'KNOCKED OUT', (R.ev && R.ev.koText) || 'FLOORS CLEARED: ' + (R.floor - 1), '#ff8a96');
+    if (R.ev && R.ev.hud) R.ev.hud();
     if (R.flash > 0) { g.fillStyle = 'rgba(255,255,255,' + (R.flash / .14 * .5) + ')'; g.fillRect(0, 0, VW, VH); }
     if (R.fade > 0) { g.fillStyle = 'rgba(14,7,22,' + R.fade + ')'; g.fillRect(0, 0, VW, VH); }
     hud();
@@ -564,7 +587,7 @@
 
   /* ---------- the HUD: the main game's own pieces ---------- */
   let hk = '';
-  function hudFloor() { if (!$('twPlate')) return; const f = R ? R.floor : 1, b = f % C.bossEvery || C.bossEvery; $('twPlate').querySelector('.t').textContent = 'FLOOR ' + f;
+  function hudFloor() { if (!$('twPlate')) return; if (R && R.ev && R.ev.plate) return R.ev.plate($('twPlate')); const f = R ? R.floor : 1, b = f % C.bossEvery || C.bossEvery; $('twPlate').querySelector('.t').textContent = 'FLOOR ' + f;
     $('twPlate').querySelector('.w').textContent = f % C.bossEvery === 0 ? 'BOSS FLOOR' : hallOf(f).n;
     $('twPlate').querySelector('.p').innerHTML = [1, 2, 3, 4, 5].map((i) => `<i class="pip${i === 5 ? ' boss' : ''}${i < b ? ' done' : i === b ? ' cur' : ''}"></i>`).join(''); }
   function hudCard(k) { const c = $('twCard'), d = HEROES[k]; if (!d) return; c.className = 'card c-' + d.rar; const s = S.stars && S.stars[k];
@@ -574,8 +597,8 @@
     const h = R.hero, c = $('twCard'), left = R.mobs.filter((e) => e.hp > 0).length, key = [Math.ceil(h.hp), Math.floor(h.mp), left, best, R.floor, h.dead, h.dashCd > 0, !!R.portal].join('|'); if (key === hk) return; hk = key;
     $('twCtl').querySelector('.sk').classList.toggle('on', h.mp >= 100 && !h.dead); $('twCtl').querySelector('.da').classList.toggle('off', h.dashCd > 0);
     if (look()) LOOK.cardHp(c, { hp: h.hp, maxhp: h.max, energy: h.mp }); else c.querySelector('.hp i').style.width = (h.hp / h.max * 100) + '%';
-    c.querySelector('.hp b').textContent = fmt(Math.ceil(h.hp)); c.classList.toggle('ready', h.mp >= 100 && !h.dead); c.classList.toggle('ko', h.dead);
-    $('twLeft').innerHTML = left ? `<i class="twI"></i><b>${left}</b> LEFT` : R.portal ? '<i class="twI go"></i><b style="color:#7dff8a">GO UP!</b>' : ''; $('twBest').innerHTML = `<i class="twI fl"></i>BEST <b>${Math.max(best, R.floor - 1)}</b>`;
+    c.querySelector('.hp b').textContent = (DEV_ON ? kfmt : fmt)(Math.ceil(h.hp)); c.classList.toggle('ready', h.mp >= 100 && !h.dead); c.classList.toggle('ko', h.dead);
+    $('twLeft').innerHTML = left ? `<i class="twI"></i><b>${left}</b> LEFT` : R.portal ? '<i class="twI go"></i><b style="color:#7dff8a">GO UP!</b>' : ''; $('twBest').innerHTML = `<i class="twI fl"></i>BEST <b>${R.ev ? R.ev.best : Math.max(best, R.floor - 1)}</b>`;
   }
 
   /* ---------- the loop ---------- */
@@ -691,6 +714,8 @@ img.twIc{width:36px;height:36px;margin:2px;background:none}.twShI{width:18px;hei
   const live = (k, w, hh, x, y, cls = '', win = 0) => { if (!look()) return ''; let s = LOOK.live(k, w, hh, x, y); if (cls) s = s.replace('class="lkLive"', 'class="lkLive ' + cls + '"'); if (win) s = s.replace('<canvas ', '<canvas data-w="' + win + '" '); return s; };
   function modal(w) {
     const M = $('twM'), B = $('twBox'); if (!w) { M.classList.remove('show'); return; } M.classList.add('show'); B.style.width = w === 'menu' ? '540px' : '';
+    if (typeof w === 'function') { w(B); if (look()) LOOK.alive(); return; }
+    if (w === 'over' && R.ev && R.ev.end) { R.ev.end(B); if (look()) LOOK.alive(); return; }
     if (w === 'pick') {
       const P = prize(), go = !busy && (!P || (S.shard >= TOWER.shard && TS.runs < TS.max));
       const entry = () => P ? `<div class="twPrize ol"><div><img class="twIc" src="sprites/ui/s-shard.png" alt=""><p><span>ENTRY</span><b>1 SHARD</b><small>YOU HAVE ${fmt(S.shard || 0)}</small></p></div>
@@ -735,12 +760,12 @@ img.twIc{width:36px;height:36px;margin:2px;background:none}.twShI{width:18px;hei
     }
     if (look()) LOOK.alive();
   }
-  function open() {
+  function open(win) {   // win: a window of an event instead of the tower's own
     // the torches are baked while the hero is chosen, not on the way up
     build(); fxLoad().then(() => HALLS.forEach((h, i) => setTimeout(() => { if (on) torchStrip(h.torch); }, 150 + i * 120))); on = true; wasPaused = S.paused; S.paused = true; $('tw').classList.add('show'); R = null; hudFloor(); padPlace();
     g.imageSmoothingEnabled = false; g.fillStyle = '#120a24'; g.fillRect(0, 0, VW, VH); if (ok(IMG['t-bg'])) g.drawImage(IMG['t-bg'], 0, 0);
     const own = Object.keys(S.owned).filter((k) => HEROES[k]); hudCard(pick && S.owned[pick] ? pick : own[0]);
-    modal('pick'); tsLoad(); cancelAnimationFrame(raf); raf = requestAnimationFrame((t) => { last = t; loop(t); });
+    if (typeof win === 'function') modal(win); else { modal('pick'); tsLoad(); } cancelAnimationFrame(raf); raf = requestAnimationFrame((t) => { last = t; loop(t); });
   }
   function close() { on = false; cancelAnimationFrame(raf); R = null; FX.live = []; $('tw').classList.remove('show'); modal(null); S.paused = wasPaused; for (const k in keys) keys[k] = false; sfx('tap');
     if (adNext) { const f = adNext; adNext = null; setTimeout(f, 700); } }   // climbed from the ad: the next ad (Premium Pass) comes after
@@ -787,7 +812,8 @@ img.twIc{width:36px;height:36px;margin:2px;background:none}.twShI{width:18px;hei
   addEventListener('keyup', (e) => { if (!on) return; e.stopImmediatePropagation(); const k = MAP[e.code]; if (k) keys[k] = false; }, true);
   addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 
-  window.Tower = { open, close, get run() { return R; }, get best() { return best; }, get on() { return on; }, ad };   // on: the main game stops drawing its battle under the tower (tick in index.html)
+  const kit = { VW, VH, RW, GY, FX, FXN, HALLS, IMG, img, ok, fx, num, puff, sparks, later, mob, move, floorUnder, shadow, bar, word, nword, flat, tintOf: (c, k) => tintOf(c, k), hurtHero, hurtMob, start, modal, hudCard, hudFloor, live, keys, get g() { return g; } };   // what an event builds with
+  window.Tower = { kit, open, close, get run() { return R; }, get best() { return best; }, get on() { return on; }, ad };   // on: the main game stops drawing its battle under the tower (tick in index.html)
 })();
 // GAMES opens the tower (index.html keeps "COMING SOON" otherwise). On this PC always; on the website only for developer wallets,
 // The tower lives in the ARENA tile (since 2026-12-22; GAMES stays COMING SOON): a click there asks ARENA or ENDLESS TOWER.

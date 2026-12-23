@@ -1620,6 +1620,10 @@ const SFX={
   no:()=>tone(160,.15,'square',.07,.7),
   ko:()=>tone(330,.4,'triangle',.1,.4),
   lose:()=>[392,330,262].forEach((f,i)=>tone(f,.3,'triangle',.11,1,i*.2)),
+  // the Endless Tower: a floor cleared, a skill gathering power, a potion or a healing skill (developers only for now)
+  win:()=>{if(!DEV_ON)return;[587,740,880,1175].forEach((f,i)=>tone(f,.16,'square',.05,1,i*.075));[880,1175,1480].forEach(f=>tone(f,.55,'triangle',.06,1,.3));},
+  energy:()=>{if(!DEV_ON)return;tone(180,.3,'sawtooth',.05,3.2);tone(360,.3,'triangle',.07,3.2);noise(.22,.03,2600);},
+  heal:()=>DEV_ON&&[784,1047,1319].forEach((f,i)=>tone(f,.26,'triangle',.08,1,i*.07)),
 };
 const SFX_GAP={hit:.05,crit:.08,coin:.06};
 function sfx(n){if(!AU.ctx||S.mute||document.hidden||!SFX[n])return;const now=AU.ctx.currentTime;if(now-(AU.last[n]||-1)<(SFX_GAP[n]||.03))return;AU.last[n]=now;try{SFX[n]();}catch(e){}}
@@ -1911,7 +1915,7 @@ $('rankB').onclick=openRanks;
    moment (never in an Arena match, a summon, a chest opening, a Pioneer payment, a cloud save or the Endless Tower; a window or the Arena
    screen holds it back for 3 minutes at most), counts down 10 seconds, saves to the cloud and loads the new game.
    On localhost nothing happens unless ?updTest=1, which pretends a new version is out after 5 seconds. */
-const GAME_VER='a1abe8337d94';
+const GAME_VER='af950032e761';
 const RELOAD_ALL=1;   // raise this and publish to send every open game the newest page, even with nothing else changed
 const UPD={next:null,since:0,left:0,el:null,tries:+(sessionStorage.getItem('pixeloria.updTries')||0)};
 function updHard(){return !!(window.Tower?.on||(window.ArenaDraft?.A?.on&&ArenaDraft.A.M)||(typeof SUMC!=='undefined'&&SUMC.on)||$('itGot')||window.Pioneer?.coming||window.Packs?.coming||CLOUD.busy);}
@@ -3448,7 +3452,9 @@ try{const w=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessag
 const DEV_BUILD=false;
 let DEV_ON=DEV_BUILD||/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 if(DEV_ON)devPanel();
-else if(window.PXCloud&&PXCloud.hasSession())PXCloud.isDev().then(ok=>{if(ok){DEV_ON=true;devPanel();}}).catch(e=>console.warn('dev check failed',e));
+else if(window.PXCloud&&PXCloud.hasSession())PXCloud.isDev().then(ok=>{if(ok){DEV_ON=true;devPanel();devEvent();}}).catch(e=>console.warn('dev check failed',e));
+// what is being tested and not open to players: only a developer's browser loads it (on localhost serve.mjs does)
+function devEvent(){const s=document.createElement('script');s.src='look/rice-event.js?v=44e45149';document.head.append(s);}
 function devPanel(){
   const P=$('devP'),B=$('devBody');$('devB').style.display='flex';
   const toggle=()=>{P.classList.toggle('show');if(P.classList.contains('show'))devRender();};
@@ -3559,7 +3565,7 @@ POOL ${fmtT(e.T.bal)}`;}
 <script src="look/goods.js?v=e95acf18"></script>
 <script src="look/items.js?v=7f673767"></script>
 <script src="look/market-stats.js?v=03d764bd"></script>
-<script src="look/tower.js?v=218d5e05"></script>
+<script src="look/tower.js?v=20a744f0"></script>
 <script src="look/potions.js?v=66f8ed06"></script>
 <script src="look/sol-pay.js?v=c648ec0a"></script>
 <script src="look/pioneer.js?v=d603ca74"></script>
