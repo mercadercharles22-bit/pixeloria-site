@@ -1915,7 +1915,7 @@ $('rankB').onclick=openRanks;
    moment (never in an Arena match, a summon, a chest opening, a Pioneer payment, a cloud save or the Endless Tower; a window or the Arena
    screen holds it back for 3 minutes at most), counts down 10 seconds, saves to the cloud and loads the new game.
    On localhost nothing happens unless ?updTest=1, which pretends a new version is out after 5 seconds. */
-const GAME_VER='af950032e761';
+const GAME_VER='b73313789f19';
 const RELOAD_ALL=1;   // raise this and publish to send every open game the newest page, even with nothing else changed
 const UPD={next:null,since:0,left:0,el:null,tries:+(sessionStorage.getItem('pixeloria.updTries')||0)};
 function updHard(){return !!(window.Tower?.on||(window.ArenaDraft?.A?.on&&ArenaDraft.A.M)||(typeof SUMC!=='undefined'&&SUMC.on)||$('itGot')||window.Pioneer?.coming||window.Packs?.coming||CLOUD.busy);}
@@ -3454,7 +3454,8 @@ let DEV_ON=DEV_BUILD||/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 if(DEV_ON)devPanel();
 else if(window.PXCloud&&PXCloud.hasSession())PXCloud.isDev().then(ok=>{if(ok){DEV_ON=true;devPanel();devEvent();}}).catch(e=>console.warn('dev check failed',e));
 // what is being tested and not open to players: only a developer's browser loads it (on localhost serve.mjs does)
-function devEvent(){const s=document.createElement('script');s.src='look/rice-event.js?v=44e45149';document.head.append(s);}
+function devEvent(){if(document.readyState==='loading'){addEventListener('DOMContentLoaded',devEvent);return;}   // after look/tower.js, however slow the line is
+  const s=document.createElement('script');s.src='look/rice-event.js?v=44e45149';document.head.append(s);}
 function devPanel(){
   const P=$('devP'),B=$('devBody');$('devB').style.display='flex';
   const toggle=()=>{P.classList.toggle('show');if(P.classList.contains('show'))devRender();};
