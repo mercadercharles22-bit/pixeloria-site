@@ -53,6 +53,25 @@ section{position:relative}
 .btn.big{--w:24px;font-family:var(--ph);font-size:37.333px;line-height:24px;padding:0 8px 6px}.btn.big:active{padding:6px 8px 0}
 .btn img{width:32px;height:32px;margin:-6px 0}
 
+/* BUY $MAGIC: violet silk in gold, the coin of the token burns on it (tools/buy-art.mjs) */
+.btn.buy{position:relative;border-image-source:url(assets/k/btn-buy.png);color:#fff;text-shadow:0 2px 0 #1a0b48;filter:drop-shadow(0 0 7px #9a5cffb0)}
+.btn.buy:hover{filter:drop-shadow(0 0 12px #b98aff) brightness(1.1)}.btn.buy:active{border-image-source:url(assets/k/btn-buy-dn.png)}
+.btn.buy::after{content:"";position:absolute;inset:-10px -10px -2px;background:linear-gradient(112deg,#fff0 44%,#ffffff70 45%,#ffffff70 50%,#fff0 51%,#fff0 53%,#ffffff40 54%,#ffffff40 56%,#fff0 57%) 130% 0/320% 100% no-repeat;animation:buyS 4s steps(48) infinite;pointer-events:none}
+@keyframes buyS{45%,100%{background-position:-30% 0}}
+.bcoin{flex:none;display:block;width:52px;height:52px;margin:-16px 0 -14px -12px;background:url(assets/k/buy-coin.png) 0 0/1200% 100%;image-rendering:pixelated;animation:buyC 1.2s steps(12) infinite}
+@keyframes buyCs{to{background-position:-312px 0}}@keyframes buyC{to{background-position:-624px 0}}
+.btn.big .bcoin{width:78px;height:78px;margin:-24px 0 -20px -16px;animation-name:buyCb}@keyframes buyCb{to{background-position:-936px 0}}
+.buym{display:none!important}
+
+/* the token: its shrine, its address, the button */
+.token{padding:104px 0 0}.token~.ask{padding-top:84px}.token~.river::before{content:none}
+.tok{--t:2;border:24px solid transparent;border-image:url(assets/ui/f-dev-gold.png) 8 fill/24px round;image-rendering:pixelated;display:grid;grid-template-columns:calc(176px*var(--t)) minmax(0,1fr);gap:28px;box-shadow:0 0 60px #7a3bd866}
+.tscene{align-self:center;width:calc(176px*var(--t));height:calc(132px*var(--t));display:grid;justify-content:center;overflow:hidden;box-shadow:0 0 0 2px var(--gold),0 0 0 4px var(--ink)}.tscene i{width:calc(176px*var(--t));height:calc(132px*var(--t));background:url(assets/k/token.png) 0 0/2400% 100%;animation:tokS 2s steps(24) infinite}
+@keyframes tokS{to{background-position:calc(-4224px*var(--t)) 0}}
+.tbody{align-self:center;padding:4px 4px 4px 0}.tbody h2{color:#f3deff}.tbody p{color:var(--soft);margin:6px 0 14px;text-wrap:pretty}
+.tca{display:flex;align-items:center;gap:12px;margin-bottom:18px;padding:8px 8px 8px 12px;background:#0f062ccc;box-shadow:0 0 0 2px #6430c4}.tca div{flex:1}.tca small{display:block;color:#c79bff;font-size:14px;line-height:1.3}.tca code{display:block;font:700 15px/1.35 ui-monospace,Consolas,monospace;color:#fff;overflow-wrap:anywhere}.tca .btn{flex:none}
+.tnote{display:block;margin-top:14px;font-size:14px;line-height:1.45;color:#b9a6dc}
+
 /* paper and cloth */
 .paper{border:24px solid transparent;border-image:url(assets/k/paper.png) 12/24px stretch;background:url(assets/k/papertile.png) 0 0/128px padding-box;box-shadow:inset 0 0 0 1px var(--paper);color:var(--pt);image-rendering:pixelated}
 .paper h3{color:var(--pt)}
@@ -187,12 +206,14 @@ body.noscroll{overflow:hidden}
 @media (min-width:2200px){footer{--f:3;--x:100px}}
 @media (max-height:780px){:root{--z:2}.logo{--s:3}.say p{margin:12px 0 16px;font-size:20px}.hero{height:max(560px,100svh)}}
 @media (max-width:1160px){footer{--x:95px}.top nav{gap:18px}.top .in{gap:18px}.devs{grid-template-columns:minmax(0,1fr)}}
-@media (max-width:900px){footer{--x:-130px}.ema{display:none}.invm{display:inline-flex!important;margin-top:14px}:root{--z:2}.top nav a:not(.w){display:none}.hero{height:max(680px,min(100svh,860px))}.hero::after{inset:0;background:linear-gradient(rgba(10,6,24,.55),rgba(10,6,24,0) 60%)}.say{left:24px;right:24px;width:auto;top:104px;transform:none;text-align:center}.logo{--s:3;margin:0 auto}.say .go{justify-content:center}.say p{max-width:22em;margin-inline:auto}.moon{left:calc(50% - 84px*var(--z))}.gate{left:calc(50% - 90px*var(--z))}.tip{left:0;right:0;text-align:center;bottom:calc(14px*var(--z))}
+@media (max-width:1000px){.tok{grid-template-columns:minmax(0,1fr);gap:18px}.tscene{justify-self:center;max-width:100%;margin-top:4px}.tbody{padding:0 4px 4px}}
+@media (max-width:900px){.top .btn.buy{padding:0 0 4px}.top .btn.buy span{display:none}.top .bcoin{margin:-16px -12px -14px}}
+@media (max-width:900px){.buym{display:inline-flex!important;margin:14px 6px 0;vertical-align:top}footer{--x:-130px}.ema{display:none}.invm{display:inline-flex!important;margin-top:14px}:root{--z:2}.top nav a:not(.w){display:none}.hero{height:max(680px,min(100svh,860px))}.hero::after{inset:0;background:linear-gradient(rgba(10,6,24,.55),rgba(10,6,24,0) 60%)}.say{left:24px;right:24px;width:auto;top:104px;transform:none;text-align:center}.logo{--s:3;margin:0 auto}.say .go{justify-content:center}.say p{max-width:22em;margin-inline:auto}.moon{left:calc(50% - 84px*var(--z))}.gate{left:calc(50% - 90px*var(--z))}.tip{left:0;right:0;text-align:center;bottom:calc(14px*var(--z))}
  .qs{grid-template-columns:minmax(0,1fr)}.ask{padding-top:90px}}
 /* no room between the buttons and the bridge: the gate would stand behind the text */
 @media (max-width:560px) and (max-height:760px),(min-width:561px) and (max-width:900px) and (max-height:859px){.gate{display:none}}
 @media (min-width:561px) and (max-width:900px) and (min-height:860px){.hero{height:940px}}
-@media (max-width:560px){html{scroll-padding-top:54px}body{font-size:16px}.wrap{padding:0 16px}.top{height:52px;margin-bottom:-52px;background-size:64px 52px}.top .in{height:42px;padding:0 10px;gap:8px}.top .home,.top .home img{width:102px;height:34px}.top nav{font-size:25px;margin-left:4px}.top .soc{display:none}.top .btn{--w:12px;font-size:24px;line-height:16px}.lang-list{top:46px}
+@media (max-width:560px){html{scroll-padding-top:54px}body{font-size:16px}.wrap{padding:0 16px}.top{height:52px;margin-bottom:-52px;background-size:64px 52px}.top .in{height:42px;padding:0 10px;gap:8px}.top .home,.top .home img{width:102px;height:34px}.top nav{font-size:25px;margin-left:4px}.top .soc{display:none}.top .btn{--w:12px;font-size:24px;line-height:16px}.top .btn.buy{padding:0 0 4px}.top .bcoin{width:26px;height:26px;margin:-5px -3px -5px;animation-name:buyCs}.token{padding-top:84px}.tok{border-width:16px;border-image-width:16px}.tca{flex-wrap:wrap}.tca .btn{width:100%}.tok .btn.big{display:flex}.lang-list{top:46px}
  .say{left:16px;right:16px;top:76px}.logo{--s:2}.say p{font-size:19px}h2{font-size:46.667px}.btn.big{--w:20px;font-size:28px}footer{--x:-110px;--low:106px}.say .go{flex-wrap:nowrap;gap:8px}.say .btn.big{--w:16px;font-size:28px;line-height:22px;padding:0 0 4px}.say p{margin:8px 0 14px}.state{margin-top:12px}.lede{font-size:18px}.dev{grid-template-columns:minmax(0,1fr)}.dscene{margin:-9px -9px 0}.dbody{padding:16px 4px 4px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}.petal,.tip{display:none}}
 </style>
@@ -205,6 +226,7 @@ body.noscroll{overflow:hidden}
     <a class="ib soc" data-social="x" data-ta="aria.x" aria-label="Pixeloria on X"><img src="assets/ui/i-x.png" alt=""></a><a class="ib soc" data-social="discord" data-ta="aria.discord" aria-label="Pixeloria Discord server"><img src="assets/ui/i-discord.png" alt=""></a>
     <div class="lang"><button type="button" class="ib" id="langBtn" aria-expanded="false" aria-controls="langList" aria-label="Language: English"><img src="assets/ui/i-globe.png" alt=""><img class="flag" id="langFlag" src="assets/ui/flag-en-mini.png" alt=""></button><ul class="lang-list" id="langList" hidden></ul></div>
   </div>
+  <a class="btn buy" href="https://pump.fun/coin/J8sm2mpb3p4pVWagzRyLEjNTjppfjrBXHtNy2nu8pump?share" target="_blank" rel="noopener" data-buy data-ta="nav.buy" aria-label="Buy $MAGIC"><i class="bcoin"></i><span data-t="nav.buy">Buy $MAGIC</span></a>
   <a class="btn red" href="#play" data-t="nav.play">Play</a>
 </div></header>
 
@@ -218,10 +240,24 @@ body.noscroll{overflow:hidden}
     <div class="go"><a class="btn big" href="#play"><span data-t="hero.play">Play for free</span></a><a class="btn big ink" href="wiki.html#start" data-t="hero.how">How it works</a></div>
     <a class="demoL" href="game/?demo=1" data-t="hero.demo">No wallet? Try the demo first ›</a>
     <span class="state" id="state"></span>
+    <a class="btn buy buym" href="https://pump.fun/coin/J8sm2mpb3p4pVWagzRyLEjNTjppfjrBXHtNy2nu8pump?share" target="_blank" rel="noopener" data-buy><i class="bcoin"></i><span data-t="nav.buy">Buy $MAGIC</span></a>
     <button type="button" class="btn red invm" data-inv><img src="assets/ui/i-token.png" alt=""><span data-t="inv.bar">Invite friends, get 2%</span></button>
   </div>
   <button type="button" class="ema" data-inv><b data-t="inv.t">Invite friends</b><i data-t="inv.go">Get my link</i></button>
   <span class="tip" data-t="hero.tip">Tap a hero to use its skill</span>
+</section>
+
+<section class="river token" id="token">
+  <div class="wrap"><div class="tok">
+    <div class="tscene" role="img" data-ta="tok.pic" aria-label="Pixel art of the $MAGIC coin with its blue fire, floating over an altar"><i></i></div>
+    <div class="tbody">
+      <h2>$MAGIC</h2>
+      <p data-t="tok.p">The token of Pixeloria, on Solana. Buy it on pump.fun, then deposit it in the game as MAGIC FIRE.</p>
+      <div class="tca"><div><small data-t="tok.a">Token address</small><code id="tokA">J8sm2mpb3p4pVWagzRyLEjNTjppfjrBXHtNy2nu8pump</code></div><button type="button" class="btn" id="tokC" data-t="tok.c">Copy</button></div>
+      <a class="btn big buy" href="https://pump.fun/coin/J8sm2mpb3p4pVWagzRyLEjNTjppfjrBXHtNy2nu8pump?share" target="_blank" rel="noopener" data-buy><i class="bcoin"></i><span data-t="nav.buy">Buy $MAGIC</span></a>
+      <small class="tnote" data-t="tok.n">Opens pump.fun in a new tab. Always check that the address is the same. The price can fall: spend only what you can afford to lose.</small>
+    </div>
+  </div></div>
 </section>
 
 <section class="river ask" id="questions">
@@ -365,6 +401,9 @@ function state(){const left=CLOSES===null?null:CLOSES-Date.now(),over=left!==nul
   const go=t(over?'hero.enter':'hero.play');document.querySelectorAll('[data-t="hero.play"]').forEach(e=>{if(e.textContent!==go)e.textContent=go;});}
 setInterval(state,1000);
 (async()=>{try{if(!window.PXCloud?.betaClose)return;const c=await PXCloud.betaClose();CLOSES=c?Date.parse(c):null;state();}catch(err){console.warn('beta close',err);}})();
+
+/* the token's address, copied with one tap */
+$('tokC').onclick=async()=>{const a=$('tokA').textContent;try{await navigator.clipboard.writeText(a);$('tokC').textContent=t('inv.ok');setTimeout(()=>{$('tokC').textContent=t('tok.c');},1600);}catch(e){const r=document.createRange();r.selectNodeContents($('tokA'));const s=getSelection();s.removeAllRanges();s.addRange(r);}};
 
 function social(){document.querySelectorAll('[data-social]').forEach(a=>{const url=SOCIAL[a.dataset.social];if(url){a.href=url;a.target='_blank';a.rel='noopener';}else{a.title=t('soon');a.setAttribute('aria-disabled','true');}});}
 function render(){
