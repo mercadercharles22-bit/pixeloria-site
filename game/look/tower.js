@@ -127,7 +127,7 @@
       act: null, t: 0, run: 0, dbl: 9, dblD: 0, dash: false, sprint: false, dustT: 0, trailT: 0, trail: [], dead: false, deadT: 0, hh: Math.min(look() ? LOOK.tall(k) : 64, 76), ranged: !d.melee, padRun: false,
       mh: same ? 1 : Math.pow(Math.max(1, s.hp / d.hp), C.match), ma: same ? 1 : Math.pow(Math.max(1, s.atk / d.atk), C.match) };   // how much the monsters grow for this hero
   }
-  // ev: an event that changes the climb (developers only for now): its own room, doors, monsters and windows. Without it R.ev is null and nothing changes
+  // ev: an event that changes the climb (look/rice-event.js): its own room, doors, monsters and windows. Without it R.ev is null and nothing changes
   function start(k, run, ev) {
     if ($('twPot')) $('twPot').style.visibility = ev && ev.dry ? 'hidden' : '';
     img('x-' + k);
@@ -438,7 +438,6 @@
     for (const f of FX.live) { f.update(dt); if (f.t > f.life) f.stop(); } FX.live = FX.live.filter((f) => !f.done());
   }
 
-  // DEV_ON: what players do not have yet (this, the side of the combo, the short HP, the new sounds) is for developers only for now
   // keeps the numbers and words over the fight readable, just before they are drawn: the newest one stays in its place and pushes the older ones up,
   // a skill's name has a line of its own with the numbers above or under it, and no more than four stand over one spot; it makes room for CLEAR!
   function tidyNums() {
@@ -565,7 +564,7 @@
     fxLayer('front'); if (R.ev && R.ev.above) R.ev.above(cam);
     for (const p of R.parts) { if (p.arrow) { const x = Math.round(p.x - cam), y = Math.round(p.y); g.globalAlpha = .9; g.fillStyle = p.col; g.fillRect(x - 2, y - 8, 1, 7); g.fillStyle = '#ffffff'; g.fillRect(x - 1, y - 1, 1, 2); continue; }
       const a = clamp(p.life / p.max * 1.6, 0, 1); g.globalAlpha = p.dust ? a * .7 : a; g.fillStyle = p.dust ? (p.sz > 2 ? '#b8b0d8' : '#d8d0f0') : p.col; g.fillRect(Math.round(p.x - cam), Math.round(p.y), p.sz, p.sz); } g.globalAlpha = 1;
-    if (DEV_ON) tidyNums(); for (const n of R.nums) { g.globalAlpha = Math.min(1, n.life * 3); const hw = DEV_ON ? n.s.length * (n.big === 2 ? 8 : 4) + 4 : n.s.length * 5 + 4, x = clamp(Math.round(n.x - cam), hw, VW - hw); nword(n.s, x, Math.round(n.y), n.col, n.big === 2 ? 16 : 8); } g.globalAlpha = 1;
+    tidyNums(); for (const n of R.nums) { g.globalAlpha = Math.min(1, n.life * 3); const hw = n.s.length * (n.big === 2 ? 8 : 4) + 4, x = clamp(Math.round(n.x - cam), hw, VW - hw); nword(n.s, x, Math.round(n.y), n.col, n.big === 2 ? 16 : 8); } g.globalAlpha = 1;
     g.setTransform(1, 0, 0, 1, 0, 0);
     if (!VIG) { VIG = document.createElement('canvas'); VIG.width = VW; VIG.height = VH; const q = VIG.getContext('2d'), gr = q.createRadialGradient(VW / 2, VH / 2, VH * .45, VW / 2, VH / 2, VW * .62); gr.addColorStop(0, 'rgba(10,5,22,0)'); gr.addColorStop(1, 'rgba(10,5,22,.55)'); q.fillStyle = gr; q.fillRect(0, 0, VW, VH); }
     g.drawImage(VIG, 0, 0);   // the edges of the view a little darker
@@ -574,7 +573,7 @@
       g.save(); g.translate(x + 7, y); if (L) g.scale(-1, 1); g.drawImage(IMG['t-hud'], 5 * 14, 0, 14, 14, -7, -7, 14, 14); g.restore(); }
     bossBar();
     // the combo stands on the side of the view where the hero is not, so the damage numbers never run into it
-    if (R.combo >= 3) { const k = Math.min(1, R.comboT * 3), hx = h.x - cam; if (!DEV_ON) R.comboL = false; else if (hx > 320) R.comboL = true; else if (hx < 180) R.comboL = false; const X = R.comboL ? 10 : VW - 10, al = R.comboL ? 'left' : 'right'; g.globalAlpha = k; nword(R.combo + ' HITS', X, 112, R.combo >= 20 ? '#ff9a3c' : '#ffd84a', 16, al); word('COMBO', X, 124, '#ffffff', 8, al); g.globalAlpha = 1; }
+    if (R.combo >= 3) { const k = Math.min(1, R.comboT * 3), hx = h.x - cam; if (hx > 320) R.comboL = true; else if (hx < 180) R.comboL = false; const X = R.comboL ? 10 : VW - 10, al = R.comboL ? 'left' : 'right'; g.globalAlpha = k; nword(R.combo + ' HITS', X, 112, R.combo >= 20 ? '#ff9a3c' : '#ffd84a', 16, al); word('COMBO', X, 124, '#ffffff', 8, al); g.globalAlpha = 1; }
     if (R.banner > 0 && R.ev && R.ev.title) band(130, Math.min(1, R.banner * 4), ...R.ev.title);
     else if (R.banner > 0) { const t = 2.4 - R.banner, k = Math.min(1, t * 6, R.banner * 4), boss = !!R.boss; band(130, k, 'FLOOR ' + R.floor, boss ? 'BOSS: ' + R.boss.d.name : NEWTRAP[R.floor] || (R.floor % 5 === 1 && R.floor > 1 ? R.hall.n : 'DEFEAT EVERY MONSTER'), boss ? '#ff8a96' : '#ffe08a'); }
     else if (R.clearT > 0 && R.clearT < 1.6 && !R.over) band(130, Math.min(1, R.clearT * 6, (1.6 - R.clearT) * 4), 'CLEAR!', 'THE WAY UP IS OPEN', '#7dff8a');
@@ -597,7 +596,7 @@
     const h = R.hero, c = $('twCard'), left = R.mobs.filter((e) => e.hp > 0).length, key = [Math.ceil(h.hp), Math.floor(h.mp), left, best, R.floor, h.dead, h.dashCd > 0, !!R.portal].join('|'); if (key === hk) return; hk = key;
     $('twCtl').querySelector('.sk').classList.toggle('on', h.mp >= 100 && !h.dead); $('twCtl').querySelector('.da').classList.toggle('off', h.dashCd > 0);
     if (look()) LOOK.cardHp(c, { hp: h.hp, maxhp: h.max, energy: h.mp }); else c.querySelector('.hp i').style.width = (h.hp / h.max * 100) + '%';
-    c.querySelector('.hp b').textContent = (DEV_ON ? kfmt : fmt)(Math.ceil(h.hp)); c.classList.toggle('ready', h.mp >= 100 && !h.dead); c.classList.toggle('ko', h.dead);
+    c.querySelector('.hp b').textContent = kfmt(Math.ceil(h.hp)); c.classList.toggle('ready', h.mp >= 100 && !h.dead); c.classList.toggle('ko', h.dead);
     $('twLeft').innerHTML = left ? `<i class="twI"></i><b>${left}</b> LEFT` : R.portal ? '<i class="twI go"></i><b style="color:#7dff8a">GO UP!</b>' : ''; $('twBest').innerHTML = `<i class="twI fl"></i>BEST <b>${R.ev ? R.ev.best : Math.max(best, R.floor - 1)}</b>`;
   }
 
@@ -738,7 +737,7 @@ img.twIc{width:36px;height:36px;margin:2px;background:none}.twShI{width:18px;hei
         b.onclick = () => { pick = k; sfx('tap'); hudCard(k); modal('pick'); }; hs.append(b); }
       $('twGo').onclick = () => { if (!pick || !go) return; if (P) return climb(pick); sfx('up'); hudCard(pick); start(pick); }; $('twLeave').onclick = close;
     } else if (w === 'menu') {
-      B.innerHTML = `<div class="mt ol">PAUSED</div><div class="twMed ol" style="margin:0 auto 4px"><b>${R.floor}</b><small>FLOOR</small></div><div class="twLine ol">${R.kills} MONSTERS · BEST FLOOR ${Math.max(best, R.floor - 1)}</div><div style="height:12px"></div>
+      B.innerHTML = `<div class="mt ol">PAUSED</div>${R.ev ? '<div class="twLine ol" style="margin-top:10px">THE CLOCK KEEPS RUNNING</div>' : `<div class="twMed ol" style="margin:0 auto 4px"><b>${R.floor}</b><small>FLOOR</small></div><div class="twLine ol">${R.kills} MONSTERS · BEST FLOOR ${Math.max(best, R.floor - 1)}</div>`}<div style="height:12px"></div>
         <button class="btn sbtn ol" id="twRes" style="background:#3fbf5a">▶ GO ON</button><button class="btn sbtn ol" id="twQuit" style="background:#c2304e">GIVE UP</button>`;
       $('twRes').onclick = () => { R.paused = false; modal(null); last = performance.now(); sfx('tap'); }; $('twQuit').onclick = () => { R.paused = false; modal(null); R.quit = true; R.hero.inv = 0; hurtHero(R.hero.hp + 1, R.hero.x + 1); };
     } else {

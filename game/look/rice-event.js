@@ -1,17 +1,28 @@
 (() => {
-  const T = window.Tower && Tower.kit; if (!T || !DEV_ON || window.RiceTrial) return;
+  const T = window.Tower && Tower.kit; if (!T || window.RiceTrial) return;
   const EA = 'look/event-art/', TA = 'look/tower-art/', { VW, VH, RW, GY, IMG, ok, fx, num, puff, sparks, move, mob, word, nword, shadow, flat, hurtHero, modal } = T;
   const $ = (id) => document.getElementById(id), rnd = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), toward = (v, w, d) => (v < w ? Math.min(w, v + d) : Math.max(w, v - d));
   const run = () => Tower.run, mmss = (s) => Math.floor(s / 60) + ':' + (s % 60).toFixed(1).padStart(4, '0');
-  for (const n of ['e-emperor', 'e-emperor-rage', 'e-guard', 'e-archer', 'e-fall', 'e-mark', 'e-shot', 'e-dome', 'e-badges', 'c-stage', 'c-rays', 'c-crown', 'c-star', 'c-card']) T.img(n, EA); IMG['c-small'] = Object.assign(new Image(), { src: 'look/event-art/crown-sheet.png' });
-  for (const [n, f] of [['t-bg-rice', 'e-hall'], ['t-tile-rice', 'e-tile']]) IMG[n] = Object.assign(new Image(), { src: EA + f + '.png' });
+  let had = false; const art = () => { if (had) return; had = true; for (const n of ['e-emperor', 'e-emperor-rage', 'e-guard', 'e-archer', 'e-fall', 'e-mark', 'e-shot', 'e-dome', 'e-badges', 'c-stage', 'c-rays', 'c-crown', 'c-star', 'c-card']) T.img(n, EA); IMG['c-small'] = Object.assign(new Image(), { src: 'look/event-art/crown-sheet.png' });
+    for (const [n, f] of [['t-bg-rice', 'e-hall'], ['t-tile-rice', 'e-tile']]) IMG[n] = Object.assign(new Image(), { src: EA + f + '.png' }); };
   const PALACE = { k: '-rice', n: 'THE PALACE OF RICE', torch: null };
   const RULE = { free: 3, cost: 10000, crown: { climbs: 5, atk: 3 }, same: { hp: 40000, atk: 2500 }, hp: 750000, turns: [.6, .42, .25] };
-  const HOME = ['localhost', '127.0.0.1'].includes(location.hostname), rich = () => !HOME || ecoBal() >= RULE.cost;
+
+  let SV = null; const HOME = ['localhost', '127.0.0.1'].includes(location.hostname);
+  const mode = () => ((CLOUD.on || SV) && !S.noSave && !DEMO ? 'server' : HOME && !DEMO ? 'local' : 'out');
+  let svAt = 0, svBusy = false, busy = false;
+  async function call(fn, args) { const sb = await PXCloud.ready(); const { data, error } = await sb.rpc(fn, args || {}); if (error) throw error; return data; }
+  const take = (s) => { if (s) { SV = s; svAt = Date.now(); } };
+  const clock = () => SV.now + (Date.now() - svAt) / 1000;
+  const when = () => { const m = mode(); return m === 'local' ? 'open' : m === 'out' || !SV || !SV.show ? '' : clock() < SV.opens ? 'soon' : clock() < SV.closes ? 'open' : 'over'; };
+  const dev = () => mode() === 'server' && !!SV && SV.dev;
+  async function load() { if (mode() !== 'server' || svBusy) return; svBusy = true; try { take(await call('rice_state')); } catch (e) { console.warn('event', e); } svBusy = false; fresh(); }
+  const span = (s) => { s = Math.max(0, Math.ceil(s)); const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60); const z = (n) => String(n).padStart(2, '0'); return d ? d + 'D ' + h + 'H' : h ? h + 'H ' + z(m) + 'M ' + z(s % 60) + 'S' : m ? m + 'M ' + z(s % 60) + 'S' : s % 60 + 'S'; };
+  const left = () => (SV ? span((when() === 'soon' ? SV.opens : SV.closes) - clock()) : ''), TIMER = () => `<span data-rct translate="no">${left()}</span>`;
   const KEY = 'pixeloria.rice.preview', today = () => Math.floor(Date.now() / 864e5);
   const read = () => { let s; try { s = JSON.parse(localStorage.getItem(KEY)); } catch (e) { s = null; } return s && s.v === 1 ? s : { v: 1, tries: [] }; };
   let ST = read(); const save = () => localStorage.setItem(KEY, JSON.stringify(ST));
-  const freeLeft = () => Math.max(0, RULE.free - ST.tries.filter((r) => r.d === today() && !r.paid).length);
+  const freeLeft = () => mode() === 'server' ? (SV ? SV.free : 0) : Math.max(0, RULE.free - ST.tries.filter((r) => r.d === today() && !r.paid).length);
   const order = (a, b) => (b.win - a.win) || (a.win ? a.t - b.t : b.hurt - a.hurt), bestTry = () => ST.tries.filter((r) => r.win || r.hurt > 0).sort(order)[0] || null;
   const LENT = 60, lend = (k, fn) => { const had = S.owned[k]; if (!had) S.owned[k] = LENT; try { return fn(); } finally { if (!had) delete S.owned[k]; } };
   const CUT = {}, cut = (n, i, w, h) => { const key = n + i; if (CUT[key]) return CUT[key]; if (!ok(IMG[n])) return null; const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(IMG[n], i * w, 0, w, h, 0, 0, w, h); return (CUT[key] = c); };
@@ -90,15 +101,18 @@
     let c = cut('e-' + e.k, KF[st], 100, 64); if (!c) return; const x = Math.round(e.x - R.cam), y = Math.round(e.y); shadow(e.x - R.cam, GY, 15, clamp(1 - (GY - e.y) / 120, .3, 1));
     if (dead ? e.dead > .45 : e.flash > 0) c = flat(c, '#ffffff'); putAt(c, x, y, 38, 56, e.face, dead ? clamp(e.dead / .4, 0, 1) : 1);
     if (!dead) { T.bar(e.x - R.cam, e.y - e.h - 10, 26, e.hp / e.max, e); if (e.st === 'wind') word('!', x, y - e.h - 14, '#ffd84a', 8); } } };
-  function fight(hero, paid = 0) {
-    const rec = { d: today(), h: hero, win: 0, t: 0, hurt: 0, ...(paid ? { paid: 1 } : {}) }, was = bestTry(), first = !was; let kept = 0; ST.tries.push(rec); save();
-    const keep = () => { const e = ev.boss; rec.t = +ev.time.toFixed(1); rec.hurt = +(100 * (1 - Math.max(0, e.hp) / e.max)).toFixed(1); save(); };
-    const ev = { kind: 'trial', best: !was ? '-' : was.win ? mmss(was.t) : was.hurt + '%', same: RULE.same, dry: true, hold: 2.6, time: 0, falls: [], title: ['THE RICE EMPEROR', 'BEAT HIM AS FAST AS YOU CAN', '#ffe08a'], koText: 'THE EMPEROR STILL STANDS',
+  function fight(hero, paid = 0, id = 0) {
+    art();
+    const rec = { d: today(), h: hero, win: 0, t: 0, hurt: 0, ...(paid ? { paid: 1 } : {}) }, was = mine(); let kept = 0; if (!id) { ST.tries.push(rec); save(); }
+    const keep = () => { const e = ev.boss; rec.t = +ev.time.toFixed(1); rec.hurt = +(100 * (1 - Math.max(0, e.hp) / e.max)).toFixed(1); if (!id) save(); };
+    const said = () => ({ p_try: id, p_time: rec.t, p_hurt: Math.min(100, rec.hurt) });
+    const ev = { kind: 'trial', id, best: !was ? '-' : was.win ? mmss(was.t) : was.hurt + '%', same: RULE.same, dry: true, hold: 2.6, time: 0, at: 0, falls: [], title: ['THE RICE EMPEROR', 'BEAT HIM AS FAST AS YOU CAN', '#ffe08a'], koText: 'THE EMPEROR STILL STANDS',
       room() { const R = run(); R.plats = []; R.torches = []; R.traps = []; R.hall = PALACE; ev.boss = R.boss = emperor(); R.mobs.push(R.boss); R.bossHp = 1; R.banner = 2.4; sfx('boss'); T.hudFloor(); },
       plate(p) { p.querySelector('.t').textContent = "EMPEROR'S TRIAL"; p.querySelector('.w').textContent = 'BEAT HIM FAST'; p.querySelector('.p').innerHTML = '<i></i><i class="pip boss cur"></i><i></i>'; },
       step(dt) {
         const R = run(), h = R.hero, e = ev.boss; if (e.gone) { e.gone += dt; T.keys.left = T.keys.right = false; h.vx = 0; R.clearT = R.clearT ? Math.min(R.clearT, 1.5) : .3; ev.falls.length = 0; return; }
-        if (ev.hold > 0) { ev.hold -= dt; h.inv = Math.max(h.inv, .1); return; } if (!R.over) { ev.time += dt; if (ev.time - kept > 1) { kept = ev.time; keep(); } }
+        if (ev.hold > 0) { ev.hold -= dt; h.inv = Math.max(h.inv, .1); ev.at = performance.now(); return; }
+        if (!R.over) { const now = performance.now(); ev.time += (now - ev.at) / 1000; ev.at = now; if (ev.time - kept > (id && kept ? 8 : 1)) { kept = ev.time; keep(); if (id) call('rice_beat', said()).catch((x) => console.warn('event', x)); } }
         for (const f of ev.falls) { if (f.wait > 0) { f.wait -= dt; continue; } if (f.aim && !f.t) f.x = clamp(h.x + h.vx * f.T * .35, 20, RW - 20); f.t += dt; const y = -24 + (GY + 14) * Math.pow(Math.min(1, f.t / f.T), 1.7); f.y = y;
           const near = Math.abs(h.x - f.x); if (near < 14 && y > h.y - h.hh && y < h.y + 4) { hurtHero(h.max * HURT.grain[e.ph - 1], f.x); f.t = f.T; }
           if (f.t >= f.T) { f.gone = 1; R.shake = Math.max(R.shake, .08); puff(f.x, GY, 5, 1); for (let i = 0; i < 7; i++) R.parts.push({ x: f.x + rnd(-6, 6), y: GY - 4, vx: rnd(-90, 90), vy: -rnd(60, 170), life: rnd(.3, .55), max: .55, col: i % 3 ? '#fffdf4' : '#e9dcc6', sz: 2, g: 520 }); if (near < 20 && h.y > GY - 26) hurtHero(h.max * HURT.grain[e.ph - 1], f.x); if (Math.abs(f.x - h.x) < 260) sfx('tap'); } }
@@ -109,8 +123,13 @@
       down(e) { if (e !== ev.boss) return; const R = run(); T.FX.live.pop(); R.nums.length = 0; R.combo = 0; fx('impacts/ground-slam', e.x, GY, { life: 1.2 }); e.gone = .01; e.dead = 99; e.a = null; e.vx = 0; R.over = true; R.endT = 4; R.slow = 1; R.banner = 3; ev.title = ['THE EMPEROR FALLS!', 'YOUR TIME: ' + mmss(ev.time), '#7dff8a']; for (const m of R.mobs) if (m.soldier && m.hp > 0) { m.hp = 0; m.dead = .55; } R.shots.length = 0; R.waves.length = 0; done(true); },
       ko() { done(false); },
       end(B) { trialEnd(B, ev); } };
-    const done = (win) => { keep(); rec.win = win ? 1 : 0; save(); ev.res = rec; ev.first = first; };
+    const done = (win) => { if (ev.res) return; keep(); ev.won = win; rec.win = win ? 1 : 0; ev.res = rec; if (id) tell(win); else save(); };
+    async function tell(win) { ev.wait = true; let r = null;
+      for (let i = 0; i < 5 && !r; i++) { try { r = await call('rice_end', { ...said(), p_win: !!win }); } catch (x) { console.warn('event', x); await new Promise((f) => setTimeout(f, [300, 800, 1500, 3000, 5000][i])); } }
+      ev.wait = false; if (r) take(r.state); if (r && r.ok) { Object.assign(rec, { win: r.win ? 1 : 0, t: r.t, hurt: r.p }); ev.odd = r.odd; ev.top = r.best; } else ev.lost = true;
+      if (ev.box && ev.box.isConnected && ev.box.querySelector('.rcBig') && Tower.on) modal((B) => trialEnd(B, ev)); }
     lend(hero, () => { T.hudCard(hero); T.start(hero, null, ev); }); const lv = document.querySelector('#twCard .lv'); if (lv) lv.textContent = 'TRIAL';
+    const R0 = run(); if (id) { const w = setInterval(() => { if (ev.res) return clearInterval(w); if (run() !== R0) { clearInterval(w); done(false); } }, 500); }
   }
   const plaque = (x, y, w) => { const g = T.g, r = (c, a, b, d, e) => { g.fillStyle = c; g.fillRect(a, b, d, e); }; r('#0e0716', x - 1, y - 1, w + 2, 27); r('#4e4190', x, y, w, 25); r('#1d1542', x + 1, y + 1, w - 2, 23); };
   document.head.insertAdjacentHTML('beforeend', `<style>
@@ -121,8 +140,10 @@
 .rcScene{display:block;image-rendering:pixelated;box-shadow:inset 0 0 0 2px #0e0716;outline:2px solid #c98a28}.rcL .rcScene{width:300px;height:224px;margin:2px}.rcWide .rcTag{left:18px}.rcWide .rcScene{width:828px;height:224px;margin:2px auto}
 .rcPz{flex:1;display:flex;align-items:center;gap:10px;cursor:pointer;text-align:left;background:#1d1542;box-shadow:0 0 0 2px #0e0716,inset 0 0 0 2px #c98a28;padding:2px 10px;margin:0 2px}.rcPz:hover{filter:brightness(1.15)}
 .rcCr{flex:none;display:block;width:60px;height:60px;background:url(look/event-art/crown.png) 0 0/100% 100%;image-rendering:pixelated}.rcPz b{display:block;font-size:14px;line-height:20px}.rcPz .rcMini{flex:none;width:96px;height:96px;margin:-18px -7px -18px -14px;image-rendering:pixelated}.rcPz{gap:4px;background:linear-gradient(90deg,#6a3a10,#1d1542 62%)}
-.rcH{display:flex;align-items:baseline;gap:10px;padding:0 4px;text-align:left}.rcH b{font-size:16px;line-height:22px}.rcH em{margin-left:auto;font-style:normal;color:#ff8a9a;font-size:10px}
+.rcH{display:flex;align-items:baseline;gap:10px;padding:0 4px;text-align:left}.rcH b{font-size:16px;line-height:22px}.rcH em{margin-left:auto;font-style:normal;color:#ffb04a;font-size:12px}
 .rcLb{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(10,1fr);grid-auto-flow:column;gap:2px 8px}
+.rcNone{grid-column:1/3;grid-row:1/11;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#1a123c;color:#c8c0f0}.rcNone b{font-size:18px;line-height:30px}
+#arenaB>.mkBdg{position:absolute;right:-8px;top:-14px;z-index:3;height:24px;line-height:22px;padding:0 6px;background:#e0354f;color:#fff;font-size:14px;box-shadow:0 0 0 2px #0e0716;animation:none}
 .rcRow{display:flex;align-items:center;gap:6px;height:20px;padding:0 8px 0 4px;background:#1a123c;text-align:left;min-width:0}.rcRow:nth-child(even){background:#211849}
 .rcRow i{flex:none;width:30px;height:20px;display:flex;align-items:center;justify-content:center;font-style:normal;color:#9a92c8;font-size:12px}.rcRow canvas{flex:none;width:22px;height:22px;image-rendering:pixelated}
 .rcRow span{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:#e8e2ff;font-size:13px}.rcRow b{color:#fff;font-size:13px}.rcRow b.hp{color:#ffb04a}
@@ -145,7 +166,7 @@
 @keyframes rcCard{to{background-position:-8640px 0}}@keyframes rcLit{from{opacity:.45}to{opacity:1}}
 @media (prefers-reduced-motion:reduce){.twCh>.r i,.twCh>.r::before{animation:none}}
 </style>`);
-  const TAG = '<div class="rcTag ol">PREVIEW · NOT OPEN TO PLAYERS</div>', SCENE = (w, h) => `<div class="rcTop">${TAG}<canvas class="rcScene" width="${w}" height="${h}"></canvas></div>`, title = (t) => `<div class="mt ol">${t}</div>`, FIRE = '<img src="sprites/token/magicfire-icon.png" alt="MAGIC FIRE">';
+  const TAG = () => (mode() === 'local' ? '<div class="rcTag ol">PREVIEW ON THIS PC</div>' : dev() ? '<div class="rcTag ol">DEVELOPER · NOT RANKED</div>' : ''), SCENE = (w, h) => `<div class="rcTop">${TAG()}<canvas class="rcScene" width="${w}" height="${h}"></canvas></div>`, title = (t) => `<div class="mt ol">${t}</div>`, FIRE = '<img src="sprites/token/magicfire-icon.png" alt="MAGIC FIRE">';
   let sceneId = 0; const scene = (c, mode = 'idle', rage = false) => { const g = c.getContext('2d'), me = ++sceneId, t0 = performance.now(); g.imageSmoothingEnabled = false;
     const paint = (now) => { if (me !== sceneId || !c.isConnected || !$('twM').classList.contains('show')) return; const t = (now - t0) / 1000, w = c.width, H = c.height, fy = H - 10; if (ok(IMG['t-bg-rice'])) g.drawImage(IMG['t-bg-rice'], w > 300 ? 83 : 225, GY - fy, w, H, 0, 0, w, H); if (ok(IMG['t-tile-rice'])) for (let x = 0; x < w; x += 16) g.drawImage(IMG['t-tile-rice'], 0, 0, 16, 16, x, fy, 16, 16);
       const put = (i, x, ox, oy, f = 1) => { if (!i) return; g.save(); g.translate(x, fy); if (f < 0) g.scale(-1, 1); g.drawImage(i, -ox, -oy); g.restore(); }, men = 11, sh = (x, r) => { g.fillStyle = 'rgba(14,5,18,.45)'; g.fillRect(x - r, fy - 1, r * 2, 2); };
@@ -164,35 +185,67 @@
   function mini(c) { const tw = twinkle([[8, 27], [14, 28], [27, 28], [33, 27], [17, 8], [3, 12], [36, 12], [20, 30]], .5); alive(c, (g, t) => { const i = IMG['c-small']; if (!ok(i)) return; const k = Math.floor((t % SHINE) / .06), y = Math.round(4 + Math.sin(t * 1.7) * 1.2); g.drawImage(i, (k < 13 ? k + 2 : 0) * 40, 0, 40, 40, 4, y, 40, 40); tw(g, t, 4, y); }); }
   const EXAMPLE = [[1, 98.4], [1, 104.9], [1, 109.2], [1, 116.7], [1, 121.3], [1, 128.8], [1, 134.1], [1, 143.6], [1, 151.9], [1, 167.5], [0, 94], [0, 88.6], [0, 81.2], [0, 76.9], [0, 70.3], [0, 63.8], [0, 57.1], [0, 49.4], [0, 40.2], [0, 33.7], [0, 21.5], [0, 12.3]].map(([win, v], i) => ({ name: 'Example_' + (i + 1), h: Object.keys(HEROES)[(i * 5 + 1) % Object.keys(HEROES).length], win, t: win ? v : 60 + i, hurt: win ? 100 : v }));
   const ranking = () => { const b = bestTry(); return (b ? [...EXAMPLE, { ...b, name: S.uname || 'YOU', me: 1 }] : EXAMPLE.slice()).sort(order); }, score = (r) => (r.win ? mmss(r.t) : '-' + r.hurt + '% HP'), myRank = () => ranking().findIndex((r) => r.me) + 1;
+  const mine = () => { if (mode() !== 'server') { const b = bestTry(); return b && { ...b, rank: myRank() }; } const m = SV && SV.me; return m ? { win: m.w, t: m.t, hurt: m.p, h: m.h, rank: m.rank || 0 } : null; };
+  const list = () => (mode() === 'server' ? (SV ? SV.top : []).map((r) => ({ name: r.n, h: r.h, win: r.w, t: r.t, hurt: r.p, me: r.me })) : ranking().slice(0, 20));
   const face = (k) => { const c = document.createElement('canvas'); c.width = c.height = 32; if (typeof LOOK !== 'undefined') LOOK.portrait(k, c); return c; };
-  function board(box) { ranking().slice(0, 20).forEach((r, i) => { const d = document.createElement('div'), n = i + 1; d.className = 'rcRow' + (n < 4 ? ' r' + n : '') + (r.me ? ' me' : ''); d.innerHTML = `<i class="${n === 1 ? 'cw' : n < 4 ? 'ic' : ''}">${n < 4 ? '<s></s>' : n}</i><span translate="no"></span><b class="${r.win ? '' : 'hp'}">${score(r)}</b>`; d.querySelector('span').textContent = r.name; d.insertBefore(face(r.h), d.querySelector('span')); box.append(d); }); }
+  function board(box) { const all = list(); if (!all.length) { box.innerHTML = `<div class="rcNone"><b>${when() === 'soon' ? 'THE GATES ARE STILL CLOSED' : 'NO TIMES YET'}</b>${when() === 'soon' ? 'THE FIRST FIGHTS START IN ' + TIMER() : 'BE THE FIRST TO FACE HIM'}</div>`; return; }
+    all.forEach((r, i) => { const d = document.createElement('div'), n = i + 1; d.className = 'rcRow' + (n < 4 ? ' r' + n : '') + (r.me ? ' me' : ''); d.innerHTML = `<i class="${n === 1 ? 'cw' : n < 4 ? 'ic' : ''}">${n < 4 ? '<s></s>' : n}</i><span translate="no"></span><b class="${r.win ? '' : 'hp'}">${score(r)}</b>`; d.querySelector('span').textContent = r.name; d.insertBefore(face(r.h), d.querySelector('span')); box.append(d); }); }
 
   let pick = null;
   function lobby(B) {
-    const bt = bestTry(), n = freeLeft(), go = n > 0 || rich(), own = Object.keys(HEROES).sort((a, b) => !!S.owned[b] - !!S.owned[a]); if (!pick) pick = own[0];
+    const bt = mine(), n = freeLeft(), w = when(), d = dev(), wait = mode() === 'server' && !SV, held = !wait && SV && SV.paid && mode() === 'server', shut = !d && (w === 'soon' || (w === 'over' && !held) || !w), rich = ecoBal() >= RULE.cost;
+    const own = Object.keys(HEROES).sort((a, b) => !!S.owned[b] - !!S.owned[a]); if (!pick) pick = own[0];
+    const say = busy ? 'WAIT A MOMENT' : wait ? 'LOADING' : shut ? (w === 'soon' ? 'OPENS IN ' + TIMER() : 'THE EVENT IS OVER') : '▶ FACE HIM · ' + (n || d ? 'FREE' : held ? 'PAID' : fmtT(RULE.cost) + ' ' + FIRE), off = busy || wait || shut || !(n || d || held || rich);
+    const rule = `${RULE.free} free tries a day, then ${fmtT(RULE.cost)} MAGIC FIRE each.`, note = d ? 'Developer test: free, and never in the ranking.' : w === 'over' ? 'Thank you for playing!' : w === 'soon' || n ? rule : held ? 'Your paid try is waiting.' : rich ? 'No free tries left today. New ones at 00:00 UTC.' : `You need ${fmtT(RULE.cost)} MAGIC FIRE. New free tries at 00:00 UTC.`;
     B.innerHTML = `<div class="rcWin ol">${title("THE RICE EMPEROR'S TRIAL")}<div class="rcMain"><div class="rcL">${SCENE(150, 112)}<div class="rcPz" id="rcPz"><canvas class="rcMini" width="48" height="48"></canvas><div><b>WIN THE RICE CROWN</b>${RULE.crown.climbs} FREE TOWER CLIMBS A DAY<br>ATTACK +${RULE.crown.atk}%</div></div></div>
-        <div class="rcR"><div class="rcH"><b>LEADERBOARD</b>THE FASTEST TIME WINS<em>EXAMPLE PLAYERS</em></div><div class="rcLb"></div>
-          <div class="rcMe"><p>MY RANK<b>${bt ? myRank() : '-'}</b></p><p>MY BEST<b>${bt ? score(bt) : 'NOT YET'}</b></p><p>FREE TRIES TODAY<b>${n} OF ${RULE.free}</b></p><p>MY MAGIC FIRE<b>${fmtT(ecoBal())}</b></p></div></div></div>
-      <div class="rcHs"></div><div class="rcBt"><button class="btn sbtn ol go" id="rcGo" style="background:#3fbf5a"${go ? '' : ' disabled'}>${n ? '▶ FACE HIM · FREE' : '▶ FACE HIM · ' + fmtT(RULE.cost) + ' ' + FIRE}</button><button class="btn sbtn ol" id="rcPb" style="background:#4a3fa6">PRIZES</button><button class="btn sbtn ol" id="rcOut" style="background:#c2304e">LEAVE</button></div>
-      <div class="rcNo">${n ? `${RULE.free} free tries a day, then ${fmtT(RULE.cost)} MAGIC FIRE each.` : !HOME ? 'TEST: this try takes no MAGIC FIRE.' : rich() ? 'No free tries left today. New ones at 00:00 UTC.' : `You need ${fmtT(RULE.cost)} MAGIC FIRE. New free tries at 00:00 UTC.`} All heroes are equally strong here.${ST.tries.length ? '<u id="rcNew">RESET (PREVIEW)</u>' : ''}</div></div>`;
+        <div class="rcR"><div class="rcH"><b>LEADERBOARD</b><span>THE FASTEST TIME WINS</span><em>${mode() === 'local' ? 'EXAMPLE PLAYERS' : w === 'open' ? 'ENDS IN ' + TIMER() : ''}</em></div><div class="rcLb"></div>
+          <div class="rcMe"><p>MY RANK<b>${bt && bt.rank ? bt.rank : '-'}</b></p><p>MY BEST<b>${bt ? score(bt) : 'NOT YET'}</b></p><p>FREE TRIES TODAY<b>${n} OF ${RULE.free}</b></p><p>MY MAGIC FIRE<b>${fmtT(ecoBal())}</b></p></div></div></div>
+      <div class="rcHs"></div><div class="rcBt"><button class="btn sbtn ol go" id="rcGo" style="background:#3fbf5a"${off ? ' disabled' : ''}>${say}</button><button class="btn sbtn ol" id="rcPb" style="background:#4a3fa6">PRIZES</button><button class="btn sbtn ol" id="rcOut" style="background:#c2304e">LEAVE</button></div>
+      <div class="rcNo"><span>${note}</span> <span>All heroes are equally strong here.</span>${mode() === 'local' && ST.tries.length ? '<u id="rcNew">RESET (PREVIEW)</u>' : ''}</div></div>`;
     board(B.querySelector('.rcLb')); const hs = B.querySelector('.rcHs');
     for (const k of own) { const d = HEROES[k], b = document.createElement('div'); b.className = 'twH ol' + (k === pick ? ' on' : ''); b.style.setProperty('--rc', RAR[d.rar].c); b.append(face(k)); b.insertAdjacentHTML('beforeend', d.name); b.onclick = () => { pick = k; sfx('tap'); lend(k, () => T.hudCard(k)); hs.querySelectorAll('.on').forEach((x) => x.classList.remove('on')); b.classList.add('on'); }; hs.append(b); }
-    $('rcGo').onclick = () => enter(pick); $('rcPb').onclick = $('rcPz').onclick = () => { sfx('tap'); modal(prizes); }; $('rcOut').onclick = Tower.close; if ($('rcNew')) $('rcNew').onclick = () => { ST.tries = []; save(); sfx('tap'); modal(lobby); };
+    $('rcGo').onclick = () => enter(pick); $('rcPb').onclick = $('rcPz').onclick = () => { if (busy) return; sfx('tap'); modal(prizes); }; $('rcOut').onclick = () => { if (!busy) Tower.close(); }; if ($('rcNew')) $('rcNew').onclick = () => { ST.tries = []; save(); sfx('tap'); modal(lobby); };
     scene(B.querySelector('.rcScene')); mini(B.querySelector('.rcMini'));
   }
-  function enter(k) { if (!k) return; if (freeLeft()) { sfx('up'); return fight(k); } if (HOME) { if (!ecoSpend(RULE.cost)) return; saveGame(); } sfx('up'); fight(k, 1); }
+  function enter(k) { if (!k || busy) return; if (mode() === 'server') return enterSrv(k); if (mode() !== 'local') return; if (freeLeft()) { sfx('up'); return fight(k); } if (!ecoSpend(RULE.cost)) return; saveGame(); sfx('up'); fight(k, 1); }
+  const NO = { soon: 'The event is not open yet', closed: 'The event is over', poor: 'Not enough ⚡ MAGIC FIRE', pending: 'Wait a moment and try again', hero: 'Pick another hero' };
+  async function enterSrv(k) {
+    busy = true; sfx('tap'); modal(lobby); let r = null, why = '';
+    try {
+      for (let i = 0; i < 4; i++) {
+        if (i || !(freeLeft() || dev())) { saveGame(); await cloudSettle(); if (!CLOUD.on) throw new Error('the connection was lost'); }
+        r = await call('rice_start', { p_hero: k }); if (r.no !== 'pay' && r.no !== 'pending') break;
+        for (const q of r.pending) takeRoll(q, !!(q.got && q.got[0] && q.got[0].rice));
+      }
+      take(r.state); if (!r.ok) why = NO[r.no] || 'The server said no';
+    } catch (e) { console.warn('event', e); why = '☁️ The server did not answer. A try you paid for is not lost'; setTimeout(load, 3000); }
+    busy = false; if (why) { sfx('no'); toast(why); if (Tower.on && !run()) modal(lobby); return; }
+    if (!Tower.on) Tower.open(lobby); modal(null); sfx('up'); fight(k, 0, r.try);
+  }
   function prizes(B) {
     B.innerHTML = `<div class="rcWin ol">${title('PRIZES')}<div class="rcPr"><div><i class="b1"></i><b>EMPEROR'S GUARD</b><em>TOP 2 AND 3</em>A badge by your name, and Medals.</div><div class="big"><canvas width="188" height="180"></canvas><div class="tx"><b>THE RICE CROWN</b><em>ONLY FOR THE CHAMPION</em><p>${RULE.crown.climbs} FREE TOWER CLIMBS EVERY DAY<br>ATTACK +${RULE.crown.atk}%</p></div></div><div><i class="b2"></i><b>CHALLENGER</b><em>TOP 4 TO 20</em>A badge by your name, and Medals.</div></div>
-      <div class="rcLn">The top 3 send a video of their best fight before the prizes are given.</div><div class="rcBt" style="margin:12px 0 6px"><button class="btn sbtn ol" id="rcBack" style="background:#3fbf5a">BACK</button></div></div>`;
+      <div class="rcBt" style="margin:12px 0 6px"><button class="btn sbtn ol" id="rcBack" style="background:#3fbf5a">BACK</button></div></div>`;
     $('rcBack').onclick = () => { sfx('tap'); modal(lobby); }; treasure(B.querySelector('.big canvas'));
   }
-  function trialEnd(B, ev) { const r = ev.res, bt = bestTry(), top = bt === r, n = freeLeft();
-    B.innerHTML = `<div class="rcWin ol">${title(r.win ? 'THE EMPEROR HAS FALLEN' : 'THE EMPEROR STILL STANDS')}<div class="rcWide">${SCENE(414, 112)}</div><div class="rcBig" style="color:${r.win ? '#7dff8a' : '#ffb0b8'}">${r.win ? 'TIME ' + mmss(r.t) : 'YOU TOOK ' + r.hurt + '% OF HIS HP'}</div>
-      <div class="rcLn">${HEROES[r.h].name} · ${r.win ? 'HE LEFT HIS CROWN ON THE FLOOR' : 'YOU LASTED ' + mmss(r.t)}</div><div class="rcLn" style="color:${top ? '#7dff8a' : '#c8c0f0'}">${bt ? (top ? 'THIS IS YOUR BEST TRY' : 'YOUR BEST: ' + score(bt)) + ' · RANK ' + myRank() : ''}</div>
-      <div class="rcBt" style="margin:12px 0 6px"><button class="btn sbtn ol go" id="rcGo" style="background:#3fbf5a"${n || rich() ? '' : ' disabled'}>${n ? '↻ TRY AGAIN · FREE (' + n + ' LEFT)' : '↻ TRY AGAIN · ' + fmtT(RULE.cost) + ' ' + FIRE}</button><button class="btn sbtn ol" id="rcBack" style="background:#4a3fa6">LEADERBOARD</button><button class="btn sbtn ol" id="rcOut" style="background:#c2304e">LEAVE</button></div></div>`;
-    $('rcGo').onclick = () => { modal(null); enter(r.h); }; $('rcBack').onclick = () => { sfx('tap'); Tower.close(); Tower.open(lobby); }; $('rcOut').onclick = Tower.close; scene(B.querySelector('.rcScene'), r.win ? 'ko' : 'laugh', !r.win && ev.boss.rage); }
-  const open = () => { ST = read(); Tower.open(lobby); };
-  const card = () => { const m = $('twC'), row = m && m.querySelector('.twCh'); if (!row || row.querySelector('.r')) return; m.classList.add('rc3'); row.querySelector('.t').insertAdjacentHTML('beforebegin', `<div class="r ol"><i></i><p><b>THE EMPEROR'S TRIAL</b><small>7 DAYS ONLY<br>WIN THE RICE CROWN</small><em style="display:block">DEVELOPERS ONLY</em></p></div>`); row.querySelector('.r').onclick = () => { m.classList.remove('show'); sfx('tap'); open(); }; };
-  addEventListener('click', () => setTimeout(card), true);
-  window.RiceTrial = { open, fight, RULE, get state() { return ST; } };
+  function trialEnd(B, ev) { const r = ev.res, bt = mine(), srv = !!ev.id, top = srv ? ev.top : bt && ST.tries.includes(r) && bestTry() === r, n = freeLeft(), d = dev(), held = srv && SV && SV.paid, shut = srv && !d && when() !== 'open' && !held; ev.box = B;
+    const line = ev.wait ? 'THE SERVER IS CHECKING YOUR RESULT' : ev.lost ? 'THE SERVER DID NOT ANSWER. YOUR LAST SAVED RESULT COUNTS' : ev.odd ? 'THIS WIN COULD NOT BE CONFIRMED, SO IT IS NOT IN THE RANKING' : bt ? `<span>${top || d ? 'THIS IS YOUR BEST TRY' : 'YOUR BEST: ' + score(bt)}</span>` + (bt.rank ? ` · <span>RANK ${bt.rank}</span>` : '') : '';
+    B.innerHTML = `<div class="rcWin ol">${title(ev.won ? 'THE EMPEROR HAS FALLEN' : 'THE EMPEROR STILL STANDS')}<div class="rcWide">${SCENE(414, 112)}</div><div class="rcBig" style="color:${ev.won ? '#7dff8a' : '#ffb0b8'}">${ev.won ? 'TIME ' + mmss(r.t) : 'YOU TOOK ' + r.hurt + '% OF HIS HP'}</div>
+      <div class="rcLn">${HEROES[r.h].name} · <span>${ev.won ? 'HE LEFT HIS CROWN ON THE FLOOR' : 'YOU LASTED ' + mmss(r.t)}</span></div><div class="rcLn" style="color:${top ? '#7dff8a' : '#c8c0f0'}">${line}</div>
+      <div class="rcBt" style="margin:12px 0 6px"><button class="btn sbtn ol go" id="rcGo" style="background:#3fbf5a"${!ev.wait && !shut && (n || d || held || ecoBal() >= RULE.cost) ? '' : ' disabled'}>${ev.wait ? 'WAIT A MOMENT' : shut ? 'THE EVENT IS OVER' : d ? '↻ TRY AGAIN · FREE' : n ? '↻ TRY AGAIN · FREE (' + n + ' LEFT)' : held ? '↻ TRY AGAIN · PAID' : '↻ TRY AGAIN · ' + fmtT(RULE.cost) + ' ' + FIRE}</button><button class="btn sbtn ol" id="rcBack" style="background:#4a3fa6">LEADERBOARD</button><button class="btn sbtn ol" id="rcOut" style="background:#c2304e">LEAVE</button></div></div>`;
+    const back = () => { Tower.close(); Tower.open(lobby); };
+    $('rcGo').onclick = () => { if (srv) { back(); return enter(r.h); } modal(null); enter(r.h); }; $('rcBack').onclick = () => { sfx('tap'); back(); if (srv) load(); }; $('rcOut').onclick = Tower.close; scene(B.querySelector('.rcScene'), ev.won ? 'ko' : 'laugh', !ev.won && ev.boss.rage); }
+  const open = () => { art(); ST = read(); Tower.open(lobby); if (Date.now() - svAt > 15000) load(); };
+  const inLobby = () => Tower.on && !run() && $('twM').classList.contains('show') && !!document.querySelector('#twM .rcLb');
+  const CARD = { soon: () => 'WIN THE RICE CROWN<br>OPENS IN ' + TIMER(), open: () => 'WIN THE RICE CROWN<br>' + (mode() === 'local' ? '7 DAYS ONLY' : 'ENDS IN ' + TIMER()), over: () => 'THE EVENT IS OVER<br>SEE THE LEADERBOARD' };
+  const card = () => { const m = $('twC'), row = m && m.querySelector('.twCh'); if (!row) return; const w = when(); let c = row.querySelector('.r'); m.classList.toggle('rc3', !!w); if (!w) { c?.remove(); return; }
+    if (!c) { row.querySelector('.t').insertAdjacentHTML('beforebegin', '<div class="r ol"><i></i><p></p></div>'); c = row.querySelector('.r'); c.onclick = () => { m.classList.remove('show'); sfx('tap'); open(); }; }
+    const k = w + dev() + mode(); if (c.dataset.k === k) return; c.dataset.k = k; c.querySelector('p').innerHTML = `<b>THE EMPEROR'S TRIAL</b><small>${CARD[w]()}</small>` + (dev() && w === 'soon' ? '<em style="display:block">DEVELOPERS CAN TEST IT NOW</em>' : ''); };
+  function fresh() { card(); if (inLobby() && !busy) modal(lobby); }
+  addEventListener('click', () => setTimeout(() => { card(); if ($('twC')?.classList.contains('show') && Date.now() - svAt > 60000) load(); }), true);
+  let was = null, ask = 0; setInterval(() => {
+    if (mode() === 'server' && !SV && Date.now() > ask) { ask = Date.now() + 60000; load(); }
+    const w = when(); if (w) art(); if (w !== was) { if (was === 'soon' && w === 'open') { toast("👑 THE EMPEROR'S TRIAL IS OPEN! Tap BATTLE"); sfx('star'); setTimeout(load, rnd(1000, 20000)); } was = w; fresh(); }
+    if (typeof LOOK !== 'undefined') LOOK.tag('arenaB', w === 'open' ? 'EVENT' : w === 'soon' ? 'SOON' : '');
+    for (const e of document.querySelectorAll('[data-rct]')) e.textContent = left(); }, 1000);
+  window.RiceTrial = { open, fight, load, RULE, get state() { return ST; }, get server() { return SV; } };
 })();

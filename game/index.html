@@ -1620,10 +1620,10 @@ const SFX={
   no:()=>tone(160,.15,'square',.07,.7),
   ko:()=>tone(330,.4,'triangle',.1,.4),
   lose:()=>[392,330,262].forEach((f,i)=>tone(f,.3,'triangle',.11,1,i*.2)),
-  // the Endless Tower: a floor cleared, a skill gathering power, a potion or a healing skill (developers only for now)
-  win:()=>{if(!DEV_ON)return;[587,740,880,1175].forEach((f,i)=>tone(f,.16,'square',.05,1,i*.075));[880,1175,1480].forEach(f=>tone(f,.55,'triangle',.06,1,.3));},
-  energy:()=>{if(!DEV_ON)return;tone(180,.3,'sawtooth',.05,3.2);tone(360,.3,'triangle',.07,3.2);noise(.22,.03,2600);},
-  heal:()=>DEV_ON&&[784,1047,1319].forEach((f,i)=>tone(f,.26,'triangle',.08,1,i*.07)),
+  // the Endless Tower: a floor cleared, a skill gathering power, a potion or a healing skill
+  win:()=>{[587,740,880,1175].forEach((f,i)=>tone(f,.16,'square',.05,1,i*.075));[880,1175,1480].forEach(f=>tone(f,.55,'triangle',.06,1,.3));},
+  energy:()=>{tone(180,.3,'sawtooth',.05,3.2);tone(360,.3,'triangle',.07,3.2);noise(.22,.03,2600);},
+  heal:()=>[784,1047,1319].forEach((f,i)=>tone(f,.26,'triangle',.08,1,i*.07)),
 };
 const SFX_GAP={hit:.05,crit:.08,coin:.06};
 function sfx(n){if(!AU.ctx||S.mute||document.hidden||!SFX[n])return;const now=AU.ctx.currentTime;if(now-(AU.last[n]||-1)<(SFX_GAP[n]||.03))return;AU.last[n]=now;try{SFX[n]();}catch(e){}}
@@ -1915,7 +1915,7 @@ $('rankB').onclick=openRanks;
    moment (never in an Arena match, a summon, a chest opening, a Pioneer payment, a cloud save or the Endless Tower; a window or the Arena
    screen holds it back for 3 minutes at most), counts down 10 seconds, saves to the cloud and loads the new game.
    On localhost nothing happens unless ?updTest=1, which pretends a new version is out after 5 seconds. */
-const GAME_VER='b73313789f19';
+const GAME_VER='d9b5e5ffe44c';
 const RELOAD_ALL=1;   // raise this and publish to send every open game the newest page, even with nothing else changed
 const UPD={next:null,since:0,left:0,el:null,tries:+(sessionStorage.getItem('pixeloria.updTries')||0)};
 function updHard(){return !!(window.Tower?.on||(window.ArenaDraft?.A?.on&&ArenaDraft.A.M)||(typeof SUMC!=='undefined'&&SUMC.on)||$('itGot')||window.Pioneer?.coming||window.Packs?.coming||CLOUD.busy);}
@@ -2080,7 +2080,8 @@ function takeRoll(q,quiet){if(q.id<=(S.sid||0))return [];
     if(g.s){S.shard+=g.s;if(g.gift){if(quiet!==true){toast('🎁 A gift from PIXELORIA: +'+g.s+' 🔷 '+(g.s>1?'Shards':'Shard'));sfx('star');}}else if(!quiet&&!g.pack&&!g.kit&&!g.tower)toast((g.trash?'🔷 Found in the trash: +':'🏪 From the Arena Shop: +')+g.s+(g.s>1?' Shards':' Shard'));}if(g.x2){moreSpeed(g.x2);if(!quiet)toast('🏪 From the Arena Shop: x2 speed for '+g.x2+' hour');}
     if(g.tower){const E=S.eco,v=g.tower.free||0,n=(g.tower.items||[]).length;if(v>0){E.free+=v;E.T.tower=(E.T.tower||0)+v;}if(!quiet&&(v>0||n)){toast('🗼 Endless Tower: '+(v>0?'+'+fmtT(v)+' ⚡ (withdrawable after 00:00 UTC)':'')+(n?(v>0?' · ':'')+'+'+n+(n>1?' items':' item'):''));sfx('coin');}} // the Endless Tower (supabase/tower.sql): its prize goes to eco.free, never to T.out, so the half-a-day hold does not count it twice; the Shard it took is g.s above
     if(g.potion&&!quiet){toast('❤ +'+g.potion.n+' '+String(g.potion.k).toUpperCase()+' POTION for the Endless Tower');sfx('coin');}
-    if(g.box){const T=S.eco.T;ecoTake(q.cost);T.bal+=q.cost;T.sink+=q.cost;S.eco.backT+=q.cost;if(!quiet&&!g.potion){toast('🎁 From the Arena Chest: '+g.box.length+(g.box.length>1?' items':' item')+' for your bag');window.PxItems?.soon();}} // Arena Chests paid with MAGIC FIRE
+    if(g.box){const T=S.eco.T;ecoTake(q.cost);T.bal+=q.cost;T.sink+=q.cost;S.eco.backT+=q.cost;if(!quiet&&!g.potion&&!g.rice){toast('🎁 From the Arena Chest: '+g.box.length+(g.box.length>1?' items':' item')+' for your bag');window.PxItems?.soon();}} // Arena Chests paid with MAGIC FIRE
+    if(g.rice&&!quiet){toast('👑 Your paid try is waiting in THE EMPEROR\'S TRIAL');sfx('coin');} // a try of the event (supabase/rice.sql), paid the same way: it waits on the server until it is fought
     if(g.pack){S.eco.premUntil=Math.max(Date.now(),S.eco.premUntil||0)+g.prem*864e5;S.eco.farmUntil=Math.max(Date.now(),S.eco.farmUntil||0)+g.farm*864e5;if(S.speed===1)S.speed=2;S.auto=true;passCheck();hudLabels();passTimers();window.PxItems?.soon();} // the Pioneer Pack, on launch day (supabase/pioneer.sql). Its 10 summons come as a roll of their own
     if(g.kit){if(g.farm)S.eco.farmUntil=Math.max(Date.now(),S.eco.farmUntil||0)+g.farm*864e5;if(g.bless)S.eco.blessUntil=Math.max(Date.now(),S.eco.blessUntil||0)+g.bless*864e5;if(g.auto){S.eco.autoUntil=Math.max(Date.now(),S.eco.autoUntil||0)+g.auto*864e5;S.auto=true;}if(g.prem){S.eco.premUntil=Math.max(Date.now(),S.eco.premUntil||0)+g.prem*864e5;if(S.speed===1)S.speed=2;S.auto=true;}passCheck();hudLabels();passTimers();} // a Budget, Starter or Warrior Pack, on launch day (supabase/packs.sql): Shards, OFFLINE FARM, SHRINE BLESSING, AUTO SKILL and PREMIUM days; its summons are a roll of their own
     if(g.pass==='farm'){S.eco.farmUntil=Math.max(Date.now(),S.eco.farmUntil||0)+g.farm*864e5;passTimers();if(quiet!==true){toast('🎁 A gift from PIXELORIA: ⏳ OFFLINE FARM for '+g.farm+(g.farm>1?' days':' day'));sfx('star');}} // a pass given by a developer (pass-gift.sql)
@@ -3452,10 +3453,7 @@ try{const w=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessag
 const DEV_BUILD=false;
 let DEV_ON=DEV_BUILD||/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 if(DEV_ON)devPanel();
-else if(window.PXCloud&&PXCloud.hasSession())PXCloud.isDev().then(ok=>{if(ok){DEV_ON=true;devPanel();devEvent();}}).catch(e=>console.warn('dev check failed',e));
-// what is being tested and not open to players: only a developer's browser loads it (on localhost serve.mjs does)
-function devEvent(){if(document.readyState==='loading'){addEventListener('DOMContentLoaded',devEvent);return;}   // after look/tower.js, however slow the line is
-  const s=document.createElement('script');s.src='look/rice-event.js?v=44e45149';document.head.append(s);}
+else if(window.PXCloud&&PXCloud.hasSession())PXCloud.isDev().then(ok=>{if(ok){DEV_ON=true;devPanel();}}).catch(e=>console.warn('dev check failed',e));
 function devPanel(){
   const P=$('devP'),B=$('devBody');$('devB').style.display='flex';
   const toggle=()=>{P.classList.toggle('show');if(P.classList.contains('show'))devRender();};
@@ -3566,7 +3564,8 @@ POOL ${fmtT(e.T.bal)}`;}
 <script src="look/goods.js?v=e95acf18"></script>
 <script src="look/items.js?v=7f673767"></script>
 <script src="look/market-stats.js?v=03d764bd"></script>
-<script src="look/tower.js?v=20a744f0"></script>
+<script src="look/tower.js?v=137584a8"></script>
+<script src="look/rice-event.js?v=6b613ea8"></script>
 <script src="look/potions.js?v=66f8ed06"></script>
 <script src="look/sol-pay.js?v=c648ec0a"></script>
 <script src="look/pioneer.js?v=d603ca74"></script>
