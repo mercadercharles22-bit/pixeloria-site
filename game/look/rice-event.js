@@ -157,8 +157,8 @@
 .rcPr .b1,.rcPr .b2{display:block;width:120px;height:120px;margin:14px auto;background:url(${EA}e-badges.png) 0 0/240px 120px;image-rendering:pixelated}.rcPr .b2{background-position:-120px 0}
 .rcPr b{display:block;font-size:16px;line-height:26px}.rcPr em{display:block;font-style:normal;color:#e8b8d8;font-size:14px;line-height:22px}.rcPr p{margin:4px 0;color:#7dff8a;font-size:15px;line-height:24px}
 .rcBig{font-size:28px;line-height:44px;margin:8px 0 2px;text-align:center}.rcLn{font-size:14px;line-height:22px;text-align:center}
-#twC.rc3 .mbox{width:950px}#twC.rc3 .twCh{align-items:center;gap:10px}#twC.rc3 .twCh>.a,#twC.rc3 .twCh>.t{box-sizing:border-box;height:232px}
-.twCh>.r{flex:0 0 360px;height:356px;margin:-26px -10px 0;padding:0;border:0;border-image:none;box-sizing:border-box;position:relative;transition:none}
+#twC.rc3 .mbox{width:950px}#twC.rc3 .twCh{align-items:center;gap:10px}#twC.rc3 .twCh>.a,#twC.rc3 .twCh>.t{box-sizing:border-box;height:232px;margin-top:6px}
+.twCh>.r{flex:0 0 360px;height:356px;margin:-26px -10px 12px;padding:0;border:0;border-image:none;box-sizing:border-box;position:relative;transition:none}
 .twCh>.r::before{content:'';position:absolute;left:26px;right:26px;top:50px;bottom:6px;box-shadow:0 0 34px 10px #ffb42e,0 0 90px 26px #e2402acc;animation:rcLit 1s ease-in-out infinite alternate;pointer-events:none}
 .twCh>.r i{position:absolute;left:0;top:0;width:360px;height:356px;margin:0;background:url(${EA}c-card.png) 0 0/8640px 356px;animation:rcCard 2s steps(24) infinite}
 .twCh>.r p{position:absolute;left:32px;right:32px;top:252px;height:90px;margin:0;display:flex;flex-direction:column;justify-content:center}
