@@ -1915,7 +1915,7 @@ $('rankB').onclick=openRanks;
    moment (never in an Arena match, a summon, a chest opening, a Pioneer payment, a cloud save or the Endless Tower; a window or the Arena
    screen holds it back for 3 minutes at most), counts down 10 seconds, saves to the cloud and loads the new game.
    On localhost nothing happens unless ?updTest=1, which pretends a new version is out after 5 seconds. */
-const GAME_VER='ec703372e93f';
+const GAME_VER='5ba0c9168e7f';
 const RELOAD_ALL=1;   // raise this and publish to send every open game the newest page, even with nothing else changed
 const UPD={next:null,since:0,left:0,el:null,tries:+(sessionStorage.getItem('pixeloria.updTries')||0)};
 function updHard(){return !!(window.Tower?.on||(window.ArenaDraft?.A?.on&&ArenaDraft.A.M)||(typeof SUMC!=='undefined'&&SUMC.on)||$('itGot')||window.Pioneer?.coming||window.Packs?.coming||CLOUD.busy);}
@@ -2324,7 +2324,7 @@ const SHOP=[
    art:'b-speed',bg:'radial-gradient(circle,#4cc8e866,#08182a 70%)',price:()=>ECO_CFG.speedPrice,buy:()=>buyPass('speed'),off:()=>premOn(),offLabel:'👑 IN PREMIUM',status:()=>passLeft('speed')},
   {cat:'BOOSTS',name:'AUTO SKILL · 1 DAY',desc:'Heroes cast their skills by themselves for 24 hours. Without it, tap a hero card to cast. Buying again adds another 24h.',
    art:'b-auto',bg:'radial-gradient(circle,#3fbf5a66,#0a2212 70%)',price:()=>ECO_CFG.autoPrice,buy:()=>buyPass('auto'),off:()=>premOn(),offLabel:'👑 IN PREMIUM',status:()=>passLeft('auto')},
-  {cat:'BOOSTS',name:'OFFLINE FARM · 1 DAY',desc:'Without it your heroes earn nothing while the game is closed. With it they keep farming: ⚡ MAGIC FIRE the whole time, and bosses can drop 🔷 Shards.',
+  {cat:'BOOSTS',name:'OFFLINE FARM · 1 DAY',desc:'Without it your heroes earn nothing while the game is closed. With it they keep fighting through the stages: ⚡ MAGIC FIRE the whole time, and bosses can drop 🔷 Shards.',
    art:'b-farm',bg:'radial-gradient(circle,#5aa8ff66,#0a1236 70%)',price:()=>ECO_CFG.farm.d1,buy:()=>buyFarm(1),status:()=>farmLeft()},
   {cat:'BOOSTS',name:'OFFLINE FARM · 3 DAYS',desc:'Three days of earning while the game is closed: ⚡ MAGIC FIRE the whole time, bosses drop 🔷 Shards. Adds to the time you have.',
    art:'b-farm',bg:'radial-gradient(circle at 50% 40%,#c4f6ff55,#2a5ad855 35%,#0a1236 72%)',badge:'SAVE 17%',price:()=>ECO_CFG.farm.d3,buy:()=>buyFarm(3),status:()=>farmLeft()},
@@ -2736,28 +2736,86 @@ function openStages(){const l=$('stl');l.innerHTML='';const cur=stageOf(S.wave),
 
 // offline rewards come ONLY from OFFLINE FARM (BOOSTS): the time it covers pays at the x2 idle rate with no cap, and beats a boss
 // every 15 minutes, each of which can drop a Shard like a real boss fight. Time away without it earns nothing.
+// The team does not stand still while it farms: the hours are really fought through, fight by fight (offFight), with the same team, items and
+// rules as in the open game. It climbs, falls back a world when it loses, goes round after stage 3-10, and the player finds it where it got to.
 const farmOn=()=>Date.now()<(S.eco.farmUntil||0);
 const farmLeft=()=>farmOn()?leftStr(S.eco.farmUntil-Date.now())+' left':'';
 function buyFarm(days){const C=ECO_CFG.farm,price=days===3?C.d3:C.d1;if(!ecoSpend(price))return false;
   S.eco.farmUntil=Math.max(Date.now(),S.eco.farmUntil||0)+days*864e5;
   sfx('star');toast('⏳ OFFLINE FARM ON · '+leftStr(S.eco.farmUntil-Date.now())+' left');saveGame();return true;}
 const awayStr=s=>{const m=Math.floor(s/60),h=Math.floor(m/60),d=Math.floor(h/24);return d?d+'d '+String(h%24).padStart(2,'0')+'h':h?h+'h '+String(m%60).padStart(2,'0')+'m':m+'m';};
-function idleCalc(away,fs){const C=ECO_CFG.farm,eff=fs*C.mul,perMin=(20+S.wave*7.5)*waveMul(S.wave);
-  const g=Math.round(eff/60*perMin),x=Math.round(eff/60*(1+S.wave*.3)),boss=Math.floor(fs/60/C.bossMin);
-  return {g,x,boss,est:Math.max(0,Math.min(g*ECO_CFG.drop*ecoScale()*(1+streakBonus()+premTok()+teamGear('token')),S.eco.T.bal))};}
+// one fight of the team against wave n without drawing it: update() (with the line-up of look/look.mjs), cast() and hitEnemy() above in numbers only. Change them together.
+// auto: skills are cast. Gives back the seconds until the next wave (at 1x speed) and how it ended: 1 won, 0 lost, -1 nobody wins
+function offFight(n,auto){
+  const dt=.05,wi=worldOf(n)-1,W=WORLDS[wi],R=Math.random,E=[],late=[],team=[...S.team].sort((a,b)=>(HEROES[b].melee|0)-(HEROES[a].melee|0));
+  const H=team.map((k,i)=>{const d=HEROES[k],g=s=>gearOf(k,s),m=Math.pow(1.08,(S.owned[k]||1)-1)*(1+.2*(S.stars[k]||0))*(1+.1*(S.eco.asc[k]||0)),hp=Math.round(d.hp*m*(1+g('hp')));
+    return{d,max:hp,hp,atk:d.atk*m*(1+g('atk')),rate:d.rate/(1+g('speed')),mana:1+g('mana'),sk:1+g('skill'),heal:1+g('heal'),x:HOME[i][0],y:HOME[i][1],hx:HOME[i][0],hy:HOME[i][1],bk:LOOK.back({hx:HOME[i][0]}),cd:R()*.5,en:R()*100};});
+  const add=(k,x,y)=>{const d=ENEMY[k],hp=d.hp*Math.pow(1.085,n-1);E.push({d,x,y,hp,max:hp,atk:d.atk*Math.pow(1.06,n-1),spd:d.spd*(.9+R()*.2),cd:.6+R()*.6,stun:0,mv:true,sc:fxBody(d)?d.h/50:(d.scale||1)*HS,sh:d.shield?hp*d.shield:0,ab:d.heal?d.heal.every*.6:d.summon?d.summon.every*.5:0});};
+  const pool=wi===0?W.pool.slice(0,1+n):W.pool,list=n%5===0?[W.boss,pool[0],pool[Math.min(pool.length-1,3)]]:Array.from({length:Math.min(9,2+Math.ceil(n*.8))},(_,i)=>pool[i?Math.floor(R()*pool.length):0]);
+  list.forEach((k,i)=>add(k,500+VIEW.E+i*30,190+(i%3)*11));
+  const hurt=(h,a,e)=>{if(h.hp<=0)return;h.hp-=Math.round(a*elemMul(e.d.elem,h.d.elem)*(.9+R()*.2));h.en=Math.min(100,h.en+MANA.hurt*h.mana);};
+  const hit=(e,a,h)=>{if(e.hp<=0)return;if(R()<.15)a*=2;a=Math.round(a*elemMul(h.d.elem,e.d.elem));if(e.sh>0){const s=Math.min(e.sh,a*.7);e.sh-=s;a=Math.round(a-s);}e.hp-=a;
+    if(e.hp<=0&&e.d.explode)for(const o of H)if(o.hp>0&&Math.hypot(o.x-e.x,(o.y-e.y)*2)<e.d.explode.r)hurt(o,e.atk*e.d.explode.m,e);};
+  const mend=(o,a,by)=>{if(o.hp>0)o.hp=Math.min(o.max,o.hp+Math.round(a*(o.heal+(by===o?0:by.heal-1))));};
+  const skill=h=>{h.en=0;const f=h.d.skill.fx,dmg=h.atk*h.d.skill.m*h.sk,al=E.filter(e=>e.hp>0).sort((a,b)=>a.x-b.x),all=L=>L.forEach(e=>hit(e,dmg,h)),stun=s=>al.forEach(e=>{if(e.hp>0)e.stun=Math.max(e.stun,s);});
+    if(f==='tide'){const L=al.filter(e=>e.x-h.x<230);all(L);L.forEach(e=>{if(e.hp>0&&!e.d.boss){e.x=Math.min(470,e.x+45);e.stun=Math.max(e.stun,.6);}});}
+    else if(f==='flame')all(al.slice(0,3));
+    else if(f==='tornado'){const c=al.slice(0,4).reduce((s,e)=>s+e.x,0)/Math.max(1,Math.min(4,al.length));al.forEach(e=>{if(!e.d.boss)e.x+=(c-e.x)*.5;});all(al);stun(.9);}
+    else if(f==='bind'){all(al);stun(2);}
+    else if(f==='heal'){H.forEach(o=>mend(o,o.max*.35,h));all(al);}
+    else if(f==='meteor')late.push({t:.65,f:()=>all(E.filter(e=>e.hp>0))});
+    else if(f==='rain')late.push({t:.35,f:()=>all(al)});
+    else if(f==='slash')all(al.filter(e=>e.x>h.x-10&&e.x<h.x+280));
+    else if(f==='wave'){all(al.filter(e=>Math.abs(e.x-h.x)<230));stun(1.6);}
+    else{all(al);if(f==='ice')al.forEach(e=>e.stun=2.5);}};
+  for(let t=0;t<300;t+=dt){
+    for(let i=0;i<late.length;i++)if((late[i].t-=dt)<=0)late.splice(i--,1)[0].f();
+    const alive=E.filter(e=>e.hp>0),up=H.filter(h=>h.hp>0);
+    for(const h of up){let q=null;for(const e of alive)if(e.x<472&&(!q||Math.abs(e.x-h.x)<Math.abs(q.x-h.x)))q=e;
+      let gx=h.hx,gy=h.hy;const bk=h.bk;if(q&&h.d.melee&&!q.mv&&q.x-h.hx-bk<h.d.range+MELEE_STEP){gx=Math.max(h.hx,Math.min(q.x-h.d.range+(bk?-3-Math.min(bk,20):6),h.hx+bk+MELEE_STEP));gy=h.hy+(q.y-h.hy)*.3;}
+      const dx=gx-h.x,dy=gy-h.y,D=Math.hypot(dx,dy);if(D>3){const v=Math.min(D,85*dt);h.x+=dx/D*v;h.y+=dy/D*v;}
+      h.cd-=dt;
+      if(q&&h.cd<=0&&Math.abs(q.x-h.x)<=h.d.range+(h.d.melee?6+Math.min(bk,20):bk)&&(!h.d.melee||Math.abs(q.y-h.y)<26)){h.cd=h.rate;
+        if(h.d.melee)hit(q,h.atk,h);else late.push({t:Math.hypot(q.x-h.x-16,q.y-20*q.sc-h.y+32)/280,f:()=>hit(q,h.atk,h)});
+        if(h.d.heal){let low=null;for(const o of up)if(o.hp>0&&o.hp<o.max&&(!low||o.hp/o.max<low.hp/low.max))low=o;if(low)mend(low,h.atk*.8,h);}
+        h.en=Math.min(100,h.en+MANA.hit*h.mana);}
+      if(h.en>=100&&auto)skill(h);}
+    for(const e of alive){e.mv=false;if(e.stun>0){e.stun-=dt;continue;}const d=e.d;
+      if(d.enrage&&!e.rage&&e.hp<e.max*d.enrage){e.rage=true;e.atk*=1.5;e.spd*=1.5;}
+      if(d.heal&&(e.ab-=dt)<=0){e.ab=d.heal.every;for(const o of alive)if(o.hp<o.max&&Math.abs(o.x-e.x)<d.heal.r)o.hp+=Math.round(Math.min(o.max-o.hp,o.max*d.heal.pct));}
+      if(d.summon&&(e.ab-=dt)<=0){e.ab=d.summon.every;if(E.filter(o=>o.hp>0).length<10)for(let i=0;i<d.summon.n;i++)add(d.summon.k,Math.min(470,e.x+24+i*16),e.y-12+i*20);}
+      let q=null;for(const h of up)if(!q||Math.abs(h.x-e.x)<Math.abs(q.x-e.x))q=h;if(!q)continue;
+      if(e.x-q.x>22*e.sc+4){e.x-=e.spd*dt;e.y+=(q.y-e.y)*dt*.8;e.mv=true;}else if((e.cd-=dt)<=0){e.cd=1.15;hurt(q,e.atk,e);}}
+    if(!E.some(e=>e.hp>0))return{t:t+1.8,r:1};
+    if(!H.some(h=>h.hp>0))return{t:t+2.4,r:0};}
+  return{t:300,r:-1};}
+// fs seconds of farming that began at from (ms): the way through the stages and what it paid. Every wave is fought up to 6 times, later visits take one of those
+function offRun(fs,from=Date.now()){
+  const C=ECO_CFG.farm,now=Date.now(),seen={},had=(k,at,on)=>at<untilOf(k)&&(on||!passOn(k)); // a pass that ran out meanwhile still counts for its own hours
+  let t=0,w=S.wave,g=0,boss=0,best=S.best,stages=0,falls=0;const odds=[];
+  while(t<fs){const at=from+t*1000,auto=had('auto',at,S.auto),fast=had('speed',at,S.speed>=2)?2:1,L=seen[w+(auto?'a':'')]||(seen[w+(auto?'a':'')]=[]);
+    let f;if(L.length<6)L.push(f=offFight(w,auto));else f=L[Math.floor(Math.random()*6)];
+    const d=Math.min(f.t/fast,fs-t);t+=d;g+=d*C.mul/60*(20+w*7.5)*waveMul(w);
+    for(;boss<Math.floor(t/60/C.bossMin);boss++)odds.push(shardChance(w));
+    if(t>=fs)break;
+    if(f.r>0){if(w%5===0)stages++;w++;if(stageOf(w)>STAGES)w=LOOP_WAVE;w=gateWave(w);best=Math.max(best,w);}
+    else if(f.r===0){falls++;w=(Math.max(1,worldOf(w)-1)-1)*50+1;}}
+  g=Math.round(g);return{g,odds,wave:w,best,stages,falls,est:Math.max(0,Math.min(g*ECO_CFG.drop*ecoScale()*(1+streakBonus()+premTok()+teamGear('token')),S.eco.T.bal))};}
 function idleRewards(quiet){if(!lastAt)return;const now=Date.now(),away=(now-lastAt)/1000;if(away<60)return;
-  const fs=Math.max(0,Math.min(now,S.eco.farmUntil||0)-lastAt)/1000,r=idleCalc(away,fs),farm=fs>=60;if(quiet&&!farm)return;
-  let sh=0;const p=Math.min(1,shardChance(S.wave)*ecoMul());for(let i=0;i<r.boss;i++)if(Math.random()<p)sh++;
+  const fs=Math.max(0,Math.min(now,S.eco.farmUntil||0)-lastAt)/1000,farm=fs>=60;if(quiet&&!farm)return;
+  const was=S.wave,best0=S.best,r=farm?offRun(fs,lastAt):null,stN=w=>worldOf(w)+'-'+((stageOf(w)-1)%10+1);
+  let sh=0;if(farm){for(const p of r.odds)if(Math.random()<Math.min(1,p*ecoMul()))sh++;
+    S.wave=r.wave;S.best=r.best;S.projs=[];LATER.length=0;S.heroes.forEach(h=>{h.ko=false;h.hp=h.maxhp;});spawnWave();}
   const row=(l,v,c='')=>`<div class="fr"><span>${l}</span><b class="${c}">${v}</b></div>`;
   $('idleH').innerHTML=ic(farm?'⏳ OFFLINE FARM REPORT':'WELCOME BACK!');
   let h=`<div class="frep${farm?' on':''}"><div class="fart"></div><div class="frows">`+row('AWAY',awayStr(away))+
     (farm?row('⏳ FARMED',awayStr(fs),'g')+(away-fs>=60?row('🌙 NOT FARMED',awayStr(away-fs)+' · nothing','r'):'')+row('⚡ MAGIC FIRE','+'+fmtS(r.est))+
-      row('⚔ BOSSES BEATEN',fmtT(r.boss))+row('🔷 SHARDS','+'+sh,'s'):row('⚡ MAGIC FIRE','+0','r')+row('🌙 HEROES','NO OFFLINE FARM','r'))+'</div></div>';
+      row('⚔ STAGES',stN(was)+' ▶ '+stN(r.wave)+(r.best>best0&&stageOf(r.best)>stageOf(best0)?' · BEST '+stN(r.best):''),'g')+row('✔ STAGES CLEARED',fmtT(r.stages))+(r.falls?row('💀 DEFEATS',fmtT(r.falls),'r'):'')+row('🔷 SHARDS','+'+sh,'s'):row('⚡ MAGIC FIRE','+0','r')+row('🌙 HEROES','NO OFFLINE FARM','r'))+'</div></div>';
   if(farm)h+=`<div class="fleft">${farmOn()?'⏳ OFFLINE FARM: '+leftStr(S.eco.farmUntil-now)+' left':'⏳ OFFLINE FARM ended · get more in the shop'}</div>`;
-  else{const w=idleCalc(away,away);h+=`<div class="fup">Offline earning needs ⏳ OFFLINE FARM. With it you would have earned <b>⚡+${fmtS(w.est)}</b>${w.boss?' and beaten <b>'+w.boss+'</b> bosses for 🔷 Shards':''}!<button class="btn ol" id="idleFarm">⏳ GET OFFLINE FARM</button></div>`;}
+  else{const w=offRun(Math.min(away,30*864e2)),wb=w.odds.length;h+=`<div class="fup">Offline earning needs ⏳ OFFLINE FARM. With it you would have earned <b>⚡+${fmtS(w.est)}</b>${wb?' and had <b>'+wb+'</b> chance'+(wb>1?'s':'')+' for 🔷 Shards':''}!<button class="btn ol" id="idleFarm">⏳ GET OFFLINE FARM</button></div>`;}
   $('idleT').innerHTML=ic(h);
   $('idleOk').textContent=farm?'CLAIM':'OK';
-  const claim=()=>{if(farm){ecoEarn(r.g);gainXp(r.x);}if(sh){S.shard+=sh;toast('🔷 +'+sh+' SHARD'+(sh>1?'S':'')+' found while farming!');}$('mIdle').classList.remove('show');sfx('coin');saveGame();};
+  const claim=()=>{if(farm)ecoEarn(r.g);if(sh){S.shard+=sh;toast('🔷 +'+sh+' SHARD'+(sh>1?'S':'')+' found while farming!');}$('mIdle').classList.remove('show');sfx('coin');saveGame();};
   $('idleOk').onclick=claim;if($('idleFarm'))$('idleFarm').onclick=()=>{claim();openShop('BOOSTS');};
   $('mIdle').classList.add('show');}
 /* =================== MAGIC FIRE TOKEN ECONOMY — logic (demo) =================== */
@@ -3425,7 +3483,7 @@ setInterval(()=>saveGame(),10000);
 ecoCheckDay();setInterval(ecoCheckDay,30000);
 cloudSync();
 if(S.eco.convertedNote){const v=S.eco.convertedNote;delete S.eco.convertedNote;setTimeout(()=>toast('🔄 Your old 🪙 gold and 💎 gems became '+fmtT(v)+' game-only ⚡ MAGIC FIRE'),2500);} // daily SORA pool at the local midnight reset
-if(loaded)idleRewards();
+if(loaded)addEventListener('DOMContentLoaded',()=>idleRewards()); // once the worn items (look/items.js) are there: they count in the offline fights
 mkTick();setInterval(mkTick,1000); // marketplace: sales while you were away, then every second
 if(DEMO&&!sessionStorage.getItem('pixeloria.demoNote'))demoNote();
 premPromo();
@@ -3558,7 +3616,7 @@ POOL ${fmtT(e.T.bal)}`;}
 <script src="look/arena-rules.js?v=f7fb5d6a"></script>
 <script src="look/arena.js?v=d680b961"></script>
 <script src="look/arena-shop.js?v=222d02ef"></script>
-<script src="look/farm-time.js?v=b793eb1d"></script>
+<script src="look/farm-time.js?v=82049abe"></script>
 <script src="look/item-data.js?v=911de6c8"></script>
 <script src="look/item-win.js?v=1ddb4180"></script>
 <script src="look/goods.js?v=e95acf18"></script>

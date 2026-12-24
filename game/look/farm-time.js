@@ -113,7 +113,8 @@ $('devBody').before(dev);
 
 window.FarmTime = { left, set, on, out, earn, team, result, info, hud, MAX, MATCH, WIN, LOSS };
 // the time since the last visit (lastAt: when this save last ran). A save from before this rule starts now: the time before it is not taken
-if (E().foff && lastAt) note(gone(Date.now() - lastAt)); E().foff = 1;
+const since = E().foff && lastAt ? gone(Date.now() - lastAt) : 0; E().foff = 1;
+if (since) addEventListener('DOMContentLoaded', () => note(since)); // after the report itself (idleRewards in index.html)
 if (out()) camp(); // the game was opened with no time left
 hud();
 })();
