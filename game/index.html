@@ -1915,7 +1915,7 @@ $('rankB').onclick=openRanks;
    moment (never in an Arena match, a summon, a chest opening, a Pioneer payment, a cloud save or the Endless Tower; a window or the Arena
    screen holds it back for 3 minutes at most), counts down 10 seconds, saves to the cloud and loads the new game.
    On localhost nothing happens unless ?updTest=1, which pretends a new version is out after 5 seconds. */
-const GAME_VER='5ba0c9168e7f';
+const GAME_VER='1418363091d4';
 const RELOAD_ALL=1;   // raise this and publish to send every open game the newest page, even with nothing else changed
 const UPD={next:null,since:0,left:0,el:null,tries:+(sessionStorage.getItem('pixeloria.updTries')||0)};
 function updHard(){return !!(window.Tower?.on||(window.ArenaDraft?.A?.on&&ArenaDraft.A.M)||(typeof SUMC!=='undefined'&&SUMC.on)||$('itGot')||window.Pioneer?.coming||window.Packs?.coming||CLOUD.busy);}
@@ -2675,7 +2675,7 @@ function premPromo(){let tries=0;if(window.UPD_RELOAD)return;
   const go=()=>{if(S.noSave)return;
   if(document.querySelector('.modal.show')||SUMC.on||TV.on||window.Tower?.on){if(++tries<300)setTimeout(go,1000);return;}
   const next=()=>{if(!premOn())openPrem(true);}; // the Endless Tower ad first (look/tower.js), then the Premium Pass ad; no Hero Pack ad (user, 2026-12-22)
-  if(window.Tower&&Tower.ad)Tower.ad(next);else next();};setTimeout(go,1800);}
+  const tower=()=>{if(window.Tower&&Tower.ad)Tower.ad(next);else next();};if(window.RiceTrial)RiceTrial.ad(tower);else tower();};setTimeout(go,1800);} // THE EMPEROR'S TRIAL first, while it is on (look/rice-event.js)
 
 
 // heroes: grid of all 12 + a detail panel for the selected one
@@ -3623,7 +3623,7 @@ POOL ${fmtT(e.T.bal)}`;}
 <script src="look/items.js?v=7f673767"></script>
 <script src="look/market-stats.js?v=03d764bd"></script>
 <script src="look/tower.js?v=137584a8"></script>
-<script src="look/rice-event.js?v=e4ea6afc"></script>
+<script src="look/rice-event.js?v=ea4ca996"></script>
 <script src="look/potions.js?v=66f8ed06"></script>
 <script src="look/sol-pay.js?v=c648ec0a"></script>
 <script src="look/pioneer.js?v=d603ca74"></script>

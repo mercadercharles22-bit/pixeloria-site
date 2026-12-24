@@ -173,7 +173,7 @@
       if (mode === 'ko') for (const [k, x, f] of [['guard', w * .3, 1], ['guard', w * .8, -1], ['archer', w * .17, 1], ['archer', w * .91, -1]]) { sh(x, 14); put(cut('e-' + k, men, 100, 64), x, 38, 56, f); }
       const i = mode === 'ko' ? F.ko[0] + 3 : mode === 'laugh' ? loopF('laugh', t, 8) : t % 6 > 4.4 ? loopF('laugh', t, 8) : loopF('idle', t, 6); sh(w / 2, 30); put(emp(i, rage), w / 2, 88, 144); requestAnimationFrame(paint); };
     requestAnimationFrame(paint); };
-  const alive = (c, f) => { const g = c.getContext('2d'), t0 = performance.now(); g.imageSmoothingEnabled = false; const go = (now) => { if (!c.isConnected || !$('twM').classList.contains('show')) return; g.clearRect(0, 0, c.width, c.height); f(g, (now - t0) / 1000); requestAnimationFrame(go); }; requestAnimationFrame(go); };
+  const alive = (c, f) => { const g = c.getContext('2d'), t0 = performance.now(); g.imageSmoothingEnabled = false; const go = (now) => { if (!c.isConnected || !c.closest('.modal')?.classList.contains('show')) return; g.clearRect(0, 0, c.width, c.height); f(g, (now - t0) / 1000); requestAnimationFrame(go); }; requestAnimationFrame(go); };
   const twinkle = (spots, gap) => { const L = []; let next = .3; return (g, t, ox, oy) => { if (t > next) { next = t + gap * rnd(.6, 1.4); L.push([spots[Math.random() * spots.length | 0], t]); if (L.length > 8) L.shift(); } if (ok(IMG['c-star'])) for (const [[x, y], b] of L) { const k = Math.floor((t - b) / .07); if (k < 7) g.drawImage(IMG['c-star'], k * 17, 0, 17, 17, x + ox - 8, y + oy - 8, 17, 17); } }; };
   const SHINE = 2.8;
   function treasure(c) { const tw = twinkle([[14, 58], [28, 60], [66, 60], [81, 58], [48, 60], [6, 22], [91, 22], [31, 14], [66, 14], [42, 10], [45, 30], [22, 50], [74, 50], [10, 76], [86, 76], [52, 4]], .2), dust = Array.from({ length: 26 }, () => ({ x: rnd(26, 162), s: rnd(7, 18), p: Math.random(), w: rnd(0, 6), z: Math.random() < .3 ? 2 : 1 }));
@@ -247,5 +247,26 @@
     const w = when(); if (w) art(); if (w !== was) { if (was === 'soon' && w === 'open') { toast("👑 THE EMPEROR'S TRIAL IS OPEN! Tap BATTLE"); sfx('star'); setTimeout(load, rnd(1000, 20000)); } was = w; fresh(); }
     if (typeof LOOK !== 'undefined') LOOK.tag('arenaB', w === 'open' ? 'EVENT' : w === 'soon' ? 'SOON' : '');
     for (const e of document.querySelectorAll('[data-rct]')) e.textContent = left(); }, 1000);
-  window.RiceTrial = { open, fight, load, RULE, get state() { return ST; }, get server() { return SV; } };
+  function ad(next = () => {}, n = 0) {
+    if (mode() === 'server' && !SV && n < 12) { if (!n) load(); return setTimeout(() => ad(next, n + 1), 500); }
+    if (when() !== 'open') return next(); if (n && (document.querySelector('.modal.show') || SUMC.on || Tower.on)) return n < 300 ? setTimeout(() => ad(next, n + 1), 1000) : 0;
+    art(); if (!['c-card', 'c-stage', 'c-rays', 'c-crown'].every((k) => ok(IMG[k])) && n < 40) return setTimeout(() => ad(next, n + 1), 400);
+    let m = $('rcAd'); if (!m) { document.head.insertAdjacentHTML('beforeend', `<style>
+#rcAd .mbox{width:790px;min-height:0;zoom:.9;padding:4px 18px 14px;border-image:url(${TA}u-panel.png) 14/28px round;background:linear-gradient(#0000 50%,#06030f99),#160e2c url(${TA}u-wall.png) 0 0/80px 80px border-box;image-rendering:pixelated}
+#rcAd .mt{height:60px;line-height:36px;padding:14px 10px 0;border-width:0 76px;border-image:url(${TA}u-title.png) 0 38 fill/0 76px round;margin:-2px auto 0;width:fit-content}
+#rcAd .live{position:absolute;z-index:2;left:20px;top:84px;padding:2px 8px;background:#e0354f;color:#fff;box-shadow:0 0 0 2px #0e0716;font-size:16px;line-height:22px;animation:ppb .6s steps(2) infinite;rotate:-8deg}
+#rcAd .rcPr{justify-content:center;align-items:flex-end;gap:30px;margin:0 0 8px}#rcAd .rcPr .big{zoom:.8667;width:369px;height:360px;margin-right:23px}#rcAd .rcPr .big canvas{width:369px}#rcAd .rcPr>.c{flex:none;position:relative;width:360px;height:356px;padding:0;border:0;border-image:none;cursor:pointer}
+#rcAd .c::before{content:'';position:absolute;left:26px;right:26px;top:50px;bottom:6px;box-shadow:0 0 30px 8px #ffb42e;animation:rcLit 1s ease-in-out infinite alternate}
+#rcAd .c i{position:absolute;left:0;top:0;width:360px;height:356px;background:url(${EA}c-card.png) 0 0/8640px 356px;animation:rcCard 2s steps(24) infinite}
+#rcAd .c p{position:absolute;left:24px;right:24px;top:252px;height:90px;margin:0;display:flex;flex-direction:column;justify-content:center;color:#ffd9c0;font-size:15px;line-height:20px}#rcAd .c p b{font-weight:normal;font-size:20px;line-height:28px;color:#ffe9a0;white-space:nowrap}
+#rcAd .ln{margin:0 0 10px;font-size:13px;line-height:18px;text-align:center;color:#c8c0f0}#rcAd .ln b{display:block;font-weight:normal;color:#7dff8a;font-size:15px;line-height:20px}
+#rcAd .rcBt .go{min-width:300px;font-size:18px}@media (prefers-reduced-motion:reduce){#rcAd .c i,#rcAd .c::before,#rcAd .live{animation:none}}
+</style>`); $('mSum').insertAdjacentHTML('beforebegin', '<div class="modal" id="rcAd"><div class="mbox pnl"></div></div>'); m = $('rcAd'); }
+    const B = m.firstElementChild, f = freeLeft(); B.innerHTML = `<button class="btn x ol" data-x>✕</button><div class="live ol">LIVE NOW</div><div class="mt ol">THE RICE EMPEROR'S TRIAL</div>
+      <div class="rcPr ol"><div class="c"><i></i><p><b>THE EMPEROR'S TRIAL</b><span>WIN THE RICE CROWN</span>${SV ? `<span>ENDS IN ${TIMER()}</span>` : ''}</p></div><div class="big"><canvas width="188" height="180"></canvas><div class="tx"><b>THE RICE CROWN</b><em>ONLY FOR THE CHAMPION</em><p>${RULE.crown.climbs} FREE TOWER CLIMBS EVERY DAY<br>ATTACK +${RULE.crown.atk}%</p></div></div></div>
+      <div class="ln ol"><b>THE FASTEST TIME WINS</b><span>${RULE.free} free tries a day, then ${fmtT(RULE.cost)} MAGIC FIRE each.</span> <span>All heroes are equally strong here.</span></div>
+      <div class="rcBt"><button class="btn sbtn ol go" data-go style="background:#3fbf5a">▶ FACE HIM${f || dev() ? ' · FREE' : ''}</button><button class="btn sbtn ol" data-no style="background:#c2304e">LATER</button></div>`;
+    const q = (s) => B.querySelector(s), shut = () => { m.classList.remove('show'); sfx('tap'); }, later = () => { shut(); setTimeout(next, 400); }, face1 = () => { shut(); open(); };
+    q('[data-x]').onclick = q('[data-no]').onclick = later; q('[data-go]').onclick = q('.c').onclick = face1; m.classList.add('show'); treasure(q('.big canvas')); sfx('up'); }
+  window.RiceTrial = { open, ad, fight, load, RULE, get state() { return ST; }, get server() { return SV; } };
 })();
