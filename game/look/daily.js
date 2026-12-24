@@ -20,7 +20,7 @@ const icon = (k, css) => pic('icon', ICON.indexOf(k), 28, 26, css);
 /* ---------- what the game counts: S.eco.day ---------- */
 const C = () => { const E = S.eco, d = today(); if (!E.day || E.day.d !== d) E.day = { d, boss: 0, kill: 0, lvl: 0, play: 0, sum: 0 }; return E.day; };
 const killEnemy0 = killEnemy;
-window.killEnemy = (e) => { const r = killEnemy0(e); if (!window.ArenaDraft?.A?.on) { const c = C(); c.kill++; if (e?.d?.boss) c.boss++; } return r; };
+window.killEnemy = (e) => { const r = killEnemy0(e); if (r !== false && !window.ArenaDraft?.A?.on) { const c = C(); c.kill++; if (e?.d?.boss) c.boss++; } return r; };
 const levelUp0 = levelUp;
 window.levelUp = (k) => { const r = levelUp0(k); if (r) { C().lvl++; saveGame(); } return r; };
 const takeHeroes0 = takeHeroes;

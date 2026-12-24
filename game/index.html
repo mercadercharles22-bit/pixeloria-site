@@ -1011,7 +1011,9 @@ if(/\/game\/(index\.html)?$/.test(location.pathname))try{if(localStorage.getItem
   window.caches?.keys().then(L=>L.forEach(n=>caches.delete(n))).catch(()=>{});
   localStorage.setItem('pixeloria.clean',String(CLEAN));}}catch(e){}
 const DEV={god:false,ohk:false,shard100:false,speed:false}; // dev testing switches (see the DEV panel)
-const SAVE_FIELDS=['wave','best','gold','gems','shard','lvl','xp','xpNeed','speed','auto','owned','stars','dupes','pity','team','mute','tut','eco','mkt','sid','reset','first']; // first: the free RARE hero a new game starts with, which can never be sold (look/goods.js, goods_sell in supabase/goods.sql) · reset: the last reset of this wallet by the team (see cloudSync)
+const SAVE_FIELDS=['wave','best','gold','gems','shard','lvl','xp','xpNeed','speed','auto','owned','stars','dupes','pity','team','mute','tut','eco','mkt','sid','reset','first','hunt']; // first: the free RARE hero a new game starts with, which can never be sold (look/goods.js, goods_sell in supabase/goods.sql) · reset: the last reset of this wallet by the team (see cloudSync)
+// hunt = { w: the wave being fought, n: small monsters paid in it, b: its boss was paid }. Reloading the page starts the wave again, but what was paid is not paid twice (2026-12-24)
+const DRY={n:0,b:0}; // how many of them come back unpaid after a reload
 let lastAt=0; // when the player was last here (for the OFFLINE FARM report)
 let ranAt=Date.now(); // when the game last really ran: it keeps fighting in the background, so this only stops when the game is closed or the device sleeps
 function saveGame(){
@@ -1019,6 +1021,7 @@ function saveGame(){
   try{if(WALLET&&localStorage.getItem('pixeloria.saveOwner')!==WALLET)return;}catch(e){} // another wallet signed in from another tab: this save is not theirs
   try{const data={v:2,cap:6,season:SEASON,at:ranAt}; // cap: what this version can take from the server (1 = the beta starter, 2 = the Pioneer Pack, 3 = the Starter and Warrior Packs, 4 = withdrawals, 5 = deposits, 6 = passes given by a developer)
     for(const k of SAVE_FIELDS)data[k]=S[k];
+    if(S.phase==='clear'){data.wave=waveAfter(S.wave);data.best=Math.max(S.best,data.wave);data.hunt=null;} // the clear bonus is paid already: a reload goes on with the next wave
     localStorage.setItem(SAVE_KEY,JSON.stringify(data));}catch(e){console.warn('save failed',e);}
   cloudPush(false);}
 function loadGame(){
@@ -1173,6 +1176,7 @@ function buildTeam(){
 // WORLD RULES: how many heroes the team needs to fight in each world (World 1, 2, 3)
 const WORLD_NEED=[1,3,4];
 function gateWave(w){while(worldOf(w)>1&&S.team.length<WORLD_NEED[worldOf(w)-1])w=((worldOf(w)-1)*10-1)*5+1;return w;} // too few heroes: back to wave 1 of the last stage of the world before
+const waveAfter=w=>gateWave(stageOf(w+1)>STAGES?LOOP_WAVE:w+1); // the wave after this one: after 3-10 back to 2-1, and never a world the team is too small for
 /* =================== WORLDS / WAVES =================== */
 function setWorld(wi){
   const changed=S.world!==-1&&S.world!==wi;S.world=wi;bg=makeBg(wi);addAmbient();
@@ -1197,7 +1201,7 @@ function fxBody(d){return !!d.fx&&!SHEETS[d.look&&d.look.id];}
 function spawnWave(){
   const n=S.wave,wi=worldOf(n)-1,W=WORLDS[wi];
   if(wi!==S.world)setWorld(wi);
-  S.enemies.forEach(dropFx);S.enemies=[];
+  S.enemies.forEach(dropFx);S.enemies=[];S.hunt={w:n,n:0,b:0};DRY.n=DRY.b=0;
   let pool=W.pool.filter(k=>!ENEMY[k].fx||PFX.ok&&PFX.mods[ENEMY[k].fx]); // monster bodies need pixelfx
   if(wi===0)pool=pool.slice(0,1+n); // world 1 introduces one new enemy per wave
   const list=[];
@@ -1292,8 +1296,10 @@ function hitEnemy(e,amt,col,src,quiet){
   else if(!PFX.ok)sparks(e.x,e.y-20*e.sc,col,crit?10:5);
   if(e.hp<=0)killEnemy(e);
 }
+// gives back false for a monster that was paid before the page was loaded again: no MAGIC FIRE, no Shard, and it does not count for the missions
 function killEnemy(e){
-  const g=ecoEarn(e.gold*spdMul());gainXp(Math.round(e.d.xp*ecoMul()));if(g>0)txt(e.x,e.y-58*e.sc,'+'+fmtS(g)+'⚡','#ffd84a',8);sfx('coin');
+  const boss=!!e.d.boss,paid=!(boss?DRY.b:DRY.n);if(!paid)boss?DRY.b--:DRY.n--;else if(S.hunt)boss?S.hunt.b=1:S.hunt.n++;
+  const g=paid?ecoEarn(e.gold*spdMul()):0;gainXp(Math.round(e.d.xp*ecoMul()));if(g>0)txt(e.x,e.y-58*e.sc,'+'+fmtS(g)+'⚡','#ffd84a',8);sfx('coin');
   dropFx(e);
   if(e.d.explode){ // bakudan: blows up and hurts heroes nearby
     const r=e.d.explode.r;S.shake=.3;sfx('boom');
@@ -1301,8 +1307,8 @@ function killEnemy(e){
     for(const h of S.heroes)if(!h.ko&&Math.hypot(h.x-e.x,(h.y-e.y)*2)<r)hurtHero(h,e.atk*e.d.explode.m,e);}
   else if(PFX.ok)pfx(e.d.boss?'explosions/big-explosion':'spawn/coin-drop',e.x,e.y,{life:e.d.boss?3:2.2});
   else for(let i=0;i<14;i++)S.fx.push({t:'p',x:e.x,y:e.y-16*e.sc,vx:(Math.random()-.5)*160,vy:-Math.random()*150,life:.6,col:i%2?'#3a2a4a':'#ffffff',sz:3});
-  if(e.d.boss){if(DEV.shard100||Math.random()<shardChance(S.wave)*ecoMul()){S.shard++;shardPops.push({x:Math.max(30,Math.min(440,e.x)),y:Math.max(120,e.y-10),life:2});pfx('pickups/collect-burst',e.x,e.y-70*e.sc,{palette:['#33025b','#8a00ce','#ce4af9','#eda1ff','#f8dcff']});showBanner('RARE SHARD DROP!','#e3a6ff');sfx('star');}S.shake=.5;sfx('boom');}
-}
+  if(e.d.boss){if(paid&&(DEV.shard100||Math.random()<shardChance(S.wave)*ecoMul())){S.shard++;shardPops.push({x:Math.max(30,Math.min(440,e.x)),y:Math.max(120,e.y-10),life:2});pfx('pickups/collect-burst',e.x,e.y-70*e.sc,{palette:['#33025b','#8a00ce','#ce4af9','#eda1ff','#f8dcff']});showBanner('RARE SHARD DROP!','#e3a6ff');sfx('star');}S.shake=.5;sfx('boom');}
+  return paid;}
 function hurtHero(h,a,e){
   a=DEV.god?0:Math.round(a*elemMul(e&&e.d.elem,h.d.elem)*(.9+Math.random()*.2));
   h.hp-=a;h.flash=.08;h.energy=Math.min(100,h.energy+MANA.hurt*(1+gearOf(h.k,'mana')));txt(h.x,h.y-62,''+a,'#ff5a5a',8);sparks(h.x,h.y-28,'#ff5a5a',4);
@@ -1915,7 +1921,7 @@ $('rankB').onclick=openRanks;
    moment (never in an Arena match, a summon, a chest opening, a Pioneer payment, a cloud save or the Endless Tower; a window or the Arena
    screen holds it back for 3 minutes at most), counts down 10 seconds, saves to the cloud and loads the new game.
    On localhost nothing happens unless ?updTest=1, which pretends a new version is out after 5 seconds. */
-const GAME_VER='fda48a2f7223';
+const GAME_VER='6724c706b57c';
 const RELOAD_ALL=1;   // raise this and publish to send every open game the newest page, even with nothing else changed
 const UPD={next:null,since:0,left:0,el:null,tries:+(sessionStorage.getItem('pixeloria.updTries')||0)};
 function updHard(){return !!(window.Tower?.on||(window.ArenaDraft?.A?.on&&ArenaDraft.A.M)||(typeof SUMC!=='undefined'&&SUMC.on)||$('itGot')||window.Pioneer?.coming||window.Packs?.coming||CLOUD.busy);}
@@ -3481,7 +3487,9 @@ if(stageOf(S.wave)>STAGES)S.wave=LOOP_WAVE; // old saves past the last stage (th
 if(!loaded){const rs=Object.keys(HEROES).filter(k=>HEROES[k].rar==='R'),k=rs[Math.floor(Math.random()*rs.length)];S.owned={[k]:1};S.team=[k];S.first=k;}
 if(!loaded&&DEMO){const v=2e6;S.eco.game+=v;S.eco.T.bal-=v;S.eco.T.out+=v;} // the demo starts with enough pretend MAGIC FIRE for one x10 summon
 passCheck();hudLabels();sndLabel();
-buildTeam();spawnWave();loadSheets();loadBgs();
+buildTeam();
+{const h=S.hunt;spawnWave();if(loaded&&h&&h.w===S.wave){DRY.n=Math.max(0,h.n|0);DRY.b=h.b?1:0;S.hunt={w:h.w,n:DRY.n,b:DRY.b};}}
+loadSheets();loadBgs();
 toast(loaded?'💾 Progress loaded · STAGE '+worldOf(S.wave)+'-'+(((stageOf(S.wave)-1)%10)+1):'New game! Your free RARE hero: '+HEROES[S.team[0]].name);
 setInterval(()=>saveGame(),10000);
 ecoCheckDay();setInterval(ecoCheckDay,30000);
@@ -3632,7 +3640,7 @@ POOL ${fmtT(e.T.bal)}`;}
 <script src="look/sol-pay.js?v=c648ec0a"></script>
 <script src="look/pioneer.js?v=d603ca74"></script>
 <script src="look/packs.js?v=5857b4fa"></script>
-<script src="look/daily.js?v=6d4b1ed3"></script>
+<script src="look/daily.js?v=cecc7b65"></script>
 <script src="look/chat.js?v=ac14cec0"></script>
 <script src="look/buy.js?v=8cd74fc2"></script>
 <script src="look/hud.js?v=05449f5f"></script>
