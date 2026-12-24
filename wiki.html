@@ -275,7 +275,7 @@ html:not(.js) .book{display:block}html:not(.js) :is(.side,.find){display:none}ht
     <li><b>The Arena Shop</b> sells them for 200 Medals, 3 a week.</li>
     <li><b>Old items</b> you throw away leave one sometimes.</li>
   </ul>
-  <div class="ex"><b>Example</b>The boss of stage 1-10 drops a Shard 0.64% of the time. That is about <strong>1 in 157 bosses</strong>. One hero needs 15 Shards for all five ascends.</div>
+  <div class="ex"><b>Example</b>The boss of stage 1-10 drops a Shard 0.32% of the time. That is about <strong>1 in 314 bosses</strong>. One hero needs 15 Shards for all five ascends.</div>
   <details class="num"><summary>Exact numbers</summary><div><div class="tbl"><table id="shardT"></table></div><p style="margin-top:12px">SHRINE BLESSING from the shop, or Premium: 25% better chance. Offline Farm beats one boss every 15 minutes with the same chance. An item you throw away leaves 1 or 2 Shards 0.75% of the time. Players can trade Shards from the official launch on.</p></div></details>
 </article>
 
@@ -429,6 +429,7 @@ html:not(.js) .book{display:block}html:not(.js) :is(.side,.find){display:none}ht
   <h2>Endless Tower</h2>
   <p class="ans">Tap BATTLE and choose ENDLESS TOWER. You control one hero yourself and climb floor after floor. Every floor you clear pays MAGIC FIRE.</p>
   <ul>
+    <li>The tower is for players who have deposited <b>100,000 $MAGIC</b> in all, or bought a pass or pack with SOL. Several deposits add up.</li>
     <li>A climb costs <b>1 Shard</b>. You can climb <b>5 times a day</b>.</li>
     <li>Clear every monster on a floor to go up. Every <b>5th floor</b> has a boss, and every 5 floors the hall changes.</li>
     <li>The monsters grow with your hero: a stronger hero goes higher, but never walks through. Every floor up they get tougher.</li>
@@ -441,7 +442,6 @@ html:not(.js) .book{display:block}html:not(.js) :is(.side,.find){display:none}ht
     <li>The prize is withdrawable MAGIC FIRE, but you can withdraw it only after the next 00:00 UTC. You can spend it in the game right away.</li>
     <li>A climb pays at most <b>210,000</b> MAGIC FIRE a day in all.</li>
     <li>A boss floor can drop an item (0.3%).</li>
-    <li>Without a wallet you can still climb for practice. Nothing is taken and nothing is won.</li>
   </ul>
   <h3>Potions</h3>
   <p>Buy them in the SHOP under POTIONS, with MAGIC FIRE. In a climb, press <b>1</b>, <b>2</b> or <b>3</b>, or tap the potion on the board under your hero card.</p>
@@ -625,7 +625,7 @@ html:not(.js) .book{display:block}html:not(.js) :is(.side,.find){display:none}ht
   <p class="ans">The last changes to the game, newest first.</p>
   <div class="log">
     <h3><span class="d">24</span> December</h3>
-    <ul><li>New event: <b>THE RICE EMPEROR'S TRIAL</b>, from 24 December 00:00 UTC to 31 December 00:00 UTC. Tap BATTLE and face the Emperor with one hero. Every hero is equally strong in this fight. 3 free tries a day, then 10,000 MAGIC FIRE each. The fastest time wins: the champion gets the one RICE CROWN, places 2 to 20 get a badge and Medals.</li><li><a href="#offline">OFFLINE FARM</a> now moves. Your team fights on through the stages and worlds while the game is closed, and the report shows how far it got.</li></ul>
+    <ul><li><a href="#tower">ENDLESS TOWER</a>: now only for players who have deposited 100,000 $MAGIC in all, or bought a pass or pack with SOL.</li><li><a href="#shards">Shards</a> drop half as often from bosses, also with OFFLINE FARM. Shop prices and the chance from thrown away items stay the same.</li><li>New event: <b>THE RICE EMPEROR'S TRIAL</b>, from 24 December 00:00 UTC to 31 December 00:00 UTC. Tap BATTLE and face the Emperor with one hero. Every hero is equally strong in this fight. 3 free tries a day, then 10,000 MAGIC FIRE each. The fastest time wins: the champion gets the one RICE CROWN, places 2 to 20 get a badge and Medals.</li><li><a href="#offline">OFFLINE FARM</a> now moves. Your team fights on through the stages and worlds while the game is closed, and the report shows how far it got.</li></ul>
     <h3><span class="d">23</span> December</h3>
     <ul><li>New: <b>BUY $MAGIC</b> under CHAT and in the WALLET window opens the page of our token on pump.fun. The token address is on the <a href="https://pixeloria.xyz/#token">home page</a>: always check that it is the same. The price can fall, so spend only what you can afford to lose.</li></ul>
     <h3><span class="d">22</span> December</h3>
@@ -698,7 +698,7 @@ const AR={ren:[5500,849,108,0,'Cuts the whole front row',20],mika:[5300,1121,100
 const EN=[['ninja','SHADOW NINJA','dark',110,12,40,12,'1, 2, 3','Fast and common.'],['slime','SLIME','water',170,10,22,14,'1','Slow and squishy.'],['brute','ONI BRUTE','fire',230,18,24,20,'1, 3','Slow but tough.'],['ghost','YUREI','dark',95,14,34,16,'1, 2','A floating ghost.'],['skull','ONIBI SKULL','fire',75,21,48,18,'1, 3','Breaks easily, but hits hard.'],
  ['tengu','TENGU','wind',120,16,58,16,'2','The fastest of them all.'],['kappa','KAPPA','water',150,9,30,18,'2','Heals the others every 4 seconds. Beat it first.'],['frog','KAERU','water',160,13,30,15,'2','A big hopping frog.'],['guard','ONI GUARD','fire',260,20,22,24,'3','Its shield soaks up 70% of every hit until it breaks.'],['bomber','BAKUDAN','fire',90,12,50,20,'3','Explodes when it falls. Keep your distance.'],
  ['boss','MR. TORTOL','dark',2600,42,16,250,'1','The boss of World 1.',1],['tlord','TENGU LORD','wind',2800,46,18,320,'2','The boss of World 2. Calls two TENGU every 7 seconds.',1],['shogun','DEMON SHOGUN','dark',3200,52,17,420,'3','The boss of World 3. Has a shield, and gets angry below half health.',1]];
-const WORLDS=[['Sakura District','bg-1','MR. TORTOL',1,'0.3% to 0.64%'],['Bamboo Forest','bg-2','TENGU LORD',3,'0.68% to 1.01%'],['Oni Fortress','bg-3','DEMON SHOGUN',4,'1.05% to 1.39%']];
+const WORLDS=[['Sakura District','bg-1','MR. TORTOL',1,'0.15% to 0.32%'],['Bamboo Forest','bg-2','TENGU LORD',3,'0.34% to 0.51%'],['Oni Fortress','bg-3','DEMON SHOGUN',4,'0.53% to 0.69%']];
 
 /* ---------- the pages: front, topics, the list at the side ---------- */
 const T=[...document.querySelectorAll('.topic')],ICONS='start hud battle elements worlds heroes growth summon shards items arena medals farmtime packs shop magic market wallet invite ranks faq numbers new'.split(' ');
@@ -764,7 +764,7 @@ function pyCalc(){const a=Math.min(59,Math.max(0,+$('pyA').value||0)),n=clamp(+$
 $('pyA').oninput=$('pyN').oninput=pyCalc;pyCalc();
 
 /* ---------- Shards, drops, offline ---------- */
-const shardCh=s=>Math.min(.10,.02+.0025*(s-1))*.15,pct=v=>(v*100).toFixed(2)+'%',stg=s=>`${Math.ceil(s/10)}-${(s-1)%10+1}`,SOME=[1,5,10,11,20,21,30];
+const shardCh=s=>Math.min(.10,.02+.0025*(s-1))*.075,pct=v=>(v*100).toFixed(2)+'%',stg=s=>`${Math.ceil(s/10)}-${(s-1)%10+1}`,SOME=[1,5,10,11,20,21,30];
 $('shardT').innerHTML=head('Stage',['Chance per boss'],['With a blessing'],['Bosses for 1 Shard'])+SOME.map(s=>row(stg(s),[pct(shardCh(s))],[pct(shardCh(s)*1.25)],[Math.round(1/shardCh(s))])).join('');
 const waveMul=w=>.3*Math.pow(1.03,w-1)*(w>50?.5:1),f2=v=>v<10?v.toFixed(2):v<100?v.toFixed(1):fmt(v),perMin=w=>2*(20+7.5*w)*waveMul(w)*.2;
 $('dropT').innerHTML=head('Stage',['One ninja'],['A wave'],['The boss'],['Offline, per hour'])+SOME.map(s=>{const w=(s-1)*5+1;return row(stg(s),[f2(12*waveMul(w)*.2)],[f2((30+10*w)*waveMul(w)*.06)],[f2([250,320,420][Math.ceil(s/10)-1]*waveMul(w+4)*.2)],[f2(perMin(w)*60)]);}).join('');
@@ -775,9 +775,9 @@ $('ofS').oninput=$('ofH').oninput=ofCalc;ofCalc();
 
 /* ---------- all numbers ---------- */
 $('numT').innerHTML=[['Team','Up to 4 heroes. World 2 needs 3, World 3 needs 4'],['Stages','3 worlds x 10 stages x 5 waves. Wave 5 is the boss'],['Monsters grow','HP x1.085 and attack x1.06 every wave'],['Critical hit','15% chance, double damage'],['Elements','Strong +30%, weak -20%. Light and dark +30% both ways'],['Energy','+9.8 per attack, +3.5 when hit. Skill at 100'],['Losing','Back one world, to its stage 1'],
- ['Level','+8% each. Costs 500 x 1.059 for every level. Limit 20, and 20 more with each ascend'],['Star','1, 2, 3, 4, 5 copies. +20% each'],['Ascend','1, 2, 3, 4, 5 Shards. +10% each'],['Summon','200,000, or 2,000,000 for ten. RARE 62%, EPIC 27%, LEGEND 9%, MYTHIC 2%'],['Sure summons','LEGEND or better within 20. MYTHIC chance climbs from 46 and is sure at 60'],['Shard','100,000 in the shop. Bosses 0.3% to 1.39%'],
+ ['Level','+8% each. Costs 500 x 1.059 for every level. Limit 20, and 20 more with each ascend'],['Star','1, 2, 3, 4, 5 copies. +20% each'],['Ascend','1, 2, 3, 4, 5 Shards. +10% each'],['Summon','200,000, or 2,000,000 for ten. RARE 62%, EPIC 27%, LEGEND 9%, MYTHIC 2%'],['Sure summons','LEGEND or better within 20. MYTHIC chance climbs from 46 and is sure at 60'],['Shard','100,000 in the shop. Bosses 0.15% to 0.69%'],
  ['Boosts, 24 hours','x2 SPEED 300,000. AUTO SKILL 100,000. SHRINE BLESSING 150,000'],['Offline Farm','100,000 for 1 day, 250,000 for 3 days. A boss every 15 minutes'],['Premium','0.25 SOL, 7 days. All boosts, 10% more MAGIC FIRE and 7 days of Offline Farm'],['Drops','Reward x 0.2 x drop growth. +3% every wave, half in World 2 and 3, 80% per kill at double speed'],['Keep in game','+10%'],
- ['Endless Tower','1 Shard a climb, 5 a day. 700 MAGIC FIRE x the floor, boss floors x2, 210,000 a day at most, withdrawable after 00:00 UTC. Items 0.3% a boss floor'],['Arena','Win 10 Medals, EASY 5, loss 3, first win of the day +20. 20 paid matches a day'],['Farm time','24 hours at most. Arena win +2, loss +1'],['Arena Chest','25,000 MAGIC FIRE or 100 Medals. RARE 71.4%, EPIC 27%, LEGEND 0.8%, MYTHIC 0.5%, CROWN 0.3%'],['Items','6 for each hero, 300 in the bag. MAGIC FIRE and SHARD LUCK 15% at most for the team'],['Market','10% fee. 20 items for sale at once. Buying after 1 hour of play'],['Invite','2% of what your friends spend'],
+ ['Endless Tower','Needs 100,000 $MAGIC deposited in all, or a pass or pack. 1 Shard a climb, 5 a day. 700 MAGIC FIRE x the floor, boss floors x2, 210,000 a day at most, withdrawable after 00:00 UTC. Items 0.3% a boss floor'],['Arena','Win 10 Medals, EASY 5, loss 3, first win of the day +20. 20 paid matches a day'],['Farm time','24 hours at most. Arena win +2, loss +1'],['Arena Chest','25,000 MAGIC FIRE or 100 Medals. RARE 71.4%, EPIC 27%, LEGEND 0.8%, MYTHIC 0.5%, CROWN 0.3%'],['Items','6 for each hero, 300 in the bag. MAGIC FIRE and SHARD LUCK 15% at most for the team'],['Market','10% fee. 20 items for sale at once. Buying after 1 hour of play'],['Invite','2% of what your friends spend'],
  ['Hero Packs','BUDGET 0.25 SOL (100). STARTER 0.5 SOL (50). WARRIOR 1 SOL (30). PIONEER 1.5 SOL (20, one per wallet)'],['Token','1,000,000,000 in all. Reward Pool 300,000,000, up to 30,000,000 a day for all players']].map(([a,b])=>row(`<b style="color:var(--gold)">${a}</b>`,b)).join('');
 /* after the beta closes the first page says so */
 if(Date.now()>=Date.UTC(2026,11,21))$('betaNote').innerHTML='<b>PIXELORIA is out!</b> The official launch was on 21 December 2026, 00:00 UTC.';

@@ -948,7 +948,7 @@ bg=makeBg(0);
 // Three upgrades: tokens LEVEL a hero (1-100, capped at 20 + 20 per ASCEND), duplicates STAR it UP (0-5), Shards ASCEND it (0-5, +10% stats each). Shards are rare: only bosses
 // drop them (a small chance), or players buy them for SORA (a big sink that goes back to the treasury).
 const SHARD_CFG={asc:[1,2,3,4,5], // shards for ASCEND 1, 2, 3, 4, 5 (15 in all)
-  bossChance:.02,bossGrow:.0025,bossMax:.10,dropMul:.15, // dropMul: every shard chance is cut by 85% (x0.15; it was x0.3 until 2026-12-17), so 0.3% on 1-1 up to 1.39% on 3-10. Also in hour_rate() of supabase/anticheat.sql. Before that: a boss drops 1 shard: 2% on stage 1-1, +0.25% per stage (stronger bosses), up to 10% (Blessing: x1.25)
+  bossChance:.02,bossGrow:.0025,bossMax:.10,dropMul:.075, // dropMul: every shard chance is cut by 92.5% (x0.075; it was x0.15 until 2026-12-24, x0.3 until 2026-12-17), so 0.15% on 1-1 up to 0.69% on 3-10. Also in hour_rate() of supabase/anticheat.sql. Before that: a boss drops 1 shard: 2% on stage 1-1, +0.25% per stage (stronger bosses), up to 10% (Blessing: x1.25)
   price:100000};                  // buy 1 shard for this much SORA, at scale 1
 
 /* =================== MAGIC FIRE TOKEN ECONOMY — config (demo: no real blockchain) =================== */
@@ -1915,7 +1915,7 @@ $('rankB').onclick=openRanks;
    moment (never in an Arena match, a summon, a chest opening, a Pioneer payment, a cloud save or the Endless Tower; a window or the Arena
    screen holds it back for 3 minutes at most), counts down 10 seconds, saves to the cloud and loads the new game.
    On localhost nothing happens unless ?updTest=1, which pretends a new version is out after 5 seconds. */
-const GAME_VER='13e98b7dbec3';
+const GAME_VER='fda48a2f7223';
 const RELOAD_ALL=1;   // raise this and publish to send every open game the newest page, even with nothing else changed
 const UPD={next:null,since:0,left:0,el:null,tries:+(sessionStorage.getItem('pixeloria.updTries')||0)};
 function updHard(){return !!(window.Tower?.on||(window.ArenaDraft?.A?.on&&ArenaDraft.A.M)||(typeof SUMC!=='undefined'&&SUMC.on)||$('itGot')||window.Pioneer?.coming||window.Packs?.coming||CLOUD.busy);}
@@ -2311,7 +2311,7 @@ const SHOP=[
    art:'banner1',bg:'radial-gradient(circle at 50% 30%,#ff5a5a 0 22%,#7a0f2a 23%,#2a0718 70%)',price:()=>summonPrice(0),buy:()=>shopSummon(1)},
   {cat:'SUMMON',name:'CRIMSON MOON · x10',desc:'Ten summons at once. A LEGENDARY or better is GUARANTEED within every 20 summons. Dupes power up STAR UP.',
    art:'banner10',bg:'radial-gradient(circle at 50% 30%,#ffd84a 0 20%,#a03a1a 21%,#2a0718 72%)',badge:'BEST',price:()=>summonPrice(1),buy:()=>shopSummon(10)},
-  {cat:'SHARDS',name:'1 SHARD',desc:'ASCEND any hero (+10% stats). Bosses drop one: 0.3% on stage 1-1, more on stronger bosses, up to 1.39% on 3-10.',
+  {cat:'SHARDS',name:'1 SHARD',desc:'ASCEND any hero (+10% stats). Bosses drop one: 0.15% on stage 1-1, more on stronger bosses, up to 0.69% on 3-10.',
    art:'shard',n:1,bg:'radial-gradient(circle,#8a00ce55,#1a0830 70%)',price:()=>shardPrice(),buy:()=>buyShard(1)},
   {cat:'SHARDS',name:'5 SHARDS',desc:'A stack of 5 Shards: enough for the first two ASCENDS, plus 2 extra.',
    art:'shard',n:5,bg:'radial-gradient(circle,#b04af955,#1a0830 70%)',price:()=>shardPrice()*5,buy:()=>buyShard(5)},
@@ -3626,7 +3626,7 @@ POOL ${fmtT(e.T.bal)}`;}
 <script src="look/goods.js?v=e95acf18"></script>
 <script src="look/items.js?v=7f673767"></script>
 <script src="look/market-stats.js?v=03d764bd"></script>
-<script src="look/tower.js?v=137584a8"></script>
+<script src="look/tower.js?v=5e13f65f"></script>
 <script src="look/rice-event.js?v=ea4ca996"></script>
 <script src="look/potions.js?v=66f8ed06"></script>
 <script src="look/sol-pay.js?v=c648ec0a"></script>
