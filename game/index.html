@@ -981,7 +981,7 @@ const ECO_CFG={
   clearMul:.3,
   speedEarn:.8, // while battles run at x2 (x2 SPEED pass or PREMIUM), each kill and clear pays 80%: x2 speed = 1.6x tokens per hour, not 2x // the WAVE CLEAR / STAGE CLEAR bonus is cut by 70%
   speedPrice:300000,autoPrice:100000, // day boosts (2026-12-19, were 500,000 / 200,000 / 200,000): x2 SPEED 300,000 pays for itself for a player who makes 500,000+ a day at 1x (it adds 60% tokens), AUTO SKILL 100,000 is only comfort, SHRINE BLESSING 150,000 (all of them come with the PREMIUM PASS)
-  farm:{d1:100000,d3:250000,mul:2,bossMin:15}, // OFFLINE FARM: 1 day / 3 days (2026-12-19, were 200,000 / 500,000; the server counts a farm day as 80,000 in private.worth, never more than the cheapest day). The ONLY way to earn while away: time it covers pays at the x2 idle rate with no cap, and a boss is beaten every 15 min (it can drop a Shard). Without it, nothing is earned offline
+  farm:{d1:100000,d3:250000,pay:.7,bossMin:15}, // OFFLINE FARM: 1 day / 3 days (2026-12-19, were 200,000 / 500,000; the server counts a farm day as 80,000 in private.worth, never more than the cheapest day). The ONLY way to earn while away: the fights of that time pay 70% (pay) of what they pay in the open game, for enemies beaten and waves cleared (since 2026-12-24; before, every minute paid, also in front of a boss nobody could beat), and there is a Shard chance every 15 min. Without it, nothing is earned offline
   prem:{sol:.5,days:7,tok:.10}, // PREMIUM PASS: 0.5 SOL (web3 demo, nothing is charged) for 7 days of x2 SPEED + AUTO SKILL + SHRINE BLESSING and +10% token earnings // day passes: x2 battle speed / auto skills, 24 h each (without them: 1x, tap cards to cast)
 };
 function ecoDefault(){const st=ECO_CFG.starter;return{day:0,dayKey:new Date().toDateString(),today:0,backT:0,free:0,play:0,locked:0,game:st,wallet:0,
@@ -1915,7 +1915,7 @@ $('rankB').onclick=openRanks;
    moment (never in an Arena match, a summon, a chest opening, a Pioneer payment, a cloud save or the Endless Tower; a window or the Arena
    screen holds it back for 3 minutes at most), counts down 10 seconds, saves to the cloud and loads the new game.
    On localhost nothing happens unless ?updTest=1, which pretends a new version is out after 5 seconds. */
-const GAME_VER='1418363091d4';
+const GAME_VER='3705011a517a';
 const RELOAD_ALL=1;   // raise this and publish to send every open game the newest page, even with nothing else changed
 const UPD={next:null,since:0,left:0,el:null,tries:+(sessionStorage.getItem('pixeloria.updTries')||0)};
 function updHard(){return !!(window.Tower?.on||(window.ArenaDraft?.A?.on&&ArenaDraft.A.M)||(typeof SUMC!=='undefined'&&SUMC.on)||$('itGot')||window.Pioneer?.coming||window.Packs?.coming||CLOUD.busy);}
@@ -2324,9 +2324,9 @@ const SHOP=[
    art:'b-speed',bg:'radial-gradient(circle,#4cc8e866,#08182a 70%)',price:()=>ECO_CFG.speedPrice,buy:()=>buyPass('speed'),off:()=>premOn(),offLabel:'👑 IN PREMIUM',status:()=>passLeft('speed')},
   {cat:'BOOSTS',name:'AUTO SKILL · 1 DAY',desc:'Heroes cast their skills by themselves for 24 hours. Without it, tap a hero card to cast. Buying again adds another 24h.',
    art:'b-auto',bg:'radial-gradient(circle,#3fbf5a66,#0a2212 70%)',price:()=>ECO_CFG.autoPrice,buy:()=>buyPass('auto'),off:()=>premOn(),offLabel:'👑 IN PREMIUM',status:()=>passLeft('auto')},
-  {cat:'BOOSTS',name:'OFFLINE FARM · 1 DAY',desc:'Without it your heroes earn nothing while the game is closed. With it they keep fighting through the stages: ⚡ MAGIC FIRE the whole time, and bosses can drop 🔷 Shards.',
+  {cat:'BOOSTS',name:'OFFLINE FARM · 1 DAY',desc:'Without it your heroes earn nothing while the game is closed. With it they keep fighting through the stages for 70% of the ⚡ MAGIC FIRE they win while you play, and bosses can drop 🔷 Shards.',
    art:'b-farm',bg:'radial-gradient(circle,#5aa8ff66,#0a1236 70%)',price:()=>ECO_CFG.farm.d1,buy:()=>buyFarm(1),status:()=>farmLeft()},
-  {cat:'BOOSTS',name:'OFFLINE FARM · 3 DAYS',desc:'Three days of earning while the game is closed: ⚡ MAGIC FIRE the whole time, bosses drop 🔷 Shards. Adds to the time you have.',
+  {cat:'BOOSTS',name:'OFFLINE FARM · 3 DAYS',desc:'Three days of fighting while the game is closed, for 70% of the ⚡ MAGIC FIRE they win while you play. Bosses can drop 🔷 Shards. Adds to the time you have.',
    art:'b-farm',bg:'radial-gradient(circle at 50% 40%,#c4f6ff55,#2a5ad855 35%,#0a1236 72%)',badge:'SAVE 17%',price:()=>ECO_CFG.farm.d3,buy:()=>buyFarm(3),status:()=>farmLeft()},
 ];
 /* =================== MARKETPLACE (art: tools/market-art.mjs) =================== */
@@ -2734,8 +2734,8 @@ function openStages(){const l=$('stl');l.innerHTML='';const cur=stageOf(S.wave),
     l.appendChild(box);});
   $('mStage').classList.add('show');}
 
-// offline rewards come ONLY from OFFLINE FARM (BOOSTS): the time it covers pays at the x2 idle rate with no cap, and beats a boss
-// every 15 minutes, each of which can drop a Shard like a real boss fight. Time away without it earns nothing.
+// offline rewards come ONLY from OFFLINE FARM (BOOSTS): the fights of the time it covers pay ECO_CFG.farm.pay (70%) of
+// what they pay in the open game: enemies beaten and waves cleared, never the minutes. Every 15 minutes there is one chance for a Shard. Time away without it earns nothing.
 // The team does not stand still while it farms: the hours are really fought through, fight by fight (offFight), with the same team, items and
 // rules as in the open game. It climbs, falls back a world when it loses, goes round after stage 3-10, and the player finds it where it got to.
 const farmOn=()=>Date.now()<(S.eco.farmUntil||0);
@@ -2745,16 +2745,18 @@ function buyFarm(days){const C=ECO_CFG.farm,price=days===3?C.d3:C.d1;if(!ecoSpen
   sfx('star');toast('⏳ OFFLINE FARM ON · '+leftStr(S.eco.farmUntil-Date.now())+' left');saveGame();return true;}
 const awayStr=s=>{const m=Math.floor(s/60),h=Math.floor(m/60),d=Math.floor(h/24);return d?d+'d '+String(h%24).padStart(2,'0')+'h':h?h+'h '+String(m%60).padStart(2,'0')+'m':m+'m';};
 // one fight of the team against wave n without drawing it: update() (with the line-up of look/look.mjs), cast() and hitEnemy() above in numbers only. Change them together.
-// auto: skills are cast. Gives back the seconds until the next wave (at 1x speed) and how it ended: 1 won, 0 lost, -1 nobody wins
-function offFight(n,auto){
-  const dt=.05,wi=worldOf(n)-1,W=WORLDS[wi],R=Math.random,E=[],late=[],team=[...S.team].sort((a,b)=>(HEROES[b].melee|0)-(HEROES[a].melee|0));
+// auto: skills are cast. Gives back the seconds until the next wave (at 1x speed), how it ended (1 won, 0 lost, -1 nobody wins), the reward of the
+// enemies beaten (g) and the part of it that came from called-in ones (m).
+// max: strong teams need 5 to 7 minutes for the boss of 3-9, so a fight must not be cut short (it was at 300 s: those teams stayed there and were paid for it)
+function offFight(n,auto,max=3600){
+  const dt=.05,wi=worldOf(n)-1,W=WORLDS[wi],R=Math.random,E=[],late=[],P={g:0,m:0},team=[...S.team].sort((a,b)=>(HEROES[b].melee|0)-(HEROES[a].melee|0));
   const H=team.map((k,i)=>{const d=HEROES[k],g=s=>gearOf(k,s),m=Math.pow(1.08,(S.owned[k]||1)-1)*(1+.2*(S.stars[k]||0))*(1+.1*(S.eco.asc[k]||0)),hp=Math.round(d.hp*m*(1+g('hp')));
     return{d,max:hp,hp,atk:d.atk*m*(1+g('atk')),rate:d.rate/(1+g('speed')),mana:1+g('mana'),sk:1+g('skill'),heal:1+g('heal'),x:HOME[i][0],y:HOME[i][1],hx:HOME[i][0],hy:HOME[i][1],bk:LOOK.back({hx:HOME[i][0]}),cd:R()*.5,en:R()*100};});
-  const add=(k,x,y)=>{const d=ENEMY[k],hp=d.hp*Math.pow(1.085,n-1);E.push({d,x,y,hp,max:hp,atk:d.atk*Math.pow(1.06,n-1),spd:d.spd*(.9+R()*.2),cd:.6+R()*.6,stun:0,mv:true,sc:fxBody(d)?d.h/50:(d.scale||1)*HS,sh:d.shield?hp*d.shield:0,ab:d.heal?d.heal.every*.6:d.summon?d.summon.every*.5:0});};
+  const add=(k,x,y,m=1)=>{const d=ENEMY[k],hp=d.hp*Math.pow(1.085,n-1);E.push({d,m,x,y,hp,max:hp,atk:d.atk*Math.pow(1.06,n-1),spd:d.spd*(.9+R()*.2),cd:.6+R()*.6,stun:0,mv:true,sc:fxBody(d)?d.h/50:(d.scale||1)*HS,sh:d.shield?hp*d.shield:0,ab:d.heal?d.heal.every*.6:d.summon?d.summon.every*.5:0});};
   const pool=wi===0?W.pool.slice(0,1+n):W.pool,list=n%5===0?[W.boss,pool[0],pool[Math.min(pool.length-1,3)]]:Array.from({length:Math.min(9,2+Math.ceil(n*.8))},(_,i)=>pool[i?Math.floor(R()*pool.length):0]);
-  list.forEach((k,i)=>add(k,500+VIEW.E+i*30,190+(i%3)*11));
+  list.forEach((k,i)=>add(k,500+VIEW.E+i*30,190+(i%3)*11,0));
   const hurt=(h,a,e)=>{if(h.hp<=0)return;h.hp-=Math.round(a*elemMul(e.d.elem,h.d.elem)*(.9+R()*.2));h.en=Math.min(100,h.en+MANA.hurt*h.mana);};
-  const hit=(e,a,h)=>{if(e.hp<=0)return;if(R()<.15)a*=2;a=Math.round(a*elemMul(h.d.elem,e.d.elem));if(e.sh>0){const s=Math.min(e.sh,a*.7);e.sh-=s;a=Math.round(a-s);}e.hp-=a;
+  const hit=(e,a,h)=>{if(e.hp<=0)return;if(R()<.15)a*=2;a=Math.round(a*elemMul(h.d.elem,e.d.elem));if(e.sh>0){const s=Math.min(e.sh,a*.7);e.sh-=s;a=Math.round(a-s);}e.hp-=a;if(e.hp<=0){const v=e.d.gold*waveMul(n);P.g+=v;if(e.m)P.m+=v;}
     if(e.hp<=0&&e.d.explode)for(const o of H)if(o.hp>0&&Math.hypot(o.x-e.x,(o.y-e.y)*2)<e.d.explode.r)hurt(o,e.atk*e.d.explode.m,e);};
   const mend=(o,a,by)=>{if(o.hp>0)o.hp=Math.min(o.max,o.hp+Math.round(a*(o.heal+(by===o?0:by.heal-1))));};
   const skill=h=>{h.en=0;const f=h.d.skill.fx,dmg=h.atk*h.d.skill.m*h.sk,al=E.filter(e=>e.hp>0).sort((a,b)=>a.x-b.x),all=L=>L.forEach(e=>hit(e,dmg,h)),stun=s=>al.forEach(e=>{if(e.hp>0)e.stun=Math.max(e.stun,s);});
@@ -2768,7 +2770,7 @@ function offFight(n,auto){
     else if(f==='slash')all(al.filter(e=>e.x>h.x-10&&e.x<h.x+280));
     else if(f==='wave'){all(al.filter(e=>Math.abs(e.x-h.x)<230));stun(1.6);}
     else{all(al);if(f==='ice')al.forEach(e=>e.stun=2.5);}};
-  for(let t=0;t<300;t+=dt){
+  for(let t=0;t<max;t+=dt){
     for(let i=0;i<late.length;i++)if((late[i].t-=dt)<=0)late.splice(i--,1)[0].f();
     const alive=E.filter(e=>e.hp>0),up=H.filter(h=>h.hp>0);
     for(const h of up){let q=null;for(const e of alive)if(e.x<472&&(!q||Math.abs(e.x-h.x)<Math.abs(q.x-h.x)))q=e;
@@ -2786,19 +2788,20 @@ function offFight(n,auto){
       if(d.summon&&(e.ab-=dt)<=0){e.ab=d.summon.every;if(E.filter(o=>o.hp>0).length<10)for(let i=0;i<d.summon.n;i++)add(d.summon.k,Math.min(470,e.x+24+i*16),e.y-12+i*20);}
       let q=null;for(const h of up)if(!q||Math.abs(h.x-e.x)<Math.abs(q.x-e.x))q=h;if(!q)continue;
       if(e.x-q.x>22*e.sc+4){e.x-=e.spd*dt;e.y+=(q.y-e.y)*dt*.8;e.mv=true;}else if((e.cd-=dt)<=0){e.cd=1.15;hurt(q,e.atk,e);}}
-    if(!E.some(e=>e.hp>0))return{t:t+1.8,r:1};
-    if(!H.some(h=>h.hp>0))return{t:t+2.4,r:0};}
-  return{t:300,r:-1};}
-// fs seconds of farming that began at from (ms): the way through the stages and what it paid. Every wave is fought up to 6 times, later visits take one of those
+    if(!E.some(e=>e.hp>0))return{t:t+1.8,r:1,...P};
+    if(!H.some(h=>h.hp>0))return{t:t+2.4,r:0,...P};}
+  return{t:max,r:-1,...P};}
+// fs seconds of farming that began at from (ms): the way through the stages and what it paid. Every wave is fought up to 6 times, later visits take one of those.
+// same: the last fight had no winner, so it goes on and its first enemies are not paid again
 function offRun(fs,from=Date.now()){
   const C=ECO_CFG.farm,now=Date.now(),seen={},had=(k,at,on)=>at<untilOf(k)&&(on||!passOn(k)); // a pass that ran out meanwhile still counts for its own hours
-  let t=0,w=S.wave,g=0,boss=0,best=S.best,stages=0,falls=0;const odds=[];
+  let t=0,w=S.wave,g=0,boss=0,best=S.best,stages=0,falls=0,same=false;const odds=[];
   while(t<fs){const at=from+t*1000,auto=had('auto',at,S.auto),fast=had('speed',at,S.speed>=2)?2:1,L=seen[w+(auto?'a':'')]||(seen[w+(auto?'a':'')]=[]);
     let f;if(L.length<6)L.push(f=offFight(w,auto));else f=L[Math.floor(Math.random()*6)];
-    const d=Math.min(f.t/fast,fs-t);t+=d;g+=d*C.mul/60*(20+w*7.5)*waveMul(w);
+    const T=f.t/fast,d=Math.min(T,fs-t),k=C.pay*(fast>1?ECO_CFG.speedEarn:1);t+=d;g+=k*(same?f.m:f.g)*d/T;same=f.r<0;
     for(;boss<Math.floor(t/60/C.bossMin);boss++)odds.push(shardChance(w));
     if(t>=fs)break;
-    if(f.r>0){if(w%5===0)stages++;w++;if(stageOf(w)>STAGES)w=LOOP_WAVE;w=gateWave(w);best=Math.max(best,w);}
+    if(f.r>0){g+=k*(30+w*10)*waveMul(w)*ECO_CFG.clearMul;if(w%5===0)stages++;w++;if(stageOf(w)>STAGES)w=LOOP_WAVE;w=gateWave(w);best=Math.max(best,w);}
     else if(f.r===0){falls++;w=(Math.max(1,worldOf(w)-1)-1)*50+1;}}
   g=Math.round(g);return{g,odds,wave:w,best,stages,falls,est:Math.max(0,Math.min(g*ECO_CFG.drop*ecoScale()*(1+streakBonus()+premTok()+teamGear('token')),S.eco.T.bal))};}
 function idleRewards(quiet){if(!lastAt)return;const now=Date.now(),away=(now-lastAt)/1000;if(away<60)return;
