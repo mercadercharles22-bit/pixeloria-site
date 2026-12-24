@@ -53,7 +53,7 @@ td.det{white-space:normal;text-align:left;background:var(--panel);padding:14px 1
 .split{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}.split table{min-width:0}.split :is(th,td){text-align:left!important;cursor:default}
 @media (max-width:600px){.charts{grid-template-columns:1fr}header,main{padding-left:14px;padding-right:14px}#state{margin-left:0}}
 /* one thing at a time: the tabs, and the three new pages (ACTIVITY, SPENDING, EVENT) */
-#tabs{position:sticky;top:0;z-index:5;display:flex;gap:6px;overflow-x:auto;margin:-20px -24px 22px;padding:12px 24px;background:#1a1236;border-bottom:2px solid var(--line)}
+#tabs{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:6px;margin:-20px -24px 22px;padding:12px 24px;background:#1a1236;border-bottom:2px solid var(--line)}
 #tabs button{flex:none;font-size:15px;min-height:44px}[data-tab][hidden]{display:none}
 .lead{margin:-4px 0 14px;color:var(--mute);max-width:75ch}
 #feed{border:2px solid var(--line);background:var(--panel)}
@@ -63,9 +63,9 @@ td.det{white-space:normal;text-align:left;background:var(--panel);padding:14px 1
 .ev .amt{text-align:right;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}.ev .amt div{line-height:1.45}.ev .out{color:#ff9db0}.ev .in{color:var(--ok)}.ev time{text-align:right;color:var(--mute);font-size:13px}
 .day{padding:8px 16px;background:#160f2e;color:var(--mute);font-weight:600;border-top:1px solid var(--line)}
 .way{display:grid;grid-template-columns:210px minmax(0,1fr) 130px;gap:8px 14px;align-items:center;margin-bottom:26px;max-width:900px;font-size:15px}.way i{display:block;height:22px;min-width:2px;background:#338ced;border-radius:0 4px 4px 0}.way b{text-align:right;font-variant-numeric:tabular-nums}
-:is(#spn,#rce) table{min-width:760px}:is(#spn,#rce) :is(th,td){cursor:default}:is(#spn,#rce) th:hover{color:var(--mute)}:is(#spn,#rce) td:last-child,:is(#spn,#rce) th:last-child{text-align:right}:is(#spn,#rce) h3{margin:26px 0 10px;font-size:16px}
+:is(#spn,#rce,#wal) table{min-width:760px}#wal h3{margin:26px 0 10px;font-size:16px}#walW td{cursor:pointer}#wal #walQ table{min-width:480px}:is(#spn,#rce) :is(th,td){cursor:default}:is(#spn,#rce) th:hover{color:var(--mute)}:is(#spn,#rce,#wal) td:last-child,:is(#spn,#rce,#wal) th:last-child{text-align:right}:is(#spn,#rce) h3{margin:26px 0 10px;font-size:16px}
 #spnW tr.r{cursor:pointer}#spnW tr.r td{cursor:pointer}
-@media (max-width:600px){#tabs{margin:-20px -14px 18px;padding:10px 14px}.ev{grid-template-columns:28px minmax(0,1fr) auto;padding:10px 12px}.ev time{grid-column:2/4;text-align:left}.way{grid-template-columns:96px minmax(0,1fr) 84px}}
+@media (max-width:600px){#tabs{margin:-20px -14px 18px;padding:10px 14px;flex-wrap:nowrap;overflow-x:auto}.ev{grid-template-columns:28px minmax(0,1fr) auto;padding:10px 12px}.ev time{grid-column:2/4;text-align:left}.way{grid-template-columns:96px minmax(0,1fr) 84px}}
 </style>
 </head>
 <body>
@@ -85,6 +85,13 @@ td.det{white-space:normal;text-align:left;background:var(--panel);padding:14px 1
       <h3>What players buy</h3><div class="tw"><table><thead><tr><th>What</th><th>Times</th><th>Players</th><th>Shards</th><th>Medals</th><th>MAGIC FIRE</th></tr></thead><tbody id="spnK"></tbody></table></div>
       <h3>Who spends the most</h3><p class="lead">Tap a player to see everything they did.</p><div class="tw"><table><thead><tr><th>Player</th><th>Heroes</th><th>Shop</th><th>Market</th><th>Endless Tower</th><th>Emperor event</th><th id="spnOH">Older level ups, boosts</th><th>Tower Shards</th><th>All MAGIC FIRE</th></tr></thead><tbody id="spnW"></tbody></table></div>
       <div class="bar" style="margin-top:12px"><button id="spnM" hidden>Show all</button><button id="spnC">Download CSV</button></div></section>
+    <section id="wal"><h2>Deposits and withdrawals</h2><p class="lead">$MAGIC that players put into the game from their wallet, and $MAGIC sent back out to them. Developer wallets are left out.</p>
+      <div class="bar" id="walP" role="group" aria-label="Which days"></div><div class="nums" id="walN"></div>
+      <div id="walQ" hidden><h3>Waiting to be sent</h3><p class="lead">Withdrawals that players asked for and that have not gone out yet. "LATE" should have been sent already.</p>
+        <div class="tw"><table><thead><tr><th>Player</th><th>Asked</th><th>Status</th><th>$MAGIC</th></tr></thead><tbody id="walW"></tbody></table></div></div>
+      <h3>Players</h3><p class="lead">"Difference" is what a player put in, minus what was sent out to them. Below zero: they took out more than they put in. Tap a player to see each deposit and withdrawal.</p>
+      <div class="tw"><table><thead><tr id="walH"></tr></thead><tbody id="walR"></tbody></table></div>
+      <div class="bar" style="margin-top:12px"><button id="walM" hidden>Show all</button><button id="walC">Download CSV</button></div></section>
     <section id="rce"><h2>The Rice Emperor's Trial</h2><p class="lead" id="rceS">Loading...</p>
       <h3>Today, since 00:00 UTC</h3><div class="nums" id="rceD"></div><h3>Since it opened</h3><div class="nums" id="rceA"></div>
       <h3>Ranking and spending</h3><p class="lead">"Not counted" are tries the server did not believe. Look at them before you give the prizes. Tap a player to see their tries.</p>
@@ -461,6 +468,21 @@ function spDraw(){$('spnP').replaceChildren(...PER.map(([k,n])=>{const b=el('but
   $('spnW').replaceChildren(...(P.length?P.slice(0,spAll?P.length:15).map((p,i)=>{const r=el('tr',undefined,'r'),c=v=>el('td',v?fmt(v):'-',v?'':'none');r.tabIndex=0;r.append(el('td','#'+(i+1)+' '+p.name),c(p.hero),c(p.shop),c(p.market),c(p.tower),c(p.event));if(SP.older>0)r.append(c(p.older));const all=el('td');all.append(el('b',fmt(p.total)));r.append(c(p.shards),all);r.onclick=()=>onlyPlayer(p.name);r.onkeydown=e=>{if(e.key==='Enter')r.onclick();};return r;}):[oneRow('Nobody has spent anything yet.',9)]));}
 $('spnM').onclick=()=>{spAll=!spAll;spDraw();};
 $('spnC').onclick=()=>{if(SP)save([['player','heroes','shop','market','endless_tower','emperor_event','not_split','tower_shards','tower_climbs','tower_prizes','emperor_tries','all_magic_fire'],...SP.players.map(p=>[p.name,p.hero,p.shop,p.market,p.tower,p.event,p.older,p.shards,p.climbs,p.won,p.tries,p.total].map(v=>typeof v==='number'?Math.round(v):v))],'pixeloria-spending-'+spPer+'.csv');};
+// DEPOSITS AND WITHDRAWALS
+let WA=null,waPer='all',waAll=false,waN=0,waSort='put';
+const WCOL=[['name','Player',p=>p.name.toLowerCase()],['put','Put in',p=>p.put],['puts','Deposits',p=>p.puts],['sent','Sent out',p=>p.sent],['sents','Withdrawals',p=>p.sents],['last','Last time',p=>Date.parse(p.last)],['diff','Difference',p=>p.put-p.sent]];
+async function wallets(){const me=++waN;try{const d=await rpc('wallet_admin',{p_period:waPer});if(me!==waN)return;WA=d;waDraw();}catch(e){if(me===waN)$('walR').replaceChildren(oneRow('Could not load the deposits: '+(e.message||e),7));}}
+function waView(){const g=WCOL.find(c=>c[0]===waSort)[2],up=waSort==='name';return WA.players.slice().sort((a,b)=>{const x=g(a),y=g(b);return (x<y?-1:x>y?1:0)*(up?1:-1);});}
+function waDraw(){$('walP').replaceChildren(...PER.map(([k,n])=>{const b=el('button',n,k===waPer?'on':'');b.setAttribute('aria-pressed',k===waPer);b.onclick=()=>{waPer=k;waAll=false;WA=null;waDraw();wallets();};return b;}));
+  $('walH').replaceChildren(...WCOL.map(([k,n])=>{const h=el('th',n+(k===waSort?(k==='name'?' ▲':' ▼'):''),k===waSort?'on':'');h.onclick=()=>{waSort=k;if(WA)waDraw();};return h;}));
+  if(!WA){$('walR').replaceChildren(oneRow('Loading...',7));return;}
+  const A=WA.all,Q=WA.waiting,P=waView();tiles('walN',[['$MAGIC put in',fmt(A.put)],['Deposits',nf(A.puts)],['Players who put in',nf(A.putters)],['$MAGIC sent out',fmt(A.sent)],['Withdrawals',nf(A.sents)],['Players who took out',nf(A.senders)],['Waiting to be sent',nf(Q.length)]]);
+  $('walQ').hidden=!Q.length;$('walW').replaceChildren(...Q.map(q=>{const r=el('tr',undefined,'r'),s=el('td',{queued:'in line',sending:'being sent',held:'on hold'}[q.state]||q.state);if(q.late)s.append(el('b',' · LATE','flag'));r.append(el('td',q.name),el('td',twAgo(q.at)),s,el('td',nf(Math.floor(q.amount))));r.onclick=()=>walPlayer(q.name);return r;}));
+  $('walM').hidden=P.length<=20;$('walM').textContent=waAll?'Show top 20':'Show all '+P.length;
+  $('walR').replaceChildren(...(P.length?P.slice(0,waAll?P.length:20).map(p=>{const r=el('tr',undefined,'r'),d=Math.round(p.put-p.sent),c=v=>el('td',v?nf(Math.floor(v)):'-',v?'':'none');r.tabIndex=0;r.append(el('td',p.name),c(p.put),c(p.puts),c(p.sent),c(p.sents),el('td',twAgo(p.last)),el('td',(d>0?'+':d<0?'−':'')+nf(Math.abs(d)),d<0?'flag':'fine'));r.onclick=()=>walPlayer(p.name);r.onkeydown=e=>{if(e.key==='Enter')r.onclick();};return r;}):[oneRow('No deposits or withdrawals in these days.',7)]));}
+function walPlayer(n){actWho=n;actCat='wallet';$('actQ').value=n;actRows=[];showTab('act');}
+$('walM').onclick=()=>{waAll=!waAll;waDraw();};
+$('walC').onclick=()=>{if(WA)save([['player','put_in','deposits','sent_out','withdrawals','difference','last'],...waView().map(p=>[p.name,Math.floor(p.put),p.puts,Math.floor(p.sent),p.sents,Math.round(p.put-p.sent),p.last])],'pixeloria-wallets-'+waPer+'.csv');};
 // THE RICE EMPEROR'S TRIAL
 async function rice(){let R;try{R=await rpc('rice_admin');}catch(e){$('rceS').textContent='Could not load the event: '+(e.message||e);return;}
   const now=Date.parse(R.now),o=Date.parse(R.opens),c=Date.parse(R.closes),st=!R.show?'HIDDEN from the players':now<o?'OPENS '+new Date(o).toLocaleString():now<c?'OPEN NOW · ends '+new Date(c).toLocaleString():'OVER since '+new Date(c).toLocaleString();
@@ -470,7 +492,7 @@ async function rice(){let R;try{R=await rpc('rice_admin');}catch(e){$('rceS').te
     r.onclick=()=>{onlyPlayer(p.name);actCat='event';actReset();};r.onkeydown=e=>{if(e.key==='Enter')r.onclick();};return r;}):[oneRow('Nobody has fought yet.',8)]));}
 // the tabs. Only the open one asks the server, every 30 s, and only while the page is on screen
 const people=async()=>{D=await PXCloud.testers();draw();};
-const TABS=[['act','📜 Activity',['act'],()=>activity()],['spn','💰 Spending',['spn'],()=>{if(!SP)spDraw();return spending();}],['twr','🗼 Endless Tower',['twr'],()=>tower()],['rce','👑 Emperor event',['rce'],rice],['ply','👥 Players',['ply','arn'],people],
+const TABS=[['act','📜 Activity',['act'],()=>activity()],['spn','💰 Spending',['spn'],()=>{if(!SP)spDraw();return spending();}],['wal','👛 Deposits and withdrawals',['wal'],()=>{if(!WA)waDraw();return wallets();}],['twr','🗼 Endless Tower',['twr'],()=>tower()],['rce','👑 Emperor event',['rce'],rice],['ply','👥 Players',['ply','arn'],people],
   ['mkt','📈 Economy and market',['eco','mkt'],()=>econ()],['giv','💝 Give',['magic','shard','pass','gift'],()=>Promise.all([gifts(),magics(),shards()])],['pio','💜 Packs sold',['pio'],()=>packs()],['inv','💌 Invites',['inv'],()=>invites()]];
 let tabNow=TABS.some(t=>'#'+t[0]===location.hash)?location.hash.slice(1):'act';
 for(const [k,,ids] of TABS)for(const id of ids)$(id).dataset.tab=k;
