@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>Pixeloria · Players</title>
+<title>Pixeloria · Dev panel</title>
 <link rel="icon" type="image/png" href="../assets/favicon.png?v=4">
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Poppins:wght@400;600;800&display=swap" rel="stylesheet">
-<!-- The owner's panel for watching the players. This page holds no data: everything comes from testers() in
+<!-- The owner's panel for watching the players. This page holds no data: everything comes from the server: testers() in
      supabase/beta.sql, which only answers wallets on the developer list. -->
 <style>
 :root{color-scheme:dark;--bg:#120c24;--panel:#1d1539;--ink:#f4ecff;--mute:#b5a9da;--gold:#ffc93c;--line:#3a2f6b;--ok:#7dff8a;--warn:#ff9a3d;--bad:#ff5a78;--sky:#7fd8ff}
@@ -52,13 +52,43 @@ td.det{white-space:normal;text-align:left;background:var(--panel);padding:14px 1
 #tip b{font-variant-numeric:tabular-nums}#tip i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px}
 .split{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}.split table{min-width:0}.split :is(th,td){text-align:left!important;cursor:default}
 @media (max-width:600px){.charts{grid-template-columns:1fr}header,main{padding-left:14px;padding-right:14px}#state{margin-left:0}}
+/* one thing at a time: the tabs, and the three new pages (ACTIVITY, SPENDING, EVENT) */
+#tabs{position:sticky;top:0;z-index:5;display:flex;gap:6px;overflow-x:auto;margin:-20px -24px 22px;padding:12px 24px;background:#1a1236;border-bottom:2px solid var(--line)}
+#tabs button{flex:none;font-size:15px;min-height:44px}[data-tab][hidden]{display:none}
+.lead{margin:-4px 0 14px;color:var(--mute);max-width:75ch}
+#feed{border:2px solid var(--line);background:var(--panel)}
+.ev{display:grid;grid-template-columns:34px minmax(0,1fr) auto 92px;gap:4px 14px;align-items:center;padding:11px 16px;border-top:1px solid var(--line);font-size:15px}.ev:first-child{border-top:0}
+.ev .ic{font-size:20px;text-align:center}.ev .t{overflow-wrap:anywhere}.ev small{display:block;color:var(--mute);font-size:13px}
+.ev .who{font:inherit;font-weight:700;color:var(--gold);background:none;border:0;padding:0;min-height:0;text-align:left}.ev .who:hover{text-decoration:underline}
+.ev .amt{text-align:right;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}.ev .amt div{line-height:1.45}.ev .out{color:#ff9db0}.ev .in{color:var(--ok)}.ev time{text-align:right;color:var(--mute);font-size:13px}
+.day{padding:8px 16px;background:#160f2e;color:var(--mute);font-weight:600;border-top:1px solid var(--line)}
+.way{display:grid;grid-template-columns:210px minmax(0,1fr) 130px;gap:8px 14px;align-items:center;margin-bottom:26px;max-width:900px;font-size:15px}.way i{display:block;height:22px;min-width:2px;background:#338ced;border-radius:0 4px 4px 0}.way b{text-align:right;font-variant-numeric:tabular-nums}
+:is(#spn,#rce) table{min-width:760px}:is(#spn,#rce) :is(th,td){cursor:default}:is(#spn,#rce) th:hover{color:var(--mute)}:is(#spn,#rce) td:last-child,:is(#spn,#rce) th:last-child{text-align:right}:is(#spn,#rce) h3{margin:26px 0 10px;font-size:16px}
+#spnW tr.r{cursor:pointer}#spnW tr.r td{cursor:pointer}
+@media (max-width:600px){#tabs{margin:-20px -14px 18px;padding:10px 14px}.ev{grid-template-columns:28px minmax(0,1fr) auto;padding:10px 12px}.ev time{grid-column:2/4;text-align:left}.way{grid-template-columns:96px minmax(0,1fr) 84px}}
 </style>
 </head>
 <body>
-<header><h1>PIXELORIA PLAYERS</h1><button id="again" hidden>Refresh</button><span id="state"></span></header>
+<header><h1>PIXELORIA DEV PANEL</h1><button id="again" hidden>Refresh</button><span id="state"></span></header>
 <main>
   <div id="gate"><p id="gateT">Checking your wallet...</p><div class="bar" id="gateB"></div></div>
   <div id="app" hidden>
+    <nav id="tabs" aria-label="Pages of the panel"></nav>
+    <section id="act"><h2>What is happening in the game</h2><p class="lead">Newest first. Tap a button to see one kind of thing. Tap a player's name to see only that player.</p>
+      <h3>Today, since 00:00 UTC</h3><div class="nums" id="actN"></div>
+      <div class="bar" id="actF" role="group" aria-label="What to show"></div>
+      <div class="bar"><input id="actQ" type="search" placeholder="Username" aria-label="Show one player"><button id="actG">Search</button><button id="actX" hidden>Show everyone</button></div>
+      <div id="feed" aria-live="off"><p class="empty">Loading...</p></div><div class="bar" style="margin-top:12px"><button id="actM" hidden>Show older</button></div></section>
+    <section id="spn"><h2>Who spends, and on what</h2><p class="lead">MAGIC FIRE spent in the game. Developer wallets are left out.</p>
+      <div class="bar" id="spnP" role="group" aria-label="Which days"></div>
+      <h3>Where it goes</h3><div class="way" id="spnB"></div><p class="lead" id="spnO" hidden></p>
+      <h3>What players buy</h3><div class="tw"><table><thead><tr><th>What</th><th>Times</th><th>Players</th><th>Shards</th><th>Medals</th><th>MAGIC FIRE</th></tr></thead><tbody id="spnK"></tbody></table></div>
+      <h3>Who spends the most</h3><p class="lead">Tap a player to see everything they did.</p><div class="tw"><table><thead><tr><th>Player</th><th>Heroes</th><th>Shop</th><th>Market</th><th>Endless Tower</th><th>Emperor event</th><th id="spnOH">Older level ups, boosts</th><th>Tower Shards</th><th>All MAGIC FIRE</th></tr></thead><tbody id="spnW"></tbody></table></div>
+      <div class="bar" style="margin-top:12px"><button id="spnM" hidden>Show all</button><button id="spnC">Download CSV</button></div></section>
+    <section id="rce"><h2>The Rice Emperor's Trial</h2><p class="lead" id="rceS">Loading...</p>
+      <h3>Today, since 00:00 UTC</h3><div class="nums" id="rceD"></div><h3>Since it opened</h3><div class="nums" id="rceA"></div>
+      <h3>Ranking and spending</h3><p class="lead">"Not counted" are tries the server did not believe. Look at them before you give the prizes. Tap a player to see their tries.</p>
+      <div class="tw"><table><thead><tr><th>Player</th><th>Best result</th><th>Hero</th><th>Tries</th><th>Paid tries</th><th>Not counted</th><th>Last try</th><th>MAGIC FIRE spent</th></tr></thead><tbody id="rceP"></tbody></table></div></section>
     <section id="pio"><h2>Hero Packs</h2><div class="bar" id="pioT" role="group" aria-label="Which pack"></div><div class="nums" id="pioN"></div>
       <div class="tw"><table><thead><tr><th>Pack</th><th>Username</th><th>Wallet</th><th>Paid</th><th>When</th><th>Delivered</th><th>Payment</th></tr></thead><tbody id="pioR"></tbody></table></div>
       <div class="bar" style="margin-top:12px"><button id="pioC">Download buyers CSV</button></div></section>
@@ -100,13 +130,14 @@ td.det{white-space:normal;text-align:left;background:var(--panel);padding:14px 1
       <div class="tw"><table><thead><tr><th>#</th><th>Username</th><th>Wallet</th><th>Climbs</th><th>Today</th><th>Best floor</th><th>Paid</th><th>Paid today</th><th>Items</th><th>Claimed more</th><th>Last climb</th></tr></thead><tbody id="twrP"></tbody></table></div>
       <div class="bar" style="margin-top:12px"><button id="twrM">Show all</button></div>
       <h3>Last climbs</h3><div class="tw"><table><thead><tr><th>When</th><th>Username</th><th>Hero</th><th>Floors</th><th>Game said</th><th>Can reach</th><th>Paid</th><th>Items</th><th>Time</th><th>End</th></tr></thead><tbody id="twrR"></tbody></table></div></section>
-    <h2>Players</h2>
+    <section id="ply"><h2>Players</h2>
     <div class="nums" id="nums"></div>
     <div class="bar"><input id="q" type="search" placeholder="Search a username or wallet" aria-label="Search a username or wallet"><span id="chips" class="bar" style="margin:0"></span><button id="csv">Download CSV</button></div>
-    <div class="tw"><table><thead><tr id="head"></tr></thead><tbody id="rows"></tbody></table></div>
+    <div class="tw"><table><thead><tr id="head"></tr></thead><tbody id="rows"></tbody></table></div></section>
   </div>
 </main>
 <script src="../game/cloud.js?v=43b9309f"></script>
+<script src="../game/look/item-data.js"></script>
 <script>
 const $=id=>document.getElementById(id),el=(t,x,c)=>{const e=document.createElement(t);if(x!==undefined)e.textContent=x;if(c)e.className=c;return e;};
 const fmt=n=>{n=Math.floor(n||0);return Math.abs(n)>=1e6?(n/1e6).toFixed(2)+'M':n.toLocaleString('en-US');};
@@ -122,7 +153,7 @@ const COLS=[['name','Username',p=>(p.name||'~').toLowerCase()],['wallet','Wallet
   ['earned','Earned',p=>p.earned],['mints','Mints',p=>p.mints],['balance','Tokens now',p=>p.balance],['worth','Account worth',p=>p.worth],['heroes','Heroes',p=>Object.keys(p.owned).length],['arena','Arena battles',p=>fights(p)],['flags','Flags',p=>flags(p).length]];
 function view(){const q=$('q').value.trim().toLowerCase(),get=COLS.find(c=>c[0]===sort)[2];
   return D.players.filter(p=>FILTERS[filter](p)&&(p.wallet+' '+(p.name||'')).toLowerCase().includes(q)).sort((a,b)=>{const x=get(a),y=get(b);return (x<y?-1:x>y?1:0)*(desc?-1:1);});}
-function draw(){
+function draw(){if(!D)return;
   const P=D.players.filter(p=>!p.dev),sum=f=>P.reduce((a,p)=>a+f(p),0);
   $('nums').replaceChildren(...[['Players',P.length],['Online now',P.filter(online).length],['Active in 24h',P.filter(p=>ago(p.seen)<86400).length],['New in 24h',P.filter(p=>ago(p.joined)<86400).length],
     ['Tokens earned',fmt(sum(p=>p.earned))],['Mints',fmt(sum(p=>p.mints))],['Flagged',P.filter(p=>flags(p).length).length]].map(([l,v])=>{const d=el('div');d.append(el('b',v),l);return d;}));
@@ -144,7 +175,7 @@ function arena(){const P=D.players.filter(p=>!p.dev&&fights(p)>0).sort((a,b)=>fi
   if(!P.length){const r=el('tr'),c=el('td','Nobody has fought in the Arena yet.','det');c.colSpan=11;r.append(c);return $('arnR').replaceChildren(r);}
   $('arnR').replaceChildren(...P.slice(0,arnAll?P.length:10).map((p,i)=>{const a=p.arena,n=fights(p),r=el('tr',undefined,'r'),w=el('td',p.wallet.slice(0,6)+'...'+p.wallet.slice(-4));w.title=p.wallet;
     r.append(el('td','#'+(i+1)),el('td',p.name||'no name yet',p.name?'':'none'),w,el('td',fmt(n)),el('td',fmt(a.wins)),el('td',fmt(a.losses)),el('td',Math.round(100*a.wins/n)+'%'),el('td',a.today+' / 20'),el('td',fmt(a.medals)),el('td',fmt(a.total)),el('td',a.last||'-'));
-    r.onclick=()=>{open=p.wallet;filter='All';$('q').value=p.wallet;draw();$('rows').scrollIntoView({behavior:'smooth'});};return r;}));}
+    r.onclick=()=>{open=p.wallet;filter='All';$('q').value=p.wallet;draw();showTab('ply');};return r;}));}
 $('arnM').onclick=()=>{arnAll=!arnAll;arena();};
 /* ===== charts: the economy and the market (econ_stats in supabase/econ.sql). Plain SVG, one axis each, hover for the numbers ===== */
 const NS='http://www.w3.org/2000/svg',sv=(t,a={},p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.append(e);return e;};
@@ -360,17 +391,97 @@ function twDraw(){const note=(id,s,n)=>{const r=el('tr'),c=el('td',s,'det'+(twEr
   else $('twrP').replaceChildren(...P.slice(0,twAll?P.length:10).map((p,i)=>{const r=el('tr',undefined,'r'),w=el('td',p.wallet?p.wallet.slice(0,6)+'...'+p.wallet.slice(-4):'-');w.title=p.wallet||'';
     const n=el('td',p.name||'no name yet',p.name?'':'none');if(p.dev)n.append(el('span','DEV','tag'));
     r.append(el('td','#'+(i+1)),n,w,el('td',nf(p.runs)),el('td',p.today+' / '+(R.runs||5)),el('td',nf(p.best)),el('td',nf(p.paid)),el('td',nf(p.paid_today)),el('td',nf(p.items)),el('td',nf(p.claimed_more),p.claimed_more?'flag':''),el('td',twAgo(p.last)));
-    if(p.wallet)r.onclick=()=>{open=p.wallet;filter='All';$('q').value=p.wallet;draw();$('rows').scrollIntoView({behavior:'smooth'});};return r;}));
+    if(p.wallet)r.onclick=()=>{open=p.wallet;filter='All';$('q').value=p.wallet;draw();showTab('ply');};return r;}));
   if(!TW.recent.length)note('twrR','No climbs yet.',10);
   else $('twrR').replaceChildren(...TW.recent.map(x=>{const r=el('tr'),n=el('td',x.name||'no name yet',x.name?'':'none');if(x.dev)n.append(el('span','DEV','tag'));
     const it=(x.items||[]).map(i=>i.name||i.id||i).join(', ');
     r.append(el('td',twAgo(x.started)),n,el('td',String(x.hero).toUpperCase()),el('td',nf(x.floor)),el('td',nf(x.said),x.said>x.floor?'flag':''),el('td',nf(x.top)),el('td',nf(x.pay)),el('td',it||'-'),el('td',Math.floor(x.secs/60)+':'+String(x.secs%60).padStart(2,'0')),el('td',WHY[x.why]||x.why,x.why==='open'?'fine':''));return r;}));}
 $('twrM').onclick=()=>{twAll=!twAll;twDraw();};
-async function load(){clearTimeout(timer);packs();gifts();magics();shards();econ();invites();tower();
-  try{D=await PXCloud.testers();$('gate').hidden=true;$('app').hidden=false;$('again').hidden=false;draw();$('state').textContent='Updated '+new Date().toLocaleTimeString()+' · refreshes every 30 s';}
-  catch(e){if(!D)throw e;$('state').textContent='Could not refresh: '+(e.message||e);}
-  timer=setTimeout(()=>document.hidden?(timer=setTimeout(load,30000)):load(),30000);}
-$('again').onclick=load;$('q').oninput=()=>draw();
+/* ===== ACTIVITY, SPENDING and EVENT (supabase/activity.sql) ===== */
+const itemN=k=>(window.ItemData&&ItemData.BY[k]&&ItemData.BY[k].n)||String(k||'item').toUpperCase(),heroN=k=>String(k||'').toUpperCase(),many=(n,s)=>nf(n)+' '+s+(n===1?'':'s'),mmss=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+const thing=x=>!x?'something':x.item?itemN(x.item):(g=>!g?'something':g.t==='shard'?many(g.n||1,'Shard'):heroN(g.k)+' LV '+(g.lv||1))(x.give||x.take);
+const MEDAL={speed:'x2 SPEED for an hour',shard:'a Shard',summon:'a summon',laurel:'the LAUREL frame',wildfire:'the WILDFIRE frame',frost:'the FROST frame',champion:'the CHAMPION title',dragon:'the DRAGON title',night:'the NIGHT title',ren:'the REN skin',kuro:'the KURO skin',ryu:'the RYU skin'};
+const GIFTN={magic:'MAGIC FIRE',shard:'Shards',farm:'Offline Farm',premium:'the Premium Pass',merchant:'the Merchant Pass',pioneer:'the Pioneer Pack',budget:'the Budget Pack',starter:'the Starter Pack',warrior:'the Warrior Pack'};
+const TOWERWHY={ko:'fell',quit:'left by choice',left:'started a new climb',gone:'closed the page',open:'still climbing'};
+// one happening in plain words: [icon, what the player did, a small second line]
+const SAY={
+  summon:e=>['🎴','summoned '+many(e.n,'hero').replace('heros','heroes'),(e.info.got||[]).map(heroN).join(', ')],
+  freesummon:e=>['🎴','got '+many(e.n,'free summon'),(e.info.got||[]).map(heroN).join(', ')],
+  level:e=>['⬆️','bought '+many(e.n,'level up'),Object.entries(e.info.heroes||{}).map(([k,v])=>heroN(k)+' is LV '+v).join(', ')],
+  ascend:e=>['🔷','ascended '+heroN(e.info.hero)+' to ASCEND '+e.info.to],
+  chest:e=>['🎁','opened '+many(e.n,'Arena Chest'),e.n<=10?(e.info.got||[]).map(itemN).join(', '):''],
+  farm:e=>['🌙','bought OFFLINE FARM for '+many(e.n,'day')],speed:e=>['⏩','bought x2 SPEED for '+many(e.n,'day')],auto:e=>['🔁','bought AUTO SKILL for '+many(e.n,'day')],bless:e=>['🧧','bought SHRINE BLESSING for '+many(e.n,'day')],
+  shard:e=>['🔷','bought '+many(e.n,'Shard')+' in the SHOP'],other:()=>['🛒','bought something in the game'],
+  medal:e=>['🏅','bought '+(MEDAL[e.info.item]||e.info.item)+' with Medals'],medalchest:e=>['🎁','opened '+many(e.n,'Arena Chest')+' with Medals'],trash:e=>['♻️','traded '+many(e.n,'old item')+' for Shards'],
+  climb:e=>['🗼',e.info.why==='open'?'is climbing the ENDLESS TOWER with '+heroN(e.info.hero)+', floor '+e.info.floor:'climbed '+many(e.info.floor,'floor')+' of the ENDLESS TOWER with '+heroN(e.info.hero),[TOWERWHY[e.info.why]||'',e.info.items?many(e.info.items,'item')+' found':''].filter(Boolean).join(' · ')],
+  potion:e=>['❤️','bought '+e.n+' '+String(e.info.k||'').toUpperCase()+' tower potion'+(e.n===1?'':'s')],
+  try:e=>['👑',(e.info.open?'is fighting':e.info.win?'BEAT':'fought')+' the RICE EMPEROR with '+heroN(e.info.hero),(e.info.open?'':e.info.win?'time '+mmss(e.info.secs):'took '+(e.info.hurt||0)+'% of his HP in '+mmss(e.info.secs||0)+' · ')+(e.info.win||e.info.open?'':e.magic>0?'paid try':'free try')+(e.info.odd?' · NOT COUNTED: '+e.info.odd:'')],
+  buy:e=>['🏪','bought '+thing(e.info)+(e.other?' from '+e.other:' from a player')],list:e=>['🏪','put '+thing(e.info)+' up for sale'],unlist:e=>['🏪','took '+thing(e.info)+' back from the market'],
+  deposit:()=>['📥','put $MAGIC into the game'],withdraw:e=>['📤','sent $MAGIC to their wallet',e.info.status==='sent'?'':'status: '+e.info.status],pack:e=>['💜','bought '+(GIFTN[e.info.pack]||e.info.pack)+' with SOL'],
+  gift:e=>['💝','got '+(GIFTN[e.info.gift]||e.info.gift)+(e.info.days?' for '+many(e.info.days,'day'):'')+' from PIXELORIA',e.info.came?'':'not picked up yet'],invite:()=>['💌','took their invite reward'],
+  arena:e=>['⚔️','fought '+many(e.n,'Arena match').replace('matchs','matches'),nf(e.info.won||0)+' won'],daily:e=>['📅','took '+many(e.n,'DAILY reward')],
+  join:()=>['🌱','started playing'],ban:e=>['⛔','was banned',e.info.why]};
+const CATS=[[null,'Everything'],['shop','🛒 Shop'],['hero','🎴 Heroes'],['tower','🗼 Endless Tower'],['event','👑 Emperor event'],['market','🏪 Market'],['wallet','👛 Wallet'],['gift','🎁 Rewards'],['player','🌱 New and banned']];
+let actCat=null,actWho='',actRows=[],actMore=false,actN=0;
+async function rpc(name,args){const {data,error}=await (await PXCloud.ready()).rpc(name,args||{});if(error)throw error;return data;}
+async function activity(older){const me=++actN;try{const last=older&&actRows.length?actRows[actRows.length-1].at:null;
+    if(!older&&actRows.length>60)return; // older rows are open: the list stands still until Refresh or another button
+    const [d,s]=await Promise.all([rpc('game_feed',{p_cat:actCat,p_who:actWho||null,p_before:last}),older?null:rpc('game_spending',{p_period:'day'})]);if(me!==actN)return;
+    actRows=older?actRows.concat(d.rows):d.rows;actMore=d.more;actDraw(s);}
+  catch(e){if(me===actN)$('feed').replaceChildren(el('p','Could not load the list: '+(e.message||e),'empty flag'));}}
+function actDraw(s){
+  if(s){const K=s.kinds,sum=(f,g)=>K.filter(f).reduce((a,k)=>a+(+g(k)||0),0),of=c=>sum(k=>k.cat===c,k=>k.spent);
+    tiles('actN',[['Spent in the shop',fmt(of('shop'))],['Spent on heroes',fmt(of('hero'))],['Tower climbs',nf(sum(k=>k.kind==='climb',k=>k.times))],['Spent on the Emperor',fmt(of('event'))],['Traded in the market',fmt(of('market'))],['$MAGIC put in',fmt(sum(k=>k.kind==='deposit',k=>k.got))],['$MAGIC sent out',fmt(sum(k=>k.kind==='withdraw',k=>k.spent))],['New players',nf(sum(k=>k.kind==='join',k=>k.times))]]);}
+  $('actF').replaceChildren(...CATS.map(([k,n])=>{const b=el('button',n,k===actCat?'on':'');b.setAttribute('aria-pressed',k===actCat);b.onclick=()=>{actCat=k;actReset();};return b;}));
+  $('actX').hidden=!actWho;$('actM').hidden=!actMore;const out=[];let day='';
+  for(const e of actRows){const when=new Date(e.at),dn=when.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});if(dn!==day){day=dn;out.push(el('div',dn,'day'));}
+    const [ic,what,sub]=(SAY[e.kind]||(()=>['•',e.kind]))(e),r=el('div',undefined,'ev'),t=el('div',undefined,'t'),w=el('button',e.name,'who'),am=el('div',undefined,'amt'),tm=el('time',twAgo(e.at));
+    w.onclick=()=>onlyPlayer(e.name);t.append(w);if(e.dev)t.append(el('span','DEV','tag'));t.append(' '+what);if(sub)t.append(el('small',sub));tm.title=when.toLocaleString();
+    const put=(v,u)=>{if(v)am.append(el('div',(v>0?'−':'+')+nf(Math.abs(v))+' '+u,v>0?'out':'in'));};
+    put(e.magic,e.cat==='wallet'?'$MAGIC':'MAGIC FIRE');put(e.shards,Math.abs(e.shards)===1?'Shard':'Shards');put(e.medals,'Medals');if(+e.sol)am.append(el('div','+'+sol(e.sol),'in'));
+    const i=el('div',ic,'ic');i.setAttribute('aria-hidden','true');r.append(i,t,am,tm);out.push(r);}
+  if(!out.length)out.push(el('p',actWho?'Nothing found for "'+actWho+'".':'Nothing has happened here yet.','empty'));$('feed').replaceChildren(...out);}
+function actReset(){actRows=[];actMore=false;actDraw();$('feed').replaceChildren(el('p','Loading...','empty'));activity();}
+function onlyPlayer(n){actWho=n;actCat=null;$('actQ').value=n;if(tabNow!=='act'){actRows=[];showTab('act');}else actReset();}
+$('actG').onclick=()=>{actWho=$('actQ').value.trim();actReset();};$('actQ').onkeydown=e=>{if(e.key==='Enter')$('actG').onclick();};$('actX').onclick=()=>{$('actQ').value='';actWho='';actReset();};$('actM').onclick=()=>activity(true);
+// SPENDING
+const PER=[['day','Today'],['week','Last 7 days'],['all','Since the launch']],WAYS=[['hero','Heroes'],['shop','Shop'],['market','Market'],['tower','Endless Tower'],['event','Emperor event']];
+const KN={summon:'Summons',level:'Level ups',ascend:'Ascends',chest:'Arena Chests',farm:'Offline Farm (days)',speed:'x2 SPEED (days)',auto:'AUTO SKILL (days)',bless:'SHRINE BLESSING (days)',shard:'Shards from the shop',other:'Other',medalchest:'Arena Chests with Medals',climb:'Endless Tower climbs',buy:'Bought from other players'};
+let SP=null,spPer='day',spAll=false,spN=0;
+async function spending(){const me=++spN;try{const d=await rpc('game_spending',{p_period:spPer});if(me!==spN)return;SP=d;spDraw();}catch(e){if(me===spN)$('spnK').replaceChildren(oneRow('Could not load the spending: '+(e.message||e),6));}}
+const oneRow=(s,n)=>{const r=el('tr'),c=el('td',s,'det');c.colSpan=n;r.append(c);return r;};
+function spDraw(){$('spnP').replaceChildren(...PER.map(([k,n])=>{const b=el('button',n,k===spPer?'on':'');b.setAttribute('aria-pressed',k===spPer);b.onclick=()=>{spPer=k;spAll=false;SP=null;spDraw();spending();};return b;}));if(!SP){$('spnK').replaceChildren(oneRow('Loading...',6));return;}
+  const K=SP.kinds,way=WAYS.map(([c,n])=>[n,K.filter(k=>k.cat===c).reduce((a,k)=>a+k.spent,0)]);if(SP.older>0)way.push(['Older level ups and boosts',SP.older]);const top=Math.max(1,...way.map(w=>w[1]));
+  $('spnB').replaceChildren(...way.flatMap(([n,v])=>{const i=el('i');i.style.width=(100*v/top)+'%';return [el('span',n),i,el('b',fmt(v))];}));
+  $('spnO').hidden=!SP.log_from&&!SP.older;$('spnO').textContent='Level ups, boosts, Offline Farm and shop Shards are written down one by one since '+(SP.log_from?new Date(SP.log_from).toLocaleString():'today')+'.'+(SP.older>0?' What was spent on them before that is only known as one total: "Older level ups and boosts".':'');
+  const L=K.filter(k=>['shop','hero','tower','event','market'].includes(k.cat)&&!['trash','list','unlist'].includes(k.kind)).sort((a,b)=>b.spent-a.spent||b.shards-a.shards||b.medals-a.medals);
+  const name=k=>k.kind==='potion'?String(k.k||'').toUpperCase()+' tower potions':k.kind==='medal'?'With Medals: '+(MEDAL[k.k]||k.k):k.kind==='try'?'Emperor tries, '+(k.k==='paid'?'paid':'free'):KN[k.kind]||k.kind;
+  $('spnK').replaceChildren(...(L.length?L.map(k=>{const r=el('tr',undefined,'r');r.append(el('td',name(k)),el('td',nf(k.n)),el('td',nf(k.players)),el('td',k.shards>0?nf(k.shards):'-'),el('td',k.medals>0?nf(k.medals):'-'),el('td',k.spent?nf(k.spent):'-'));return r;}):[oneRow('Nobody has spent anything yet.',6)]));
+  const P=SP.players;$('spnM').hidden=P.length<=15;$('spnM').textContent=spAll?'Show top 15':'Show all '+P.length;$('spnOH').hidden=!(SP.older>0);
+  $('spnW').replaceChildren(...(P.length?P.slice(0,spAll?P.length:15).map((p,i)=>{const r=el('tr',undefined,'r'),c=v=>el('td',v?fmt(v):'-',v?'':'none');r.tabIndex=0;r.append(el('td','#'+(i+1)+' '+p.name),c(p.hero),c(p.shop),c(p.market),c(p.tower),c(p.event));if(SP.older>0)r.append(c(p.older));const all=el('td');all.append(el('b',fmt(p.total)));r.append(c(p.shards),all);r.onclick=()=>onlyPlayer(p.name);r.onkeydown=e=>{if(e.key==='Enter')r.onclick();};return r;}):[oneRow('Nobody has spent anything yet.',9)]));}
+$('spnM').onclick=()=>{spAll=!spAll;spDraw();};
+$('spnC').onclick=()=>{if(SP)save([['player','heroes','shop','market','endless_tower','emperor_event','not_split','tower_shards','tower_climbs','tower_prizes','emperor_tries','all_magic_fire'],...SP.players.map(p=>[p.name,p.hero,p.shop,p.market,p.tower,p.event,p.older,p.shards,p.climbs,p.won,p.tries,p.total].map(v=>typeof v==='number'?Math.round(v):v))],'pixeloria-spending-'+spPer+'.csv');};
+// THE RICE EMPEROR'S TRIAL
+async function rice(){let R;try{R=await rpc('rice_admin');}catch(e){$('rceS').textContent='Could not load the event: '+(e.message||e);return;}
+  const now=Date.parse(R.now),o=Date.parse(R.opens),c=Date.parse(R.closes),st=!R.show?'HIDDEN from the players':now<o?'OPENS '+new Date(o).toLocaleString():now<c?'OPEN NOW · ends '+new Date(c).toLocaleString():'OVER since '+new Date(c).toLocaleString();
+  $('rceS').textContent=st+'. Developer wallets are left out of these numbers.';
+  const T=x=>[['Players',nf(x.players)],['Tries',nf(x.tries)],['Free tries',nf(x.free)],['Paid tries',nf(x.paid)],['MAGIC FIRE spent',nf(x.spent)],['Wins',nf(x.wins)],['Not counted',nf(x.odd)]];tiles('rceD',T(R.day));tiles('rceA',T(R.all));
+  $('rceP').replaceChildren(...(R.players.length?R.players.map((p,i)=>{const r=el('tr',undefined,'r');r.tabIndex=0;r.append(el('td',(p.hurt!=null||p.win?'#'+(i+1)+' ':'')+p.name),el('td',p.win?'WON in '+mmss(p.secs):p.hurt!=null?p.hurt+'% of his HP':'-',p.win?'fine':''),el('td',p.hero?heroN(p.hero):'-'),el('td',nf(p.tries)),el('td',nf(p.paid)),el('td',nf(p.odd),p.odd?'flag':''),el('td',twAgo(p.last)),el('td',nf(p.spent)));
+    r.onclick=()=>{onlyPlayer(p.name);actCat='event';actReset();};r.onkeydown=e=>{if(e.key==='Enter')r.onclick();};return r;}):[oneRow('Nobody has fought yet.',8)]));}
+// the tabs. Only the open one asks the server, every 30 s, and only while the page is on screen
+const people=async()=>{D=await PXCloud.testers();draw();};
+const TABS=[['act','📜 Activity',['act'],()=>activity()],['spn','💰 Spending',['spn'],()=>{if(!SP)spDraw();return spending();}],['twr','🗼 Endless Tower',['twr'],()=>tower()],['rce','👑 Emperor event',['rce'],rice],['ply','👥 Players',['ply','arn'],people],
+  ['mkt','📈 Economy and market',['eco','mkt'],()=>econ()],['giv','💝 Give',['magic','shard','pass','gift'],()=>Promise.all([gifts(),magics(),shards()])],['pio','💜 Packs sold',['pio'],()=>packs()],['inv','💌 Invites',['inv'],()=>invites()]];
+let tabNow=TABS.some(t=>'#'+t[0]===location.hash)?location.hash.slice(1):'act';
+for(const [k,,ids] of TABS)for(const id of ids)$(id).dataset.tab=k;
+function showTab(k){tabNow=k;history.replaceState(null,'','#'+k);load();scrollTo(0,0);}
+async function load(){clearTimeout(timer);const T=TABS.find(t=>t[0]===tabNow);
+  $('gate').hidden=true;$('app').hidden=false;$('again').hidden=false;$('tip').style.display='none';
+  for(const s of document.querySelectorAll('[data-tab]'))s.hidden=s.dataset.tab!==tabNow;
+  $('tabs').replaceChildren(...TABS.map(([k,n])=>{const b=el('button',n,k===tabNow?'on':'');if(k===tabNow)b.setAttribute('aria-current','page');b.onclick=()=>showTab(k);return b;}));
+  try{await T[3]();$('state').textContent='Updated '+new Date().toLocaleTimeString()+' · refreshes every 30 s';}catch(e){$('state').textContent='Could not refresh: '+(e.message||e);}
+  clearTimeout(timer);const again=()=>{timer=setTimeout(()=>document.hidden?again():load(),30000);};again();}
+$('again').onclick=()=>{actRows=[];load();};$('q').oninput=()=>draw();
 const save=(L,name)=>{const s=v=>'"'+String(v).replace(/"/g,'""')+'"',a=el('a');a.href=URL.createObjectURL(new Blob([L.map(r=>r.map(s).join(',')).join('\r\n')],{type:'text/csv'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);};
 $('pioC').onclick=()=>save([['pack','no','username','wallet','sol','paid_at','delivered','payment'],...buyers.filter(p=>tab==='all'||p.kind===tab).map(p=>[p.kind,p.no,p.name||'',p.wallet,p.sol,p.paid_at,p.delivered?'yes':'no',p.sig])],'pixeloria-packs-'+tab+'.csv');
 $('csv').onclick=()=>{const L=[['username','wallet','status','joined','last_seen','minutes_played','best_wave','best_stage','earned','mints','tokens_now','shards','worth','heroes','saves','flags','invited_by','friends_invited','invite_earnings','arena_battles','arena_wins','arena_losses','arena_medals_won']];
