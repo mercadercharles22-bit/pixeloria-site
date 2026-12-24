@@ -1,6 +1,6 @@
 // PIXELORIA — the HERO PACKS: BUDGET PACK (0.25 SOL: 4 summons, 1 day of SHRINE BLESSING, 1 day of AUTO SKILL), STARTER PACK (0.5 SOL: 10 summons, 2 Shards, 3 days of OFFLINE FARM) and WARRIOR PACK (1 SOL: 10 summons with a LEGENDARY
 // in them, 3 Shards, 3 days of OFFLINE FARM, 7 days of PREMIUM). Sold during the beta, handed over by themselves on launch day. A wallet may buy each as often
-// as it likes, until they are gone (supabase/packs.sql). The PREMIUM PASS (0.5 SOL, 7 days) is bought the same way, from its own card (premCard in index.html):
+// as it likes, until they are gone (supabase/packs.sql). The PREMIUM PASS (0.25 SOL, 7 days, with 7 days of OFFLINE FARM) is bought the same way, from its own card (premCard in index.html):
 // it has no card here and no stock to speak of. The MERCHANT PASS is not sold any more: the MARKETPLACE is open to all, with a SOL fee (look/goods.js). It worked like this (look/items.js asked
 // Packs.merchant, the server asks private.is_merchant); it counts as soon as it is paid, also before the launch. Works like the Pioneer Pack (pioneer.js), whose look and payment it shares:
 //   the player's wallet sends the SOL straight to the treasury (look/sol-pay.js); the server finds the payment on the blockchain and only then says "paid".
@@ -14,11 +14,11 @@ const { el } = D.kit, DIR = 'look/packs-art/', mode = () => (BC.shop ? 'server' 
 // the treasury is the Pioneer Pack's: only its fingerprint is here. MOST: the highest price the game agrees to pay for each
 const TREASURY = 'f0ce7e6c9402614f4080afe00a989d97c0d0b8b005f2befb6d12f7692c8b3f55', KEY = 'pixeloria.packs';
 const KINDS = ['budget', 'starter', 'warrior'], MOST = { budget: 250000000, starter: 500000000, warrior: 1000000000 }, NAME = { budget: 'BUDGET PACK', starter: 'STARTER PACK', warrior: 'WARRIOR PACK' };
-const ALL = [...KINDS, 'premium', 'merchant']; MOST.premium = 500000000; NAME.premium = 'PREMIUM PASS'; MOST.merchant = 100000000; NAME.merchant = 'MERCHANT PASS';
+const ALL = [...KINDS, 'premium', 'merchant']; MOST.premium = 250000000; NAME.premium = 'PREMIUM PASS'; MOST.merchant = 100000000; NAME.merchant = 'MERCHANT PASS';
 const STOCK = { budget: 100, starter: 50, warrior: 30, premium: 1000000, merchant: 1000000 }, KEPT = { budget: 23, starter: 2, warrior: 1, premium: 0, merchant: 0 },   // KEPT: set aside for content creators, the server's pack_cfg.kept
       MINTS = { budget: 4, starter: 10, warrior: 10, premium: 0, merchant: 0 };
 // what a pack holds when it arrives (the server sends the same: pack_deliver in supabase/packs.sql)
-const KIT = { budget: { s: 0, farm: 0, prem: 0, bless: 1, auto: 1 }, starter: { s: 2, farm: 3, prem: 0 }, warrior: { s: 3, farm: 3, prem: 7 }, premium: { s: 0, farm: 0, prem: 7 }, merchant: { s: 0, farm: 0, prem: 0 } };
+const KIT = { budget: { s: 0, farm: 0, prem: 0, bless: 1, auto: 1 }, starter: { s: 2, farm: 3, prem: 0 }, warrior: { s: 3, farm: 3, prem: 7 }, premium: { s: 0, farm: 7, prem: 7 }, merchant: { s: 0, farm: 0, prem: 0 } };
 const print = async (a) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(a))))].map((b) => b.toString(16).padStart(2, '0')).join('');
 const cut = (a) => a.slice(0, 4) + '..' + a.slice(-4), sol = (n) => +(n / 1e9).toFixed(4) + ' SOL';
 const SOL = (z = 32) => `<img src="sprites/ui/i-sol.png" alt="SOL" style="width:${z}px;height:${z}px;image-rendering:pixelated">`;
@@ -142,7 +142,7 @@ const IC = { 'YOU PAY': 0, SEND: 0, 'FROM YOUR WALLET': 1, TO: 2, 'YOU GET IT': 
 const key = (a) => `<span class="piK">${a}</span>`, row = (a, b) => `<div class="r"><i style="--i:${IC[a] ?? 0}"></i><span>${a}</span><b>${b}</b></div>`, two = (...b) => { const d = el('<div class="two"></div>'); d.append(...b); return d; };
 const back = (t = 'BACK', col = 'violet') => btn(t, col, () => { sfx('tap'); if (solo) close(); else shut(); });
 const named = (n) => n.toUpperCase().replace(/[^A-Z0-9 ]/g, '').slice(0, 20), mine = () => cut(mode() === 'local' ? '7XF3demo9CQA' : WALLET);
-const GET = { merchant: 'OPENS THE MARKET: BUY AND SELL HEROES, SHARDS AND ITEMS. ONE TIME, YOURS FOR GOOD', premium: '7 DAYS OF x2 SPEED · AUTO SKILL · SHRINE BLESSING · +10% MAGIC FIRE', budget: '4 MINTS · 1 DAY SHARD BOOST · 1 DAY AUTO SKILL', starter: '10 MINTS · 2 SHARDS · 3 DAYS OFFLINE FARM', warrior: '10 MINTS WITH A LEGENDARY · 3 SHARDS · 3 DAYS OFFLINE FARM · 7 DAYS PREMIUM' };
+const GET = { merchant: 'OPENS THE MARKET: BUY AND SELL HEROES, SHARDS AND ITEMS. ONE TIME, YOURS FOR GOOD', premium: '7 DAYS OF x2 SPEED · AUTO SKILL · SHRINE BLESSING · +10% MAGIC FIRE · 7 DAYS OFFLINE FARM', budget: '4 MINTS · 1 DAY SHARD BOOST · 1 DAY AUTO SKILL', starter: '10 MINTS · 2 SHARDS · 3 DAYS OFFLINE FARM', warrior: '10 MINTS WITH A LEGENDARY · 3 SHARDS · 3 DAYS OFFLINE FARM · 7 DAYS PREMIUM' };
 function confirm(k, sure) {
   if (!(st[k].free > 0)) return no(k, 'sold'); if (!sure && (st[k].open || pending(k)) && !moving(k)) return no(k, 'lost'); // look in the wallet before paying a second time
   sfx('tap'); const L = mode() === 'local' ? ['TEST WALLET'] : PAY.wallets(), last = localStorage.getItem('pixeloria.walletName') || ''; L.sort((a, b) => (b === last) - (a === last));
@@ -217,7 +217,7 @@ async function celebrate(k, { kit = null, got = [] } = {}) {
 }
 // launch day: the server handed a pack over and the save has it already (takeRolls in index.html). got: the 10 summons, when they came with it
 async function arrive(kits, got = []) {
-  for (const kit of kits.filter((q) => q.kit === 'premium')) { st.premium.given++; keepLocal(); window.premFx?.(kit.prem); } kits = kits.filter((q) => q.kit !== 'premium'); if (!kits.length) return refresh();
+  for (const kit of kits.filter((q) => q.kit === 'premium')) { st.premium.given++; keepLocal(); window.premFx?.(kit.prem, kit.farm); } kits = kits.filter((q) => q.kit !== 'premium'); if (!kits.length) return refresh();
   coming = true; for (const kit of kits) { const k = kit.kit; if (st[k]) st[k].given++; } keepLocal(); hud(); if ($('mShop').classList.contains('show')) renderShop();
   await nap(1200); for (const [i, kit] of kits.entries()) { while (!calm()) await nap(500); close(); await celebrate(kit.kit, { kit, got: i ? [] : got }); while ($('pkWin')) await nap(300); }
   coming = false; refresh();
