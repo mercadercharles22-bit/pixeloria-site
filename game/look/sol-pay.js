@@ -37,6 +37,7 @@ async function pay(name, order) {
 // treasury's, with the memo. The node at order.rpc finds both accounts and a blockhash; the wallet only signs, and the game
 // sends it to that node itself, so it lands on order.cluster (devnet while testing) whatever network the wallet shows.
 //   SolPay.tokenWallets(cluster)           the wallets in this browser that can sign it
+//   SolPay.tokenHave(rpc, owner, mint)     how many whole tokens that wallet has
 //   SolPay.payToken(name, order)           order = { from, treasury, mint, amount (whole tokens), memo, rpc, cluster } → the signature
 //                                          rpc may be a function (method, params) → { result } · { error }: the game passes PXCloud.solNode
 //   SolPay.tokenBytes(t)                   the unsigned transaction (tests compare it with Solana's own library)
@@ -63,6 +64,8 @@ function tokenBytes({ from, source, dest, mint, program, units, decimals, memo, 
     ...short(2), 4, ...short(4), 1, 3, 2, 0, ...short(data.length), ...data, 5, ...short(1), 0, ...short(text.length), ...text];
   return new Uint8Array([...short(1), ...Array(64).fill(0), ...msg]);
 }
+// how much of the token the wallet has, whole tokens
+const tokenHave = async (rpc, owner, mint) => (await tokenAccounts(rpc, owner, mint)).reduce((s, a) => s + Number(a.amount / 10n ** BigInt(a.decimals)), 0);
 const canToken = (w, chain) => w.features['standard:connect'] && (w.features[SIGN] || (w.features[SEND] && (w.chains || []).includes(chain)));
 const tokenWallets = (cluster) => { ask(); return [...new Set(list.filter((w) => canToken(w, 'solana:' + cluster)).map((w) => w.name))]; };
 async function payToken(name, order) {
@@ -84,5 +87,5 @@ async function payToken(name, order) {
   const [out] = await w.features[SEND][SEND.slice(7)]({ account, chain, transaction: tx, options: { preflightCommitment: 'confirmed' } });
   return typeof out.signature === 'string' ? out.signature : to58(out.signature);
 }
-globalThis.SolPay = { wallets, icon, pay, bytes, to58, un58, tokenWallets, payToken, tokenBytes };
+globalThis.SolPay = { wallets, icon, pay, bytes, to58, un58, tokenWallets, tokenHave, payToken, tokenBytes };
 })();

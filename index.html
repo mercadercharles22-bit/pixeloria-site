@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Pixeloria</title>
-<meta name="description" content="Pixeloria is a free pixel-art auto-battler. Your heroes fight by themselves: pick a team, make it stronger and play in your browser on PC or phone.">
+<meta name="description" content="Pixeloria is a pixel-art auto-battler. Your heroes fight by themselves: pick a team, make it stronger and play in your browser on PC or phone.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://pixeloria.xyz/">
 <meta property="og:title" content="PIXELORIA — Pixel auto-battler">
-<meta property="og:description" content="A free pixel-art auto-battler. Build a team of original heroes and fight endless waves of monsters in your browser.">
-<meta property="og:image" content="https://pixeloria.xyz/embed-v3.png">
+<meta property="og:description" content="A pixel-art auto-battler. Build a team of original heroes and fight endless waves of monsters in your browser.">
+<meta property="og:image" content="https://pixeloria.xyz/embed-v4.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="PIXELORIA: invite a friend and earn 2% of every MAGIC FIRE they spend">
@@ -113,7 +113,7 @@ section{position:relative}
 @keyframes shine{to{background-position-x:calc(-3264px*var(--s))}}
 .say p{font-size:22px;line-height:1.5;font-weight:700;margin:16px 0 22px;text-shadow:0 2px 0 var(--ink);text-wrap:pretty}
 .say .go{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
-.demoL{display:table;margin-top:12px;font-size:18px;font-weight:700;color:#ffe3c8;text-shadow:0 2px 0 var(--ink)}.demoL:hover{color:#fff}.wdemo{margin:14px 0 0!important;font-weight:700}.wdemo a{color:#6a2bd0}
+.demoL{display:table;margin-top:12px;font-size:18px;font-weight:700;color:#ffe3c8;text-shadow:0 2px 0 var(--ink)}.demoL:hover{color:#fff}.wdemo{margin:14px 0 0!important;font-weight:700}.wnew{display:grid;grid-template-columns:40px 1fr;gap:4px 12px;align-items:center;margin:14px 0 0!important;padding:10px 12px;text-align:left;font-size:16px;line-height:1.35;background:#efe3ff;border:3px solid #b98cff}.wnew img{grid-row:1/3;width:40px;height:40px;image-rendering:pixelated}.wnew a{grid-column:2;justify-self:start;font-weight:700;color:#6a2bd0}.wdemo a{color:#6a2bd0}
 .state{display:table;max-width:100%;box-sizing:border-box;margin-top:16px;padding:7px 12px;background:rgba(20,8,32,.86);box-shadow:0 0 0 2px #f6b93c,0 0 0 4px var(--ink);font-size:16px;color:#ffe3c8;text-shadow:0 2px 0 var(--ink)}.state b{font:15px var(--nu);color:var(--gold);margin-left:4px}
 /* the invite plaque (tools/invite-art.mjs) hangs in the gate; on narrow pages there is a button under the text instead */
 .ema{--d:12;position:absolute;z-index:3;left:min(calc(50% + 72px*var(--z)),calc(100% - 104px*var(--z) - 18px));bottom:calc(84px*var(--z) + 4px);width:calc(104px*var(--z));height:calc(74px*var(--z));border:0;padding:0;background:url(assets/k/invite.png) 0 0/800% 100%;image-rendering:pixelated;cursor:pointer;translate:calc(var(--mx)*var(--d)*1px) 0;transform-origin:50% 0;animation:emaF 1s steps(8) infinite,emaS 5s ease-in-out infinite;transition:filter .15s}
@@ -237,7 +237,7 @@ body.noscroll{overflow:hidden}
   <div class="say">
     <h1><span class="logo" role="img" aria-label="Pixeloria"></span></h1>
     <p data-t="hero.p">Your heroes fight by themselves. You choose the team and make it stronger.</p>
-    <div class="go"><a class="btn big" href="#play"><span data-t="hero.play">Play for free</span></a><a class="btn big ink" href="wiki.html#start" data-t="hero.how">How it works</a></div>
+    <div class="go"><a class="btn big" href="#play"><span data-t="hero.play">Play now</span></a><a class="btn big ink" href="wiki.html#start" data-t="hero.how">How it works</a></div>
     <a class="demoL" href="game/?demo=1" data-t="hero.demo">No wallet? Try the demo first ›</a>
     <span class="state" id="state"></span>
     <a class="btn buy buym" href="https://pump.fun/coin/J8sm2mpb3p4pVWagzRyLEjNTjppfjrBXHtNy2nu8pump?share" target="_blank" rel="noopener" data-buy><i class="bcoin"></i><span data-t="nav.buy">Buy $MAGIC</span></a>
@@ -264,7 +264,7 @@ body.noscroll{overflow:hidden}
   <div class="wrap">
     <h2 data-t="q.h">Questions</h2>
     <div class="qs">
-      <details class="paper"><summary data-t="q.1">Is it really free?</summary><p data-t="q.1a">Yes. It is free to play.</p></details>
+      <details class="paper"><summary data-t="q.1">What do I need to start?</summary><p data-t="q.1a">A Solana wallet and 100,000 $MAGIC. New players deposit it once. It comes into the game as 100,000 MAGIC FIRE, and one random RARE hero joins your team. If you already play, nothing changes for you.</p></details>
       <details class="paper"><summary data-t="q.2">Why do I need a wallet?</summary><p data-t="q.2a">It is your login. Phantom, Solflare or MetaMask signs a short message: no transaction, no fee. Your progress is saved to your wallet, so it follows you to any device.</p></details>
       <details class="paper"><summary data-t="q.3">Can I play on my phone?</summary><p data-t="q.3a">Yes. Open the game in your wallet app’s browser and turn the phone sideways.</p></details>
       <details class="paper"><summary data-t="q.4">Do I earn while the game is closed?</summary><p data-t="q.4a">Only with OFFLINE FARM from the shop. While the game is open, also in a background tab, your team keeps fighting.</p></details>
@@ -288,7 +288,7 @@ body.noscroll{overflow:hidden}
 
 <footer><div class="wrap">
   <h2 data-t="foot.h">Your first hero is waiting.</h2>
-  <div class="go"><a class="btn big" href="#play"><span data-t="hero.play">Play for free</span></a><a class="btn big ink" data-social="discord"><img src="assets/ui/i-discord.png" alt=""><span data-t="foot.discord">Join Discord</span></a></div>
+  <div class="go"><a class="btn big" href="#play"><span data-t="hero.play">Play now</span></a><a class="btn big ink" data-social="discord"><img src="assets/ui/i-discord.png" alt=""><span data-t="foot.discord">Join Discord</span></a></div>
   <nav><a href="wiki.html" data-t="nav.wiki">Wiki</a><a data-social="x" data-t="foot.x">Follow on X</a></nav>
   <small data-t="foot.legal">© 2026 Pixeloria. Original heroes and pixel art.</small>
 </div></footer>
@@ -300,6 +300,7 @@ body.noscroll{overflow:hidden}
     <h2 id="playH" data-t="w.h">Connect your wallet</h2>
     <p id="wp" data-t="w.p">Your wallet is your login. It only signs a short message to prove it is yours: no transaction, no fee.</p>
     <div class="wlist" id="wlist"></div>
+    <p class="wnew"><img src="assets/ui/i-token.png" alt=""><span data-t="w.new">New here? The game opens with a deposit of 100,000 $MAGIC. You get it as MAGIC FIRE, with a random RARE hero.</span><a href="https://pump.fun/coin/J8sm2mpb3p4pVWagzRyLEjNTjppfjrBXHtNy2nu8pump?share" target="_blank" rel="noopener" data-buy data-t="nav.buy">Buy $MAGIC</a></p>
     <p class="wmsg" id="wmsg" role="status" aria-live="polite"></p>
     <p class="wdemo"><a href="game/?demo=1" data-t="w.demo">No wallet yet? Play the demo (nothing is saved)</a></p>
   </div>
@@ -319,7 +320,7 @@ body.noscroll{overflow:hidden}
 </div>
 <div class="intro" id="intro" hidden><video id="introV" src="assets/play-intro.mp4" muted playsinline preload="none"></video></div>
 
-<script src="game/cloud.js?v=43b9309f"></script>
+<script src="game/cloud.js?v=aa1ec595"></script>
 <script>
 {
 /* COMMUNITY LINKS. Empty = shown as "Coming soon". */
@@ -435,7 +436,7 @@ langList.addEventListener('click',e=>{const b=e.target.closest('[data-lang]');if
 document.addEventListener('click',e=>{if(!langList.hidden&&!e.target.closest('.lang'))openLang(false);});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!langList.hidden){openLang(false);langBtn.focus();}});
 
-/* PLAY: Play for free asks for a Solana wallet first (Phantom, Solflare or MetaMask), then plays the intro
+/* PLAY: Play now asks for a Solana wallet first (Phantom, Solflare or MetaMask), then plays the intro
    (assets/play-intro.mp4, made in Pixelorama: trailer/pxo/play-intro.pxo) and opens the game. Signing in
    asks the wallet to sign a short message (game/cloud.js), never a transaction. The address stays in this browser as
    'pixeloria.wallet', and the game sends anyone without one back here (index.html#play opens this window). */

@@ -1,5 +1,5 @@
 /* PIXELORIA cloud: Solana wallet sign-in and cloud saves on Supabase.
-   Used by the website (Play for Free signs in) and by the game (loads and saves progress).
+   Used by the website (PLAY signs in) and by the game (loads and saves progress).
    The project URL and publishable key are meant to be public: a signed-in player can only read their own
    save, and every write goes through save_game(), which checks it on the server (supabase/anticheat.sql).
    Signing in asks the wallet to sign a short message. It is not a transaction and costs nothing. */
@@ -133,6 +133,7 @@
   const depositOrder = amount => call('deposit_order', { p_amount: amount });                       // { ok, id, from, treasury, mint, amount, memo, cluster, rpc, sent } · { no: 'why', min? }
   // the Solana node through the server (sol-node.sql): Solana's public node refuses calls from web pages. { result } · { error }
   const solNode = (method, params) => call('sol_node', { p_method: method, p_params: params });
+  const entryState = () => call('entry_state'); // the gate of new players (supabase/entry-gate.sql): { in: true } · { in: false, min, sum, need, on, cluster, mint, wallet, dep: { id, sent } }
   const poolLive = () => call('pool_live');   // the REWARD POOL box, live totals for everyone (supabase/pool-live.sql)
   const depositCheck = (id, sig) => call('deposit_check', { p_id: id, p_sig: sig });                // { see: 'ok', roll, amount } · { see: 'wait' } · { see: 'failed' | 'other' | 'gone' | 'used' | 'none' }
   // the Budget, Starter and Warrior Packs (supabase/packs.sql). state = { budget: {...}, starter: {...}, warrior: {...} } each { on, price, stock, free, launched, mine, given, open, left, no, sig }
@@ -188,5 +189,5 @@
     return data === true;
   }
 
-  window.PXCloud = { solNode, poolLive, ready, hasSession, econStats, inviteList, towerAdmin, chatList, chatSend, chatPeek, chatHide, chatMute, betaClose, playerProfile, user, standardWallet, signIn, signOut, load, save, summon, arenaState, arenaStart, arenaFinish, arenaRivals, arenaBuy, dailyState, dailyClaim, marketStats, itemsState, itemChest, itemTrash, itemWear, itemSell, itemMarket, itemBuy, goodsState, goodsMarket, goodsSell, goodsBack, goodsBuy, marketFee, marketFeeCheck, pioneerState, pioneerOrder, pioneerCheck, pioneerList, packState, packOrder, packCheck, packList, packGift, passGift, magicGift, magicGifts, shardGift, shardGifts, packGiftUndo, packGifts, username, setUsername, resetUsername, leaderboard, referralInfo, useReferral, claimReferral, testers, topPlayers, review, playerCount, isDev, withdrawState, withdraw, withdrawFee, depositOrder, depositCheck };
+  window.PXCloud = { solNode, entryState, poolLive, ready, hasSession, econStats, inviteList, towerAdmin, chatList, chatSend, chatPeek, chatHide, chatMute, betaClose, playerProfile, user, standardWallet, signIn, signOut, load, save, summon, arenaState, arenaStart, arenaFinish, arenaRivals, arenaBuy, dailyState, dailyClaim, marketStats, itemsState, itemChest, itemTrash, itemWear, itemSell, itemMarket, itemBuy, goodsState, goodsMarket, goodsSell, goodsBack, goodsBuy, marketFee, marketFeeCheck, pioneerState, pioneerOrder, pioneerCheck, pioneerList, packState, packOrder, packCheck, packList, packGift, passGift, magicGift, magicGifts, shardGift, shardGifts, packGiftUndo, packGifts, username, setUsername, resetUsername, leaderboard, referralInfo, useReferral, claimReferral, testers, topPlayers, review, playerCount, isDev, withdrawState, withdraw, withdrawFee, depositOrder, depositCheck };
 })();

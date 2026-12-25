@@ -4,7 +4,7 @@ The open-beta page for Pixeloria and its optional web3 layer (top heroes minted 
 
 The page, top to bottom (since 2026-12-19 only these four parts and the footer):
 
-1. **Main page** (`#home`): a live fight on the bridge at dusk, one sentence about the game, Play for free and How it works (opens `wiki.html#start`). Under the buttons: the countdown.
+1. **Main page** (`#home`): a live fight on the bridge at dusk, one sentence about the game, Play now and How it works (opens `wiki.html#start`). Under the buttons: the countdown.
 2. **Hero Packs: the pre-sale** (`#packs`). They are bought inside the game only.
 3. **Questions** (`#questions`).
 4. **The developers** (`#developers`), with the footer right under them and the sunset at the very bottom.
@@ -84,7 +84,7 @@ The wiki is `wiki.html` in the game folder (not in this one). `publish/build-sit
 
 ## The game
 
-**Play for Free** on the home screen first asks for a wallet, then plays a short intro, then opens the game itself, `game/index.html`, in the same tab:
+**Play now** on the home screen first asks for a wallet, then plays a short intro, then opens the game itself, `game/index.html`, in the same tab:
 
 1. **Connect your wallet**: a window lists Phantom, Solflare and MetaMask (its Solana account, found through the Wallet Standard in `cloud.js`). **For now it is a demo** (`const WALLET_DEMO=true;` at the top of the `<script>` in `index.html`): every button shows **Connect**, and choosing one "connects" a demo address, `7XF3..9CQA` (the game's own demo wallet), with no wallet app needed and nothing signed. Set `WALLET_DEMO` to `false` for real wallets: a wallet installed in this browser shows **Connect**; on a phone without one, each wallet shows **Open app**, which opens this page inside the wallet's own browser; otherwise **Install** links to the wallet's download page. Connecting only asks the wallet for its public address (`connect()`): nothing is signed or sent. The address is kept in this browser as `pixeloria.wallet`. `index.html#play` opens this window straight away.
 2. **The intro**: `assets/play-intro.mp4`, 4 seconds, 1280 × 720, no sound. A magic circle draws itself, the Magic Fire lights, the logo slams in over "WALLET CONNECTED", and a portal opens onto the Sakura District, then it fades to the game's own background colour. It is a Pixelorama project, `trailer/pxo/play-intro.pxo`, made by `trailer/intro.py` (`py -3 intro.py pxo`, `export`, `video`). On a phone held upright it plays sideways, like the game.

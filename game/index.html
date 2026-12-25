@@ -22,7 +22,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PIXELORIA</title>
-<meta name="description" content="PIXELORIA: a pixel auto-battler. Summon heroes, clear waves of monsters, climb three worlds and earn MAGIC FIRE. Free to play.">
+<meta name="description" content="PIXELORIA: a pixel auto-battler. Summon heroes, clear waves of monsters, climb three worlds and earn MAGIC FIRE.">
 <link rel="icon" type="image/png" href="sprites/favicon.png?v=4"><link rel="apple-touch-icon" href="sprites/icon-180.png?v=4">
 <script>
 /* DEMO (game/?demo=1, or the site's demo/ page): anyone can play without a wallet, and nothing reaches the server. Every key this page
@@ -34,11 +34,11 @@ if(DEMO)try{const real=window.localStorage,P='pixeloria.demo:',mine=()=>{const L
   ls=new Proxy(box,{ownKeys:()=>mine(),getOwnPropertyDescriptor:(t,k)=>typeof k==='string'&&real.getItem(P+k)!==null?{configurable:true,enumerable:true,writable:true,value:real.getItem(P+k)}:undefined});
   Object.defineProperty(window,'localStorage',{configurable:true,enumerable:true,get:()=>ls});}catch(e){console.warn('demo storage',e);}
 </script>
-<script src="cloud.js?v=43b9309f"></script>
+<script src="cloud.js?v=aa1ec595"></script>
 <meta property="og:type" content="website">
 <meta property="og:title" content="PIXELORIA — Pixel auto-battler">
-<meta property="og:description" content="Summon heroes, clear waves of monsters, climb three worlds and earn MAGIC FIRE. Free to play in your browser.">
-<meta property="og:image" content="https://pixeloria.xyz/embed-v3.png">
+<meta property="og:description" content="Summon heroes, clear waves of monsters, climb three worlds and earn MAGIC FIRE, right in your browser.">
+<meta property="og:image" content="https://pixeloria.xyz/embed-v4.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="PIXELORIA: invite a friend and earn 2% of every MAGIC FIRE they spend">
@@ -633,7 +633,7 @@ b{font-weight:700}
 
 <script src="look/look.js?v=4a7ebf0b"></script>
 <script>
-// On the website (the game lives in its game/ folder) the game needs a wallet: Play for Free connects one and keeps its
+// On the website (the game lives in its game/ folder) the game needs a wallet: PLAY connects one and keeps its
 // address in this browser ('pixeloria.wallet'). Without one, go back to the site's Connect Wallet window (index.html#play).
 // Played on its own (localhost, the GitHub test build) there is no site to go back to, so it just uses the demo address.
 const WALLET=DEMO?'':(()=>{try{return localStorage.getItem('pixeloria.wallet')||'';}catch(e){return '';}})();
@@ -1017,7 +1017,7 @@ const DRY={n:0,b:0}; // how many of them come back unpaid after a reload
 let lastAt=0; // when the player was last here (for the OFFLINE FARM report)
 let ranAt=Date.now(); // when the game last really ran: it keeps fighting in the background, so this only stops when the game is closed or the device sleeps
 function saveGame(){
-  if(S.noSave)return; // test runs
+  if(S.noSave||$('mWait'))return; // test runs, or the cloud save is not here yet
   try{if(WALLET&&localStorage.getItem('pixeloria.saveOwner')!==WALLET)return;}catch(e){} // another wallet signed in from another tab: this save is not theirs
   try{const data={v:2,cap:6,season:SEASON,at:ranAt}; // cap: what this version can take from the server (1 = the beta starter, 2 = the Pioneer Pack, 3 = the Starter and Warrior Packs, 4 = withdrawals, 5 = deposits, 6 = passes given by a developer)
     for(const k of SAVE_FIELDS)data[k]=S[k];
@@ -1078,6 +1078,7 @@ async function cloudPush(force){
       const r=await PXCloud.save(d,CLOUD.base);
       if(r.updated_at){CLOUD.base=r.updated_at;CLOUD.told=false;if(r.pending.length)takeRolls(r.pending);}
       else if(r.rejected==='closed'){CLOUD.busy=false;return betaEnd();}
+      else if(r.entry){S.noSave=true;location.reload();return;} // a new player without the deposit: the gate opens on the new page
       else if(r.rejected){console.warn('save refused by the server:',r.rejected);   // the last good cloud save stays; we try again with the next one
         if(!CLOUD.told){CLOUD.told=true;toast('⚠ The server could not confirm your latest progress ('+r.rejected+'). It is kept on this device only');}}
       else{const row=await PXCloud.load();           // someone wrote in between: was it us (an answer that got lost)?
@@ -1093,10 +1094,11 @@ function cloudTaken(row){CLOUD.on=false;S.noSave=true;S.paused=true;
   const m=document.createElement('div');m.className='modal show';m.id='mTaken';m.style.zIndex=20;
   m.innerHTML='<div class="mbox pnl" style="width:560px;min-height:0"><div class="mt ol">PLAYING SOMEWHERE ELSE</div><div class="ol" style="line-height:22px;margin-bottom:14px">This wallet is open on another device or tab.<br>Continue here with the newest progress?</div><button class="btn sbtn ol" style="background:#3fbf5a">CONTINUE HERE</button></div>';
   m.querySelector('button').onclick=()=>location.reload();game.appendChild(m);}
-// nothing saved in this browser yet: wait for the cloud save before showing a new game (10 s at most)
+// nothing saved in this browser yet: wait for the cloud save (or for the gate of new players, look/entry.js) before showing a new game.
+// The returned function takes the cover away; called with a text it stays and says why
 function cloudWait(){if(BOOT_SAVE||!WALLET||!window.PXCloud||!PXCloud.hasSession())return()=>{};
-  const m=document.createElement('div');m.className='modal show ol';m.style.cssText='z-index:30;background:#0d0608';m.textContent='LOADING YOUR PROGRESS...';game.appendChild(m);
-  const end=()=>m.remove();setTimeout(end,10000);return end;}
+  const m=$('mWait')||document.createElement('div');m.id='mWait';m.className='modal show ol';m.style.cssText='z-index:59;background:#0d0608;text-align:center;line-height:28px';if(!m.isConnected){m.textContent='LOADING YOUR PROGRESS...';game.appendChild(m);}
+  return why=>{if(why)m.textContent=why;else m.remove();};}
 /* the username window (supabase/usernames.sql): opens once, after the first sign-in, and can't be closed without one. The
    game and the story film wait behind it */
 function askName(){return new Promise(done=>{
@@ -1120,8 +1122,9 @@ function askName(){return new Promise(done=>{
   I.focus();});}
 async function cloudSync(tries=0){
   if(S.noSave||!window.PXCloud)return;
-  const shown=tries?()=>{}:cloudWait();
-  const out=()=>{if(WALLET&&ON_SITE)toast('⚠ Not signed in: progress is kept on this device only. Tap your wallet to sign in again');};
+  const shown=cloudWait();
+  const out=()=>{if(WALLET&&ON_SITE&&!BOOT_SAVE&&!DEMO)return location.replace('../#play'); // a new player signs in first
+    if(WALLET&&ON_SITE)toast('⚠ Not signed in: progress is kept on this device only. Tap your wallet to sign in again');};
   if(!PXCloud.hasSession())return out();
   try{
     if(!await PXCloud.user()){shown();return out();}
@@ -1134,13 +1137,14 @@ async function cloudSync(tries=0){
     if(row&&row.data&&!fresh&&aheadOf(row.data,BOOT_SAVE)&&sessionStorage.getItem('pixeloria.cloudLoaded')!==row.updated_at){
       sessionStorage.setItem('pixeloria.cloudLoaded',row.updated_at); // once per cloud save, so a bad one can never loop
       localStorage.setItem(SAVE_KEY,JSON.stringify(row.data));S.noSave=true;location.reload();return;}
+    if(!(row&&row.data)){while(!window.Entry&&document.readyState==='loading')await new Promise(r=>setTimeout(r,50));if(window.Entry)await Entry.pass();} // a new player deposits first
     shown();localStorage.removeItem('pixeloria.cloudFresh');
     S.uname=await PXCloud.username()||await askName();walletLabel();   // everyone picks a username before playing
     CLOUD.base=row?row.updated_at:null;CLOUD.on=true;saveGame();await cloudPush(true);
     if(CLOUD.on){toast('☁️ Cloud save on · your progress is kept on your wallet');refStart();}
-  }catch(e){shown();console.warn('cloud sync failed',e);
-    if(!tries)toast('☁️ Cloud save is not reachable · saving on this device, trying again');
-    setTimeout(()=>cloudSync(tries+1),Math.min(120000,8000*2**tries));}}
+  }catch(e){shown(BOOT_SAVE?'':'The server is not reachable right now. Trying again...');console.warn('cloud sync failed',e);
+    if(!tries&&BOOT_SAVE)toast('☁️ Cloud save is not reachable · saving on this device, trying again');
+    setTimeout(()=>cloudSync(tries+1),Math.min(BOOT_SAVE?120000:15000,8000*2**tries));}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden){saveGame();cloudPush(true);}});
 
 /* =================== HERO PROGRESSION =================== */
@@ -1921,10 +1925,10 @@ $('rankB').onclick=openRanks;
    moment (never in an Arena match, a summon, a chest opening, a Pioneer payment, a cloud save or the Endless Tower; a window or the Arena
    screen holds it back for 3 minutes at most), counts down 10 seconds, saves to the cloud and loads the new game.
    On localhost nothing happens unless ?updTest=1, which pretends a new version is out after 5 seconds. */
-const GAME_VER='6724c706b57c';
+const GAME_VER='58e06c4bd202';
 const RELOAD_ALL=1;   // raise this and publish to send every open game the newest page, even with nothing else changed
 const UPD={next:null,since:0,left:0,el:null,tries:+(sessionStorage.getItem('pixeloria.updTries')||0)};
-function updHard(){return !!(window.Tower?.on||(window.ArenaDraft?.A?.on&&ArenaDraft.A.M)||(typeof SUMC!=='undefined'&&SUMC.on)||$('itGot')||window.Pioneer?.coming||window.Packs?.coming||CLOUD.busy);}
+function updHard(){return !!(window.Tower?.on||(window.ArenaDraft?.A?.on&&ArenaDraft.A.M)||(typeof SUMC!=='undefined'&&SUMC.on)||$('itGot')||window.Pioneer?.coming||window.Packs?.coming||window.Entry?.busy||CLOUD.busy);}
 function updSoft(){return !!(window.ArenaDraft?.A?.on||(typeof TV!=='undefined'&&TV.on)||document.querySelector('.modal.show:not(#mClosed)'));}
 async function updCheck(){if(UPD.next||GAME_VER==='dev'&&!UPD.test)return;
   try{const v=UPD.test?'test-'+Date.now():(await (await fetch('version.txt?t='+Date.now(),{cache:'no-store'})).text()).trim();
@@ -3637,7 +3641,8 @@ POOL ${fmtT(e.T.bal)}`;}
 <script src="look/tower.js?v=5e13f65f"></script>
 <script src="look/rice-event.js?v=ea4ca996"></script>
 <script src="look/potions.js?v=66f8ed06"></script>
-<script src="look/sol-pay.js?v=c648ec0a"></script>
+<script src="look/sol-pay.js?v=3b5f1271"></script>
+<script src="look/entry.js?v=548df7f3"></script>
 <script src="look/pioneer.js?v=d603ca74"></script>
 <script src="look/packs.js?v=5857b4fa"></script>
 <script src="look/daily.js?v=cecc7b65"></script>
