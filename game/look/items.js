@@ -98,7 +98,7 @@ document.head.append(css);
 /* ---------- the screen ---------- */
 const heroes = () => [...new Set([...S.team, ...Object.keys(HEROES)])].filter((k) => S.owned[k]);
 function open(p = 'bag', k, id) {
-  if (p === 'market') return openShop();
+  if (p === 'market') return openShop(k);
   shutInv(); if (box || !heroes().length || (p === 'forge' && !window.Forge)) return; if (!root.classList.contains('show')) { solo = true; root.innerHTML = ''; root.classList.add('show'); inspClose(); $('devP').classList.remove('show'); }
   hk = S.owned[k] ? k : heroes().includes(hk) ? hk : heroes()[0]; page = p; clean(); if (id && items.some((i) => i.id === id)) { pick = id; const h = items.find((i) => i.id === id).h; if (h && S.owned[h]) hk = h; } if (p === 'bag') viewed(); if (p === 'forge') Forge.from('inv', id); sfx('tap');
   box = el('<div id="itS" class="ol"></div>'); root.append(box); label(400, 260, 'LOADING...', '#ffd84a', 'p16', box); window.ItemWin?.load(); refresh(true); SH.refresh(); load().then(() => box && !$('itGot') && render());

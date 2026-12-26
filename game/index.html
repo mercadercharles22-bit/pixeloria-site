@@ -971,11 +971,11 @@ bg=makeBg(0);
 
 /* =================== SHARDS — Ascension material =================== */
 // Three upgrades: tokens LEVEL a hero (1-100, capped at 20 + 20 per ASCEND), duplicates STAR it UP (0-5), Shards ASCEND it (0-5, +10% stats each). Shards are rare: only bosses
-// drop them (a small chance), or players buy them for SORA (a big sink that goes back to the treasury).
+// drop them (a small chance). The SHOP sold them for 100,000 until 2026-12-26; now players buy them from each other in the MARKET, so they decide the price.
 const SHARD_CFG={asc:[1,2,3,4,5], // shards for ASCEND 1, 2, 3, 4, 5 (15 in all)
   bossChance:.02,bossGrow:.0025,bossMax:.10,dropMul:.075, // dropMul: every shard chance is cut by 92.5% (x0.075; it was x0.15 until 2026-12-24, x0.3 until 2026-12-17), so 0.15% on 1-1 up to 0.69% on 3-10. Also in hour_rate() of supabase/anticheat.sql. Before that: a boss drops 1 shard: 2% on stage 1-1, +0.25% per stage (stronger bosses), up to 10% (Blessing: x1.25)
   high:[.0098,.0111],highIdle:[.0065,.0071], // World 4 and 5, the finished chance: of a boss in the open game, and of every 15 minutes of OFFLINE FARM. Fights there are longer, so fewer bosses fall in an hour: with these an hour gives 10% and 20% more Shards than the round 2-1 .. 3-10 (measured 2026-12-26)
-  price:100000};                  // buy 1 shard for this much SORA, at scale 1
+};
 
 /* =================== MAGIC FIRE TOKEN ECONOMY — config (demo: no real blockchain) =================== */
 // SORA is the one currency of the game: enemies, waves and idle time pay it, and it buys level ups and summons.
@@ -1969,7 +1969,7 @@ $('rankB').onclick=openRanks;
    moment (never in an Arena match, a summon, a chest opening, a Pioneer payment, a cloud save or the Endless Tower; a window or the Arena
    screen holds it back for 3 minutes at most), counts down 10 seconds, saves to the cloud and loads the new game.
    On localhost nothing happens unless ?updTest=1, which pretends a new version is out after 5 seconds. */
-const GAME_VER='b4ff999b87c5';
+const GAME_VER='0a56fef3c667';
 const RELOAD_ALL=1;   // raise this and publish to send every open game the newest page, even with nothing else changed
 const UPD={next:null,since:0,left:0,el:null,tries:+(sessionStorage.getItem('pixeloria.updTries')||0)};
 function updHard(){return !!(window.Tower?.on||(window.ArenaDraft?.A?.on&&ArenaDraft.A.M)||(typeof SUMC!=='undefined'&&SUMC.on)||$('itGot')||window.Pioneer?.coming||window.Packs?.coming||window.Entry?.busy||CLOUD.busy);}
@@ -2362,20 +2362,14 @@ const sumLabels=()=>{$('sumFee').textContent=window.PxGoods?.FEE||'';$('s1').inn
 $('sumC').onpointerdown=e=>{e.stopPropagation();sumTap();};
 addEventListener('keydown',e=>{if(SUMC.on&&(e.key===' '||e.key==='Enter'||e.key==='Escape')){e.preventDefault();sumTap();}});
 $('sBack').onclick=()=>{$('mSum').classList.remove('show');openShop('SUMMON');};
-// SHOP — one place to browse and buy: summons, shards, boosts and tokens
-const SHOP_CATS=[['PREMIUM','👑PREMIUM'],['SUMMON','🌙SUMMON'],['ARENA','⚔ARENA SHOP'],['POTIONS','❤POTIONS'],['SHARDS','🔷SHARDS'],['BOOSTS','⛩BOOSTS']]; // MARKET: the players' stalls, drawn by look/items.js in a window that looks the same (#mMkt)
+// SHOP — one place to browse and buy: summons, boosts and tokens (Shards: only in the MARKET, from other players)
+const SHOP_CATS=[['PREMIUM','👑PREMIUM'],['SUMMON','🌙SUMMON'],['ARENA','⚔ARENA SHOP'],['POTIONS','❤POTIONS'],['BOOSTS','⛩BOOSTS']]; // MARKET: the players' stalls, drawn by look/items.js in a window that looks the same (#mMkt)
 const SHOP=[
   {cat:'PREMIUM',prem:1,name:'PREMIUM PASS'},
   {cat:'SUMMON',name:'CRIMSON MOON · x1',desc:'One summon. RARE 62% · EPIC 27% · LEGEND 9% · MYTHIC 2%. A MYTHIC is guaranteed by summon 60.',
    art:'banner1',bg:'radial-gradient(circle at 50% 30%,#ff5a5a 0 22%,#7a0f2a 23%,#2a0718 70%)',price:()=>summonPrice(0),buy:()=>shopSummon(1)},
   {cat:'SUMMON',name:'CRIMSON MOON · x10',desc:'Ten summons at once. A LEGENDARY or better is GUARANTEED within every 20 summons. Dupes power up STAR UP.',
    art:'banner10',bg:'radial-gradient(circle at 50% 30%,#ffd84a 0 20%,#a03a1a 21%,#2a0718 72%)',badge:'BEST',price:()=>summonPrice(1),buy:()=>shopSummon(10)},
-  {cat:'SHARDS',name:'1 SHARD',desc:'ASCEND any hero (+10% stats). Bosses drop one: 0.15% on stage 1-1, more on stronger bosses, up to 0.69% on 3-10.',
-   art:'shard',n:1,bg:'radial-gradient(circle,#8a00ce55,#1a0830 70%)',price:()=>shardPrice(),buy:()=>buyShard(1)},
-  {cat:'SHARDS',name:'5 SHARDS',desc:'A stack of 5 Shards: enough for the first two ASCENDS, plus 2 extra.',
-   art:'shard',n:5,bg:'radial-gradient(circle,#b04af955,#1a0830 70%)',price:()=>shardPrice()*5,buy:()=>buyShard(5)},
-  {cat:'SHARDS',name:'15 SHARDS',desc:'Everything one hero needs to go from ASCEND 0 to ASCEND 5.',
-   art:'shard',n:15,bg:'radial-gradient(circle,#eda1ff55,#1a0830 70%)',badge:'FULL ASCEND',price:()=>shardPrice()*15,buy:()=>buyShard(15)},
   {cat:'BOOSTS',name:'SHRINE BLESSING',desc:'24 hours of +25% boss Shard luck. Buying again adds another 24h.',
    art:'b-bless',bg:'radial-gradient(circle,#e0389a66,#2a0a22 70%)',price:()=>ECO_CFG.blessPrice,buy:()=>ecoBless(),off:()=>premOn(),offLabel:'👑 IN PREMIUM',
    status:()=>passLeft('bless')},
@@ -2397,7 +2391,7 @@ const SHOP=[
 const MKT={open:false,merchantSol:.1, // the MERCHANT PASS, one-time 0.1 SOL (look/packs.js, supabase/packs.sql): not sold any more
   fee:.10,lock:864e5,life:864e5,saleLock:864e5, // fee: 10% of every sale goes straight to the treasury (Game Bank) · saleLock: sale money can be taken out 24 h after the sale
   base:{R:60000,E:150000,L:420000,M:1400000}, // LV1 ★0 value, about 1/5 of the summons it takes to pull that rarity: summon then sell always loses
-  shard:90000,        // what one 🔷 Shard goes for (the shop sells them at 100,000)
+  shard:90000,        // the price the MARKET suggests for one 🔷 Shard (also goods_value in supabase/goods.sql); the seller picks 30% to 300% of it
   };
 const MK={board:[],tab:'HOT',rar:'ALL',sort:'DEAL',ssort:'DEAL',list:[],mode0:'buy',shown:0,gridEl:null,tick:[],anim:null,sel:null,smode:'',q:1,pf:1,id:1};
 const mkR=(a,b)=>a+Math.random()*(b-a),mkI=(a,b)=>Math.floor(mkR(a,b+1));
@@ -2538,7 +2532,7 @@ function mkRender(keep){const M=S.mkt,b=$('mkBody'),sc0=keep&&$('mkScroll')?$('m
   if(MK.tab==='HOT')bar=ic('<span class="ol">🔥 THE BEST PRICES ON THE BOARD RIGHT NOW</span>');
   else if(MK.tab==='HEROES')bar=btn('rar','ALL',MK.rar==='ALL','ALL')+['R','E','L','M'].map(r=>btn('rar',r,MK.rar===r,RAR[r].n==='LEGENDARY'?'LEGEND':RAR[r].n,'color:'+RAR[r].c)).join('')
     +'<span class="gap"></span>'+btn('sort','next',0,'SORT: '+{DEAL:'BEST DEAL',CHEAP:'CHEAPEST',NEW:'NEWEST',POWER:'POWER'}[MK.sort]+' ▼','background:#3a3480');
-  else if(MK.tab==='SHARDS')bar=ic('<span class="ol">SHOP PRICE ⚡'+fmtT(SHARD_CFG.price)+'</span>')+'<span class="gap"></span>'+[['DEAL','DEALS'],['UNIT','CHEAPEST'],['BULK','BULK']].map(([k,l])=>btn('ssort',k,MK.ssort===k,l)).join('');
+  else if(MK.tab==='SHARDS')bar='<span class="gap"></span>'+[['DEAL','DEALS'],['UNIT','CHEAPEST'],['BULK','BULK']].map(([k,l])=>btn('ssort',k,MK.ssort===k,l)).join('');
   else if(MK.tab==='SELL')bar=ic('<span class="ol">PICK A PRICE · OTHER PLAYERS CAN BUY IT</span>');
   else bar=ic('<span class="ol">LISTINGS STAY UP 24H · CANCEL ANY TIME, NO FEE</span>');
   b.innerHTML='<div class="mkBar">'+bar+'<span class="gap"></span><button class="btn ol mkNewB" id="mkNew" style="display:none"></button></div><div class="mkScroll" id="mkScroll"></div>';
@@ -2570,7 +2564,7 @@ function mkMerchant(){if(window.Packs)return Packs.buy('merchant'); // the MERCH
   if(!S.wallet){S.wallet=W_ADDR;document.getElementById('wallet').classList.add('on');walletLabel();toast(DEMO?'🦊 Wallet connected (demo, no real transactions)':'🦊 Wallet connected');mkRender(true);return;}
   S.eco.merchant=true;showBanner('MERCHANT UNLOCKED!','#7dff8a');sfx('star');sfx('cash');
   toast('🏪 You are a MERCHANT! You can now sell heroes and 🔷 Shards');saveGame();mkRender(true);}
-function openMkt(tab){if(!MKT.open&&window.PxItems){PxItems.open('market');return;} // the market is drawn by look/items.js and look/goods.js
+function openMkt(tab){if(!MKT.open&&window.PxItems){PxItems.open('market',tab);return;} // the market is drawn by look/items.js and look/goods.js
   if(!MKT.open){toast('🏪 The MARKET opens at the official launch');sfx('no');return;}if(tab)MK.tab=tab;
   const t=$('mkTitle');if(supReady()&&!t.querySelector('canvas')){const w=sumWord('MARKETPLACE',RAR.L.c),c=document.createElement('canvas');c.width=w.width;c.height=20;c.getContext('2d').drawImage(w,0,0);c.style.width=(w.width*2)+'px';t.innerHTML='';t.appendChild(c);}
   mkTicker();mkRender();$('mMkt').classList.add('show');mkAnim();sfx('coin');}
@@ -2587,7 +2581,7 @@ function mkSheetDraw(){const L=MK.sel,mode=MK.smode,hero=L.t==='hero',d=hero?HER
     if(hero){const mine=mkMine(L.k),up=mine&&(L.lv>mine.lv||L.st>mine.st||L.asc>mine.asc);
       if(!mine)row('YOU OWN IT?','NO · A NEW HERO!','g');
       else row('YOU HAVE',(L.lv>mine.lv?'LV '+mine.lv+'→'+L.lv:'LV '+mine.lv)+(L.st>mine.st?' ★'+mine.st+'→'+L.st:'')+(L.asc>mine.asc?' ASC '+mine.asc+'→'+L.asc:'')+' +DUPE',up?'g':'');}
-    else{row('IN STOCK',L.n+' SHARD'+(L.n>1?'S':''));row('PRICE EACH','⚡'+fmtT(L.unit)+(L.unit<SHARD_CFG.price?' <span class="g">−'+Math.round((1-L.unit/SHARD_CFG.price)*100)+'% VS SHOP</span>':''));}
+    else{row('IN STOCK',L.n+' SHARD'+(L.n>1?'S':''));row('PRICE EACH','⚡'+fmtT(L.unit));}
     row('ENDS IN','<span class="mkEnd" data-u="'+L.until+'">'+mkLeft(L.until-now)+'</span>');
     const cost=hero?L.price:L.unit*MK.q,avg=hero?L.avg:MKT.shard*MK.q,off=Math.round((1-cost/avg)*100),can=ecoBal()>=cost;
     if(!hero)ctl='<div class="mkStep ol">QUANTITY <button class="btn ol" data-q="-1">−</button><button class="btn ol q">'+MK.q+'</button><button class="btn ol" data-q="1">+</button><button class="btn ol" data-q="max">ALL '+L.n+'</button></div>';
@@ -2629,7 +2623,7 @@ $('mkSheet').onclick=e=>{const b=e.target.closest('[data-q],[data-pf],[data-act]
     else if(a==='cancel'){mkReturn(L,false);toast('✔ '+mkName(L)+' is back with you');mkClose();mkRender(true);}}};
 
 let shopCat='PREMIUM';
-function openShop(cat){shopPics();if(cat==='MARKET')return openMkt();shopCat=cat||'PREMIUM';renderShop();$('mShop').classList.add('show');$('shGrid').scrollTop=0;}
+function openShop(cat,tab){shopPics();if(cat==='MARKET')return openMkt(tab);shopCat=cat||'PREMIUM';renderShop();$('mShop').classList.add('show');$('shGrid').scrollTop=0;}
 // the pictures of every page are fetched with the first one, so that no page shows up with holes in it
 let shopPicL=null;
 function shopPics(){if(!shopPicL)shopPicL=['mk-floor','s-fire','s-light','mk-sold',...SHOP.map(i=>i.art).filter(a=>a&&!/^(banner|shard|token)/.test(a))].map(n=>UIP+n+'.png').concat('sprites/shard.png').map(u=>{const im=new Image();im.src=u;return im;});}
@@ -2652,9 +2646,6 @@ function shopArt(it,el){
   if(it.art==='banner1'||it.art==='banner10'){const ks=it.art==='banner1'?['ryu']:['hikari','ryu','kuro'];
     ks.forEach((k,i)=>{if(LOOK.on(k)){el.appendChild(LOOK.bustCv(k,i,ks.length));return;}const c=document.createElement('canvas');c.width=60;c.height=48;const big=ks.length===1||i===1;
       c.style.width=(big?120:84)+'px';c.style.height=(big?96:67)+'px';if(ks.length>1)c.style.margin='0 -14px';if(big)c.style.zIndex=1;portrait(k,c,true);el.appendChild(c);});}
-  else if(it.art==='shard'){const m=Math.min(it.n,3);for(let i=0;i<m;i++){const im=new Image();im.src='sprites/shard.png';
-      im.style.width='60px';im.style.height='96px';if(m>1){im.style.margin='0 -16px';im.style.top=(i===1?-6:6)+'px';im.style.zIndex=i===1?1:0;}el.appendChild(im);}
-    const q=document.createElement('div');q.className='qty ol';q.style.color='#f8dcff';q.textContent='x'+it.n;el.appendChild(q);}
   else if(it.art==='token'){const im=new Image();im.src='sprites/token/magicfire-token-512.gif';im.className='smooth';im.style.width='112px';im.style.height='112px';el.appendChild(im);}
   else if(it.art==='b-farm'){const d=document.createElement('div');d.className='fart';d.style.width=d.style.height='96px';d.style.backgroundSize='768px 96px';d.style.animationName='pcr96';el.appendChild(d);}
   else{const im=new Image();im.src='sprites/ui/'+it.art+'.png';im.style.width='96px';im.style.height='96px';el.appendChild(im);}}
@@ -2668,7 +2659,7 @@ function renderShop(){
     if(cat==='PREMIUM'){window.Pioneer?.card(g);window.Packs?.shelf(g);g.appendChild(premCard('shop'));return;} // PREMIUM heads the shop: the pre-sale packs (look/pioneer.js, look/packs.js), then the glowing pass card
     if(cat==='BOOSTS'&&shopCat==='BOOSTS')g.appendChild(premCard('shop')); // and sits on top of the boosts it includes
     const lbl=SHOP_CATS.find(c=>c[0]===cat)[1],h=document.createElement('div');h.className='shSec ol';
-    h.innerHTML=ic(lbl)+'<small>'+{SUMMON:'new heroes and dupes · with pity',SHARDS:'for ASCEND 1 to 5',BOOSTS:'timed bonuses and offline farming'}[cat]+' · '+PxGoods.FEE+'</small>';g.appendChild(h);
+    h.innerHTML=ic(lbl)+'<small>'+{SUMMON:'new heroes and dupes · with pity',BOOSTS:'timed bonuses and offline farming'}[cat]+' · '+PxGoods.FEE+'</small>';g.appendChild(h);
     if(cat==='SUMMON'){const pe=document.createElement('div');pe.className='pity shop ol';g.appendChild(renderPity(pe));} // under the section title
     items.forEach(it=>{const c=document.createElement('div'),st=it.status&&it.status();c.className='pc rare c'+cat+(st?' own':'');
       c.innerHTML=`<div class="art" style="background:${it.bg}">${it.badge?'<span class="bdg ol">'+it.badge+'</span>':''}</div>
@@ -2685,7 +2676,7 @@ function openSummon(){sumLabels();renderPity($('pity'));$('res').innerHTML='';co
   $('mSum').classList.add('show');}
 let shopPays=false;
 async function shopFee(it,p,b){if(shopPays)return sfx('no');shopPays=true;b.disabled=true;b.textContent='ONE MOMENT...'; // paid and used, then the purchase itself in the same moment
-  const why=await PxGoods.gameFee(it.cat==='SHARDS'?'shard':'boost',()=>ecoBal()>=p&&!(typeof it.off==='function'&&it.off()));shopPays=false;
+  const why=await PxGoods.gameFee('boost',()=>ecoBal()>=p&&!(typeof it.off==='function'&&it.off()));shopPays=false;
   if(why){sfx('no');toast(why);}else it.buy();if($('mShop').classList.contains('show'))renderShop();}
 function shopSummon(n){const cost=summonPrice(n===1?0:1);
   if(ecoBal()<cost){toast('Not enough ⚡ MAGIC FIRE ('+fmtT(cost)+')');sfx('no');return false;}
@@ -2783,7 +2774,7 @@ function fillDetail(el){const k=heroSel;if(!k)return;
   track('#e3a6ff','🔷ASCEND','ASC '+a+' / 5',pips(a,'#ce4af9'),
     a<4?'+10% STATS · LV CAP '+(20*(a+1))+' → '+(20*(a+2)):'+10% STATS EACH',
     [btn(asMax?'MAX ASCEND':'ASCEND<br>🔷'+S.shard+' / '+sc,'#9945ff',asMax||S.shard<sc,()=>ascend(k)),
-     ...(asMax?[]:[btn('🛒','#3a3480',false,()=>{openShop('SHARDS');return false;},'lnk')])]);
+     ...(asMax?[]:[btn('🛒','#3a3480',false,()=>{openShop('MARKET','SHARDS');return false;},'lnk')])]);
   el.querySelector('.tmw').appendChild(btn(inT?'LEAVE TEAM':'JOIN TEAM',inT?'#ff3d6e':'#3d8bff',false,()=>{const i=S.team.indexOf(k);
     if(i>=0){if(S.team.length<=1){toast('The team needs at least 1 hero');return false;}S.team.splice(i,1);}
     else{if(S.team.length>=4){toast('Max 4 heroes in the team');return false;}S.team.push(k);}return true;},'tm'));
@@ -2972,8 +2963,6 @@ function ecoBless(){if(!ecoSpend(ECO_CFG.blessPrice))return false;
 const shardChance=w=>(w>150?SHARD_CFG.high[worldOf(w)-4]:Math.min(SHARD_CFG.bossMax,SHARD_CFG.bossChance+SHARD_CFG.bossGrow*(stageOf(w)-1))*SHARD_CFG.dropMul)*(1+teamGear('shard')); // stronger boss = better shard odds
 const shardIdle=w=>w>150?SHARD_CFG.highIdle[worldOf(w)-4]*(1+teamGear('shard')):shardChance(w); // one chance of OFFLINE FARM
 const shardPct=w=>+(shardChance(w)*100).toFixed(2)+'%';
-const shardPrice=()=>SHARD_CFG.price; // fixed: 100,000
-function buyShard(n=1){const p=shardPrice()*n;if(!ecoSpend(p))return false;S.shard+=n;sfx('star');toast('🔷 +'+n+' SHARD'+(n>1?'S':'')+' (−'+fmtT(p)+' ⚡)');saveGame();return true;}
 function ascend(k){const a=S.eco.asc[k]||0; // each ascend also lifts the level cap by 20 (see maxLv)
   if(a>=5){toast('MAX ASCEND 5');return false;}
   const cost=SHARD_CFG.asc[a];if(S.shard<cost){toast('Not enough 🔷 Shards ('+cost+')');sfx('no');return false;}
@@ -3130,7 +3119,7 @@ function renderEco(){const E=S.eco,T=E.T,C=ECO_CFG,pool=poolFor(E.day),rw=ecoRun
   if(ecoGuide){ // the simple "how it works" page
     $('ecoBody').innerHTML=`<div class="ecgd inset ol">
      <div>🎮 <b>1. PLAY.</b> Enemies and waves drop ⚡ MAGIC FIRE. No daily limit.</div>
-     <div>🛒 <b>2. SPEND.</b> It buys level ups, summons, shards and blessings.</div>
+     <div>🛒 <b>2. SPEND.</b> It buys level ups, summons and blessings.</div>
      <div>🔓 <b>3. IT'S ALL YOURS.</b> Everything you earn can be used in the game right away.</div>
      <div>⚡ <b>4. KEEP IT IN.</b> KEEP IN GAME adds 10% to what you earned by playing (not deposits, not market sales), but it can't be withdrawn. Half of what you earn each day can be withdrawn that day, up to 5,000,000 a day. The other half opens after 00:00 UTC, and you can spend it in the game right away. One withdrawal every 24 hours, fee 0.015 SOL.</div>
      <div>🔥 <b>5. SPENDING HELPS.</b> Everything you spend goes back to the Reward Pool.</div>
@@ -3346,7 +3335,7 @@ const TV_CH=[
    ["At LV 20 we hit a wall. 🔒",s=>{s.feed=0;s.lv=20;s.atk=72;s.hp=1672;s.lock=1;s.A[0].flash=.12;sfx('no');}],
    ["ASCEND with 🔷 SHARDS to open 20 more levels, up to LV 100!",s=>{tvFx(s,{k:'coin',img:'shard',x:24,y:30,tx:124,ty:96,dur:.9,arc:40,hit:()=>{s.lock=0;s.cap=40;s.asc=1;
      tvFx(s,{k:'ring',x:130,y:158,r:70,col:'#e3a6ff',dur:.6});tvBurst(s,130,100,'#e3a6ff',22);tvFx(s,{k:'big',s:'ASCEND!',col:'#e3a6ff',dur:1.3,x:130,y:40});sfx('star');s.feed=1;s.stopAt=26;}});}],
-   ["Shards drop from 💀 BOSSES, or you can buy them in the 🛒 SHOP.",s=>{s.feed=0;s.src=1;}],
+   ["Shards drop from 💀 BOSSES, or you can buy them from players in the MARKET.",s=>{s.feed=0;s.src=1;}],
    ["Got a hero you already have? That's a DUPE. Dupes give ★ STARS!",s=>{s.src=0;s.dupe={t:0,a:tvA('taro',470,{alpha:.55,noTalk:1})};}]]},
  {title:'SUMMON',ic:'✨',who:'kuro',bg:'night',
   init:s=>{s.A=[tvA('kuro',62)];Object.assign(s,{circ:0,ct:0,cards:null,line:null,pity:null});},
@@ -3725,8 +3714,8 @@ POOL ${fmtT(e.T.bal)}`;}
 <script src="look/farm-time.js?v=39fe27c1"></script>
 <script src="look/item-data.js?v=54b28d91"></script>
 <script src="look/item-win.js?v=1ddb4180"></script>
-<script src="look/goods.js?v=382e8ee9"></script>
-<script src="look/items.js?v=e99a8c67"></script>
+<script src="look/goods.js?v=bb2c3668"></script>
+<script src="look/items.js?v=b4015d89"></script>
 <script src="look/forge.js?v=c2325ee0"></script>
 <script src="look/market-stats.js?v=03d764bd"></script>
 <script src="look/tower.js?v=40f13885"></script>

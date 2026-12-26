@@ -31,7 +31,7 @@ async function refresh(force) {
 // the SOL fee of every sale put up and every purchase (market-fee.sql), from the player's own wallet. The server asks for it last, when all the
 // rest is fine. A fee that was paid but not used stays with the player for the next time, so a closed page or a lost race costs nothing
 // Since 2026-12-26 buying costs half of what selling costs (supabase/sol-fees.sql has the same numbers)
-// 'game' = everything else that is bought: summons, chests, Arena Shop, potions, tower climbs, paid event tries, SHOP boosts and Shards, backpack, worlds
+// 'game' = everything else that is bought: summons, chests, Arena Shop, potions, tower climbs, paid event tries, SHOP boosts, backpack, worlds
 const SOLFEE = { buy: .0015, sell: .003, game: .001 }, FEE_TO = 'A7hzpVp4MVhG2a5ghRRCiKmJLJex5d8hw5eBZDMrhAYf', FKEYS = { sell: 'pixeloria.marketfee', buy: 'pixeloria.marketfee.buy', game: 'pixeloria.marketfee.game' }, KEPT = { buy: 'the next time you buy in the market', sell: 'the next time you sell', game: 'your next purchase' }, nap = (ms) => new Promise((r) => setTimeout(r, ms));
 document.head.insertAdjacentHTML('beforeend', '<style>body.solFee #toast{z-index:60}.mkPick{display:flex;gap:8px;margin:6px 0}.mkPick .btn{position:relative;flex:1;min-width:0;height:auto;padding:5px 6px;opacity:.6;line-height:1.35}.mkPick .btn.on{opacity:1;background:#2f8f4a;box-shadow:0 0 0 2px #ffd84a}.mkPick .btn.dim{opacity:.4}.mkPick small{display:block;font-size:.72em;color:#d8d2ff}</style>');
 let note = ''; const tellFee = (short, long) => { note = short; if (long) toast(long); if (sel) draw(); X.sheet?.(); };
@@ -64,7 +64,7 @@ async function withFee(step, kind = 'sell') {
   try { let r = await step(); if (r?.no !== 'fee') return r; document.body.classList.add('solFee'); const why = await payFee(kind); if (why) return { ...r, why }; tellFee('ONE MOMENT...'); r = await step(); return r?.ok || r?.roll || r?.no === 'fee' || r?.no === 'pay' ? r : { ...r, why: (NO[r?.no] || 'The server said no') + '. Your SOL fee is kept for ' + KEPT[kind] }; }
   finally { note = ''; setTimeout(() => { if (!note) document.body.classList.remove('solFee'); }, 4000); }
 }
-// a purchase the game itself does (SHOP boosts and Shards): '' = the fee is paid and used, buy now · or why not. can() is asked again right before the fee is used
+// a purchase the game itself does (SHOP boosts): '' = the fee is paid and used, buy now · or why not. can() is asked again right before the fee is used
 async function gameFee(what, can) {
   try { const r = await withFee(async () => (can() ? await PXCloud.gameFeeUse(what) : { no: 'not now' }), 'game'); return r.ok ? '' : r.why || 'This can not be bought right now'; }
   catch (e) { console.warn('fee', e); return '☁️ The server did not answer: try again in a moment'; }
@@ -128,14 +128,14 @@ function draw() {
   const each = H ? mkNice(L.avg * pf) : mkNice(MKT.shard * pf), steps = (max) => `<div class="mkStep ol">HOW MANY <button class="btn ol" data-q="-10">-10</button><button class="btn ol" data-q="-1">-1</button><button class="btn ol q">${n}</button><button class="btn ol" data-q="1">+1</button><button class="btn ol" data-q="10">+10</button><button class="btn ol" data-q="max">ALL ${max}</button></div>`;
   if (w === 'buy') {
     const m = H && mkMine(L.k), cost = L.p * n, can = mkFree() >= cost, o = off(L); rows += row('SELLER', L.who);
-    rows += H ? (m ? row('YOU HAVE', `LV ${m.lv}${L.lv > m.lv ? '→' + L.lv : ''}${L.st > m.st ? ` ★${m.st}→${L.st}` : ''}${L.asc > m.asc ? ` ASC ${m.asc}→${L.asc}` : ''} +1 DUPE`, 'g') : row('YOU HAVE IT?', 'NO · A NEW HERO!', 'g')) : row('ON THE STALL', L.n) + row('PRICE EACH', '⚡' + fmtT(L.p)) + row('IN THE SHOP', '⚡' + fmtT(SHARD_CFG.price));
+    rows += H ? (m ? row('YOU HAVE', `LV ${m.lv}${L.lv > m.lv ? '→' + L.lv : ''}${L.st > m.st ? ` ★${m.st}→${L.st}` : ''}${L.asc > m.asc ? ` ASC ${m.asc}→${L.asc}` : ''} +1 DUPE`, 'g') : row('YOU HAVE IT?', 'NO · A NEW HERO!', 'g')) : row('ON THE STALL', L.n) + row('PRICE EACH', '⚡' + fmtT(L.p)) + row('CHEAPEST NOW', lowest());
     low = (H ? '' : steps(L.n)) + `<div class="mkPrice ol"><span>${o >= 1 ? `<span style="color:#7dff8a">${o}% UNDER</span><br>` : o <= -1 ? `<span style="color:#ff9a8a">${-o}% OVER</span><br>` : ''}<span style="color:#8a84b0">SUGGESTED ⚡${fmtT(H ? L.avg : MKT.shard * n)}</span></span><b>${coin}${fmtT(cost)}</b></div>` + row('WITHDRAWABLE AFTER', '⚡' + (can ? fmtT(mkFree() - cost) : 'NEED ' + fmtT(cost - mkFree()) + ' MORE'), can ? '' : 'r') + row('MARKET FEE, FROM YOUR WALLET', SOLFEE.buy + ' SOL') + '<div class="mkSpeed ol" style="color:#9a92c8">🔒 YOU CAN SELL IT AGAIN AFTER 24 HOURS</div>';
     go = `<button class="btn ol mkGo${can && !wait ? '' : ' dim'}" data-g="buy">${wait || '🛒 BUY NOW'}</button>`;
   } else if (w === 'sell') {
     const p = each * n, got = p - Math.ceil(p * FEE);
     if (H && L.dupe) rows += row('YOU KEEP', `LV ${S.owned[L.k]} ${HEROES[L.k].name}` + (S.dupes[L.k] > 1 ? ` +${S.dupes[L.k] - 1} DUPE${S.dupes[L.k] > 2 ? 'S' : ''}` : ''), 'g');
     else if (H) { if (S.team.includes(L.k)) { const left = S.team.length - 1, need = WORLD_NEED[worldOf(S.wave) - 1] || 1; rows += row('IN YOUR TEAM', left < need ? 'WORLD ' + worldOf(S.wave) + ' NEEDS ' + need + ' HEROES' : left + ' STAY', 'r'); } if (S.dupes[L.k]) rows += row('YOU KEEP', `LV 1 ${HEROES[L.k].name}` + (S.dupes[L.k] > 1 ? ` +${S.dupes[L.k] - 1} DUPE${S.dupes[L.k] > 2 ? 'S' : ''}` : ''), 'g'); }
-    else rows = row('YOU HAVE', S.shard + (lockN() ? ' · ' + lockN() + ' LOCKED' : '')) + row('PRICE EACH', '⚡' + fmtT(each)) + row('IN THE SHOP', '⚡' + fmtT(SHARD_CFG.price));
+    else rows = row('YOU HAVE', S.shard + (lockN() ? ' · ' + lockN() + ' LOCKED' : '')) + row('PRICE EACH', '⚡' + fmtT(each)) + row('CHEAPEST NOW', lowest());
     const pick = H && S.dupes[L.k] ? `<div class="mkPick ol"><button class="btn ol${L.dupe ? '' : ' on'}${noMain(L.k) ? ' dim' : ''}" data-w="main">HERO LV ${S.owned[L.k]}${S.stars[L.k] ? ' ★' + S.stars[L.k] : ''}<small>${noMain(L.k) ? noMain(L.k) + ': STAYS' : S.eco.asc[L.k] ? 'ASCEND ' + S.eco.asc[L.k] + ' / 5' : 'WITH ITS LEVEL'}</small></button><button class="btn ol${L.dupe ? ' on' : ''}" data-w="dupe">1 DUPLICATE<small>LV 1 · OF ${S.dupes[L.k]}</small></button></div>` : '';
     rows = pick + rows; low = (H ? '' : steps(canShards())) + `<div class="mkStep ol">PRICE <button class="btn ol" data-p="-.1">-10%</button><button class="btn ol" data-p="-.01">-1%</button><button class="btn ol q" data-p="0">SUGGESTED</button><button class="btn ol" data-p=".01">+1%</button><button class="btn ol" data-p=".1">+10%</button> <span style="color:#cfc8ff">${Math.round(pf * 100)}%</span></div><div class="mkPrice ol"><span>YOUR PRICE</span><b>${coin}${fmtT(p)}</b></div>` + row('10% FEE TO THE REWARD POOL', '-⚡' + fmtT(p - got), 'r') + row('YOU GET', '⚡' + fmtT(got), 'g') + row('MARKET FEE, FROM YOUR WALLET', SOLFEE.sell + ' SOL');
     go = `<button class="btn ol mkGo${wait ? ' dim' : ''}" data-g="sell">${wait || 'PUT IT UP FOR SALE'}</button>`;
@@ -156,10 +156,12 @@ const close = () => { shut(); $('mMkB').classList.remove('show'); };
 /* ---------- the pages, drawn inside the market of items.js ---------- */
 const HS = { DEAL: ['BEST DEAL', (a, b) => a.price / a.avg - b.price / b.avg], CHEAP: ['CHEAPEST', (a, b) => a.price - b.price], NEW: ['NEWEST', (a, b) => b.at - a.at], POWER: ['POWER', (a, b) => mkPow(b) - mkPow(a)] }, SS = { CHEAP: ['CHEAPEST', (a, b) => a.p - b.p], BULK: ['MOST', (a, b) => b.n - a.n || a.p - b.p], NEW: ['NEWEST', (a, b) => b.at - a.at] };
 const heroes = () => open().filter(hero), shards = () => open().filter((L) => !hero(L));
+// the lowest price of one Shard on the stalls of the others
+const lowest = () => { const p = shards().filter((L) => !L.me).map((L) => L.p); return p.length ? '⚡' + fmtT(Math.min(...p)) : 'NONE FOR SALE'; };
 function bar(tab) {
   const b = (k, v, on, t, css = '') => `<button class="btn ol${on ? ' on' : ''}" data-${k}="${v}" style="${css}">${t}</button>`;
   return tab === 'HEROES' ? b('gr', 'ALL', rar === 'ALL', 'ALL') + ['R', 'E', 'L', 'M'].map((r) => b('gr', r, rar === r, r === 'L' ? 'LEGEND' : RAR[r].n, 'color:' + RAR[r].c)).join('') + '<span class="gap"></span>' + b('gs', 1, 0, 'SORT: ' + HS[sort][0] + ' ▼', 'background:#3a3480')
-    : ic(`<span class="ol">IN THE SHOP ⚡${fmtT(SHARD_CFG.price)} EACH</span>`) + '<span class="gap"></span>' + Object.keys(SS).map((k) => b('gq', k, ssort === k, SS[k][0])).join('');
+    : '<span class="ol">THE PLAYERS SET THE PRICE</span>' + '<span class="gap"></span>' + Object.keys(SS).map((k) => b('gq', k, ssort === k, SS[k][0])).join('');
 }
 function wire(el) { const go = (s, f) => el.querySelectorAll(s).forEach((b) => (b.onclick = () => { f(b.dataset); sfx('tap'); X.redraw(); })); go('[data-gr]', (d) => (rar = d.gr)); go('[data-gs]', () => { const k = Object.keys(HS); sort = k[(k.indexOf(sort) + 1) % k.length]; }); go('[data-gq]', (d) => (ssort = d.gq)); }
 const list = (tab) => (tab === 'HEROES' ? heroes().filter((L) => rar === 'ALL' || rarOf(L) === rar).sort(HS[sort][1]) : shards().sort(SS[ssort][1]));
