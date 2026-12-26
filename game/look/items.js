@@ -12,21 +12,23 @@ const mode = SH.mode, SLOT = Object.keys(SLOTS), RK = Object.keys(IR), num = (v)
 
 /* ---------- what the player has ---------- */
 const KEY = 'pixeloria.items';
-let items = [], hist = [], shop = [], known = false, knownShop = false, busy = false, askedAt = 0, shopAt = 0;
+let items = [], hist = [], shop = [], known = false, knownShop = false, packLv = null, busy = false, askedAt = 0, shopAt = 0;
 let box = null, page = 'bag', pick = null, hk = null, slot = 'all', rar = 'all', sort = 'new', mine = false, selling = 0, ask = false, solo = false, put = null, seen = null, bin = null, pays = 'token'; // bin: the items marked for throwing away · pays: how chests were paid last
 let loc = { v: 1, id: 1, items: [], hist: [], shop: [] };
-if (mode() === 'local') { try { const d = JSON.parse(localStorage.getItem(KEY) || 'null'); if (d?.v === 1) loc = { ...loc, ...d }; } catch (e) { console.warn('items', e); } loc.items = loc.items.filter((i) => BY[i.k]); for (const i of [...loc.items, ...loc.shop]) { const q = BY[i.k], fit = (v, [a, b]) => Math.max(a, Math.min(b, v)); if (!q) continue; i.v = fit(i.v, X.mainRange(q)); i.tv = fit(i.tv, X.traitRange(q.rar, i.t)); } /* made before the numbers changed */ items = loc.items; hist = loc.hist; shop = loc.shop; known = knownShop = true; }
+if (mode() === 'local') { try { const d = JSON.parse(localStorage.getItem(KEY) || 'null'); if (d?.v === 1) loc = { ...loc, ...d }; } catch (e) { console.warn('items', e); } loc.items = loc.items.filter((i) => BY[i.k]); for (const i of [...loc.items, ...loc.shop]) { const q = BY[i.k], fit = (v, [a, b]) => Math.max(a, Math.min(b, v)); if (!q) continue; i.v = fit(i.v, X.mainRange(q)); i.tv = fit(i.tv, X.traitRange(q.rar, i.t)); } /* made before the numbers changed */ items = loc.items; hist = loc.hist; shop = loc.shop; known = knownShop = true; packLv = loc.bag | 0; }
+// how many items fit: 300, and 50 more for every upgrade of the BACKPACK. packLv null = not known, or a server without backpacks
+const cap = () => X.BAG + X.BAG_UP.step * (packLv || 0), fullTxt = () => 'Your bag is full (' + cap() + '). ' + (packLv !== null && packLv < X.BAG_UP.cost.length ? 'Make your BACKPACK bigger in the INVENTORY, or sell some items or throw some away' : 'Sell some items or throw some away first');
 const keepLocal = () => { if (mode() === 'local' && !S.noSave) try { localStorage.setItem(KEY, JSON.stringify(loc)); } catch {} };
 // what the battle adds up: the worn ones, also kept in the save so they count from the first second
 const worn = () => (known ? items.filter((i) => i.h && !i.w && !i.p) : Array.isArray(S.eco.it) ? S.eco.it : []).filter((i) => BY[i?.k] && i.h);
 let sums = {}, sumKey = '';
-function sum() { const L = worn(), key = L.map((i) => [i.k, i.v, i.t, i.tv, i.h].join()).join('|'); if (key === sumKey) return false; sumKey = key; sums = {}; for (const k of new Set(L.map((i) => i.h))) if (HEROES[k]) sums[k] = X.bonuses(L.filter((i) => i.h === k), HEROES[k].elem); return true; }
+function sum() { const L = worn(), key = L.map((i) => [i.k, i.v, i.t, i.tv, i.h, i.u].join()).join('|'); if (key === sumKey) return false; sumKey = key; sums = {}; for (const k of new Set(L.map((i) => i.h))) if (HEROES[k]) sums[k] = X.bonuses(L.filter((i) => i.h === k), HEROES[k].elem); return true; }
 const of = (k, s) => (sums[k]?.[s] || 0) / 100, team = (s) => Math.min(X.CAP, (S.team || []).reduce((a, k) => a + (sums[k]?.[s] || 0), 0)) / 100;
 function changed() {
-  if (known) { const w = worn().map(({ k, v, t, tv, h }) => ({ k, v, t, tv, h })); if (JSON.stringify(w) !== JSON.stringify(S.eco.it || [])) S.eco.it = w; }
+  if (known) { const w = worn().map(({ k, v, t, tv, h, u }) => ({ k, v, t, tv, h, u })); if (JSON.stringify(w) !== JSON.stringify(S.eco.it || [])) S.eco.it = w; }
   if (!sum()) return; if (S.heroes?.length) { refreshStats(); buildCards(); } if (mode() !== 'out') saveGame();
 }
-function take(r) { if (!r?.items) return; items = r.items.filter((i) => BY[i.k]); hist = (r.hist || []).filter((h) => BY[h.k]); known = true; keepLocal(); changed(); if (pick && page !== 'chest' && !items.some((i) => i.id === pick)) pick = null; hud(); if (!busy) drawInv(); }
+function take(r) { if (!r?.items) return; items = r.items.filter((i) => BY[i.k]); hist = (r.hist || []).filter((h) => BY[h.k]); known = true; if (r === loc) packLv = loc.bag | 0; else if (typeof r.bag === 'number') packLv = r.bag; keepLocal(); changed(); if (pick && page !== 'chest' && !items.some((i) => i.id === pick)) pick = null; hud(); if (!busy) drawInv(); }
 const idle = () => box && !busy && !$('itGot');
 async function refresh(force) { if (mode() !== 'server' || (!force && Date.now() - askedAt < 5000)) return; askedAt = Date.now(); try { take(await PXCloud.itemsState()); if (idle()) render(); if (!busy && shopOn()) drawShop(true); } catch (e) { console.warn('items', e); } }
 async function market(force) { G.refresh(force); if (mode() !== 'server' || (!force && Date.now() - shopAt < 5000)) return; shopAt = Date.now(); try { shop = (await PXCloud.itemMarket()).filter((i) => BY[i.k]); knownShop = true; if (!busy && shopOn()) drawShop(true); } catch (e) { console.warn('item market', e); } }
@@ -35,7 +37,7 @@ async function soon() { if (mode() !== 'server') return; for (let k = 0; k < 3; 
 setInterval(() => { if (mode() === 'server' && !known && !document.hidden && Date.now() - askedAt > 10000) refresh(true); }, 3000);
 
 /* ---------- pictures ---------- */
-const SZ = { items: [40, 40, 50], tile: [44, 44, 7], ghost: [40, 40, 6], sign: [13, 13, 21], chest: [112, 100, 10], rays: [200, 200, 10], stage: [54, 134, 1], purse: [88, 20, 1], aura: [44, 44, 48], spark: [44, 44, 48], glint: [40, 40, 16], edge: [44, 44, 16], inv: [76, 70, 1] };
+const SZ = { items: [40, 40, 50], tile: [44, 44, 7], ghost: [40, 40, 6], sign: [13, 13, 21], chest: [112, 100, 10], rays: [200, 200, 10], stage: [54, 134, 1], purse: [88, 20, 1], aura: [44, 44, 48], spark: [44, 44, 48], glint: [40, 40, 16], edge: [44, 44, 16], inv: [76, 70, 1], pack: [64, 64, 6] };
 for (const n of [...Object.keys(SZ), 'bg', 'card']) { const i = new Image(); i.src = DIR + 'i-' + n + '.png'; }
 const art = (n, f = 0, css = '', z = 2) => { const [w, h, c] = SZ[n]; return `<i class="pic" style="width:${w * z}px;height:${h * z}px;background:url(${DIR}i-${n}.png) -${f * w * z}px 0/${c * w * z}px ${h * z}px no-repeat;${css}"></i>`; };
 const SIGN = ['atk', 'hp', 'speed', 'mana', 'heal', 'token', 'shard', 'skill', 'weapon', 'armor', 'boots', 'ring', 'wing', 'crown', 'chest', 'bag', 'sale', 'on', 'all', 'trash', 'auto'], ELE = ['fire', 'water', 'wind', 'light', 'dark'], INL = 'vertical-align:middle;margin:-8px 2px -6px;';
@@ -51,6 +53,9 @@ function item(k, x, y, z = 2) {
 }
 // an item on its tile; z 2 = 88 px, z 4 = 176 px
 const icon = (k, x, y, z = 2) => art('tile', RK.indexOf(BY[k].rar), at(x, y), z) + item(k, x, y, z) + (BY[k].rar in SHINE ? loop('edge', 0, x, y, z, -(BY[k].i * 7 % SF) * .12) : '');
+const FG = 'look/forge-art/', lit = (i) => X.UP.glow.filter((n) => X.lvl(i) >= n).length - 1, nm = (i) => BY[i.k].n + (i.u ? ' +' + i.u : ''), tag = (i, css = '') => (i.u ? `<b class="upN up${lit(i) + 1}" style="${css}">+${i.u}</b>` : '');
+const glow = (i, x, y, z = 2) => { const n = lit(i); return n < 0 ? '' : `<i class="pic" style="${at(x, y)}width:${44 * z}px;height:${44 * z}px;background:url(${FG}f-up.png) 0 0/${44 * 24 * z}px ${44 * z}px no-repeat;--a:${-n * 8 * 44 * z}px;--b:${-(n + 1) * 8 * 44 * z}px;animation:itShine .96s steps(8) infinite"></i>`; };
+const iconOf = (i, x, y, z = 2) => icon(i.k, x, y, z) + glow(i, x, y, z) + (z > 1 ? tag(i, at(x + 4 * z, y + 44 * z - 22)) : '');
 const grade = (i) => { const g = X.grade(i); return `<b class="gr gr${g}">${g}</b>`; };
 
 const css = document.createElement('style');
@@ -67,7 +72,7 @@ css.textContent = `
 #itGot{position:absolute;inset:0;background:rgba(10,4,22,.9);z-index:2;box-shadow:0 0 0 1000px rgba(10,4,22,.9);cursor:pointer}#itGot .pop{animation:arPop .35s steps(6) both}#itGot .shake{animation:itSh .12s steps(2) infinite}@keyframes itSh{0%{transform:translate(-4px,0)}50%{transform:translate(4px,-2px)}}
 #itGot .mid{left:0;width:960px;z-index:3}#itGot .ub{z-index:6}#itGot .rise{z-index:2;width:176px;height:176px;filter:brightness(0) drop-shadow(4px 0 0 var(--rc)) drop-shadow(-4px 0 0 var(--rc)) drop-shadow(0 4px 0 var(--rc)) drop-shadow(0 -4px 0 var(--rc));animation:itRise .7s steps(14) both}@keyframes itRise{0%{transform:translateY(120px) scale(.12)}70%{transform:translateY(-14px) scale(.8)}100%{transform:translateY(0) scale(.94)}}#itGot .slam{z-index:2;animation:itSlam .32s steps(7) both}#itGot .slam.word{z-index:3;animation-delay:.12s;animation-duration:.36s}@keyframes itSlam{0%{transform:scale(2.6);opacity:0}30%{opacity:1}70%{transform:scale(.92)}100%{transform:scale(1)}}#itGot .in{animation:itIn .24s steps(4) both}@keyframes itIn{0%{transform:translateY(14px);opacity:0}}#itGot .blink{animation:itBl 1s steps(2) infinite}@keyframes itBl{50%{opacity:.45}}#itGot .knock{animation:itKn .18s steps(4)}@keyframes itKn{0%{transform:scale(1)}40%{transform:translateY(-16px) scale(1.14)}100%{transform:scale(1)}}#itGot .one{position:absolute;width:140px;height:136px;animation:arPop .3s steps(5) both}#itGot .one .t{position:absolute;left:-6px;right:-6px;top:90px;text-align:center;white-space:nowrap;line-height:20px;letter-spacing:-1px}
 #mInv .mbox{width:924px;height:524px;box-sizing:border-box;padding:4px 8px;text-align:left}#mInv .top{display:flex;align-items:center;gap:8px;height:44px;padding-right:44px}#mInv .mt{margin:0 auto 0 -2px}#mInv .pic{display:inline-block;font-style:normal;image-rendering:pixelated}
-#mInv .chip{box-sizing:border-box;height:38px;line-height:28px;padding:0 10px;white-space:nowrap;color:#cfc8ff}#mInv .chip b{font-weight:400;color:#fff}#mInv .btn:not(.x){position:relative;box-sizing:border-box;margin:0}#mInv #ivSort{height:40px;background:#3c3288;padding:0 8px 4px}
+#mInv .chip{box-sizing:border-box;height:38px;line-height:28px;padding:0 10px;white-space:nowrap;color:#cfc8ff}#mInv .chip b{font-weight:400;color:#fff}#mInv .btn:not(.x){position:relative;box-sizing:border-box;margin:0}#mInv #ivUp{width:40px;height:40px;padding:0 0 4px;margin-left:-4px;background:#2f9a5a;font-size:20px}#ivD .pk{position:relative;flex:none;width:128px;height:128px;margin:2px 0 4px}#ivD .pips{display:flex;gap:4px;margin:2px 0 8px}#ivD .pips i{width:26px;height:10px;background:#181232;box-shadow:0 0 0 2px #0e0716}#ivD .pips i.on{background:#ffd84a}#mInv #ivSort{height:40px;background:#3c3288;padding:0 8px 4px}
 #mInv .bd{display:grid;grid-template-columns:164px 484px 228px;gap:6px;height:402px;margin-top:6px}#mInv .nv{display:flex;flex-direction:column;gap:6px}#mInv .nv .btn{height:52px;display:flex;align-items:center;gap:8px;text-align:left;padding:0 8px 4px;background:#3c3288}#mInv .nv .btn.on{background:#7d4fe6;color:#ffe9a0}#mInv .nv em{margin-left:auto;font-style:normal;color:#ffd84a}
 #ivG{box-sizing:border-box;height:402px;overflow-y:auto;overflow-x:hidden;padding:4px;display:grid;grid-template-columns:repeat(5,88px);gap:4px;align-content:start;touch-action:pan-y;scrollbar-color:#6a5cff #181232}#ivG::-webkit-scrollbar{width:10px}#ivG::-webkit-scrollbar-track{background:#181232}#ivG::-webkit-scrollbar-thumb{background:#6a5cff;border:2px solid #181232}
 #ivG .c{position:relative;width:88px;height:88px;cursor:pointer}#ivG .c:hover{filter:brightness(1.15)}#ivG .c.no{opacity:.4}#ivG .gr{position:absolute;right:8px;top:4px;line-height:20px}#ivG .who{position:absolute;right:2px;bottom:2px;width:32px;height:32px;box-shadow:0 0 0 2px #0e0716}#ivG .bye{position:absolute;inset:0;background:rgba(120,10,34,.62);box-shadow:inset 0 0 0 4px #ff5a6a;display:flex;align-items:center;justify-content:center}
@@ -79,7 +84,7 @@ css.textContent = `
 #game:has(#mMkB.show) #toast{z-index:40}
 .chB{grid-column:1/-1;position:relative;height:240px;box-sizing:border-box;text-align:left}.chB>.in{position:absolute;inset:0;overflow:hidden;background:radial-gradient(circle at 17% 52%,#e0912c99 0,#8a2c3c88 20%,transparent 42%),linear-gradient(#3a1430,#1b0d2c)}.chB .pic{display:inline-block;font-style:normal;image-rendering:pixelated}.chB .ch{position:absolute;left:4px;top:6px;width:224px;height:200px;cursor:pointer}.chB .ch:hover{filter:brightness(1.1)}.chB .ti{position:absolute;left:238px;top:8px;color:#ffd84a;font-family:'Press Start 2P',monospace;font-size:16px;line-height:20px}.chB .tx{position:absolute;left:238px;top:32px;right:4px;line-height:19px;color:#e0d8f0;white-space:nowrap;letter-spacing:-1px}.chB .od{position:absolute;left:238px;right:14px;top:76px;line-height:18px;display:flex;justify-content:space-between;text-align:center}.chB .ro{position:absolute;left:238px;right:8px;display:flex;gap:6px}.chB .ro .btn{position:relative;flex:1 1 0;min-width:0;padding:0 0 4px;height:50px;line-height:18px;white-space:nowrap}.chB .ro .btn.dim{background:#5a5474!important}
 @keyframes itShine{from{background-position-x:var(--a)}to{background-position-x:var(--b)}}
-.gr{font-weight:normal}.grS{color:#ff86f0}.grA{color:#ffd84a}.grB{color:#7dff8a}.grC{color:#7cc0ff}#itS .c .gr{position:absolute;right:8px;top:4px;line-height:20px}
+.gr{font-weight:normal}.upN{font-weight:normal;font-size:16px;line-height:18px;padding:0 3px;letter-spacing:0;background:#0e0716e0;color:#cfe4ff;z-index:1}.up1{color:#7fe0ff}.up2{color:#ffd84a}.up3{color:#ff9ae8}.grS{color:#ff86f0}.grA{color:#ffd84a}.grB{color:#7dff8a}.grC{color:#7cc0ff}#itS .c .gr{position:absolute;right:8px;top:4px;line-height:20px}
 #mMkt.its{z-index:26}#mMkB.its{z-index:27}body.itMk #toast{z-index:40}
 .its .mc.r-C,.its .mkPrev.r-C{border-image-source:url(${DIR}i-card.png)}.its .mc.r-C{animation:itC 1.6s steps(2) infinite}@keyframes itC{50%{filter:drop-shadow(0 0 8px #d8b0ff)}}
 .its .r-C .mcArt{background:radial-gradient(circle at 50% 60%,#8a6ae0aa,#1a1040 74%)}.its .mcArt::before,.its .mcArt::after{display:none!important}
@@ -94,12 +99,12 @@ document.head.append(css);
 const heroes = () => [...new Set([...S.team, ...Object.keys(HEROES)])].filter((k) => S.owned[k]);
 function open(p = 'bag', k, id) {
   if (p === 'market') return openShop();
-  shutInv(); if (box || !heroes().length) return; if (!root.classList.contains('show')) { solo = true; root.innerHTML = ''; root.classList.add('show'); inspClose(); $('devP').classList.remove('show'); }
-  hk = S.owned[k] ? k : heroes().includes(hk) ? hk : heroes()[0]; page = p; clean(); if (id && items.some((i) => i.id === id)) { pick = id; const h = items.find((i) => i.id === id).h; if (h && S.owned[h]) hk = h; } if (p === 'bag') viewed(); sfx('tap');
+  shutInv(); if (box || !heroes().length || (p === 'forge' && !window.Forge)) return; if (!root.classList.contains('show')) { solo = true; root.innerHTML = ''; root.classList.add('show'); inspClose(); $('devP').classList.remove('show'); }
+  hk = S.owned[k] ? k : heroes().includes(hk) ? hk : heroes()[0]; page = p; clean(); if (id && items.some((i) => i.id === id)) { pick = id; const h = items.find((i) => i.id === id).h; if (h && S.owned[h]) hk = h; } if (p === 'bag') viewed(); if (p === 'forge') Forge.from('inv', id); sfx('tap');
   box = el('<div id="itS" class="ol"></div>'); root.append(box); label(400, 260, 'LOADING...', '#ffd84a', 'p16', box); window.ItemWin?.load(); refresh(true); SH.refresh(); load().then(() => box && !$('itGot') && render());
 }
 function close() {
-  if (!box || busy) return; box.remove(); box = null; sfx('tap'); if (page === 'spy') { spy = null; page = 'bag'; root.style.zIndex = ''; }
+  if (!box || busy || (page === 'forge' && !Forge.leave())) return; box.remove(); box = null; sfx('tap'); if (page === 'spy') { spy = null; page = 'bag'; root.style.zIndex = ''; }
   if (solo) { solo = false; root.classList.remove('show'); root.innerHTML = ''; if ($('mHero').classList.contains('show')) renderHeroes(); SH.redraw(); } else if (A.on && !A.M) D.pick();
 }
 /* ---------- another player: their heroes and what they wear. Opened from a leaderboard (supabase/beta.sql player_profile). Look only ---------- */
@@ -124,8 +129,8 @@ function spyPage() {
   if (H.length > 1) { button(16, 60, 46, 38, '&lt;', 'grey', step(-1), box).id = 'spPrev'; button(258, 60, 46, 38, '&gt;', 'grey', step(1), box).id = 'spNext'; }
   mid(60, 200, 62, d.name, RAR[d.rar].c, 'p16'); mid(60, 200, 80, 'LV ' + h.lv + (h.st ? ' · ' + '★'.repeat(h.st) : '') + (h.a ? ' · ASC ' + h.a : '') + (P.team.includes(h.k) ? ' · TEAM' : ''), '#b8b0dc');
   put(art('stage', 0, at(106, 104))); put(LOOK.live(h.k, 54, 120, 25, 117, at(106, 112) + 'background:none;box-shadow:none'));
-  ['weapon', 'armor', 'boots', 'crown', 'ring', 'wing'].forEach((s, i) => { const w = wears2(s), e = put(`<div class="slot" data-s="${s}" title="${SLOTS[s]}" style="left:${i < 3 ? 16 : 216}px;top:${104 + i % 3 * 90}px">${w ? icon(w.k, 0, 0) : art('tile', 5, at(0, 0)) + art('ghost', SLOT.indexOf(s), at(4, 4))}${w && spy.it === w ? art('tile', 6, at(0, 0)) : ''}</div>`); e.onclick = tap(() => { spy.it = w || null; }); });
-  const b = spy.sums[h.k] || {}; [['atk', 'ATK'], ['hp', 'HP'], ['speed', 'SPEED'], ['mana', 'MANA'], ['heal', 'HEAL'], ['skill', 'SKILL']].forEach(([s, t], i) => ln(18 + i % 2 * 142, 378 + Math.floor(i / 2) * 21, sg(s) + t + ' ' + plus(b[s] || 0, !!b[s]), b[s] ? '#fff' : '#8f88b4'));
+  ['weapon', 'armor', 'boots', 'crown', 'ring', 'wing'].forEach((s, i) => { const w = wears2(s), e = put(`<div class="slot" data-s="${s}" title="${SLOTS[s]}" style="left:${i < 3 ? 16 : 216}px;top:${104 + i % 3 * 90}px">${w ? iconOf(w, 0, 0) : art('tile', 5, at(0, 0)) + art('ghost', SLOT.indexOf(s), at(4, 4))}${w && spy.it === w ? art('tile', 6, at(0, 0)) : ''}</div>`); e.onclick = tap(() => { spy.it = w || null; }); });
+  const b = spy.sums[h.k] || {}; [['atk', 'ATK'], ['hp', 'HP'], ['speed', 'SPEED'], ['mana', 'MANA'], ['heal', 'HEAL'], ['skill', 'SKILL']].forEach(([s, t], i) => ln(18 + i % 2 * 136, 378 + Math.floor(i / 2) * 21, sg(s) + t + ' ' + plus(b[s] >= 10 ? Math.round(b[s]) : b[s] || 0, !!b[s]), b[s] ? '#fff' : '#8f88b4'));
   { const v = ['token', 'shard'].map((s) => Math.min(X.CAP, P.team.reduce((a, k) => a + (spy.sums[k]?.[s] || 0), 0))); mid(12, 296, 444, 'TEAM ' + ['token', 'shard'].map((s, i) => sg(s) + (v[i] >= X.CAP ? '<span style="color:#ffd84a">MAX ' + X.CAP + '%</span>' : plus(v[i], v[i]))).join(' &nbsp;'), '#b8b0dc'); }
   mid(328, 352, 62, spy.line || '', '#ffd84a'); mid(328, 352, 494, 'HEROES ' + H.length + ' · ITEMS WORN ' + P.items.length, '#b8b0dc'); const g = put('<div id="itG"></div>');
   for (const q of H) { const e = HEROES[q.k], c = el(`<div class="c sp${q.k === h.k ? ' on' : ''}" style="--rc:${RAR[e.rar].c}">${pic('faces', D.kit.ORDER.indexOf(q.k), at(12, 4))}${P.team.includes(q.k) ? '<b class="tm">TEAM</b>' : ''}<div class="t" style="top:88px">LV ${q.lv}${q.st ? ' <span style="color:#ffd84a">' + q.st + '★</span>' : ''}</div><div class="t" style="top:68px;font-size:14px;color:${RAR[e.rar].c}">${e.name}</div></div>`); c.onclick = tap(() => { spy.k = q.k; spy.it = null; }); g.append(c); }
@@ -141,6 +146,7 @@ const price = (v) => (v >= 1e6 ? +(v / 1e6).toFixed(2) + 'M' : v >= 1e4 ? +(v / 
 const tap = (f) => () => { f(); ask = false; selling = 0; sfx('tap'); render(); };
 
 function render() {
+  if (box && page === 'forge') return Forge.draw(box);
   if (!box) return; const key = [page, slot, rar, sort, mine].join(), top = seen === key ? $('itG')?.scrollTop || 0 : 0; seen = key; box.innerHTML = ''; put = (h) => { const e = el(h); box.append(e); return e; };
   if (page === 'spy') return spyPage();
   put(pic('head', 0, 'position:absolute;left:0;top:0').replace('"pic', '"wd pic')); label(16, 10, page === 'chest' ? 'ARENA CHEST' : 'HERO ITEMS', '#ffd84a', 'p16', box); if (mode() === 'local') label(214, 12, DEMO ? 'DEMO' : 'TEST', '#ff9a3d', '', box);
@@ -153,15 +159,15 @@ function render() {
 // the grid in the middle: L = what to show, f = the line under an item
 function grid(L, f, none) {
   if (!L.length) { put(`<div class="none">${none}</div>`); return; } const g = put('<div id="itG"></div>');
-  for (const i of L) { const no = bin && !canBin(i), c = el(`<div class="c${no ? ' no' : ''}">${icon(i.k, 0, 0)}${pick === i.id ? art('tile', 6, at(0, 0)) : ''}${i.h ? `<div style="${at(50, 48)}width:34px;height:36px;overflow:hidden">${pic('heads', D.kit.ORDER.indexOf(i.h), at(-8, -6))}</div>` : ''}${i.p ? art('sign', 16, at(8, 6)) : ''}${i.t ? grade(i) : ''}<div class="t">${f(i)}</div>${bin?.has(i.id) ? '<div class="bye">' + art('sign', SIGN.indexOf('trash'), '', 3) + '</div>' : ''}</div>`); c.dataset.id = i.id; c.onclick = bin ? () => { if (no) { sfx('no'); return say(i.h ? HEROES[i.h].name + ' wears this one' : 'Take it out of the market first'); } bin.has(i.id) ? bin.delete(i.id) : bin.add(i.id); ask = false; sfx('tap'); render(); } : tap(() => { pick = i.id; }); g.append(c); }
+  for (const i of L) { const no = bin && !canBin(i), c = el(`<div class="c${no ? ' no' : ''}">${iconOf(i, 0, 0)}${pick === i.id ? art('tile', 6, at(0, 0)) : ''}${i.h ? `<div style="${at(50, 48)}width:34px;height:36px;overflow:hidden">${pic('heads', D.kit.ORDER.indexOf(i.h), at(-8, -6))}</div>` : ''}${i.p ? art('sign', 16, at(8, 6)) : ''}${i.t ? grade(i) : ''}<div class="t">${f(i)}</div>${bin?.has(i.id) ? '<div class="bye">' + art('sign', SIGN.indexOf('trash'), '', 3) + '</div>' : ''}</div>`); c.dataset.id = i.id; c.onclick = bin ? () => { if (no) { sfx('no'); return say(i.h ? HEROES[i.h].name + ' wears this one' : 'Take it out of the market first'); } bin.has(i.id) ? bin.delete(i.id) : bin.add(i.id); ask = false; sfx('tap'); render(); } : tap(() => { pick = i.id; }); g.append(c); }
 }
 // the panel on the right. i = a real item, or { k } for one from the list of all items
 function detail(i) {
-  if (!i) return void mid(700, 248, 248, items.length || page !== 'bag' ? 'TAP AN ITEM' : 'NO ITEMS YET', '#8f88c0');
-  const q = BY[i.k], R = IR[q.rar], real = !!i.t, k = page === 'bag' ? hk : page === 'spy' ? spy.k : null, ok = (s) => !k || fits(s, k), [a, b] = X.mainRange(q).map(X.pct); put(`<div>${icon(i.k, 736, 62, 4)}</div>`);
-  mid(700, 248, 246, q.n, R.c); mid(700, 248, 266, (q.rar === 'C' ? 'RAREST' : R.n) + ' · ' + SLOTS[q.slot], '#b8b0dc');
+  if (!i) { if (page === 'bag' && window.Forge) button(724, 290, 200, 54, Forge.sign() + 'THE FORGE', 'orange', () => { page = 'forge'; Forge.from('bag'); sfx('tap'); render(); }, box).id = 'itForge'; return void mid(700, 248, 248, items.length || page !== 'bag' ? 'TAP AN ITEM' : 'NO ITEMS YET', '#8f88c0'); }
+  const q = BY[i.k], R = IR[q.rar], real = !!i.t, k = page === 'bag' ? hk : page === 'spy' ? spy.k : null, ok = (s) => !k || fits(s, k), [a, b] = X.mainRange(q).map((v) => X.pct(v)); put(`<div>${iconOf(i, 736, 62, 4)}</div>`);
+  mid(700, 248, 246, nm(i), R.c); mid(700, 248, 266, (q.rar === 'C' ? 'RAREST' : R.n) + ' · ' + SLOTS[q.slot], '#b8b0dc');
   const line = (y, s, v) => ln(710, y, sg(s) + STATS[s].n + ' ' + plus(v, ok(s)), ok(s) ? '#fff' : '#8f88b4');
-  if (real) { line(292, q.stat, X.pct(i.v)); line(316, i.t, X.pct(i.tv)); const odd = [q.stat, i.t].find((s) => !ok(s)); mid(700, 248, 340, odd ? 'NEEDS A ' + STATS[odd].n.split(' ')[0] + ' HERO' : 'GRADE ' + grade(i) + ' · ' + X.quality(i) + '%', odd ? '#ff9a7a' : '#8f88c0'); }
+  if (real) { line(292, q.stat, X.pct(i.v, i.u)); line(316, i.t, X.pct(i.tv, i.u)); const odd = [q.stat, i.t].find((s) => !ok(s)); mid(700, 248, 340, odd ? 'NEEDS A ' + STATS[odd].n.split(' ')[0] + ' HERO' : 'GRADE ' + grade(i) + ' · ' + X.quality(i) + '%', odd ? '#ff9a7a' : '#8f88c0'); }
   else { line(292, q.stat, a === b ? a : a + '-' + b); ln(710, 316, sg('skill') + 'AND A RANDOM TRAIT', '#d6d2e8'); mid(700, 248, 340, 'YOU HAVE ' + items.filter((z) => z.k === i.k).length, '#8f88c0'); }
   if (!selling) put(`<div class="mid wrap" style="left:712px;width:224px;top:360px;color:#cfc8ff">${real ? q.d : STATS[q.stat].d + '.'}</div>`); if (!real) put(`<div class="mid wrap" style="left:712px;width:224px;top:432px;color:#b8b0dc">${q.d}</div>`); return q;
 }
@@ -175,21 +181,22 @@ function bag() {
   if (H.length > 1) { button(16, 60, 46, 38, '&lt;', 'grey', step(-1), box).id = 'itPrev'; button(258, 60, 46, 38, '&gt;', 'grey', step(1), box).id = 'itNext'; }
   mid(60, 200, 62, d.name, RAR[d.rar].c, 'p16'); mid(60, 200, 80, 'LV ' + S.owned[hk] + (S.team.includes(hk) ? ' · IN TEAM' : ''), '#b8b0dc');
   put(art('stage', 0, at(106, 104))); put(LOOK.live(hk, 54, 120, 25, 117, at(106, 112) + 'background:none;box-shadow:none')); // the hero between the slots
-  ['weapon', 'armor', 'boots', 'crown', 'ring', 'wing'].forEach((s, i) => { const w = wears(hk, s), e = put(`<div class="slot" data-s="${s}" title="${SLOTS[s]}" style="left:${i < 3 ? 16 : 216}px;top:${104 + i % 3 * 90}px">${w ? icon(w.k, 0, 0) : art('tile', 5, at(0, 0)) + art('ghost', SLOT.indexOf(s), at(4, 4))}${w && pick === w.id ? art('tile', 6, at(0, 0)) : ''}</div>`); e.onclick = tap(() => { slot = s; pick = w ? w.id : null; }); });
-  const b = sums[hk] || {}; [['atk', 'ATK'], ['hp', 'HP'], ['speed', 'SPEED'], ['mana', 'MANA'], ['heal', 'HEAL'], ['skill', 'SKILL']].forEach(([s, t], i) => ln(18 + i % 2 * 142, 378 + Math.floor(i / 2) * 21, sg(s) + t + ' ' + plus(b[s] || 0, !!b[s]), b[s] ? '#fff' : '#8f88b4')); // what it all adds up to
+  ['weapon', 'armor', 'boots', 'crown', 'ring', 'wing'].forEach((s, i) => { const w = wears(hk, s), e = put(`<div class="slot" data-s="${s}" title="${SLOTS[s]}" style="left:${i < 3 ? 16 : 216}px;top:${104 + i % 3 * 90}px">${w ? iconOf(w, 0, 0) : art('tile', 5, at(0, 0)) + art('ghost', SLOT.indexOf(s), at(4, 4))}${w && pick === w.id ? art('tile', 6, at(0, 0)) : ''}</div>`); e.onclick = tap(() => { slot = s; pick = w ? w.id : null; }); });
+  const b = sums[hk] || {}; [['atk', 'ATK'], ['hp', 'HP'], ['speed', 'SPEED'], ['mana', 'MANA'], ['heal', 'HEAL'], ['skill', 'SKILL']].forEach(([s, t], i) => ln(18 + i % 2 * 136, 378 + Math.floor(i / 2) * 21, sg(s) + t + ' ' + plus(b[s] >= 10 ? Math.round(b[s]) : b[s] || 0, !!b[s]), b[s] ? '#fff' : '#8f88b4')); // what it all adds up to
   { const v = ['token', 'shard'].map((s) => Math.round(team(s) * 1000) / 10), e = mid(12, 296, 444, 'TEAM ' + ['token', 'shard'].map((s, i) => sg(s) + (v[i] >= X.CAP ? '<span style="color:#ffd84a">MAX ' + X.CAP + '%</span>' : plus(v[i], v[i]))).join(' &nbsp;'), '#b8b0dc'); e.title = 'MAGIC FIRE and Shard luck count for the whole team, ' + X.CAP + '% at most'; }
   if (items.length) [[d.name, () => [hk]], ['WHOLE TEAM', () => S.team.filter((k) => S.owned[k])]].forEach(([t, who], i) => { const b = button(14 + i * 148, 468, 144, 56, '<span class="two"><span style="display:block;color:#fff">' + sg('auto') + 'AUTO EQUIP</span><span style="display:block;color:#eaffd8">' + t + '</span></span>', i ? 'blue' : 'green', () => auto(who()), box); b.id = i ? 'itAutoT' : 'itAuto'; b.title = i ? 'Share out the best items among the heroes in your team' : 'The best free items for ' + d.name + '. Items on other heroes stay there'; if (busy || !known || mode() === 'out') b.disabled = true; });
   const L = items.filter((i) => slot === 'all' || BY[i.k].slot === slot).sort((p, q) => RK.indexOf(BY[q.k].rar) - RK.indexOf(BY[p.k].rar) || BY[p.k].i - BY[q.k].i || q.v - p.v);
-  grid(L, (i) => (i.w ? '<span style="color:#ffd84a">ON ITS WAY</span>' : sg(BY[i.k].stat) + plus(X.pct(i.v))), !known ? 'LOADING...' : (items.length ? 'NOTHING FOR THIS SLOT YET.' : 'YOUR BAG IS EMPTY.') + '<br><br>ITEMS COME OUT OF THE<br>ARENA CHEST. YOU PAY WITH<br>MAGIC FIRE OR ARENA MEDALS.');
+  grid(L, (i) => (i.w ? '<span style="color:#ffd84a">ON ITS WAY</span>' : sg(BY[i.k].stat) + plus(X.pct(i.v, i.u))), !known ? 'LOADING...' : (items.length ? 'NOTHING FOR THIS SLOT YET.' : 'YOUR BAG IS EMPTY.') + '<br><br>ITEMS COME OUT OF THE<br>ARENA CHEST. YOU PAY WITH<br>MAGIC FIRE OR ARENA MEDALS.');
   if (!L.length && known) button(404, 360, 200, 54, sg('chest') + 'TO THE CHEST', 'gold', () => go('chest'), box).id = 'itGo';
-  if (items.length) { $('itG')?.classList.add('low'); ln(332, 490, sg('bag') + 'BAG ' + `<span style="color:${items.length >= X.BAG ? '#ff9aa8' : '#ffd84a'}">${items.length}</span>/${X.BAG}`, '#b8b0dc'); const b = button(500, 478, 180, 44, bin ? mi('x') + 'STOP' : sg('trash') + 'THROW AWAY', bin ? 'violet' : 'grey', tap(() => { bin = bin ? null : new Set(); pick = null; }), box); b.id = 'itBin'; if (busy || !known || mode() === 'out') b.disabled = true; }
+  if (items.length) { $('itG')?.classList.add('low'); ln(332, 490, sg('bag') + (canPack() ? '' : 'BAG ') + `<span style="color:${items.length >= cap() ? '#ff9aa8' : '#ffd84a'}">${items.length}</span>/${cap()}`, '#b8b0dc'); if (canPack()) { const u = button(456, 480, 40, 40, '+', 'green', () => { close(); openInv(); if (V) { V.how = 'pack'; drawInv(); } }, box); u.id = 'itPack'; u.title = 'A bigger BACKPACK'; if (busy) u.disabled = true; } const b = button(500, 478, 180, 44, bin ? mi('x') + 'STOP' : sg('trash') + 'THROW AWAY', bin ? 'violet' : 'grey', tap(() => { bin = bin ? null : new Set(); pick = null; }), box); b.id = 'itBin'; if (busy || !known || mode() === 'out') b.disabled = true; }
   if (bin) return binPanel(L);
   const i = items.find((q) => q.id === pick), q = detail(i); if (!i || offline()) return;
   if (i.w) return void mid(700, 248, 440, 'THE PAYMENT IS ON ITS WAY', '#ffd84a');
   if (i.p) { mid(700, 248, 436, 'FOR SALE: ' + sg('token') + price(i.p), '#ffd84a'); act(468, mi('x') + 'TAKE IT BACK', 'violet', () => offer(i, null), 0, 'itBack'); return; }
   if (selling) return sell(i, q);
-  act(416, i.h === hk ? mi('x') + 'TAKE IT OFF' : sg('on') + (i.h ? 'MOVE TO ' : 'WEAR ON ') + d.name, i.h === hk ? 'violet' : 'green', () => wear(i, i.h === hk ? null : hk), 0, 'itWear');
-  { const b = button(704, 468, 118, 50, sg('sale') + 'SELL', 'orange', () => { selling = IR[q.rar].fair; ask = false; sfx('tap'); render(); }, box), t = button(826, 468, 118, 50, ask === 'one' ? 'SURE?' : sg('trash') + 'TRASH', ask === 'one' ? 'orange' : 'grey', () => { if (!canBin(i)) { sfx('no'); return say('Take it off first'); } if (ask !== 'one') { ask = 'one'; sfx('tap'); render(); say(q.n + ' will be gone for good'); return; } trash([i]); }, box); b.id = 'itSell'; t.id = 'itTrash'; if (busy) b.disabled = t.disabled = true; }
+  const F3 = !!window.Forge; if (F3) act(444, Forge.sign() + 'FORGE', 'orange', () => { page = 'forge'; Forge.from('bag', i.id); sfx('tap'); render(); }, 0, 'itForge', 40);
+  act(F3 ? 402 : 416, i.h === hk ? mi('x') + 'TAKE IT OFF' : sg('on') + (i.h ? 'MOVE TO ' : 'WEAR ON ') + d.name, i.h === hk ? 'violet' : 'green', () => wear(i, i.h === hk ? null : hk), 0, 'itWear', F3 ? 40 : 50);
+  { const b = button(704, F3 ? 486 : 468, 118, F3 ? 38 : 50, sg('sale') + 'SELL', F3 ? 'blue' : 'orange', () => { selling = usual(i); ask = false; sfx('tap'); render(); }, box), t = button(826, F3 ? 486 : 468, 118, F3 ? 38 : 50, ask === 'one' ? 'SURE?' : sg('trash') + 'TRASH', ask === 'one' ? 'orange' : 'grey', () => { if (!canBin(i)) { sfx('no'); return say('Take it off first'); } if (ask !== 'one') { ask = 'one'; sfx('tap'); render(); say(q.n + ' will be gone for good'); return; } trash([i]); }, box); b.id = 'itSell'; t.id = 'itTrash'; if (busy) b.disabled = t.disabled = true; }
 }
 // throwing away: mark what should go, two taps, and with luck a Shard is left
 const canBin = (i) => !i.h && !i.p && !i.w, lucky = '1 OR 2 ' + sg('shard') + 'SHARDS';
@@ -199,7 +206,7 @@ function binPanel(L) {
   mid(700, 248, 64, 'THROW AWAY', '#ffd84a', 'p16'); put(`<div style="${at(798, 92)}">${art('sign', SIGN.indexOf('trash'), '', 4)}</div>`);
   put(`<div class="mid wrap" style="left:708px;width:232px;top:156px;color:#cfc8ff">TAP THE ITEMS YOU DO NOT NEED. THEY ARE GONE FOR GOOD.</div>`);
   put(`<div class="mid wrap" style="left:708px;width:232px;top:226px;color:#9fe7ff">EACH ONE HAS A ${X.TRASH * 100}% CHANCE TO LEAVE <span style="white-space:nowrap">${lucky}</span></div>`);
-  const all = (r, x) => { const K = L.filter((i) => BY[i.k].rar === r && canBin(i)).slice(0, X.BAG), on = K.length && K.every((i) => bin.has(i.id)), b = button(x, 296, 118, 44, on ? 'NO ' + IR[r].n : 'ALL ' + IR[r].n, on ? 'gold' : 'grey', () => { K.forEach((i) => (on ? bin.delete(i.id) : bin.add(i.id))); ask = false; sfx('tap'); render(); }, box); b.id = 'itAll' + r; if (!K.length || busy) b.disabled = true; }; all('R', 704); all('E', 826);
+  const all = (r, x) => { const K = L.filter((i) => BY[i.k].rar === r && canBin(i) && !i.u).slice(0, X.BAG), on = K.length && K.every((i) => bin.has(i.id)), b = button(x, 296, 118, 44, on ? 'NO ' + IR[r].n : 'ALL ' + IR[r].n, on ? 'gold' : 'grey', () => { K.forEach((i) => (on ? bin.delete(i.id) : bin.add(i.id))); ask = false; sfx('tap'); render(); }, box); b.id = 'itAll' + r; if (!K.length || busy) b.disabled = true; }; all('R', 704); all('E', 826);
   mid(700, 248, 362, n ? n + (n > 1 ? ' ITEMS MARKED' : ' ITEM MARKED') : 'NOTHING MARKED YET', n ? '#fff' : '#8f88c0'); if (top) mid(700, 248, 386, top + ' OF THEM LEGEND OR BETTER!', '#ff9aa8');
   act(416, busy ? G.note || 'ONE MOMENT...' : !n ? 'THROW AWAY' : ask === 'bin' ? 'SURE? TAP AGAIN' : 'THROW AWAY ' + n, n ? 'orange' : 'grey', () => { if (ask !== 'bin') { ask = 'bin'; sfx('tap'); return render(); } trash(marked); }, !n, 'itBinGo');
   act(468, 'KEEP THEM', 'violet', tap(() => { bin = null; }), 0, 'itBinNo');
@@ -217,7 +224,7 @@ async function trash(L) {
 // asking a price: steps through round numbers
 const STEPS = []; for (let e = 1e3; e < 1e9; e *= 10) for (const m of [1, 1.5, 2, 3, 4, 5, 7]) STEPS.push(e * m);
 function sell(i, q) {
-  const R = IR[q.rar], L = STEPS.filter((v) => v >= R.lo && v <= R.hi), n = L.indexOf(selling), mv = (d) => () => { selling = L[Math.max(0, Math.min(L.length - 1, n + d))]; sfx('tap'); render(); };
+  const R = IR[q.rar], L = STEPS.filter((v) => v >= R.lo && v <= X.most(i)), n = L.indexOf(selling), mv = (d) => () => { selling = L[Math.max(0, Math.min(L.length - 1, n + d))]; sfx('tap'); render(); };
   button(704, 402, 50, 42, '-', 'grey', mv(-1), box).id = 'itLess'; button(894, 402, 50, 42, '+', 'grey', mv(1), box).id = 'itMore'; mid(754, 140, 404, sg('token') + price(selling), '#ffd84a'); mid(754, 140, 424, 'YOU GET ' + price(selling * (1 - X.FEE)), '#b8b0dc');
   act(446, 'PUT IT UP FOR SALE', 'green', () => offer(i, selling), 0, 'itOffer', 42); act(486, 'BACK', 'grey', () => { selling = 0; sfx('tap'); render(); }, 0, 'itNo', 38);
 }
@@ -232,9 +239,9 @@ function chest() {
   const c = alive(put(`<div id="itCh" style="${at(48, 80)}width:224px;height:200px;cursor:pointer">${art('chest')}</div>`)); c.onclick = () => buy(1);
   RK.forEach((r, i) => { mid(13 + i * 59, 59, 288, `<span style="letter-spacing:-2px">${IR[r].n}</span>`, IR[r].c); mid(13 + i * 59, 59, 306, IR[r].chance / 10 + '%', '#fff'); });
   const no = shut2(); ['token', 'medal'].forEach((p, j) => MANY.forEach((n, i) => { const b = button(14 + i * 98, 334 + j * 64, 96, 62, `<span>OPEN ${n}x<br>${coin(p)}${price(cost(n, p))}</span>`, has(p) < cost(n, p) || no ? 'grey' : j ? 'violet' : 'gold', () => buy(n, p), box); b.classList.add('two'); b.id = 'itOpen-' + p + '-' + n; b.disabled = !!no; }));
-  mid(12, 296, 470, no || 'YOU HAVE ' + medal() + num(medals()) + ' MEDALS', no ? '#ffd84a' : '#d6d2e8'); mid(12, 296, 496, no ? '' : 'BAG ' + items.length + '/' + X.BAG + ' · ' + G.FEE, '#8f88c0');
+  mid(12, 296, 470, no || 'YOU HAVE ' + medal() + num(medals()) + ' MEDALS', no ? '#ffd84a' : '#d6d2e8'); mid(12, 296, 496, no ? '' : 'BAG ' + items.length + '/' + cap() + ' · ' + G.FEE, '#8f88c0');
   const have = new Set(items.map((i) => i.k)), L = LIST.filter((q) => slot === 'all' || q.slot === slot).map((q) => ({ k: q.k, id: q.k }));
-  grid(L, (i) => { const q = BY[i.k], [a, z] = X.mainRange(q).map(X.pct); return sg(q.stat) + `<span style="color:${have.has(i.k) ? '#7dff8a' : '#b8b0dc'}">${a === z ? a : a + '-' + z}%</span>`; }, ''); detail(L.find((i) => i.id === pick));
+  grid(L, (i) => { const q = BY[i.k], [a, z] = X.mainRange(q).map((v) => X.pct(v)); return sg(q.stat) + `<span style="color:${have.has(i.k) ? '#7dff8a' : '#b8b0dc'}">${a === z ? a : a + '-' + z}%</span>`; }, ''); detail(L.find((i) => i.id === pick));
 }
 // the chest in the SHOP (ArenaShop.shelf): the same six buttons
 function banner() {
@@ -245,7 +252,7 @@ function banner() {
 async function buy(n = 1, p = pays) {
   if (busy) return; pays = p; const c = cost(n, p), stop = (t) => { sfx('no'); (box ? say : toast)(t); };
   if (!known || mode() === 'out' || !SH.known) return sfx('no'); if (has(p) < c) return stop(p === 'token' ? 'You need ' + price(c - ecoBal()) + ' more ⚡ MAGIC FIRE' : 'You need ' + num(c - medals()) + ' more Medals. Win them in the Arena');
-  if (items.length + n > X.BAG) return stop('Your bag holds ' + X.BAG + ' items. Sell some or throw some away first'); let L = null, why = '';
+  if (items.length + n > cap()) return stop(items.length >= cap() ? fullTxt() : 'Only ' + (cap() - items.length) + ' more items fit in your bag'); let L = null, why = '';
   if (mode() === 'local') { if (p === 'token') { if (!ecoSpend(c)) return; saveGame(); } else SH.spend(c); L = Array.from({ length: n }, () => ({ id: loc.id++, ...X.open() })); loc.items.unshift(...L); take(loc); }
   else {
     busy = true; if (box) render(); let r = null;
@@ -255,7 +262,7 @@ async function buy(n = 1, p = pays) {
         r = await G.withFee(async () => { let a; for (let k = 0; k < 2; k++) { saveGame(); await cloudSettle(); if (mode() !== 'server') throw new Error('the connection was lost'); a = await PXCloud.itemChest(n, p); if (a.no !== 'pending') break; takeRolls(a.pending); } return a; }, 'game');
         if (r.ok) { for (const q of r.pending) takeRoll(q, true); L = r.pending.at(-1).got[0].box; saveGame(); await cloudSettle(); take(await PXCloud.itemsState()); const N = items.slice(0, n).reverse(); if (N.length === n && N.every((i, x) => i.k === L[x].k && i.v === L[x].v && i.t === L[x].t)) L = N; }
       }
-      if (!r.ok) why = r.why || { poor: p === 'token' ? 'Not enough ⚡ MAGIC FIRE' : 'Not enough Medals', bag: 'Your bag is full. Sell some items or throw some away first', pending: NO.pending }[r.no] || 'The server said no';
+      if (!r.ok) why = r.why || { poor: p === 'token' ? 'Not enough ⚡ MAGIC FIRE' : 'Not enough Medals', bag: fullTxt(), pending: NO.pending }[r.no] || 'The server said no';
     } catch (e) { console.warn('chest', e); if (!L) why = '☁️ The server did not answer. If the chest was paid, its items are in your bag soon'; SH.refresh(true); refresh(true); }
     busy = false;
   }
@@ -270,16 +277,16 @@ function show(L) {
     const ray = add(art('rays', n * 2, at(280, -34) + (one ? '' : 'opacity:.55;'))); let f = 0; const spin = () => { if (!ray.isConnected) return; f ^= 1; ray.style.backgroundPositionX = -(n * 2 + f) * 400 + 'px'; setTimeout(spin, 160); }; spin();
     if (one) {
       add(`<div class="pop" style="${at(392, 78)}width:176px;height:176px">${icon(i.k, 0, 0, 4)}</div>`); txt(20, q.rar === 'C' ? 'A CROWN!' : R.n + '!', R.c, 'p16'); txt(284, q.n, R.c, 'p16'); txt(312, SLOTS[q.slot], '#b8b0dc');
-      txt(340, sg(q.stat) + STATS[q.stat].n + ' ' + plus(X.pct(i.v)), '#fff'); txt(364, sg(i.t) + STATS[i.t].n + ' ' + plus(X.pct(i.tv)), '#fff'); txt(394, q.d, '#cfc8ff');
+      txt(340, sg(q.stat) + STATS[q.stat].n + ' ' + plus(X.pct(i.v, i.u)), '#fff'); txt(364, sg(i.t) + STATS[i.t].n + ' ' + plus(X.pct(i.tv, i.u)), '#fff'); txt(394, q.d, '#cfc8ff');
     } else {
       txt(20, n >= 2 ? (q.rar === 'C' ? 'A CROWN!' : 'A ' + R.n + '!') : L.length + ' NEW ITEMS', n >= 2 ? R.c : '#ffd84a', 'p16'); const row = L.length > 5;
-      L.forEach((z, x) => { const Z = BY[z.k], e = add(`<div class="one" style="left:${85 + (x % 5) * 162}px;top:${row ? 66 + Math.floor(x / 5) * 176 : 144}px;animation-delay:${x * .07}s">${icon(z.k, 26, 0)}<div class="t" style="color:${IR[Z.rar].c}">${Z.n}</div><div class="t" style="top:110px">${sg(Z.stat)}${plus(X.pct(z.v))} ${sg(z.t)}${plus(X.pct(z.tv))}</div><div class="t" style="top:130px">${grade(z)}</div></div>`); if (z.id) { e.style.cursor = 'pointer'; e.onclick = () => bagWith(z); } });
+      L.forEach((z, x) => { const Z = BY[z.k], e = add(`<div class="one" style="left:${85 + (x % 5) * 162}px;top:${row ? 66 + Math.floor(x / 5) * 176 : 144}px;animation-delay:${x * .07}s">${icon(z.k, 26, 0)}<div class="t" style="color:${IR[Z.rar].c}">${Z.n}</div><div class="t" style="top:110px">${sg(Z.stat)}${plus(X.pct(z.v, z.u))} ${sg(z.t)}${plus(X.pct(z.tv, z.u))}</div><div class="t" style="top:130px">${grade(z)}</div></div>`); if (z.id) { e.style.cursor = 'pointer'; e.onclick = () => bagWith(z); } });
     }
     tail();
   };
   const bagWith = (z) => { o.remove(); page = 'bag'; clean(); viewed(); const w = BY[z.k]; hk = heroes().find((k) => S.team.includes(k) && fits(w.stat, k) && !wears(k, w.slot)) || heroes().find((k) => fits(w.stat, k)) || hk; pick = z.id || null; sfx('tap'); render(); };
   const tail = () => {
-    const N = L.length, more = has(pays) >= cost(N, pays) && items.length + N <= X.BAG, y = one ? 436 : 450;
+    const N = L.length, more = has(pays) >= cost(N, pays) && items.length + N <= cap(), y = one ? 436 : 450;
     button(146, y, 216, 56, sg('bag') + 'TO MY ITEMS', 'violet', () => bagWith(i), o).id = 'itToBag';
     const m = button(372, y, 216, 56, 'OPEN ' + N + 'x ' + coin(pays) + price(cost(N, pays)), more ? 'gold' : 'grey', () => { o.remove(); render(); buy(N); }, o); m.id = 'itMoreB'; if (!more) m.disabled = true;
     button(598, y, 216, 56, 'OK', 'grey', () => { o.remove(); sfx('tap'); render(); }, o).id = 'itDone';
@@ -304,7 +311,7 @@ async function winShow(L, o, c, st, txt, add, after) {
     if (!alive()) return; wipe(); hurry = false; st.win(q.rar); sfx('win' + q.rar);
     const e = add(`<div class="slam" style="${at(392, 80)}width:176px;height:176px">${icon(z.k, 0, 0, 4)}</div>`); add(`<div class="slam word" style="${at(224, -6)}">${ItemWin.word(q.rar)}</div>`);
     const line = (n, y, t, col, k) => { const w = txt(y, t, col, k); w.classList.add('in'); w.style.animationDelay = cut ? '0s' : .45 + n * .16 + 's'; };
-    line(0, 302, q.n + ' ' + grade(z), R.c, 'p16'); line(1, 324, SLOTS[q.slot] + ' · ONLY 1 IN ' + Math.round(1000 / R.chance) + ' CHESTS HAS A ' + R.n, '#b8b0dc'); line(2, 348, sg(q.stat) + STATS[q.stat].n + ' ' + plus(X.pct(z.v)), '#fff'); line(3, 372, sg(z.t) + STATS[z.t].n + ' ' + plus(X.pct(z.tv)), '#fff'); line(4, 400, q.d, '#cfc8ff');
+    line(0, 302, q.n + ' ' + grade(z), R.c, 'p16'); line(1, 324, SLOTS[q.slot] + ' · ONLY 1 IN ' + Math.round(1000 / R.chance) + ' CHESTS HAS A ' + R.n, '#b8b0dc'); line(2, 348, sg(q.stat) + STATS[q.stat].n + ' ' + plus(X.pct(z.v, z.u)), '#fff'); line(3, 372, sg(z.t) + STATS[z.t].n + ' ' + plus(X.pct(z.tv, z.u)), '#fff'); line(4, 400, q.d, '#cfc8ff');
     if (lone) { o.onclick = null; o.style.cursor = 'default'; await nap(cut ? 0 : 1250); if (alive()) after(); return; }
     await nap(700); if (!alive()) return; hurry = false; const go = txt(452, last ? 'TAP TO SEE ALL ' + L.length : 'TAP FOR THE NEXT ONE · ' + (x + 1) + ' OF ' + wins.length, '#ffe08a'); go.classList.add('blink'); await new Promise((r) => { const id = setTimeout(r, 9000); wake = () => { clearTimeout(id); r(); }; }); hurry = false;
   }
@@ -319,8 +326,8 @@ const newest = () => items.reduce((a, i) => Math.max(a, i.id), 0);
 function viewed() { const n = newest(); if (n !== seenId) { seenId = n; try { localStorage.setItem(SEEN, n); } catch {} } hud(); }
 const hud = () => LOOK.tag('itemB', known && newest() > seenId ? 'NEW' : ''); // NEW on the ITEMS button until the bag was looked at
 let V = null; // the open window. how: '' = one item, 'wear' = which hero, 'bin' = throwing away (bin = the marked ones, sure = the first of two taps)
-const rare = (i) => RK.indexOf(BY[i.k].rar), ORDER = { best: ['BEST FIRST', (a, b) => rare(b) - rare(a) || X.quality(b) - X.quality(a) || b.id - a.id], new: ['NEWEST FIRST', (a, b) => b.id - a.id], worn: ['WORN FIRST', (a, b) => !!b.h - !!a.h || rare(b) - rare(a) || b.id - a.id] };
-const mInv = el(`<div id="mInv" class="modal"><div class="mbox pnl ol"><button class="btn x ol">✕</button><div class="top"><div class="mt ol">INVENTORY</div><div class="chip inset" id="ivN"></div><button class="btn ol" id="ivSort"></button></div><div class="bd"><div class="nv" id="ivF"></div><div class="inset" id="ivG"></div><div class="inset" id="ivD"></div></div><div class="ft"><div class="chip inset" id="ivS"></div><div class="chip inset" id="ivM"></div><div class="chip inset act" id="ivA"></div></div></div></div>`);
+const rare = (i) => RK.indexOf(BY[i.k].rar), ORDER = { best: ['BEST FIRST', (a, b) => rare(b) - rare(a) || X.lvl(b) - X.lvl(a) || X.quality(b) - X.quality(a) || b.id - a.id], new: ['NEWEST FIRST', (a, b) => b.id - a.id], worn: ['WORN FIRST', (a, b) => !!b.h - !!a.h || rare(b) - rare(a) || b.id - a.id] };
+const mInv = el(`<div id="mInv" class="modal"><div class="mbox pnl ol"><button class="btn x ol">✕</button><div class="top"><div class="mt ol">INVENTORY</div><div class="chip inset" id="ivN"></div><button class="btn ol" id="ivUp" title="A bigger BACKPACK">+</button><button class="btn ol" id="ivSort"></button></div><div class="bd"><div class="nv" id="ivF"></div><div class="inset" id="ivG"></div><div class="inset" id="ivD"></div></div><div class="ft"><div class="chip inset" id="ivS"></div><div class="chip inset" id="ivM"></div><div class="chip inset act" id="ivA"></div></div></div></div>`);
 $('mStage').after(mInv); mInv.innerHTML = ic(mInv.innerHTML); mInv.querySelector('.x').onclick = () => { if (busy) return; sfx('tap'); shutInv(); };
 function openInv() { if (V || box) return; V = { slot: 'all', sort: 'best', pick: 0, how: '', bin: new Set(), sure: false, top: 0 }; inspClose(); sfx('tap'); mInv.classList.add('show'); drawInv(); viewed(); refresh(true); SH.refresh(); if (!heads) load().then(() => { heads = true; drawInv(); }); }
 let heads = false;
@@ -329,43 +336,69 @@ const doInv = (f) => () => { if (busy || !V) return; V.sure = false; f(); sfx('t
 function drawInv() {
   if (!V) return; const at0 = [V.slot, V.sort].join(), g = $('ivG'), top = V.key === at0 ? g.scrollTop : 0; V.key = at0;
   for (const id of V.bin) if (!items.some((i) => i.id === id && canBin(i))) V.bin.delete(id);
-  $('ivN').innerHTML = sg('bag') + `BAG <b style="color:${items.length >= X.BAG ? '#ff9aa8' : '#ffd84a'}">${known ? items.length : '...'}</b>/${X.BAG}`;
+  $('ivN').innerHTML = sg('bag') + `BAG <b style="color:${items.length >= cap() ? '#ff9aa8' : '#ffd84a'}">${known ? items.length : '...'}</b>/${cap()}`; { const u = $('ivUp'); u.style.display = canPack() ? '' : 'none'; u.onclick = doInv(() => { V.how = V.how === 'pack' ? '' : 'pack'; V.bin.clear(); }); }
   $('ivSort').textContent = 'SORT: ' + ORDER[V.sort][0] + ' ▼'; $('ivSort').onclick = doInv(() => { const k = Object.keys(ORDER); V.sort = k[(k.indexOf(V.sort) + 1) % k.length]; });
   const nv = $('ivF'); nv.innerHTML = ''; for (const s of ['all', ...SLOT]) { const b = el(`<button class="btn ol${V.slot === s ? ' on' : ''}" data-s="${s}">${sg(s, 'margin:0')}<span>${s === 'all' ? 'ALL' : SLOTS[s]}</span><em>${s === 'all' ? items.length : items.filter((i) => BY[i.k].slot === s).length}</em></button>`); b.onclick = doInv(() => { V.slot = s; }); nv.append(b); }
-  const L = items.filter((i) => V.slot === 'all' || BY[i.k].slot === V.slot).sort(ORDER[V.sort][1]); if (V.how !== 'bin' && !L.some((i) => i.id === V.pick)) { V.pick = L[0]?.id || 0; V.how = ''; }
+  const L = items.filter((i) => V.slot === 'all' || BY[i.k].slot === V.slot).sort(ORDER[V.sort][1]); if (V.how !== 'bin' && V.how !== 'pack' && !L.some((i) => i.id === V.pick)) { V.pick = L[0]?.id || 0; V.how = ''; }
   g.innerHTML = ''; if (!L.length) { const none = mode() === 'out' && !known ? (WALLET ? 'NOT CONNECTED.' : 'SIGN IN TO SEE YOUR ITEMS.') : !known ? 'LOADING...' : items.length ? 'NOTHING OF THIS KIND YET.' : ''; g.append(el(`<div class="none">${none || 'YOUR BAG IS EMPTY.<br>ITEMS COME OUT OF THE ARENA CHEST.'}</div>`)); if (!none) { const b = el(`<button class="btn ol">${sg('chest')}TO THE CHEST</button>`); b.onclick = () => open('chest'); g.firstChild.append(el('<br>'), b); } }
-  for (const i of L) { const bins = V.how === 'bin', no = bins && !canBin(i), c = el(`<div class="c${no ? ' no' : ''}" title="${BY[i.k].n}">${icon(i.k, 0, 0)}${!bins && V.pick === i.id ? art('tile', 6, at(0, 0)) : ''}${i.p ? art('sign', 16, at(8, 6)) : ''}${i.t ? grade(i) : ''}${V.bin.has(i.id) ? '<div class="bye">' + art('sign', SIGN.indexOf('trash'), '', 3) + '</div>' : ''}</div>`); c.dataset.id = i.id;
+  for (const i of L) { const bins = V.how === 'bin', no = bins && !canBin(i), c = el(`<div class="c${no ? ' no' : ''}" title="${nm(i)}">${iconOf(i, 0, 0)}${!bins && V.how !== 'pack' && V.pick === i.id ? art('tile', 6, at(0, 0)) : ''}${i.p ? art('sign', 16, at(8, 6)) : ''}${i.t ? grade(i) : ''}${V.bin.has(i.id) ? '<div class="bye">' + art('sign', SIGN.indexOf('trash'), '', 3) + '</div>' : ''}</div>`); c.dataset.id = i.id;
     if (i.h) { const f = document.createElement('canvas'); f.className = 'who'; portrait(i.h, f); c.append(f); }
     c.onclick = () => { if (busy) return; if (no) { sfx('no'); return toast(i.h ? HEROES[i.h].name + ' wears this one' : 'Take it out of the market first'); } doInv(() => { if (bins) V.bin.has(i.id) ? V.bin.delete(i.id) : V.bin.add(i.id); else { V.pick = i.id; V.how = ''; } })(); }; g.append(c); }
   g.scrollTop = top; side(L); foot();
+}
+// the BACKPACK: paid once with MAGIC FIRE, it stays bigger for good. Signed in, the server takes the price (bag_upgrade in supabase/backpack.sql) and the size counts once a save has paid it
+const canPack = () => packLv !== null && known && mode() !== 'out' && packLv < X.BAG_UP.cost.length;
+function packSide(add, b, ac, d) {
+  const lv = packLv || 0, U = X.BAG_UP, c = U.cost[lv], end = c === undefined; add('<div class="h16">BACKPACK</div>'); add(`<div class="pk">${art('pack', lv, at(0, 0))}</div>`);
+  add('<div class="pips">' + U.cost.map((_, i) => `<i class="${i < lv ? 'on' : ''}"></i>`).join('') + '</div>');
+  if (end) { add('<div class="l" style="color:#ffd84a">THE BIGGEST THERE IS</div>'); add(`<div class="l">ROOM FOR <b style="font-weight:400;color:#7dff8a">${cap()}</b> ITEMS</div>`); }
+  else { add(`<div class="l">ROOM FOR ${cap()} ITEMS</div>`); add(`<div class="l" style="color:#7dff8a">NEXT: ${cap() + U.step} ITEMS</div>`); add('<div class="w" style="margin-top:6px">PAID ONCE. IT STAYS BIGGER FOR GOOD.</div>'); add(`<div class="w">${G.FEE}</div>`); add(`<div class="l">${sg('token')}<span style="color:${ecoBal() < c ? '#ff9aa8' : '#ffd84a'}">${num(c)}</span></div>`);
+    b(busy ? 'ONE MOMENT...' : V.sure ? 'SURE? TAP AGAIN' : 'MAKE IT BIGGER', V.sure ? '#c8862a' : '#2f9a5a', () => { if (ecoBal() < c) { sfx('no'); return toast('Not enough ⚡ MAGIC FIRE (' + num(c) + ')'); } if (!V.sure) { V.sure = true; sfx('tap'); return drawInv(); } V.sure = false; packUp(lv + 1, c); }, 'ivPackGo'); }
+  b(end ? 'OK' : 'BACK', '#565070', doInv(() => { V.how = ''; }), 'ivPackNo'); d.append(ac);
+}
+async function packUp(lv, c) {
+  if (busy || !canPack() || lv !== packLv + 1) return; let why = '';
+  if (mode() === 'local') { if (!ecoSpend(c)) return; loc.bag = lv; take(loc); saveGame(); }
+  else {
+    busy = true; drawInv(); let r = null;
+    try { // paid like a chest: the server counts on the newest save, and the size counts when a save shows the price as paid
+      r = await G.withFee(async () => { let a; for (let k = 0; k < 2; k++) { saveGame(); await cloudSettle(); if (mode() !== 'server') throw new Error('the connection was lost'); a = await PXCloud.bagUpgrade(lv); if (a.no !== 'pending') break; takeRolls(a.pending); } return a; }, 'game');
+      if (r.ok) { for (const q of r.pending) takeRoll(q, true); saveGame(); await cloudSettle(); } else if (r.no !== 'have') why = r.why || { poor: 'Not enough ⚡ MAGIC FIRE', pending: NO.pending }[r.no] || 'The server said no';
+      if (!why) { take(await PXCloud.itemsState()); if (packLv < lv) why = 'One moment, the payment is on its way'; }
+    } catch (e) { console.warn('backpack', e); why = '☁️ The server did not answer. If the backpack was paid, it is bigger soon'; refresh(true); }
+    busy = false;
+  }
+  drawInv(); if (why) { sfx('no'); return toast(why); } sfx('star'); toast('🎒 Your BACKPACK holds ' + cap() + ' items now');
 }
 // the right side: the item, the heroes to choose from, or the marked ones
 function side(L) {
   const d = $('ivD'), i = items.find((q) => q.id === V.pick); d.innerHTML = ''; const add = (h) => { const e = el(h); d.append(e); return e; }, ac = el('<div class="ac"></div>');
   const b = (t, col, fn, id, half) => { const e = el(`<button class="btn ol${half ? ' half' : ''}" id="${id}" style="background:${col}">${t}</button>`); e.onclick = fn; if (busy) e.disabled = true; ac.append(e); return e; };
+  if (V.how === 'pack') return packSide(add, b, ac, d);
   if (V.how === 'bin') {
     const M = items.filter((q) => V.bin.has(q.id)), n = M.length, good = M.filter((q) => BY[q.k].rar in SHINE).length;
     add('<div class="h16">THROW AWAY</div>'); add('<div class="w">TAP THE ITEMS YOU DO NOT NEED. THEY ARE GONE FOR GOOD.</div>'); add(`<div class="w" style="color:#9fe7ff">EACH ONE HAS A ${X.TRASH * 100}% CHANCE TO LEAVE ${lucky}</div>`);
     add(`<div class="l" style="margin-top:6px;color:${n ? '#fff' : '#8f88c0'}">${n ? n + (n > 1 ? ' ITEMS MARKED' : ' ITEM MARKED') : 'NOTHING MARKED YET'}</div>`); if (good) add(`<div class="l" style="color:#ff9aa8">${good} OF THEM LEGEND OR BETTER!</div>`);
-    for (const r of ['R', 'E']) { const K = L.filter((q) => BY[q.k].rar === r && canBin(q)).slice(0, X.BAG), on = K.length && K.every((q) => V.bin.has(q.id)), e = b((on ? 'NO ' : 'ALL ') + IR[r].n, on ? '#c8862a' : '#565070', doInv(() => K.forEach((q) => (on ? V.bin.delete(q.id) : V.bin.add(q.id)))), 'ivAll' + r, 1); if (!K.length) e.disabled = true; } LOOK.snug(ac.children);
+    for (const r of ['R', 'E']) { const K = L.filter((q) => BY[q.k].rar === r && canBin(q) && !q.u).slice(0, X.BAG), on = K.length && K.every((q) => V.bin.has(q.id)), e = b((on ? 'NO ' : 'ALL ') + IR[r].n, on ? '#c8862a' : '#565070', doInv(() => K.forEach((q) => (on ? V.bin.delete(q.id) : V.bin.add(q.id)))), 'ivAll' + r, 1); if (!K.length) e.disabled = true; } LOOK.snug(ac.children);
     const go = b(busy ? G.note || 'ONE MOMENT...' : V.sure ? 'SURE? TAP AGAIN' : 'THROW AWAY' + (n ? ' ' + n : ''), n ? '#c8324e' : '#565070', async () => { if (!V.sure) { V.sure = true; sfx('tap'); return drawInv(); } V.sure = false; await trash(M); if (V && !M.some((q) => items.includes(q))) { V.how = ''; drawInv(); } }, 'ivBinGo'); if (!n) go.disabled = true;
     b('KEEP THEM', '#4a3fa6', doInv(() => { V.how = ''; V.bin.clear(); }), 'ivBinNo'); d.append(ac); return;
   }
-  if (!i) return void add(`<div class="w" style="margin-top:160px;color:#8f88c0">${known ? 'NO ITEM CHOSEN' : ''}</div>`);
+  if (!i) { add(`<div class="w" style="margin-top:160px;color:#8f88c0">${known ? 'NO ITEM CHOSEN' : ''}</div>`); if (window.Forge && known) { const c = el(`<button class="btn ol" id="ivForge" style="width:100%;height:48px;margin-top:16px;background:#b8461e">${Forge.sign()}THE FORGE</button>`); c.onclick = () => open('forge'); d.append(c); } return; }
   const q = BY[i.k], R = IR[q.rar];
   if (V.how === 'wear') {
     add('<div class="h16">WHO WEARS IT?</div>'); add(`<div class="l" style="color:${R.c};margin-bottom:6px">${q.n}</div>`); const hs = add('<div class="hs"></div>');
     for (const k of heroes()) { const w = wears(k, q.slot), bad = [q.stat, i.t].find((s) => !fits(s, k)), e = el(`<div class="${i.h === k ? 'me' : bad ? 'off' : ''}" data-h="${k}" style="--rc:${RAR[HEROES[k].rar].c}" title="${HEROES[k].name}${bad ? ': no ' + bad + ' hero, part of it does nothing' : ''}"><canvas></canvas>${w && w !== i ? `<div class="has">${icon(w.k, 0, 0, 1)}</div>` : ''}</div>`); portrait(k, e.querySelector('canvas')); e.onclick = () => { if (busy) return; V.how = ''; if (i.h === k) { sfx('tap'); return drawInv(); } wear(i, k); }; hs.append(e); }
     b('BACK', '#565070', doInv(() => { V.how = ''; }), 'ivBack'); d.append(ac); return;
   }
-  add(`<div class="big">${icon(i.k, 0, 0, 3)}</div>`); add(`<div class="l" style="color:${R.c}">${q.n}</div>`); add(`<div class="l" style="color:#b8b0dc">${R.n === SLOTS[q.slot] ? 'RAREST' : R.n} · ${SLOTS[q.slot]}</div>`);
-  add(`<div class="l">${sg(q.stat) + STATS[q.stat].n} ${plus(X.pct(i.v))}</div>`); add(`<div class="l">${sg(i.t) + STATS[i.t].n} ${plus(X.pct(i.tv))}</div>`); add(`<div class="l" style="color:#b8b0dc">GRADE ${grade(i)} · ${X.quality(i)}%</div>`);
+  add(`<div class="big">${iconOf(i, 0, 0, 3)}</div>`); add(`<div class="l" style="color:${R.c}">${nm(i)}</div>`); add(`<div class="l" style="color:#b8b0dc">${R.n === SLOTS[q.slot] ? 'RAREST' : R.n} · ${SLOTS[q.slot]}</div>`);
+  add(`<div class="l">${sg(q.stat) + STATS[q.stat].n} ${plus(X.pct(i.v, i.u))}</div>`); add(`<div class="l">${sg(i.t) + STATS[i.t].n} ${plus(X.pct(i.tv, i.u))}</div>`); add(`<div class="l" style="color:#b8b0dc">GRADE ${grade(i)} · ${X.quality(i)}%</div>`);
   if (mode() === 'out' || !known) { b(WALLET ? 'NOT CONNECTED' : 'SIGN IN FIRST', '#565070', null, 'ivOff').disabled = true; d.append(ac); return; }
   if (i.w) { b('ON ITS WAY', '#565070', null, 'ivOff').disabled = true; d.append(ac); return; } // paid, and waiting for the next save
   if (i.p) { add(`<div class="l" style="margin-top:8px;color:#ffd84a">FOR SALE: ${sg('token') + price(i.p)}</div>`); b('TAKE IT BACK', '#7d4fe6', () => offer(i, null), 'ivTake'); d.append(ac); return; }
   if (i.h) { b('TAKE OFF', '#7d4fe6', () => wear(i, null), 'ivOffB', 1); b('MOVE', '#2f9a5a', doInv(() => { V.how = 'wear'; }), 'ivWear', 1); LOOK.snug(ac.children); } else b('EQUIP', '#2f9a5a', doInv(() => { V.how = 'wear'; }), 'ivWear');
-  b('SELL', '#1f9e8a', () => { $('mMkB').classList.add('its'); sheet(i, 'sell'); }, 'ivSell');
-  b('THROW AWAY', '#565070', () => { if (!canBin(i)) { sfx('no'); return toast('Take it off first'); } doInv(() => { V.how = 'bin'; V.bin = new Set([i.id]); })(); }, 'ivBin'); d.append(ac);
+  if (window.Forge) b(Forge.sign() + 'FORGE', '#b8461e', () => { const id = i.id; open('forge', i.h, id); }, 'ivForge');
+  b('SELL', '#1f9e8a', () => { $('mMkB').classList.add('its'); sheet(i, 'sell'); }, 'ivSell', !!window.Forge);
+  b(window.Forge ? 'TRASH' : 'THROW AWAY', '#565070', () => { if (!canBin(i)) { sfx('no'); return toast('Take it off first'); } doInv(() => { V.how = 'bin'; V.bin = new Set([i.id]); })(); }, 'ivBin', !!window.Forge); d.append(ac);
 }
 // the line at the bottom: Shards, Medals, and the boosts that run now
 function foot() {
@@ -391,7 +424,7 @@ async function wear(i, k) {
 // AUTO EQUIP. How much an item is worth to a hero: its bonuses measured against the best there are, so a rarer item nearly always wins.
 // A skill bonus of another element is worth nothing, healing counts half for a hero who does not heal
 const TOP = (s) => STATS[s].v.C[1], USE = { hp: .9, mana: .9, shard: .8 };
-const worth = (i, k) => [[BY[i.k].stat, i.v], [i.t, i.tv]].reduce((a, [s, v]) => a + (fits(s, k) ? v / TOP(s) * (s === 'heal' ? (HEROES[k].heal ? 1 : .5) : USE[s] || 1) : 0), 0);
+const worth = (i, k) => [[BY[i.k].stat, i.v], [i.t, i.tv]].reduce((a, [s, v]) => a + (fits(s, k) ? v / TOP(s) * (s === 'heal' ? (HEROES[k].heal ? 1 : .5) : USE[s] || 1) : 0), 0) * X.boost(i.u);
 // the best way to share out the items of every slot among these heroes: [item, hero], only what has to change.
 // Items for sale or on their way are left alone, and so is what heroes outside the list wear
 function best(H) {
@@ -416,7 +449,7 @@ async function offer(i, p) {
 
 /* ---------- MARKET: the stalls of the MARKETPLACE (#mMkt, #mMkB in index.html), full of items ---------- */
 const G = window.PxGoods, Q = { tab: 'HOT', sell: 'HEROES', list: [], shown: 0, mode: 'buy', grid: null, el: null, sel: null, smode: '', price: 0 }, shopOn = () => $('mMkt').classList.contains('show') && $('mMkt').classList.contains('its');
-const usual = (i) => IR[BY[i.k].rar].fair, off = (i) => Math.round((1 - i.p / usual(i)) * 100), forSale = () => shop.filter((i) => !i.me), mineFor = () => items.filter((i) => i.p), free = () => items.filter((i) => !i.p && !i.w);
+const usual = (i) => (i.u ? STEPS.find((v) => v >= X.fair(i)) || STEPS.at(-1) : IR[BY[i.k].rar].fair), off = (i) => Math.round((1 - i.p / usual(i)) * 100), forSale = () => shop.filter((i) => !i.me), mineFor = () => items.filter((i) => i.p), free = () => items.filter((i) => !i.p && !i.w);
 const SORT = { new: ['NEWEST', () => 0], low: ['CHEAPEST', (a, b) => a.p - b.p], deal: ['BEST DEAL', (a, b) => a.p / usual(a) - b.p / usual(b)], best: ['RAREST', (a, b) => RK.indexOf(BY[b.k].rar) - RK.indexOf(BY[a.k].rar) || a.p - b.p] };
 function openShop(tab) {
   shutInv(); if (tab) Q.tab = tab; const m = $('mMkt'); m.classList.add('its'); $('mMkB').classList.add('its');
@@ -428,9 +461,9 @@ setInterval(() => { if (shopOn() && !document.hidden && !busy) market(Date.now()
 function stall(i, how) {
   if (i.g) return G.card(i, how); // a hero or Shards (goods.js)
   const q = BY[i.k], R = IR[q.rar], c = el(`<div class="mc r-${q.rar}"></div>`), o = off(i), n = how === 'buy' ? items.filter((z) => z.k === i.k).length : 0, poor = how === 'buy' && mkFree() < i.p; c.dataset.id = i.id;
-  const tag = how === 'buy' ? (o >= 10 ? `<div class="mcTag deal ol">-${o}%</div>` : '') + (n ? `<div class="mcOwn ol">HAVE ${n}</div>` : '') : how === 'mine' ? '<div class="mcTag mine ol">ON SALE</div>' : i.h ? `<div class="mcOwn up ol">${HEROES[i.h].name}</div>` : '';
+  const tagS = how === 'buy' ? (o >= 10 ? `<div class="mcTag deal ol">-${o}%</div>` : '') + (n ? `<div class="mcOwn ol">HAVE ${n}</div>` : '') : how === 'mine' ? '<div class="mcTag mine ol">ON SALE</div>' : i.h ? `<div class="mcOwn up ol">${HEROES[i.h].name}</div>` : '';
   const chip = (s, v) => `<b>${sg(s)}+${v}%</b>`;
-  c.innerHTML = `<div class="mcArt"><div class="itA">${item(i.k, 0, 0)}</div>${tag}<div class="mcTime ol">${grade(i)} ${X.quality(i)}%</div><div class="mcNft">${sg(q.slot, 'margin:0')}</div></div><div class="mcNm ol" style="color:${R.c}">${q.n}</div><div class="mcSt ol">${chip(q.stat, X.pct(i.v))}${chip(i.t, X.pct(i.tv))}</div>`
+  c.innerHTML = `<div class="mcArt"><div class="itA">${item(i.k, 0, 0)}${tag(i, at(-20, 42))}</div>${tagS}<div class="mcTime ol">${grade(i)} ${X.quality(i)}%</div><div class="mcNft">${sg(q.slot, 'margin:0')}</div></div><div class="mcNm ol" style="color:${R.c}">${nm(i)}</div><div class="mcSt ol">${chip(q.stat, X.pct(i.v, i.u))}${chip(i.t, X.pct(i.tv, i.u))}</div>`
     + `<div class="mcSl ol">${how === 'buy' ? 'BY ' + i.who : how === 'sell' ? 'SUGGESTED PRICE' : 'YOU GET ' + price(i.p * (1 - X.FEE))}</div><div class="mcPr ol">${how === 'buy' && o >= 10 ? '<s>' + mkK(usual(i)) + '</s>' : ''}<b>${ic('⚡')}${mkK(how === 'sell' ? usual(i) : i.p)}</b></div>`
     + (how === 'buy' ? (poor ? `<button class="btn ol mcBuy dim">NEED ${ic('⚡')}${mkK(i.p - mkFree())}</button>` : `<button class="btn ol mcBuy can${o >= 10 ? ' deal' : ''}">${ic('🛒')} BUY</button>`) : how === 'sell' ? `<button class="btn ol mcBuy sl">${ic('🪙')} SELL</button>` : '<button class="btn ol mcBuy cx">TAKE BACK</button>');
   c.onclick = () => { if (!busy) sheet(i, how); }; return c;
@@ -465,7 +498,7 @@ function drawShop(quiet) {
     if (gd.length) { sec('🔥 HEROES & SHARDS', 'BELOW THE SUGGESTED PRICE · SCROLL SIDEWAYS ▶'); strip(gd); } if (deals.length) { sec('🔥 ITEMS', 'BELOW THE SUGGESTED PRICE · SCROLL SIDEWAYS ▶'); strip(deals.slice(0, 10)); } if (gt.length) { sec('💎 LEGENDARY & MYTHIC HEROES', ''); strip(gt); } if (top.length) { sec('💎 CROWNS, MYTHIC & LEGEND', 'THE RAREST ITEMS'); strip(top); } sec('✨ JUST LISTED'); grid2(mix([...G.heroes(), ...G.shards()].sort((a, b) => b.at - a.at), all), 'buy', none); }
   else if (Q.tab === 'ALL') grid2(all.filter((i) => (slot === 'all' || BY[i.k].slot === slot) && (rar === 'all' || BY[i.k].rar === rar)).sort(SORT[sort][1]), 'buy', none);
   else if (Q.tab === 'HEROES' || Q.tab === 'SHARDS') grid2(G.list(Q.tab), 'buy', bare);
-  else if (Q.tab === 'SELL' && Q.sell !== 'ITEMS') { sec(Q.sell === 'HEROES' ? '⚔ SELL A HERO' : '🔷 SELL SHARDS', Q.sell === 'HEROES' ? 'ITS DUPLICATES STAY WITH YOU' : ''); grid2(G.toSell(Q.sell), 'sell', none); }
+  else if (Q.tab === 'SELL' && Q.sell !== 'ITEMS') { sec(Q.sell === 'HEROES' ? '⚔ SELL A HERO' : '🔷 SELL SHARDS', Q.sell === 'HEROES' ? 'THE HERO OR A DUPLICATE' : ''); grid2(G.toSell(Q.sell), 'sell', none); }
   else if (Q.tab === 'STATS') { if (window.MkStats) MkStats.draw(e); else e.innerHTML = '<div class="ssEmpty ol">LOADING...</div>'; }
   else if (Q.tab === 'SELL') grid2(free().sort((a, b) => !!a.h - !!b.h || RK.indexOf(BY[b.k].rar) - RK.indexOf(BY[a.k].rar) || X.quality(b) - X.quality(a)), 'sell', !known ? none : 'YOU HAVE NO ITEMS TO SELL.<br>THEY COME OUT OF THE ARENA CHEST.');
   else { sec('📊 ON SALE', G.mine.length + mineFor().length || ''); grid2([...G.mine, ...mineFor()], 'mine', 'NOTHING ON SALE YET.<br>GO TO SELL!'); sec('📅 HISTORY'); e.insertAdjacentHTML('beforeend', G.hist.length + hist.length ? G.history() + hist.map((h) => `<div class="mkHist ol"><span>${h.sold ? '<span class="g">SOLD</span>' : 'BOUGHT'} <span style="color:${IR[BY[h.k].rar].c}">${BY[h.k].n}</span> ${h.sold ? 'to' : 'from'} ${h.who}</span><span class="${h.sold ? 'g' : 'r'}">${!h.paid ? 'ON ITS WAY' : (h.sold ? '+' : '-') + ic('⚡') + fmtT(h.p)}</span></div>`).join('') : '<div class="mkEmpty ol">No trades yet.</div>'); }
@@ -476,20 +509,20 @@ const shut = () => { Q.sel = null; G.shut(); if ($('mMkB').classList.contains('i
 function sheet(i, how) { G.shut(); Q.sel = i; Q.smode = how; Q.price = usual(i); sfx('tap'); MK.sel = null; drawSheet(); $('mMkB').classList.add('show'); }
 function drawSheet() {
   const i = Q.sel, how = Q.smode; if (!i) return; const q = BY[i.k], R = IR[q.rar], row = (a, b, c = '') => `<div class="mkRow ol"><span>${a}</span><b class="${c}">${b}</b></div>`, use = (s) => (STATS[s].el && !S.team.some((k) => fits(s, k)) ? ' <span class="r">· NO ' + s.toUpperCase() + ' HERO</span>' : '');
-  let h = `<div class="mt" style="text-align:left;margin-bottom:8px">${how === 'buy' ? ic('🛒') + ' BUY' : how === 'sell' ? ic('🪙') + ' SELL' : 'YOUR ITEM ON SALE'}</div><div class="mkSheet"><div class="mkPrev r-${q.rar}"${q.rar === 'C' ? '' : ` style="border-image-source:url(sprites/ui/f-mcard-${q.rar}.png)"`}><div class="mcArt" style="position:absolute;inset:-8px;margin:0;height:auto;box-shadow:none">${item(i.k, 14, 4, 4)}</div></div><div class="mkInfo"><h3 class="ol" style="color:${R.c}">${q.n}</h3><div class="sub" style="margin:0 0 6px">${q.d}</div>`
-    + row(STATS[q.stat].n, `<span class="g">+${X.pct(i.v)}%</span>` + use(q.stat)) + row(STATS[i.t].n, `<span class="g">+${X.pct(i.tv)}%</span>` + use(i.t)) + row('RARITY', `<span style="color:${R.c}">${R.n}</span>${R.n === SLOTS[q.slot] ? '' : ' · ' + SLOTS[q.slot]}`) + row('GRADE', grade(i) + ' · ' + X.quality(i) + '%') + (how === 'buy' ? row('SELLER', i.who) : i.h ? row('WORN BY', HEROES[i.h].name, 'r') : '') + '</div></div>';
+  let h = `<div class="mt" style="text-align:left;margin-bottom:8px">${how === 'buy' ? ic('🛒') + ' BUY' : how === 'sell' ? ic('🪙') + ' SELL' : 'YOUR ITEM ON SALE'}</div><div class="mkSheet"><div class="mkPrev r-${q.rar}"${q.rar === 'C' ? '' : ` style="border-image-source:url(sprites/ui/f-mcard-${q.rar}.png)"`}><div class="mcArt" style="position:absolute;inset:-8px;margin:0;height:auto;box-shadow:none">${item(i.k, 14, 4, 4)}${tag(i, at(16, 160))}</div></div><div class="mkInfo"><h3 class="ol" style="color:${R.c}">${nm(i)}</h3><div class="sub" style="margin:0 0 6px">${q.d}</div>`
+    + row(STATS[q.stat].n, `<span class="g">+${X.pct(i.v, i.u)}%</span>` + use(q.stat)) + row(STATS[i.t].n, `<span class="g">+${X.pct(i.tv, i.u)}%</span>` + use(i.t)) + row('RARITY', `<span style="color:${R.c}">${R.n}</span>${R.n === SLOTS[q.slot] ? '' : ' · ' + SLOTS[q.slot]}`) + row('GRADE', grade(i) + ' · ' + X.quality(i) + '%') + (how === 'buy' ? row('SELLER', i.who) : i.h ? row('WORN BY', HEROES[i.h].name, 'r') : '') + '</div></div>';
   let goB = ''; const off2 = mode() === 'out' || !known;
   if (how === 'buy') { const can = mkFree() >= i.p, o = off(i); h += `<div class="mkPrice ol"><span>${o >= 1 ? `<span style="color:#7dff8a">${o}% UNDER</span><br>` : o <= -1 ? `<span style="color:#ff9a8a">${-o}% OVER</span><br>` : ''}<span style="color:#8a84b0">SUGGESTED ${ic('⚡')}${fmtT(usual(i))}</span></span><b>${ic('⚡')}${fmtT(i.p)}</b></div>` + row('WITHDRAWABLE AFTER', ic('⚡') + (can ? fmtT(mkFree() - i.p) : 'NEED ' + fmtT(i.p - mkFree()) + ' MORE'), can ? '' : 'r') + row('MARKET FEE, FROM YOUR WALLET', G.SOLFEE.buy + ' SOL'); goB = `<button class="btn ol mkGo${can && !off2 ? '' : ' dim'}" id="itPay" data-it="buy">${busy ? G.note || 'ONE MOMENT...' : off2 ? 'NOT CONNECTED' : ic('🛒') + ' BUY NOW'}</button>`; }
-  else if (how === 'sell') { const got = Math.floor(Q.price * (1 - X.FEE)); h += `<div class="mkPrice ol"><span>YOUR PRICE</span><b>${ic('⚡')}${fmtT(Q.price)}</b></div><div class="mkStep ol">PRICE <button class="btn ol" data-it="less">-</button><button class="btn ol" data-it="more">+</button><button class="btn ol q" data-it="usual">SUGGESTED</button> <span style="color:#9a92c8">UP TO ${mkK(R.hi)}</span></div>` + row('10% FEE TO THE REWARD POOL', '-' + ic('⚡') + fmtT(Q.price - got), 'r') + row('YOU GET', ic('⚡') + fmtT(got), 'g') + row('MARKET FEE, FROM YOUR WALLET', G.SOLFEE.sell + ' SOL'); goB = `<button class="btn ol mkGo${off2 ? ' dim' : ''}" id="itList" data-it="list">${busy ? G.note || 'ONE MOMENT...' : off2 ? 'NOT CONNECTED' : 'PUT IT UP FOR SALE'}</button>`; }
+  else if (how === 'sell') { const got = Math.floor(Q.price * (1 - X.FEE)); h += `<div class="mkPrice ol"><span>YOUR PRICE</span><b>${ic('⚡')}${fmtT(Q.price)}</b></div><div class="mkStep ol">PRICE <button class="btn ol" data-it="less">-</button><button class="btn ol" data-it="more">+</button><button class="btn ol q" data-it="usual">SUGGESTED</button> <span style="color:#9a92c8">UP TO ${mkK(X.most(i))}</span></div>` + row('10% FEE TO THE REWARD POOL', '-' + ic('⚡') + fmtT(Q.price - got), 'r') + row('YOU GET', ic('⚡') + fmtT(got), 'g') + row('MARKET FEE, FROM YOUR WALLET', G.SOLFEE.sell + ' SOL'); goB = `<button class="btn ol mkGo${off2 ? ' dim' : ''}" id="itList" data-it="list">${busy ? G.note || 'ONE MOMENT...' : off2 ? 'NOT CONNECTED' : 'PUT IT UP FOR SALE'}</button>`; }
   else { h += `<div class="mkPrice ol"><span>YOUR PRICE</span><b>${ic('⚡')}${fmtT(i.p)}</b></div>` + row('YOU GET WHEN IT SELLS', ic('⚡') + fmtT(i.p * (1 - X.FEE)), 'g'); goB = `<button class="btn ol mkGo" style="background:#c2304e" data-it="cancel">${busy ? G.note || 'ONE MOMENT...' : 'TAKE IT BACK'}</button>`; }
   const b = $('mkSheet'); b.innerHTML = h + `<div class="mkBtns">${goB}<button class="btn ol mkNo" data-it="no">BACK</button></div>`;
-  b.querySelectorAll('[data-it]').forEach((x) => (x.onclick = async () => { const a = x.dataset.it, L = STEPS.filter((v) => v >= R.lo && v <= R.hi), n = L.indexOf(Q.price); if (busy) return; if (a === 'no') { sfx('tap'); return shut(); }
+  b.querySelectorAll('[data-it]').forEach((x) => (x.onclick = async () => { const a = x.dataset.it, L = STEPS.filter((v) => v >= R.lo && v <= X.most(i)), n = L.indexOf(Q.price); if (busy) return; if (a === 'no') { sfx('tap'); return shut(); }
     if (a === 'less' || a === 'more' || a === 'usual') { Q.price = a === 'usual' ? usual(i) : L[Math.max(0, Math.min(L.length - 1, n + (a === 'more' ? 1 : -1)))]; sfx('tap'); return drawSheet(); } if (off2) return sfx('no');
     if (a === 'buy') { if (mkFree() < i.p) { toast('Not enough withdrawable ⚡ MAGIC FIRE: the market takes only what you earned by playing, deposited or got from sales'); return sfx('no'); } const p = pay(i); drawSheet(); if (await p) shut(); else drawSheet(); return; } const w = offer(i, a === 'list' ? Q.price : null); if (busy) drawSheet(); if (await w) shut(); else drawSheet(); }));
 }
 async function pay(i) {
   if (busy) return; ask = false; const q = BY[i.k];
-  if (mode() === 'local') { ecoTake(i.p); loc.shop = shop = shop.filter((z) => z !== i); loc.items.unshift({ id: loc.id++, k: i.k, v: i.v, t: i.t, tv: i.tv }); loc.hist.unshift({ sold: false, k: i.k, p: i.p, paid: true, who: i.who }); take(loc); saveGame(); sold(i); sfx('cash'); sfx('star'); tellU(q.n + ' is yours!'); return true; }
+  if (mode() === 'local') { ecoTake(i.p); loc.shop = shop = shop.filter((z) => z !== i); loc.items.unshift({ id: loc.id++, k: i.k, v: i.v, t: i.t, tv: i.tv, u: i.u }); loc.hist.unshift({ sold: false, k: i.k, p: i.p, paid: true, who: i.who }); take(loc); saveGame(); sold(i); sfx('cash'); sfx('star'); tellU(q.n + ' is yours!'); return true; }
   busy = true; let r = null, why = '';
   try { // the server pays with what its save of this player holds, so the newest save goes first. Something older that waits is taken before it
     r = await G.withFee(async () => { let a; for (let n = 0; n < 2; n++) { saveGame(); await cloudSettle(); if (mode() !== 'server') throw new Error('the connection was lost'); a = await PXCloud.itemBuy(i.id, i.p); if (a.no !== 'pending') break; takeRolls(a.pending); } return a; }, 'buy');
@@ -500,13 +533,13 @@ async function pay(i) {
 // SOLD on its card, and a moment later the stall is gone
 function sold(i) { document.querySelectorAll('#mMkt .mc').forEach((c) => { if (c.dataset.id === String(i.id)) { c.insertAdjacentHTML('beforeend', '<div class="mcStamp"></div>'); c.classList.add('gone'); } }); setTimeout(() => { if (!busy && shopOn()) drawShop(true); if (mode() === 'server') market(true); }, 1100); }
 // this PC only: made-up sellers, and somebody who buys what is offered after a minute
-function stock() { const N = ['MIKAN', 'BLUEFOX', 'KENJI', 'LUNA', 'TORA', 'PIP']; while (loc.shop.length < 24) { const i = X.open(); if (Math.random() < .35) { const z = LIST.filter((q) => q.rar in SHINE), q = z[Math.floor(Math.random() * z.length)], any = ([a, b]) => a + Math.floor(Math.random() * (b - a + 1)); Object.assign(i, { k: q.k, v: any(X.mainRange(q)), tv: any(X.traitRange(q.rar, i.t)) }); } /* a test market shows everything */ const f = IR[BY[i.k].rar].fair * (.4 + Math.random()); loc.shop.unshift({ id: 'x' + loc.id++, ...i, p: STEPS.find((v) => v >= f), who: N[Math.floor(Math.random() * N.length)], me: false }); } shop = loc.shop; keepLocal(); }
+function stock() { const N = ['MIKAN', 'BLUEFOX', 'KENJI', 'LUNA', 'TORA', 'PIP']; while (loc.shop.length < 24) { const i = X.open(); if (Math.random() < .35) { const z = LIST.filter((q) => q.rar in SHINE), q = z[Math.floor(Math.random() * z.length)], any = ([a, b]) => a + Math.floor(Math.random() * (b - a + 1)); Object.assign(i, { k: q.k, v: any(X.mainRange(q)), tv: any(X.traitRange(q.rar, i.t)) }); } if (Math.random() < .25) i.u = 1 + Math.floor(Math.random() * 12); /* a test market shows everything */ const f = X.fair(i) * (.4 + Math.random()); loc.shop.unshift({ id: 'x' + loc.id++, ...i, p: STEPS.find((v) => v >= f), who: N[Math.floor(Math.random() * N.length)], me: false }); } shop = loc.shop; keepLocal(); }
 setInterval(() => { if (mode() !== 'local') return; const i = loc.items.find((q) => q.p && Date.now() - q.at > 60e3); if (!i) return; loc.items = loc.items.filter((q) => q !== i); const v = i.p * (1 - X.FEE); S.eco.game += v; loc.hist.unshift({ sold: true, k: i.k, p: v, paid: true, who: 'TORA' }); take(loc); saveGame(); sfx('cash'); if (!shopOn()) toast('🏪 SOLD (' + (DEMO ? 'DEMO' : 'TEST') + '): ' + BY[i.k].n + ' · +' + price(v) + ' ⚡'); paint(); }, 5000);
 
 /* ---------- ways in ---------- */
 const count = (k) => worn().filter((i) => i.h === k).length;
 document.addEventListener('click', (e) => { const b = e.target.closest?.('.gearB'); if (b) open('bag', b.dataset.k); }); // on the hero page (LOOK.sheet)
 G.join({ mode, get busy() { return busy; }, set busy(v) { busy = v; }, draw: () => { if (shopOn() && !busy) drawShop(true); }, redraw: () => drawShop(), sheet: () => { if (Q.sel) drawSheet(); }, shut, sold, unwear: (k) => { for (const i of loc.items) if (i.h === k) delete i.h; take(loc); } });
-window.PxItems = { bag: openInv, spy: openSpy, gift: (i) => { if (mode() === 'local') { loc.items.unshift({ id: loc.id++, ...i }); take(loc); } }, openShop, banner, chest: buy, trash, item, of, team, open, close, refresh, soon, take, count, sign: sg, medal, get box() { return box; }, get items() { return items; }, get hist() { return hist; }, get shop() { return shop; }, get known() { return known; } };
+window.PxItems = { kit: { D, X, SH, SF, el, at, art, icon, iconOf, item, sg, pic, button, label, grade, plus, price, num, nm, heroes, fits, mode, say, RK, IR, BY, STATS, SLOT, SLOTS, SIGN, FG, take: () => take(loc), get loc() { return loc; }, get known() { return known; }, get busy() { return busy; }, set busy(v) { busy = v; }, close, render, page: (p) => { page = p; clean(); box.innerHTML = ''; render(); }, pick: (id) => { pick = id; }, inv: (id) => { openInv(); if (V) { V.pick = id; drawInv(); } } }, bag: openInv, spy: openSpy, gift: (i) => { if (mode() === 'local') { loc.items.unshift({ id: loc.id++, ...i }); take(loc); } }, openShop, banner, chest: buy, trash, item, of, team, open, close, refresh, soon, take, count, sign: sg, medal, get box() { return box; }, get items() { return items; }, get hist() { return hist; }, get shop() { return shop; }, get known() { return known; } };
 sum(); if (known) changed(); if (S.heroes?.length) { refreshStats(); buildCards(); } mkBadge(); hud(); refresh(true);
 })();

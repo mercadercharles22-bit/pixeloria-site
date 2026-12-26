@@ -169,12 +169,14 @@ function lvSay(st) { const A = st.parentNode, T = document.querySelector('#hd .t
   jump(document.querySelector('#hl .sel .l')); jump(T?.querySelector('.tv')); const i = T?.querySelector('.tb i'), cap = maxLv(LV.k); i?.animate([{ width: (lv - 1) / cap * 100 + '%', filter: 'brightness(1.9)' }, { width: lv / cap * 100 + '%', filter: 'brightness(1.9)' }], { duration: 220, easing: 'steps(4)' }); }
 
 // one world on the stage map
-const CROP = [-250, -220, -230];
+const CROP = [-250, -220, -230, -236, -196];
 function world(W, wi) { const n = S.team.length, need = WORLD_NEED[wi];
-  return ic('<div class="bgi" style="background-image:url(sprites/bg-' + (wi + 1) + '.png);background-position:-40px ' + CROP[wi] + 'px"></div><div class="shade"></div><canvas class="boss" width="60" height="48"></canvas>' +
-    '<div class="wn ol">WORLD ' + (wi + 1) + ' · ' + W.n + '</div><div class="wi ol">SHARD LUCK <span style="color:#e3a6ff">🔷' + shardPct(wi * 50 + 5) + ' - ' + shardPct(wi * 50 + 50) + '</span>' + (wi ? ' · <span style="color:' + (n < need ? '#ff9a3d' : '#7dff8a') + '">NEEDS ' + need + ' HEROES (' + Math.min(n, need) + '/' + need + ')</span>' : '') + '</div>' +
+  return ic('<div class="bgi" style="background-image:url(sprites/bg-' + (wi + 1) + '.png);background-position:-40px ' + CROP[wi] + 'px"></div><div class="shade"></div>' + (ENEMY[W.boss].look.big ? (wi < topWorld() ? '<canvas class="boss b1" width="120" height="112"></canvas>' : '<canvas class="boss bb" width="92" height="58"></canvas>') : '<canvas class="boss" width="60" height="48"></canvas>') + '' +
+    '<div class="wn ol">WORLD ' + (wi + 1) + ' · ' + W.n + '</div><div class="wi ol">SHARD LUCK <span style="color:#e3a6ff">🔷' + (W.fee ? '' : shardPct(wi * 50 + 5) + ' - ') + shardPct(wi * 50 + 50) + '</span>' + (W.pay ? ' · <span>SHARDS</span> <span style="color:#e3a6ff">+' + Math.round(W.pay * 100) + '%</span>' : '') + (W.pay && wi < topWorld() ? ' · <span>EARNINGS</span> <span style="color:#ffd84a">+' + Math.round(W.pay * 100) + '%</span>' : '') + (wi && !(W.pay && n >= need) ? ' · <span style="color:' + (n < need ? '#ff9a3d' : '#7dff8a') + '">NEEDS ' + need + ' HEROES (' + Math.min(n, need) + '/' + need + ')</span>' : '') + '</div>' +
     '<div class="bn ol"><small>BOSS</small>' + ENEMY[W.boss].name + '</div><div class="stg"></div><div class="fr"></div>'); }
-function bossPic(c, k) { const g = c.getContext('2d'); g.imageSmoothingEnabled = false; const o = ENEMY[k].look; g.drawImage(SP[o.id + '|idle0'] || sprite(o, '0-idle'), 0, 0); }
+function bossPic(c, k) { const g = c.getContext('2d'); g.imageSmoothingEnabled = false; const o = ENEMY[k].look;
+  if (o.big) { const s = SP[o.id + '|idle0']; if (!s) { setTimeout(() => c.isConnected && bossPic(c, k), 200); return; } const t = c.height > 60; g.drawImage(s, (t ? 58 : 40) - s.ax, (t ? 110 : 3 + ENEMY[k].h - o.big.cut) - s.ay); return; } // a bigger sheet (loadBig): head and shoulders on a closed world, all of it on an open one
+  g.drawImage(SP[o.id + '|idle0'] || sprite(o, '0-idle'), 0, 0); }
 // the summon banner's three heroes, on their daises
 const moon = () => live('hikari', 84, 100, 40, 97, 'left:104px;top:-8px') + live('kuro', 84, 100, 40, 97, 'left:392px;top:-8px') + live('ryu', 84, 100, 40, 97, 'left:248px;top:-2px');
 // shop pictures: one hero, or three shoulder to shoulder

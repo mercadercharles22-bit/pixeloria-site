@@ -157,7 +157,7 @@ html:not(.js) .book{display:block}html:not(.js) :is(.side,.find){display:none}ht
   <div class="ex"><b>Example</b>You buy 100,000 $MAGIC on pump.fun and deposit it at the gate. You start with <strong>100,000 MAGIC FIRE</strong> and one random RARE hero, for example KAI.</div>
   <h3>Good to know</h3>
   <ul>
-    <li>World 2 needs 3 heroes in your team, and World 3 needs 4.</li>
+    <li>World 2 needs 3 heroes in your team, and World 3 and up need 4. World 4 and 5 also cost <a href="#worlds">an entry</a>, paid once.</li>
     <li>No $MAGIC yet? The <b>BUY $MAGIC</b> button at the gate opens our token on pump.fun. The price can fall, so spend only what you can afford to lose.</li>
     <li>Did you play before the gate? Nothing changes for you: just sign in.</li>
     <li>Your progress saves by itself.</li>
@@ -191,7 +191,7 @@ html:not(.js) .book{display:block}html:not(.js) :is(.side,.find){display:none}ht
     <li>Heroes with a blade stand in front. The others shoot from behind.</li>
     <li>After each wave the whole team heals, and fallen heroes stand up again.</li>
     <li>Every hit fills the blue <b>energy</b> bar. When it is full, tap the hero’s card to use the skill.</li>
-    <li>If all your heroes fall, you go back: from World 3 to stage 2-1, from World 1 and 2 to stage 1-1. Then you climb again.</li>
+    <li>If all your heroes fall, you go back one world, to its first stage: from World 3 to stage 2-1, from World 5 to stage 4-1. In World 1 you go back to 1-1. Then you climb again.</li>
   </ul>
   <div class="ex"><b>Example</b>REN gets 9.8 energy with each hit. After about <strong>11 hits</strong> his skill is ready, and it hits <strong>4.5 times</strong> as hard as a normal hit.</div>
   <figure class="pic"><img src="wiki/info.png" width="960" height="540" loading="lazy" alt="The info card of RYU in the middle of a fight"><figcaption>Tap a fighter to see its card. The numbers are live.</figcaption></figure>
@@ -210,23 +210,26 @@ html:not(.js) .book{display:block}html:not(.js) :is(.side,.find){display:none}ht
   <ul><li>A strong hit does <b>30% more</b> damage.</li><li>A weak hit does <b>20% less</b>.</li><li>It works both ways: monsters hit your heroes harder too when their element wins.</li></ul>
   <div class="ex"><b>Example</b>YUKI is water and ONI BRUTE is fire. A hit of 100 from YUKI becomes <strong>130</strong>. A hit of 100 from ONI BRUTE becomes <strong>80</strong>.</div>
   <div class="try"><b>Try it: what is your hero’s element?</b><div class="chips" id="elB" role="group" aria-label="Element"></div><p class="out" id="elOut" aria-live="polite"></p></div>
-  <h3>The three bosses</h3>
-  <ul><li><b>MR. TORTOL</b> (World 1) is dark. Bring light: it hits harder, but it also takes more damage.</li><li><b>TENGU LORD</b> (World 2) is wind. Bring fire.</li><li><b>DEMON SHOGUN</b> (World 3) is dark. Bring light again.</li></ul>
+  <h3>The five bosses</h3>
+  <ul><li><b>MR. TORTOL</b> (World 1) is dark. Bring light: it hits harder, but it also takes more damage.</li><li><b>TENGU LORD</b> (World 2) is wind. Bring fire.</li><li><b>DEMON SHOGUN</b> (World 3) is dark. Bring light again.</li><li><b>BUCH</b> (World 4) is water. Bring wind.</li><li><b>RICE EMPEROR</b> (World 5) is light. Bring dark: it hits harder, but it also takes more damage.</li></ul>
   <details class="num"><summary>Who hits whom</summary><div class="tbl"><table id="elemT"></table></div></details>
 </article>
 
 <article class="topic paper" id="worlds" data-g="New here? Start with these" data-n="Worlds">
   <h2>Worlds and monsters</h2>
-  <p class="ans">There are 3 worlds with 10 stages each. You climb by winning.</p>
+  <p class="ans">There are 5 worlds with 10 stages each. You climb by winning. World 4 and World 5 have an entry that you pay once.</p>
   <div class="worlds" id="worldCards"></div>
-  <ul><li>You can not pick a stage on the map. Win the five waves and you move on.</li><li>Higher stages pay more and drop Shards more often.</li><li>After stage 3-10 you go back to 2-1 and climb again.</li></ul>
+  <ul><li>You can not pick a stage on the map. Win the five waves and you move on.</li><li>Higher stages pay more and drop Shards more often.</li><li>After stage 3-10 you go back to 2-1 and climb again, as long as World 4 is closed.</li></ul>
+  <h3>World 4 and World 5</h3>
+  <div class="tbl"><table><tr><th>World</th><th class="n">Entry, paid once</th><th>First clear</th><th class="n">MAGIC FIRE and Shards</th></tr><tr><td>4, Neon City</td><td class="n">2,000,000 MAGIC FIRE</td><td>Stage 3-10</td><td class="n">+10%</td></tr><tr><td>5, Rice Kingdom</td><td class="n">5,000,000 MAGIC FIRE</td><td>Stage 4-10</td><td class="n">+20%</td></tr></table></div>
+  <ul style="margin-top:18px"><li>Clear the last stage of the world before, then tap STAGE and open the next world. It stays open, also after a loss.</li><li>The extra is counted for an hour of fighting, compared with the round from 2-1 to 3-10. The fights there are longer, so a team that loses often can get less than in World 3. Make your team strong first.</li><li>With World 4 open, 4-10 goes back to 4-1. With World 5 open, 5-10 goes back to 5-1.</li><li>A loss still sends you back one world. You climb up again without paying.</li></ul>
   <div class="ex"><b>Example</b>After stage 1-10 comes 2-1, and World 2 needs <strong>3 heroes</strong> in your team. With only 2 you stay at 1-10 until you add one.</div>
   <figure class="pic"><img src="wiki/stages.png" width="960" height="540" loading="lazy" alt="The stage map"><figcaption>Tap STAGE to see how far you are. The gold one is where your team fights now.</figcaption></figure>
   <h3 id="bestiary">The monsters</h3>
   <div class="foes" id="foes"></div>
   <h3>The bosses</h3>
   <div class="foes three" id="bosses"></div>
-  <details class="num"><summary>Exact numbers</summary><div><p>At wave 1. Every wave makes them stronger: HP x1.085 and attack x1.06.</p><div class="tbl"><table id="foeT"></table></div></div></details>
+  <details class="num"><summary>Exact numbers</summary><div><p>At wave 1. Every wave makes them stronger: HP x1.085 and attack x1.06. World 4 starts a little below stage 3-10, and from there they grow more slowly.</p><div class="tbl"><table id="foeT"></table></div></div></details>
 </article>
 
 <article class="topic paper" id="heroes" data-g="Your heroes" data-n="Heroes">
@@ -279,7 +282,7 @@ html:not(.js) .book{display:block}html:not(.js) :is(.side,.find){display:none}ht
     <li><b>Old items</b> you throw away leave one sometimes.</li>
   </ul>
   <div class="ex"><b>Example</b>The boss of stage 1-10 drops a Shard 0.32% of the time. That is about <strong>1 in 314 bosses</strong>. One hero needs 15 Shards for all five ascends.</div>
-  <details class="num"><summary>Exact numbers</summary><div><div class="tbl"><table id="shardT"></table></div><p style="margin-top:12px">SHRINE BLESSING from the shop, or Premium: 25% better chance. Offline Farm beats one boss every 15 minutes with the same chance. An item you throw away leaves 1 or 2 Shards 0.75% of the time. Players can trade Shards from the official launch on.</p></div></details>
+  <details class="num"><summary>Exact numbers</summary><div><div class="tbl"><table id="shardT"></table></div><p style="margin-top:12px">SHRINE BLESSING from the shop, or Premium: 25% better chance. Offline Farm beats one boss every 15 minutes with the same chance; in World 4 it is 0.65% and in World 5 0.71%. An item you throw away leaves 1 or 2 Shards 0.75% of the time. Players can trade Shards from the official launch on.</p></div></details>
 </article>
 
 <article class="topic paper" id="items" data-g="Your heroes" data-n="Items">
@@ -302,8 +305,35 @@ html:not(.js) .book{display:block}html:not(.js) :is(.side,.find){display:none}ht
     <li>RARE and EPIC items never give MAGIC FIRE.</li>
   </ul>
   <figure class="pic"><img src="wiki/items-chest.png" width="960" height="540" loading="lazy" alt="The Arena Chest"><figcaption>The Arena Chest shows every item you can get, with its numbers.</figcaption></figure>
+  <h3 id="forge">The Forge: make an item stronger</h3>
+  <p>Tap ITEMS, choose an item, then <b>FORGE</b>. One try burns 3 other items and costs 20,000 MAGIC FIRE and a <a href="#solfee">0.001 SOL fee</a>. An item can go up to +15.</p>
+  <ul>
+    <li>Every + makes both bonuses of the item 10% stronger. An item at +10 is twice as strong.</li>
+    <li>+1 to +5 always work. From +6 on a try can fail: the item keeps its level, but the 3 items and the price are used.</li>
+    <li><b>From +11 on, a failed try breaks the item. It is gone for good.</b> The game asks you again before such a try.</li>
+    <li>Up to +5 you can burn any rarity. From +6 on only EPIC or better. The Forge never burns an item that is worn, for sale or already upgraded. LEGEND, MYTHIC and CROWN items can be burned, but only if you pick them yourself: AUTO FILL leaves them out and the game asks you first.</li>
+  </ul>
+  <div class="ex"><b>Example</b>A bonus of 4% is <strong>6%</strong> at +5, <strong>8%</strong> at +10 and <strong>10%</strong> at +15.</div>
+  <figure class="pic"><img src="wiki/items-forge.png" width="960" height="540" loading="lazy" alt="The Forge: an item over the anvil, the chance of the next try and three places for the items to burn"><figcaption>The right side shows the chance before you pay. Red means the item can break.</figcaption></figure>
+  <details class="num"><summary>Exact chances of the Forge</summary><div>
+  <div class="tbl"><table>
+    <tr><th>Try for</th><th class="n">It works</th><th>If it fails</th><th>Burns 3</th></tr>
+    <tr><td><b>+1 to +5</b></td><td class="n">100%</td><td>It never fails</td><td>Any rarity</td></tr>
+    <tr><td><b>+6</b></td><td class="n">95%</td><td>The item keeps its level</td><td>EPIC or better</td></tr>
+    <tr><td><b>+7</b></td><td class="n">90%</td><td>The item keeps its level</td><td>EPIC or better</td></tr>
+    <tr><td><b>+8</b></td><td class="n">85%</td><td>The item keeps its level</td><td>EPIC or better</td></tr>
+    <tr><td><b>+9</b></td><td class="n">80%</td><td>The item keeps its level</td><td>EPIC or better</td></tr>
+    <tr><td><b>+10</b></td><td class="n">75%</td><td>The item keeps its level</td><td>EPIC or better</td></tr>
+    <tr><td><b>+11</b></td><td class="n">70%</td><td><b>The item breaks</b></td><td>EPIC or better</td></tr>
+    <tr><td><b>+12</b></td><td class="n">65%</td><td><b>The item breaks</b></td><td>EPIC or better</td></tr>
+    <tr><td><b>+13</b></td><td class="n">60%</td><td><b>The item breaks</b></td><td>EPIC or better</td></tr>
+    <tr><td><b>+14</b></td><td class="n">55%</td><td><b>The item breaks</b></td><td>EPIC or better</td></tr>
+    <tr><td><b>+15</b></td><td class="n">50%</td><td><b>The item breaks</b></td><td>EPIC or better</td></tr>
+  </table></div>
+  <p style="margin-top:12px">An upgraded item may be sold for more than the highest price of its rarity. MAGIC FIRE and SHARD LUCK still stop at 15% for the whole team.</p>
+  </div></details>
   <details class="num"><summary>Every item and exact numbers</summary><div>
-  <p>MAGIC FIRE and SHARD LUCK count for the whole team, 15% at most each. The bag holds 300 items. Every chest has the same chances, however many you open and however you pay.</p>
+  <p>MAGIC FIRE and SHARD LUCK count for the whole team, 15% at most each. The bag holds 300 items. A bigger BACKPACK, in the INVENTORY, holds 50 more each time: 100,000, 200,000, 300,000, 400,000 and 500,000 MAGIC FIRE, paid once, up to 550 items. Every chest has the same chances, however many you open and however you pay.</p>
   <!-- items -->
   <h3>Rarity</h3>
   <div class="tbl"><table>
@@ -515,7 +545,8 @@ html:not(.js) .book{display:block}html:not(.js) :is(.side,.find){display:none}ht
     <li><b>To sell:</b> open SELL, tap a hero, your Shards or an item and pick a price. You can take it back at any time, for free.</li>
     <li><b>The SOL fee:</b> 0.0015 SOL each time you buy, and 0.003 SOL each time you put something up for sale. You approve it in your wallet. If the trade does not go through, the paid fee is kept for the next time. Every other purchase in the game costs <a href="#solfee">0.001 SOL</a>.</li>
     <li>You can buy after 1 hour of play, and have 20 items, and 20 heroes and Shard offers, for sale at once.</li>
-    <li>A hero is sold with its level, stars and ascends. It leaves your team, its items go back to your bag, and its duplicates stay with you.</li>
+    <li>A hero is sold with its level, stars and ascends. It leaves your team and its items go back to your bag.</li>
+    <li><b>Hero or duplicate?</b> If you have duplicates of a hero, you pick what to sell: the hero with its level, or one duplicate (LV 1). Example: you have a LV 60 Kai and 3 duplicates. Sell the LV 60 Kai and you keep a LV 1 Kai and 2 duplicates. Sell a duplicate and you keep the LV 60 Kai and 2 duplicates.</li>
     <li>A hero or Shards you bought can be sold again after 24 hours.</li>
     <li><b>What you get from a sale can be withdrawn</b>, like MAGIC FIRE earned by playing: up to 5,000,000 a day, one withdrawal every 24 hours.</li>
     <li><b>STATS</b> shows every sale for everybody: how many, how much MAGIC FIRE moved, the 10% that went to the Reward Pool, the last 7 days, what sold the most, the biggest and the newest sales. Only usernames are shown.</li>
@@ -582,7 +613,7 @@ html:not(.js) .book{display:block}html:not(.js) :is(.side,.find){display:none}ht
   <figure class="pic"><img src="wiki/prem.png" width="960" height="540" loading="lazy" alt="The Premium Pass"></figure>
   <h3 id="offline">Offline Farm</h3>
   <p>While the game is closed your heroes rest and earn nothing, but your <a href="#farmtime">farm time</a> keeps running. With OFFLINE FARM they keep earning: 100,000 for 1 day, 250,000 for 3 days.</p>
-  <p>They don't stay where you left them. They fight on from stage to stage with your real team, items and passes. If they lose, they drop back one world, the same as when you play. After stage 3-10 they go round again from 2-1. When you come back, you continue from the stage they reached.</p>
+  <p>They don't stay where you left them. They fight on from stage to stage with your real team, items and passes. If they lose, they drop back one world, the same as when you play. After stage 3-10 they go round again from 2-1, or on into World 4 and 5 if you opened them. When you come back, you continue from the stage they reached.</p>
   <div class="try"><b>Try it: is it worth it for you?</b><div class="fields"><label>Average stage<select id="ofS"></select></label><label>Hours away<input id="ofH" type="number" min="1" max="72" value="8"></label></div><p class="out" id="ofOut" aria-live="polite"></p></div>
   <details class="num"><summary>Exact numbers</summary><div><div class="tbl"><table><tr><th>Thing</th><th class="n">MAGIC FIRE</th></tr><tr><td>1 summon / 10 summons</td><td class="n">200,000 / 2,000,000</td></tr><tr><td>1, 5 or 15 Shards</td><td class="n">100,000 each</td></tr><tr><td>Arena Chest</td><td class="n">25,000</td></tr></table></div><p style="margin-top:12px">Buying a boost again adds 24 hours. Offline Farm gives one Shard chance every 15 minutes, with the normal chance of the stage your team is in. Each minute pays 2 x (20 + 7.5 x the wave your team is in) x drop growth, turned into MAGIC FIRE like any drop. The calculator leaves out Premium.</p></div></details>
 </article>
@@ -605,7 +636,7 @@ html:not(.js) .book{display:block}html:not(.js) :is(.side,.find){display:none}ht
     <code class="addr">CyTQKWgjEoiDEsvGPsqQMBNeCae1ZyKcxpcX6hDPtb9K</code><button class="cpy" type="button" onclick="navigator.clipboard.writeText('CyTQKWgjEoiDEsvGPsqQMBNeCae1ZyKcxpcX6hDPtb9K').then(()=>{this.textContent='COPIED';setTimeout(()=>this.textContent='COPY',1500)})">COPY</button><a href="https://solscan.io/account/CyTQKWgjEoiDEsvGPsqQMBNeCae1ZyKcxpcX6hDPtb9K" target="_blank" rel="noopener">View on Solscan</a></div>
   <details class="num"><summary>Exact numbers</summary><div>
     <h3>What a stage pays</h3><div class="tbl"><table id="dropT"></table></div>
-    <p style="margin-top:12px">A drop is the monster’s reward x 0.2 x drop growth. Drop growth starts at 0.3 and grows 3% with every wave; in World 2 and 3 it is cut in half. Premium adds 10%. At double speed each kill pays 80%.</p>
+    <p style="margin-top:12px">A drop is the monster’s reward x 0.2 x drop growth. Drop growth starts at 0.3 and grows 3% with every wave; in World 2 and 3 it is cut in half. In World 4 it is 5.5 and in World 5 6.4, and grows 0.4% with every wave. Premium adds 10%. At double speed each kill pays 80%.</p>
     <h3>The token</h3><div class="tbl"><table><tr><td>Total supply</td><td>1,000,000,000</td></tr><tr><td>Reward Pool</td><td>300,000,000, held by the team for the players</td></tr><tr><td>For all players in a day</td><td>30,000,000</td></tr><tr><td>Withdrawing</td><td>Half of what you earn each day can be withdrawn that day, up to 5,000,000 a day. The other half opens after 00:00 UTC and can be spent in the game right away. One withdrawal every 24 hours, fee 0.015 SOL (no % fee)</td></tr><tr><td>Money from market sales</td><td>Stays in the game (GAME-ONLY)</td></tr></table></div></div></details>
 </article>
 
@@ -621,7 +652,7 @@ html:not(.js) .book{display:block}html:not(.js) :is(.side,.find){display:none}ht
   <div class="ex"><b>Example</b>You play on your PC and go out. Open the game in your wallet app on the phone, sign in with <strong>the same wallet</strong>, and your heroes are there.</div>
   <h3 id="solfee">SOL fees</h3>
   <ul>
-    <li><b>0.001 SOL for each purchase:</b> a summon, an item chest, the Arena Shop, a potion, an ENDLESS TOWER climb, a paid try of an event, and a boost or Shards from the SHOP. A x5 or x10 is one purchase, so it is one fee.</li>
+    <li><b>0.001 SOL for each purchase:</b> a summon, an item chest, the Arena Shop, a potion, an ENDLESS TOWER climb, a paid try of an event, a boost or Shards from the SHOP, a BACKPACK upgrade, a try at the Forge, and opening World 4 or 5. A x5 or x10 is one purchase, so it is one fee.</li>
     <li><b>In the market:</b> 0.0015 SOL each time you buy, 0.003 SOL each time you put something up for sale.</li>
     <li><b>No fee:</b> level ups, STAR UP, ASCEND, Arena fights, DAILY rewards, free tries of an event, wearing items, and taking your own things back from the market.</li>
     <li>You approve each fee in your wallet. If the purchase does not go through, the paid fee is kept for your next one.</li>
@@ -634,7 +665,7 @@ html:not(.js) .book{display:block}html:not(.js) :is(.side,.find){display:none}ht
   <p class="ans">The last changes to the game, newest first.</p>
   <div class="log">
     <h3><span class="d">26</span> December</h3>
-    <ul><li><a href="#solfee">SOL fees</a>: buying in the market now costs 0.0015 SOL (it was 0.003). Putting something up for sale stays 0.003 SOL. New: summons, item chests, the Arena Shop, potions, tower climbs, paid event tries, and boosts and Shards from the SHOP cost 0.001 SOL each, paid from your wallet.</li><li><a href="#medals">Medals</a> from the Arena and from <a href="#daily">DAILY</a> are cut in half. Medals open Arena Chests, and items from chests can be sold, so too many Medals make every item worth less. The Medals you already have stay, and shop prices stay the same.</li><li>The <a href="#arena">Arena</a> has no EASY any more. Every match is played the same way.</li></ul>
+    <ul><li>New: <a href="#worlds">World 4 and World 5</a>. NEON CITY costs 2,000,000 MAGIC FIRE and pays 10% more, RICE KINGDOM costs 5,000,000 and pays 20% more. You pay once. Clear stage 3-10 to open World 4.</li><li>New: <a href="#forge">the Forge</a>. Burn 3 items and pay 20,000 MAGIC FIRE to make another item stronger, up to +15. From +11 on a failed try breaks the item.</li><li>New: a bigger <a href="#items">BACKPACK</a>. Five upgrades, 50 more items each, up to 550.</li><li>Item bonuses now work the way the numbers say in every fight, also small ones.</li><li>A hero is never locked while you have a copy of it: if you sold a hero and still had duplicates, one of them is a LV 1 hero now. When you <a href="#market">sell a hero</a>, you also pick what goes: the hero with its level, or one duplicate.</li><li><a href="#solfee">SOL fees</a>: buying in the market now costs 0.0015 SOL (it was 0.003). Putting something up for sale stays 0.003 SOL. New: summons, item chests, the Arena Shop, potions, tower climbs, paid event tries, and boosts and Shards from the SHOP cost 0.001 SOL each, paid from your wallet.</li><li><a href="#medals">Medals</a> from the Arena and from <a href="#daily">DAILY</a> are cut in half. Medals open Arena Chests, and items from chests can be sold, so too many Medals make every item worth less. The Medals you already have stay, and shop prices stay the same.</li><li>The <a href="#arena">Arena</a> has no EASY any more. Every match is played the same way.</li></ul>
     <h3><span class="d">25</span> December</h3>
     <ul><li>New players now open <a href="#start">the gate</a> with one deposit of 100,000 $MAGIC, to keep bots out. It comes into the game as 100,000 MAGIC FIRE, and a random RARE hero joins the team as before. If you already play, nothing changes for you.</li></ul>
     <h3><span class="d">24</span> December</h3>
@@ -663,6 +694,7 @@ html:not(.js) .book{display:block}html:not(.js) :is(.side,.find){display:none}ht
   <p class="ans">What players ask us most.</p>
   <h3>Why did I go back to an earlier stage?</h3><p>Your whole team fell. Make your heroes stronger, then climb again.</p>
   <h3>Why can’t I enter World <span class="d">2</span> or <span class="d">3</span>?</h3><p>World 2 needs 3 heroes in your team and World 3 needs 4. Summon more and add them in HEROES.</p>
+  <h3>Why can’t I open World <span class="d">4</span>?</h3><p>Clear stage 3-10 once, have 4 heroes in your team and 2,000,000 MAGIC FIRE. Then tap STAGE and OPEN WORLD 4.</p>
   <h3>My hero stopped at level <span class="d">20</span>.</h3><p>That is the first limit. ASCEND with a Shard opens 20 more levels. The next limits are 40, 60 and 80.</p>
   <h3>Why did my team stop fighting?</h3><p>Your <a href="#farmtime">farm time</a> is used up. It also runs while the game is closed. Finish an Arena match: a win gives 2 hours, a loss 1 hour.</p>
   <h3>Do I earn while the game is closed?</h3><p>Only with <a href="#offline">OFFLINE FARM</a> from the shop. While the game is open, also in another tab, your team keeps fighting. A phone usually stops the game when you lock it.</p>
@@ -710,8 +742,12 @@ const AR={ren:[5500,849,108,0,'Cuts the whole front row',20],mika:[5300,1121,100
 /* monsters: the same numbers as the game's ENEMY table: health, attack, speed, reward, worlds */
 const EN=[['ninja','SHADOW NINJA','dark',110,12,40,12,'1, 2, 3','Fast and common.'],['slime','SLIME','water',170,10,22,14,'1','Slow and squishy.'],['brute','ONI BRUTE','fire',230,18,24,20,'1, 3','Slow but tough.'],['ghost','YUREI','dark',95,14,34,16,'1, 2','A floating ghost.'],['skull','ONIBI SKULL','fire',75,21,48,18,'1, 3','Breaks easily, but hits hard.'],
  ['tengu','TENGU','wind',120,16,58,16,'2','The fastest of them all.'],['kappa','KAPPA','water',150,9,30,18,'2','Heals the others every 4 seconds. Beat it first.'],['frog','KAERU','water',160,13,30,15,'2','A big hopping frog.'],['guard','ONI GUARD','fire',260,20,22,24,'3','Its shield soaks up 70% of every hit until it breaks.'],['bomber','BAKUDAN','fire',90,12,50,20,'3','Explodes when it falls. Keep your distance.'],
- ['boss','MR. TORTOL','dark',2600,42,16,250,'1','The boss of World 1.',1],['tlord','TENGU LORD','wind',2800,46,18,320,'2','The boss of World 2. Calls two TENGU every 7 seconds.',1],['shogun','DEMON SHOGUN','dark',3200,52,17,420,'3','The boss of World 3. Has a shield, and gets angry below half health.',1]];
-const WORLDS=[['Sakura District','bg-1','MR. TORTOL',1,'0.15% to 0.32%'],['Bamboo Forest','bg-2','TENGU LORD',3,'0.34% to 0.51%'],['Oni Fortress','bg-3','DEMON SHOGUN',4,'0.53% to 0.69%']];
+ ['boss','MR. TORTOL','dark',2600,42,16,250,'1','The boss of World 1.',1],['tlord','TENGU LORD','wind',2800,46,18,320,'2','The boss of World 2. Calls two TENGU every 7 seconds.',1],['shogun','DEMON SHOGUN','dark',3200,52,17,420,'3','The boss of World 3. Has a shield, and gets angry below half health.',1],
+ // World 4 and 5: pictures from tools/wiki-mobs.mjs
+ ['bug','BUG','wind',60,14,56,16,'4','Small and fast. It comes in crowds.'],['glitch','GLITCH','dark',96,19,36,20,'4','It flickers, and hits hard.'],['drone','SPAM DRONE','water',74,15,40,19,'4','Shoots mail from far away.'],['firewall','FIREWALL','fire',175,19,22,26,'4','A wall with a shield. Slow.'],
+ ['riceguard','RICE GUARD','light',130,18,30,23,'5','A soldier with a spear and a shield.'],['ricearcher','RICE ARCHER','water',78,15,36,20,'5','Shoots arrows from far away.'],['sparrow','RICE SPARROW','wind',64,16,62,18,'5','Very fast. It loves rice.'],['scarecrow','SCARECROW','dark',170,21,22,26,'5','Slow, and it hits hard.'],
+ ['buch','BUCH','water',2700,56,18,480,'4','The boss of World 4. Calls two BUGS every 8 seconds.',1],['emperor','RICE EMPEROR','light',2400,55,17,560,'5','The boss of World 5. Has a shield, and hits your whole team every 9 seconds.',1]];
+const WORLDS=[['Sakura District','bg-1','MR. TORTOL',1,'0.15% to 0.32%'],['Bamboo Forest','bg-2','TENGU LORD',3,'0.34% to 0.51%'],['Oni Fortress','bg-3','DEMON SHOGUN',4,'0.53% to 0.69%'],['Neon City','bg-4','BUCH',4,'0.98%','2,000,000'],['Rice Kingdom','bg-5','RICE EMPEROR',4,'1.11%','5,000,000']];
 
 /* ---------- the pages: front, topics, the list at the side ---------- */
 const T=[...document.querySelectorAll('.topic')],ICONS='start hud battle elements worlds heroes growth summon shards items arena medals farmtime packs shop magic market wallet invite ranks faq numbers new'.split(' ');
@@ -747,8 +783,8 @@ $('elB').onclick=e=>{const b=e.target.closest('button');if(!b)return;pick=b.data
 $('elemT').innerHTML=head('Attacker',...ELEMS.map(e=>'on '+up(e)))+ELEMS.map(a=>row(el(a),...ELEMS.map(b=>{const m=mul(a,b);return m>1?'<b style="color:#8cf07a">+30%</b>':m<1?'-20%':'normal';}))).join('');
 
 /* ---------- worlds and monsters ---------- */
-$('worldCards').innerHTML=WORLDS.map(([n,bg,boss,need,sh],i)=>`<figure><i style="background-image:url(sprites/${bg}.png)"></i><figcaption><b>${n}</b>World ${i+1}<br>Boss: ${boss}<br>Your team: ${need} hero${need>1?'es':''}${need<4?' or more':''}<br>Shard chance: ${sh}</figcaption></figure>`).join('');
-const foe=([k,n,e,,,,,w,d,b])=>`<article class="${b?'boss':''}"><i class="sp" style="--img:url(sprites/${k}.png)"></i><div><b>${n}</b><span class="${e}">${up(e)}</span>, World ${w}<br>${d}</div></article>`;
+$('worldCards').innerHTML=WORLDS.map(([n,bg,boss,need,sh,fee],i)=>`<figure><i style="background-image:url(sprites/${bg}.png)"></i><figcaption><b>${n}</b>World ${i+1}<br>Boss: ${boss}<br>Your team: ${need} hero${need>1?'es':''}${need<4?' or more':''}<br>Shard chance: ${sh}${fee?'<br>Entry: '+fee+' MAGIC FIRE, once':''}</figcaption></figure>`).join('');
+const foe=([k,n,e,,,,,w,d,b])=>`<article class="${b?'boss':''}"><i class="sp" style="--img:url(${w>3?'wiki/m-':'sprites/'}${k}.png)${w>3?b?';height:112px;background-size:360px 112px':';background-size:360px 96px':''}"></i><div><b>${n}</b><span class="${e}">${up(e)}</span>, World ${w}<br>${d}</div></article>`;
 $('foes').innerHTML=EN.filter(f=>!f[9]).map(foe).join('');$('bosses').innerHTML=EN.filter(f=>f[9]).map(foe).join('');
 $('foeT').innerHTML=head('Monster','Element',['Health'],['Attack'],['Speed'],['Reward'])+EN.map(([,n,e,hp,at,sp,g])=>row(n,el(e),[fmt(hp)],[at],[sp],[g])).join('');
 
@@ -787,8 +823,8 @@ function ofCalc(){const s=+$('ofS').value,h=clamp(+$('ofH').value,1,72),w=(s-1)*
 $('ofS').oninput=$('ofH').oninput=ofCalc;ofCalc();
 
 /* ---------- all numbers ---------- */
-$('numT').innerHTML=[['Team','Up to 4 heroes. World 2 needs 3, World 3 needs 4'],['Stages','3 worlds x 10 stages x 5 waves. Wave 5 is the boss'],['Monsters grow','HP x1.085 and attack x1.06 every wave'],['Critical hit','15% chance, double damage'],['Elements','Strong +30%, weak -20%. Light and dark +30% both ways'],['Energy','+9.8 per attack, +3.5 when hit. Skill at 100'],['Losing','Back one world, to its stage 1'],
- ['Level','+8% each. Costs 500 x 1.059 for every level. Limit 20, and 20 more with each ascend'],['Star','1, 2, 3, 4, 5 copies. +20% each'],['Ascend','1, 2, 3, 4, 5 Shards. +10% each'],['Summon','200,000, or 2,000,000 for ten. RARE 62%, EPIC 27%, LEGEND 9%, MYTHIC 2%'],['Sure summons','LEGEND or better within 20. MYTHIC chance climbs from 46 and is sure at 60'],['Shard','100,000 in the shop. Bosses 0.15% to 0.69%'],
+$('numT').innerHTML=[['Team','Up to 4 heroes. World 2 needs 3, World 3 and up need 4'],['Stages','5 worlds x 10 stages x 5 waves. Wave 5 is the boss'],['World 4 and 5','Entry 2,000,000 and 5,000,000, paid once. +10% and +20% MAGIC FIRE and Shards an hour'],['Monsters grow','HP x1.085 and attack x1.06 every wave, slower in World 4 and 5'],['Critical hit','15% chance, double damage'],['Elements','Strong +30%, weak -20%. Light and dark +30% both ways'],['Energy','+9.8 per attack, +3.5 when hit. Skill at 100'],['Losing','Back one world, to its stage 1'],
+ ['Level','+8% each. Costs 500 x 1.059 for every level. Limit 20, and 20 more with each ascend'],['Star','1, 2, 3, 4, 5 copies. +20% each'],['Ascend','1, 2, 3, 4, 5 Shards. +10% each'],['Summon','200,000, or 2,000,000 for ten. RARE 62%, EPIC 27%, LEGEND 9%, MYTHIC 2%'],['Sure summons','LEGEND or better within 20. MYTHIC chance climbs from 46 and is sure at 60'],['Shard','100,000 in the shop. Bosses 0.15% to 0.69%, 0.98% in World 4, 1.11% in World 5'],
  ['Boosts, 24 hours','x2 SPEED 300,000. AUTO SKILL 100,000. SHRINE BLESSING 150,000'],['Offline Farm','100,000 for 1 day, 250,000 for 3 days. A boss every 15 minutes'],['Premium','0.25 SOL, 7 days. All boosts, 10% more MAGIC FIRE and 7 days of Offline Farm'],['Drops','Reward x 0.2 x drop growth. +3% every wave, half in World 2 and 3, 80% per kill at double speed'],['Keep in game','+10%'],
  ['Endless Tower','Needs 100,000 $MAGIC deposited in all, or a pass or pack. 1 Shard a climb, 5 a day. 700 MAGIC FIRE x the floor, boss floors x2, 210,000 a day at most, withdrawable after 00:00 UTC. Items 0.3% a boss floor'],['Arena','Win 5 Medals, loss 1, first win of the day +10. 20 paid matches a day'],['Farm time','24 hours at most. Arena win +2, loss +1'],['Arena Chest','25,000 MAGIC FIRE or 100 Medals. RARE 71.4%, EPIC 27%, LEGEND 0.8%, MYTHIC 0.5%, CROWN 0.3%'],['Items','6 for each hero, 300 in the bag. MAGIC FIRE and SHARD LUCK 15% at most for the team'],['Market','10% fee. 20 items for sale at once. Buying after 1 hour of play'],['Invite','2% of what your friends spend'],
  ['Hero Packs','BUDGET 0.25 SOL (100). STARTER 0.5 SOL (50). WARRIOR 1 SOL (30). PIONEER 1.5 SOL (20, one per wallet)'],['Token','1,000,000,000 in all. Reward Pool 300,000,000, up to 30,000,000 a day for all players']].map(([a,b])=>row(`<b style="color:var(--gold)">${a}</b>`,b)).join('');

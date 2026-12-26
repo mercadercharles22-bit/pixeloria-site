@@ -35,15 +35,31 @@ const STATS = {
 const TRAITS = ['atk', 'hp', 'speed', 'mana', 'heal', 'token', 'shard', 'fire', 'water', 'wind', 'light', 'dark'];
 const traitsOf = (rar) => (rar === 'R' || rar === 'E' ? TRAITS.filter((t) => t !== 'token') : TRAITS); // RARE and EPIC never have MAGIC FIRE (since 2026-12-18)
 // every item counts for half of the number it rolled (since 2026-12-18): v 6 = +3%. supabase/items.sql (item_luck, item_might) does the same
-const POWER = .5, pct = (v) => Math.round(v * POWER * 10) / 10;
+const POWER = .5, pct = (v, u = 0) => Math.round(v * POWER * (1 + UP.step * u) * 10) / 10; // u = how often it was upgraded
 const CAP = 15; // MAGIC FIRE and Shard luck of the whole team together, in %
 const CHEST = 100; // Medals for one Arena Chest,
 const CHEST_T = 25000; // or this much MAGIC FIRE. 1, 5 or 10 at once
-const BAG = 300; // the most items a player can hold when opening chests
+const BAG = 300; // the most items a player can hold when opening chests,
+const BAG_UP = { step: 50, cost: [1e5, 2e5, 3e5, 4e5, 5e5] }; // and 50 more for every upgrade of the BACKPACK, paid once with MAGIC FIRE (supabase/backpack.sql has the same numbers)
 const TRASH = .0075; // the chance that an item thrown away leaves 1 or 2 Shards
 const FEE = .10; // the market keeps 10%, like the Marketplace
 
 // k: the order here is the order of the pictures in look/item-art/i-items.png
+// UPGRADES. An item goes from +0 to +15 at the FORGE. One try burns 3 other items and 20,000 MAGIC FIRE.
+// Every + makes both of its bonuses 10% stronger. Up to +5 it always works. From +6 to +10 it can fail and the item keeps its level.
+// From +11 on a failed try BREAKS the item: it is gone. supabase/forge.sql holds the same table and rolls on the server: change both together.
+const UP = { max: 15, fee: 20000, need: 3, step: .1, glow: [5, 10, 15],
+  ok: [100, 100, 100, 100, 100, 95, 90, 85, 80, 75, 70, 65, 60, 55, 50], // % that the try for +1, +2 ... +15 works
+  breaks: 11, // from the try for this level on, a failed one breaks the item
+  epic: 6 }; // from the try for this level on, the 3 items must be EPIC or better. Before that RARE is fine too
+// what the upgrades of a +n item cost on average (3 items at their fair price, the fee, and the failed tries): only for the suggested market price
+const SPENT = [0, 5e4, 1e5, 1.5e5, 2e5, 2.5e5, 4.6e5, 6.8e5, 9.2e5, 1.17e6, 1.43e6, 2.33e6, 3.9e6, 6.8e6, 1.27e7, 2.58e7], LUCKY = [1.43, 2.2, 3.66, 6.66, 13.3];
+const lvl = (it) => it?.u || 0, boost = (u = 0) => 1 + UP.step * u, chance = (to) => UP.ok[to - 1] ?? 0, risky = (to) => to >= UP.breaks;
+const fuel = (it, to) => !lvl(it) && !it.h && !it.p && !it.w && (BY[it.k].rar !== 'R' || to < UP.epic), dear = (it) => 'LMC'.includes(BY[it.k].rar); // can this one be burned for a try for +to · dear: LEGEND or better, burned only when the player picks it
+const fair = (it) => RAR[BY[it.k].rar].fair * (LUCKY[lvl(it) - 11] || 1) + SPENT[lvl(it)], most = (it) => RAR[BY[it.k].rar].hi + 3 * SPENT[lvl(it)];
+// one try. Gives 'up', 'fail' or 'break'
+const forge = (it, r = Math.random) => { const to = lvl(it) + 1; return r() * 100 < chance(to) ? 'up' : risky(to) ? 'break' : 'fail'; };
+
 const LIST = [
   // rings
   ['r-fire', 'RING OF FIRE', 'ring', 'R', 'fire', 'A small flame that never burns its owner.'],
@@ -118,10 +134,10 @@ function quality(it) { const q = BY[it.k], a = mainRange(q), b = traitRange(q.ra
 // the bonuses a hero gets from the items it wears, in %. el = the hero's element
 function bonuses(items, el) {
   const o = { atk: 0, hp: 0, speed: 0, mana: 0, heal: 0, token: 0, shard: 0, skill: 0 };
-  for (const it of items) for (const [s, v] of [[BY[it.k]?.stat, it.v], [it.t, it.tv]]) { if (s in o) o[s] += v * POWER; else if (s === el) o.skill += v * POWER; }
+  for (const it of items) for (const [s, v] of [[BY[it.k]?.stat, it.v], [it.t, it.tv]]) { const w = v * POWER * boost(it.u); if (s in o) o[s] += w; else if (s === el) o.skill += w; }
   return o;
 }
 // S, A, B or C: how good a copy is, in one letter
 const grade = (it) => { const q = quality(it); return q > 95 ? 'S' : q >= 85 ? 'A' : q >= 72 ? 'B' : 'C'; };
-globalThis.ItemData = { grade, POWER, pct, traitsOf, SLOTS, RAR, STATS, TRAITS, CAP, CHEST, CHEST_T, BAG, TRASH, FEE, LIST, BY, mainRange, traitRange, open, quality, bonuses };
+globalThis.ItemData = { UP, lvl, boost, chance, risky, fuel, dear, fair, most, forge, grade, POWER, pct, traitsOf, SLOTS, RAR, STATS, TRAITS, CAP, CHEST, CHEST_T, BAG, BAG_UP, TRASH, FEE, LIST, BY, mainRange, traitRange, open, quality, bonuses };
 })();

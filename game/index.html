@@ -22,7 +22,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PIXELORIA</title>
-<meta name="description" content="PIXELORIA: a pixel auto-battler. Summon heroes, clear waves of monsters, climb three worlds and earn MAGIC FIRE.">
+<meta name="description" content="PIXELORIA: a pixel auto-battler. Summon heroes, clear waves of monsters, climb five worlds and earn MAGIC FIRE.">
 <link rel="icon" type="image/png" href="sprites/favicon.png?v=4"><link rel="apple-touch-icon" href="sprites/icon-180.png?v=4">
 <script>
 /* DEMO (game/?demo=1, or the site's demo/ page): anyone can play without a wallet, and nothing reaches the server. Every key this page
@@ -34,10 +34,10 @@ if(DEMO)try{const real=window.localStorage,P='pixeloria.demo:',mine=()=>{const L
   ls=new Proxy(box,{ownKeys:()=>mine(),getOwnPropertyDescriptor:(t,k)=>typeof k==='string'&&real.getItem(P+k)!==null?{configurable:true,enumerable:true,writable:true,value:real.getItem(P+k)}:undefined});
   Object.defineProperty(window,'localStorage',{configurable:true,enumerable:true,get:()=>ls});}catch(e){console.warn('demo storage',e);}
 </script>
-<script src="cloud.js?v=29370e6f"></script>
+<script src="cloud.js?v=1d4e0d67"></script>
 <meta property="og:type" content="website">
 <meta property="og:title" content="PIXELORIA — Pixel auto-battler">
-<meta property="og:description" content="Summon heroes, clear waves of monsters, climb three worlds and earn MAGIC FIRE, right in your browser.">
+<meta property="og:description" content="Summon heroes, clear waves of monsters, climb five worlds and earn MAGIC FIRE, right in your browser.">
 <meta property="og:image" content="https://pixeloria.xyz/embed-v4.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -502,7 +502,7 @@ b{font-weight:700}
 #devP .is{width:9px;height:9px;vertical-align:-1px}
 #devP .ii{width:16px;height:16px;margin:-4px 1px -3px 0}
 </style>
-<link rel="stylesheet" href="look/look.css?v=c50c0700">
+<link rel="stylesheet" href="look/look.css?v=462b4478">
 </head>
 <body>
 <canvas id="side" aria-hidden="true"></canvas>
@@ -631,7 +631,7 @@ b{font-weight:700}
   </div>
 </div>
 
-<script src="look/look.js?v=4a7ebf0b"></script>
+<script src="look/look.js?v=6ca3db53"></script>
 <script>
 // On the website (the game lives in its game/ folder) the game needs a wallet: PLAY connects one and keeps its
 // address in this browser ('pixeloria.wallet'). Without one, go back to the site's Connect Wallet window (index.html#play).
@@ -792,9 +792,9 @@ const WH={};
 // tinted copies (stunned / enraged / KO) made once per sprite frame and cached, instead of a canvas filter every frame
 const TINT={stun:'saturate(.3) brightness(1.35)',rage:'saturate(1.6) hue-rotate(-20deg) brightness(1.15)',ko:'grayscale(1) brightness(.55)'},TC={};
 function tintOf(c,k){c.__k=c.__k||Math.random();const key=k+c.__k;if(TC[key])return TC[key];
-  const w=document.createElement('canvas');w.width=c.width;w.height=c.height;const g=w.getContext('2d');g.filter=TINT[k];g.drawImage(c,0,0);return TC[key]=w;}
-function whiteOf(c){if(WH[c.__k])return WH[c.__k];const w=document.createElement('canvas');w.width=SW;w.height=SH;const g=w.getContext('2d');
-  g.drawImage(c,0,0);g.globalCompositeOperation='source-atop';g.fillStyle='#fff';g.fillRect(0,0,SW,SH);c.__k=c.__k||Math.random();return WH[c.__k]=w;}
+  const w=document.createElement('canvas');w.width=c.width;w.height=c.height;const g=w.getContext('2d');g.filter=TINT[k];g.drawImage(c,0,0);w.ax=c.ax;w.ay=c.ay;return TC[key]=w;}
+function whiteOf(c){if(WH[c.__k])return WH[c.__k];const w=document.createElement('canvas');w.width=c.width;w.height=c.height;w.ax=c.ax;w.ay=c.ay;const g=w.getContext('2d');
+  g.drawImage(c,0,0);g.globalCompositeOperation='source-atop';g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);c.__k=c.__k||Math.random();return WH[c.__k]=w;}
 
 /* =================== DATA =================== */
 const RAR={R:{n:'RARE',c:'#4ea8ff',st:3,w:62},E:{n:'EPIC',c:'#b36bff',st:4,w:27},L:{n:'LEGENDARY',c:'#ffc93c',st:5,w:9},M:{n:'MYTHIC',c:'#ff3d6e',st:6,w:2}};
@@ -828,6 +828,7 @@ const HEROES={
  ryu :{name:'RYU',title:'DRAGON SHOGUN',rar:'M',elem:'fire',hp:1050,atk:100,range:32,rate:.85,melee:1,skill:{n:'DRAGON METEOR!',fx:'meteor',m:6.2,c:'#ffb347'},
        look:{id:'ryu',skin:'#f1c9a5',hair:'#f4f1e8',style:'long',eye:'#ff4d00',top:'#9b111e',pants:'#2b0a0a',belt:'#ffcc00',weapon:'sword',scarf:'#ffcc00',band:'#ffcc00'}},
 };
+const big=(id,w=112,h=84,ox=44,oy=74,map=[0,1,2,3,4,5,6,7,8,9,10],call=[],cut=0)=>({id,creature:1,big:{src:(id[0]==='e'?'look/event-art/':'look/world-art/')+id+'.png',w,h,ox,oy,map,call,cut}}); // map: the frames of the 11 poses (POSE11) · call: sending for help · cut: how much of a tall crown stays out of a portrait
 const ENEMY={
  // world 1 · Sakura District
  ninja:{elem:'dark',hp:110,atk:12,spd:40,gold:12,xp:8,look:{id:'ninja',skin:'#c9a48a',hair:'#2b2140',style:'short',eye:'#ff2e4d',angry:1,top:'#3d2b5c',pants:'#21183a',belt:'#8a2be2',weapon:'sword',mask:'#21183a',band:'#5a2d91'}},
@@ -846,13 +847,37 @@ const ENEMY={
  guard:{elem:'fire',name:'ONI GUARD',hp:260,atk:20,spd:22,gold:24,xp:14,shield:.5,look:{id:'guard',skin:'#3a6bd9',hair:'#1a1a1a',style:'short',eye:'#ffd60a',angry:1,top:'#5a5a6a',pants:'#2b2b35',belt:'#c9c9c9',weapon:'club',horns:1,mask:'#8a8a9a'}},
  bomber:{elem:'fire',name:'BAKUDAN',hp:90,atk:12,spd:50,gold:20,xp:12,explode:{r:60,m:2.5},look:{id:'bomber',skin:'#8a6a9a',hair:'#000',style:'bald',eye:'#ff3d1f',angry:1,top:'#4a3a2a',pants:'#2a2018',belt:'#ff3d1f',weapon:'fist',glove:'#1a1a1a',mask:'#3a2a2a',horns:1}},
  shogun:{elem:'dark',name:'DEMON SHOGUN',hp:3200,atk:52,spd:17,gold:420,xp:200,scale:1.8,boss:1,enrage:.5,shield:.25,look:{id:'shogun',skin:'#4a1a6b',hair:'#f4f1e8',style:'spiky',eye:'#ff1f3d',angry:1,top:'#9b111e',pants:'#1a0a1a',belt:'#ffcc00',weapon:'scythe',horns:1,scarf:'#1a0a1a'}},
+ // world 4 and 5 are drawn one to one from bigger sheets (loadBig): h = how tall they stand. reach = how far they hit (without it 22 x their size) · shot = what they shoot
+ // blast = every so many seconds a blow on the whole team
+ // world 4 · Neon City (tools/world-mobs-art.mjs, tools/buch-art.mjs)
+ bug:{elem:'wind',name:'BUG',hp:60,atk:14,spd:56,gold:16,xp:10,h:34,look:big('w-bug')},
+ glitch:{elem:'dark',name:'GLITCH',hp:96,atk:19,spd:36,gold:20,xp:12,h:50,look:big('w-glitch')},
+ drone:{elem:'water',name:'SPAM DRONE',hp:74,atk:15,spd:40,gold:19,xp:12,h:48,reach:90,shot:'mail',look:big('w-drone')},
+ firewall:{elem:'fire',name:'FIREWALL',hp:175,atk:19,spd:22,gold:26,xp:15,h:62,shield:.5,look:big('w-firewall')},
+ buch:{elem:'water',name:'BUCH',hp:2700,atk:56,spd:18,gold:480,xp:220,h:98,reach:62,boss:1,summon:{every:8,k:'bug',n:2,say:'NEW BUGS!'},look:big('w-buch',192,148,80,134,[0,1,2,3,4,5,6,7,8,9,10],[11,12])},
+ // world 5 · Rice Kingdom: the Emperor and his soldiers come from the event (tools/rice-event-art.mjs)
+ riceguard:{elem:'light',name:'RICE GUARD',hp:130,atk:18,spd:30,gold:23,xp:14,h:48,reach:34,shield:.4,look:big('e-guard',100,64,38,56)},
+ ricearcher:{elem:'water',name:'RICE ARCHER',hp:78,atk:15,spd:36,gold:20,xp:13,h:48,reach:90,shot:'arrow',look:big('e-archer',100,64,38,56)},
+ sparrow:{elem:'wind',name:'RICE SPARROW',hp:64,atk:16,spd:62,gold:18,xp:12,h:44,look:big('w-sparrow')},
+ scarecrow:{elem:'dark',name:'SCARECROW',hp:170,atk:21,spd:22,gold:26,xp:16,h:64,look:big('w-scarecrow')},
+ emperor:{elem:'light',name:'RICE EMPEROR',hp:2400,atk:55,spd:17,gold:560,xp:260,h:106,reach:62,boss:1,shield:.2,blast:{every:9,m:.6,say:'HARVEST!'},look:big('e-emperor',208,160,88,144,[0,1,2,4,6,7,9,10,13,14,16],[],20)},
 };
 const WORLDS=[
  {n:'SAKURA DISTRICT',pool:['ninja','brute','ghost','skull','slime'],boss:'boss',amb:'weather/cherry-blossoms',ember:['#ffb347','#ff6a3d']},
  {n:'BAMBOO FOREST',pool:['ninja','tengu','kappa','frog','ghost'],boss:'tlord',amb:'weather/falling-leaves',ember:['#e8ff8a','#9dff6a']},
  {n:'ONI FORTRESS',pool:['guard','bomber','brute','skull','ninja'],boss:'shogun',amb:null,ember:['#ffb347','#ff3d1f']},
-];
-const STAGES=WORLDS.length*10,LOOP_WAVE=(Math.max(1,WORLDS.length-1)-1)*50+1; // after the last stage: back to wave 1 of the previous world's first stage (2-1) // 10 stages per world, 5 waves per stage (wave 5 = boss)
+ {n:'NEON CITY',pool:['bug','glitch','drone','firewall'],boss:'buch',amb:'weather/rain',ember:['#3df2ff','#ff4fae'],fee:2e6,pay:.10},
+ {n:'RICE KINGDOM',pool:['riceguard','ricearcher','sparrow','scarecrow'],boss:'emperor',amb:'weather/falling-leaves',ember:['#ffe58a','#ffc23c'],fee:5e6,pay:.20},
+]; // fee: MAGIC FIRE to open the world, paid once · pay: how much more MAGIC FIRE (ECO_CFG.high) and Shards (SHARD_CFG.high) an hour there gives than the round 2-1 .. 3-10. The server has its own copy (supabase/worlds.sql)
+const STAGES=WORLDS.length*10; // 10 stages per world, 5 waves per stage (wave 5 = boss)
+// World 4 and 5 open only when their fee is paid (worldOpen). S.eco.world = the highest open one; World 1 to 3 are open to all
+const FREE_WORLDS=3,topWorld=()=>Math.max(FREE_WORLDS,Math.min(WORLDS.length,(S.eco&&S.eco.world)|0));
+const loopWave=()=>{const t=topWorld();return((t>FREE_WORLDS?t:2)-1)*50+1;}; // after the last open stage: 3-10 goes back to 2-1; with World 4 open 4-10 goes back to 4-1, with World 5 open 5-10 to 5-1
+const lossWave=w=>(Math.max(1,worldOf(w)-1)-1)*50+1; // any loss drops the team one WORLD: stage 1, wave 1 of the world before (World 1 restarts at 1-1)
+// how strong the enemies of a wave are: up to 3-10 every wave is stronger than the last. World 4 starts below 3-10, or nobody could stay there, and climbs slowly
+// and their hits grow more than their HP, so that a fight stays under two minutes for a team that can win it
+const foeHp=w=>Math.pow(1.085,(w<=150?w:w<=200?131+(w-151)*.3:134+(w-201)*.2)-1),foeAtk=w=>Math.pow(1.06,(w<=150?w:w<=200?134+(w-151)*.34:147+(w-201)*.24)-1);
+const foeSize=d=>d.look.big||fxBody(d)?d.h/50:(d.scale||1)*HS;
 const stageOf=w=>Math.ceil(w/5), worldOf=w=>Math.min(WORLDS.length,Math.ceil(stageOf(w)/10));
 
 /* =================== BACKGROUND (one per world, same floor/fence line) =================== */
@@ -949,6 +974,7 @@ bg=makeBg(0);
 // drop them (a small chance), or players buy them for SORA (a big sink that goes back to the treasury).
 const SHARD_CFG={asc:[1,2,3,4,5], // shards for ASCEND 1, 2, 3, 4, 5 (15 in all)
   bossChance:.02,bossGrow:.0025,bossMax:.10,dropMul:.075, // dropMul: every shard chance is cut by 92.5% (x0.075; it was x0.15 until 2026-12-24, x0.3 until 2026-12-17), so 0.15% on 1-1 up to 0.69% on 3-10. Also in hour_rate() of supabase/anticheat.sql. Before that: a boss drops 1 shard: 2% on stage 1-1, +0.25% per stage (stronger bosses), up to 10% (Blessing: x1.25)
+  high:[.0098,.0111],highIdle:[.0065,.0071], // World 4 and 5, the finished chance: of a boss in the open game, and of every 15 minutes of OFFLINE FARM. Fights there are longer, so fewer bosses fall in an hour: with these an hour gives 10% and 20% more Shards than the round 2-1 .. 3-10 (measured 2026-12-26)
   price:100000};                  // buy 1 shard for this much SORA, at scale 1
 
 /* =================== MAGIC FIRE TOKEN ECONOMY — config (demo: no real blockchain) =================== */
@@ -978,6 +1004,7 @@ const ECO_CFG={
   starter:0,              // game-only tokens for a new player: none, they start with 1 free RARE hero only
   convert:{gold:.1,gems:10}, // old saves: gold and gems become game-only SORA
   blessPrice:150000,blessMul:1.25, // Shrine blessing: 150,000 tokens for 24 h of +25% boss shard chance
+  high:[5.5,6.4],highGrow:1.004, // World 4 and 5: set so that an hour there pays 10% and 20% more than an hour of the round 2-1 .. 3-10 with the same team (measured with offFight, 2026-12-26)
   clearMul:.3,
   speedEarn:.8, // while battles run at x2 (x2 SPEED pass or PREMIUM), each kill and clear pays 80%: x2 speed = 1.6x tokens per hour, not 2x // the WAVE CLEAR / STAGE CLEAR bonus is cut by 70%
   speedPrice:300000,autoPrice:100000, // day boosts (2026-12-19, were 500,000 / 200,000 / 200,000): x2 SPEED 300,000 pays for itself for a player who makes 500,000+ a day at 1x (it adds 60% tokens), AUTO SKILL 100,000 is only comfort, SHRINE BLESSING 150,000 (all of them come with the PREMIUM PASS)
@@ -985,7 +1012,7 @@ const ECO_CFG={
   prem:{sol:.25,days:7,tok:.10,farm:7}, // PREMIUM PASS: 0.25 SOL (0.5 until 2026-12-24) for 7 days of x2 SPEED + AUTO SKILL + SHRINE BLESSING and +10% token earnings, and 7 days of OFFLINE FARM; the price that is really paid and the days that arrive are the server's (supabase/packs.sql) // day passes: x2 battle speed / auto skills, 24 h each (without them: 1x, tap cards to cast)
 };
 function ecoDefault(){const st=ECO_CFG.starter;return{day:0,dayKey:new Date().toDateString(),today:0,backT:0,free:0,play:0,locked:0,game:st,wallet:0,
-  streak:0,wdToday:false,asc:{},mkt:0,mktQ:[],blessUntil:0,speedUntil:0,autoUntil:0,farmUntil:0,premUntil:0,merchant:false,solSpent:0,last:null,converted:true,
+  streak:0,wdToday:false,asc:{},world:0,clr:0,mkt:0,mktQ:[],blessUntil:0,speedUntil:0,autoUntil:0,farmUntil:0,premUntil:0,merchant:false,solSpent:0,last:null,converted:true,
   T:{bal:ECO_CFG.treasury0-st,out:st,fee:0,mfee:0,sink:0,burn:0,hist:[]}};}
 
 /* =================== STATE =================== */
@@ -1039,6 +1066,7 @@ function loadGame(){
       if(S.eco.today===undefined)S.eco.today=0;if(S.eco.backT===undefined)S.eco.backT=0;}
     // v1 saves counted summons in owned[k] and used it as the level: keep it as the level
     for(const k of Object.keys(S.owned)){if(!HEROES[k])delete S.owned[k];else S.owned[k]=Math.max(1,Math.min(100,S.owned[k]|0));} // old saves keep their level; the cap only stops new level ups
+    openCopies();
     S.team=(S.team||[]).filter(k=>S.owned[k]).slice(0,4);
     if(!S.team.length)S.team=Object.keys(S.owned).slice(0,4);
     S.wave=Math.max(1,S.wave|0);S.best=Math.max(S.best|0,S.wave);
@@ -1167,6 +1195,11 @@ function starUp(k){const need=starNeed(k);if((S.stars[k]||0)>=5){toast('MAX ★�
 // team formation centred on the screen (melee in front, ranged behind); the fight happens around x 240-290
 const HOME=[[218,192],[176,213],[134,188],[90,208]];
 const MELEE_STEP=70; // how far melee heroes may step forward from their spot to reach an enemy
+// Small item bonuses must arrive too (2026-12-26). +1% on 40 damage was rounded away, +2% speed was lost between two pictures of the game, and +1% mana did not save a hit.
+// Without items all three give what they gave before. Used by the fight and by OFFLINE FARM (offFight)
+const evenRnd=v=>Math.floor(v+Math.random()); // 40.4 is 40 most of the time and 41 four times in ten
+const nextCd=(h,rate,sp,dt)=>{if(!(sp>0))return rate;h.owe=(h.owe||0)+rate-rate/(1+sp);const k=Math.floor(h.owe/dt+1e-6)*dt;h.owe-=k;return rate-k;}; // the time a speed bonus saves is added up until it is worth a whole step
+const manaHit=(m,en,h)=>{const n0=Math.ceil(100/MANA.hit),n1=Math.ceil(100/(MANA.hit*(1+m)));if(n0/n1>=1+m)return MANA.hit*(1+m);h.mb=(h.mb||0)+m;if(h.mb<1||en+MANA.hit>=100)return MANA.hit;h.mb--;return MANA.hit*2;}; // a mana bonus too small to save a hit is added up as well
 const MANA={hit:9.8,hurt:3.5}; // energy per attack and per hit taken; a skill needs 100 (was 14 and 5 until Dec 16, 2026: skills came too often)
 const HS=1.3; // hero sprite scale
 function buildTeam(){
@@ -1177,10 +1210,10 @@ function buildTeam(){
   const g=gateWave(S.wave);if(g!==S.wave){const w=worldOf(S.wave);S.wave=g;S.projs=[];if(typeof spawnWave==='function'&&S.t>0)spawnWave();
     toast('🔒 WORLD '+w+' needs '+WORLD_NEED[w-1]+' heroes in the team · back to stage '+worldOf(g)+'-10');}
 }
-// WORLD RULES: how many heroes the team needs to fight in each world (World 1, 2, 3)
-const WORLD_NEED=[1,3,4];
+// WORLD RULES: how many heroes the team needs to fight in each world (World 1 to 5)
+const WORLD_NEED=[1,3,4,4,4];
 function gateWave(w){while(worldOf(w)>1&&S.team.length<WORLD_NEED[worldOf(w)-1])w=((worldOf(w)-1)*10-1)*5+1;return w;} // too few heroes: back to wave 1 of the last stage of the world before
-const waveAfter=w=>gateWave(stageOf(w+1)>STAGES?LOOP_WAVE:w+1); // the wave after this one: after 3-10 back to 2-1, and never a world the team is too small for
+const waveAfter=w=>gateWave(stageOf(w+1)>topWorld()*10?loopWave():w+1); // the wave after this one: after the last open stage back (loopWave), and never a world the team is too small for
 /* =================== WORLDS / WAVES =================== */
 function setWorld(wi){
   const changed=S.world!==-1&&S.world!==wi;S.world=wi;bg=makeBg(wi);addAmbient();
@@ -1193,10 +1226,10 @@ function addAmbient(){
   [[160,12],[400,31],...(VIEW.E>30?[[-70,47],[550,58]]:[])].forEach(([x,s])=>{const f=pfx(W.amb,x,205,{ambient:true,layer:'front',seed:s});if(f)f.amb=1;});
 }
 function addEnemy(k,x,y){
-  const n=S.wave,d=ENEMY[k],m=Math.pow(1.085,n-1),hp=d.hp*m;
-  const e={k,d,x,y,hp,max:hp,atk:d.atk*Math.pow(1.06,n-1),spd:d.spd*(0.9+Math.random()*.2),cd:.6+Math.random()*.6,animT:0,flash:0,stun:0,
-    walk:Math.random(),moving:true,sc:fxBody(d)?d.h/50:(d.scale||1)*HS,gold:d.gold*waveMul(n),
-    shield:d.shield?hp*d.shield:0,abT:d.heal?d.heal.every*.6:d.summon?d.summon.every*.5:0};
+  const n=S.wave,d=ENEMY[k],hp=d.hp*foeHp(n);
+  const e={k,d,x,y,hp,max:hp,atk:d.atk*foeAtk(n),spd:d.spd*(0.9+Math.random()*.2),cd:.6+Math.random()*.6,animT:0,flash:0,stun:0,
+    walk:Math.random(),moving:true,sc:foeSize(d),gold:d.gold*waveMul(n),
+    shield:d.shield?hp*d.shield:0,abT:d.heal?d.heal.every*.6:d.summon?d.summon.every*.5:d.blast?d.blast.every*.6:0};
   e.maxShield=e.shield;
   if(fxBody(d))e.pf=pfx(d.fx,e.x,e.y,{keep:true,follow:e,flip:true});
   S.enemies.push(e);return e;}
@@ -1204,7 +1237,8 @@ function addEnemy(k,x,y){
 function fxBody(d){return !!d.fx&&!SHEETS[d.look&&d.look.id];}
 function spawnWave(){
   const n=S.wave,wi=worldOf(n)-1,W=WORLDS[wi];
-  if(wi!==S.world)setWorld(wi);
+  if(wi!==S.world)setWorld(wi);if(n>130)loadBig();
+  if(window.LOOK||typeof LOOK!=='undefined')LOOK.tag('stageB',topWorld()<WORLDS.length&&worldReady(topWorld()+1)?'WORLD '+(topWorld()+1):''); // the next world can be opened
   S.enemies.forEach(dropFx);S.enemies=[];S.hunt={w:n,n:0,b:0};DRY.n=DRY.b=0;
   let pool=W.pool.filter(k=>!ENEMY[k].fx||PFX.ok&&PFX.mods[ENEMY[k].fx]); // monster bodies need pixelfx
   if(wi===0)pool=pool.slice(0,1+n); // world 1 introduces one new enemy per wave
@@ -1226,7 +1260,7 @@ const PFX_LIST=['pickups/collect-burst','impacts/hit-spark','impacts/crit-hit','
   'ice/ice-shatter','melee/scythe-reap','shadow/dark-explosion','spawn/poof','explosions/big-explosion','spawn/spawn-portal',
   'weather/cherry-blossoms','ui/level-up','critters/ghost','critters/flying-skull','critters/slime','status/stunned','spawn/coin-drop',
   'fire/flame-pillar','nature/tornado','holy/heal-aoe','water/wave-crash','fire/meteor','shadow/shadow-tendrils','explosions/small-explosion',
-  'critters/frog','weather/falling-leaves'];
+  'critters/frog','weather/falling-leaves','weather/rain'];
 // a download can drop on a weak connection: try again after 1, 2, 4 and 8 seconds
 const again=async f=>{for(let w=1000;;w*=2){try{return await f();}catch(e){if(w>8000)throw e;await new Promise(r=>setTimeout(r,w));}}};
 // a browser remembers a module that failed, so each file and everything it imports is fetched first, then imported from the cache
@@ -1286,7 +1320,7 @@ function sparks(x,y,col,n=6){for(let i=0;i<n;i++)S.fx.push({t:'p',x,y,vx:(Math.r
 function hitEnemy(e,amt,col,src,quiet){
   if(e.hp<=0)return;
   const em=elemMul(src&&HEROES[src]?HEROES[src].elem:null,e.d.elem),crit=Math.random()<.15;
-  if(crit)amt*=2;amt=Math.round(amt*em);
+  if(crit)amt*=2;amt=evenRnd(amt*em);
   // shield soaks 70% of each hit until it breaks
   if(e.shield>0){const ab=Math.min(e.shield,amt*.7);e.shield-=ab;amt=Math.round(amt-ab);
     if(e.shield<=0){e.shield=0;txt(e.x,e.y-62*e.sc,'SHIELD BREAK!','#9fe7ff',8);sfx('crit');}}
@@ -1317,7 +1351,7 @@ function hurtHero(h,a,e){
   a=DEV.god?0:Math.round(a*elemMul(e&&e.d.elem,h.d.elem)*(.9+Math.random()*.2));
   h.hp-=a;h.flash=.08;h.energy=Math.min(100,h.energy+MANA.hurt*(1+gearOf(h.k,'mana')));txt(h.x,h.y-62,''+a,'#ff5a5a',8);sparks(h.x,h.y-28,'#ff5a5a',4);
   if(h.hp<=0){h.hp=0;h.ko=true;txt(h.x,h.y-70,'K.O.','#ff5a5a',8);sfx('ko');}}
-function healHero(h,a,by){if(h.ko)return;a*=1+gearOf(h.k,'heal')+(by&&by!==h?gearOf(by.k,'heal'):0);a=Math.round(Math.min(a,h.maxhp-h.hp));if(a<=0)return;h.hp+=a;txt(h.x,h.y-66,'+'+a,'#7dff8a',8);}
+function healHero(h,a,by){if(h.ko)return;a*=1+gearOf(h.k,'heal')+(by&&by!==h?gearOf(by.k,'heal'):0);a=evenRnd(Math.min(a,h.maxhp-h.hp));if(a<=0)return;h.hp+=a;txt(h.x,h.y-66,'+'+a,'#7dff8a',8);}
 function gainXp(v){} // the player level was removed; heroes level up with MAGIC FIRE
 function cast(h){
   if(h.ko||h.energy<100||S.phase!=='fight')return;h.energy=0;h.animT=.5;h.casting=.5;
@@ -1378,16 +1412,16 @@ function update(dt){
       if(dist>3){const sp=Math.min(dist,85*dt);h.x+=dx/dist*sp;h.y+=dy/dist*sp;h.moving=true;h.walk+=dt;}}
     h.cd-=dt;
     if(tgt&&S.phase==='fight'){const inR=h.d.melee?Math.abs(tgt.x-h.x)<=h.d.range+6+Math.min(back,20)&&Math.abs(tgt.y-h.y)<26:Math.abs(tgt.x-h.x)<=h.d.range+back;
-      if(inR&&h.cd<=0){h.cd=h.d.rate/(1+gearOf(h.k,'speed'));h.animT=.28;
+      if(inR&&h.cd<=0){h.cd=nextCd(h,h.d.rate,gearOf(h.k,'speed'),dt);h.animT=.28;
         if(h.d.melee){hitEnemy(tgt,h.atk,h.d.skill.c,h.k);if(!PFX.ok)S.fx.push({t:'slash',x:tgt.x-4,y:tgt.y-20*tgt.sc,life:.16,col:h.k==='kuro'?'#c77dff':'#fff6d0'});}
         else S.projs.push({x:h.x+16,y:h.y-32,tgt,col:h.d.proj,arrow:h.d.arrow,dmg:h.atk,src:h.k});
         if(h.d.heal){let low=null;for(const o of heroesUp)if(o.hp<o.maxhp&&(!low||o.hp/o.maxhp<low.hp/low.maxhp))low=o;if(low)healHero(low,h.atk*.8,h);}
-        h.energy=Math.min(100,h.energy+MANA.hit*(1+gearOf(h.k,'mana')));}
+        h.energy=Math.min(100,h.energy+manaHit(gearOf(h.k,'mana'),h.energy,h));}
       if(h.energy>=100&&S.auto&&passOn('auto'))cast(h);}
   }
   // enemies
   for(const e of alive){
-    e.flash=Math.max(0,e.flash-dt);e.animT=Math.max(0,e.animT-dt);e.moving=false;
+    e.flash=Math.max(0,e.flash-dt);e.animT=Math.max(0,e.animT-dt);e.callT=Math.max(0,(e.callT||0)-dt);e.moving=false;
     if(e.stun>0){e.stun-=dt;continue;}
     if(e.stunFx){e.stunFx.stop();e.stunFx=null;}
     const d=e.d;
@@ -1397,14 +1431,19 @@ function update(dt){
     if(d.heal&&(e.abT-=dt)<=0){e.abT=d.heal.every;e.animT=.3;
       for(const o of alive)if(o.hp<o.max&&Math.abs(o.x-e.x)<d.heal.r){const a=Math.round(Math.min(o.max-o.hp,o.max*d.heal.pct));o.hp+=a;txt(o.x,o.y-40*o.sc,'+'+a,'#7dff8a',8);sparks(o.x,o.y-20*o.sc,'#7dff8a',4);}}
     // tengu lord calls in more tengu
-    if(d.summon&&(e.abT-=dt)<=0){e.abT=d.summon.every;e.animT=.4;
+    if(d.summon&&(e.abT-=dt)<=0){e.abT=d.summon.every;e.animT=.4;e.callT=.7;
       if(S.enemies.filter(o=>o.hp>0).length<10)for(let i=0;i<d.summon.n;i++){const n=addEnemy(d.summon.k,Math.min(470,e.x+24+i*16),e.y-12+i*20);pfx('spawn/poof',n.x,n.y,{life:1});}
-      txt(e.x,e.y-70*e.sc/HS,'SUMMON!','#7dffb0',8);}
+      txt(e.x,e.y-(d.look.big?d.h+4:70*e.sc/HS),d.summon.say||'SUMMON!','#7dffb0',8);}
+    // the Emperor strikes the whole team
+    if(d.blast&&(e.abT-=dt)<=0){e.abT=d.blast.every;e.animT=.5;e.cd=Math.max(e.cd,.6);txt(e.x,e.y-d.h-4,d.blast.say,'#ffe58a',8);
+      LATER.push({t:.35,fn:()=>{S.shake=Math.max(S.shake,.35);sfx('boom');S.fx.push({t:'ring',x:e.x-40,y:e.y,life:.5,col:'#ffe58a'});for(const h of S.heroes)if(!h.ko&&h.hp>0){pfx('impacts/hit-spark',h.x,h.y-24,{life:.7});hurtHero(h,e.atk*d.blast.m,e);}}});}
     let tgt=null;for(const h of heroesUp)if(!tgt||Math.abs(h.x-e.x)<Math.abs(tgt.x-e.x))tgt=h;
     if(!tgt)continue;
-    const reach=22*e.sc+4;
+    const reach=d.reach||22*e.sc+4;
     if(e.x-tgt.x>reach){e.x-=e.spd*dt;e.y+=(tgt.y-e.y)*dt*.8;e.moving=true;e.walk+=dt;}
-    else{e.cd-=dt;if(e.cd<=0){e.cd=1.15;e.animT=.3;hurtHero(tgt,e.atk,e);}}
+    else{e.cd-=dt;if(e.cd<=0){e.cd=1.15;e.animT=.3;
+      if(d.shot){const h=tgt;S.fx.push({t:'shot',k:d.shot,x:e.x-20,y:e.y-26,x2:h.x+4,y2:h.y-28,life:.3,max:.3});LATER.push({t:.3,fn:()=>{if(!h.ko&&h.hp>0)hurtHero(h,e.atk,e);}});}
+      else hurtHero(tgt,e.atk,e);}}
   }
   // projectiles
   for(const p of S.projs){if(p.tgt.hp<=0){p.done=true;continue;}
@@ -1418,15 +1457,15 @@ function update(dt){
   S.shake=Math.max(0,S.shake-dt);S.flash=Math.max(0,S.flash-dt);if(S.banner){S.banner.life-=dt;if(S.banner.life<=0)S.banner=null;}
   // phases
   if(S.phase==='fight'){
-    if(!S.enemies.some(e=>e.hp>0)){S.phase='clear';S.timer=1.8;const bonus=ecoEarn((30+S.wave*10)*waveMul(S.wave)*ECO_CFG.clearMul*spdMul()),bt=bonus>0?' +'+fmtS(bonus)+'⚡':'';
+    if(!S.enemies.some(e=>e.hp>0)){S.phase='clear';S.timer=1.8;if(S.wave%50===0)S.eco.clr=Math.max(S.eco.clr|0,worldOf(S.wave)); /* the last boss of a world: the next one may be opened */const bonus=ecoEarn(clearPay(S.wave)*spdMul()),bt=bonus>0?' +'+fmtS(bonus)+'⚡':'';
       if(S.wave%5===0){showBanner('STAGE CLEAR!'+bt,'#7dff8a');sfx('star');}else showBanner('WAVE CLEAR!'+bt,'#7dff8a');}
     else if(S.heroes.every(h=>h.ko)){S.phase='lost';S.timer=2.4;sfx('lose');
-      // any loss drops the team one WORLD: back to stage 1, wave 1 of the world before (World 1 restarts at 1-1)
-      {const w=Math.max(1,worldOf(S.wave)-1);S.wave=(w-1)*50+1;
+      {S.wave=lossWave(S.wave);const w=worldOf(S.wave);
         showBanner('DEFEATED! BACK TO WORLD '+w+' · STAGE '+w+'-1','#ff4d6d');}}
   }else{S.timer-=dt;if(S.timer<=0){
     if(S.phase==='clear'){S.wave++;
-      if(stageOf(S.wave)>STAGES){S.wave=LOOP_WAVE;showBanner('ALL STAGES CLEAR! BACK TO '+worldOf(S.wave)+'-1','#ffd84a');toast('🏆 ALL STAGES CLEAR! Back to stage '+worldOf(S.wave)+'-1 to climb again');} /* the top stage is cleared: back to stage 2-1, wave 1, to climb again */
+      if(stageOf(S.wave)>topWorld()*10){const nx=topWorld()+1;S.wave=loopWave();showBanner('ALL STAGES CLEAR! BACK TO '+worldOf(S.wave)+'-1','#ffd84a'); /* the last open stage is cleared: back, to climb again */
+        toast(nx<=WORLDS.length?'🏆 WORLD '+(nx-1)+' CLEAR! WORLD '+nx+' can be opened in STAGE':'🏆 ALL STAGES CLEAR! Back to stage '+worldOf(S.wave)+'-1 to climb again');}
       {const g=gateWave(S.wave);if(g!==S.wave){const w=worldOf(S.wave);S.wave=g;showBanner('🔒 WORLD '+w+' NEEDS '+WORLD_NEED[w-1]+' HEROES','#ff9a3d');toast('🔒 WORLD '+w+' needs '+WORLD_NEED[w-1]+' heroes in your team. Add heroes in HEROES, then clear '+worldOf(g)+'-10 again');sfx('no');}}
       S.best=Math.max(S.best,S.wave);
      S.heroes.forEach(h=>{h.ko=false;h.hp=h.maxhp;});saveGame();} // every wave starts with the whole team at full HP
@@ -1517,14 +1556,15 @@ function drawSuper(){const c=SUP.cur;if(!c)return;const t=c.t,Y=SUP.Y,col=c.col,
   if(!c.landed&&t>=land){c.landed=1;S.shake=Math.max(S.shake,.1);}}
 
 /* =================== RENDER =================== */
-function drawSpr(spr,x,y,flip,sc=1){const w=SW*sc,h=SH*sc;
-  if(flip){ctx.save();ctx.translate(Math.round(x),0);ctx.scale(-1,1);ctx.drawImage(spr,-AX*sc,Math.round(y-AY*sc),w,h);ctx.restore();}
-  else ctx.drawImage(spr,Math.round(x-AX*sc),Math.round(y-AY*sc),w,h);}
+function drawSpr(spr,x,y,flip,sc=1){const B=spr.ax>0,ax=B?spr.ax:AX,ay=B?spr.ay:AY,w=(B?spr.width:SW)*sc,h=(B?spr.height:SH)*sc; // B: a bigger sheet (loadBig)
+  if(flip){ctx.save();ctx.translate(Math.round(x),0);ctx.scale(-1,1);ctx.drawImage(spr,-ax*sc,Math.round(y-ay*sc),w,h);ctx.restore();}
+  else ctx.drawImage(spr,Math.round(x-ax*sc),Math.round(y-ay*sc),w,h);}
 const IDLE_SEQ=[0,0,1,2,2,2,1,0];
 function poseOf(u){
   if(SHEETS[u.d.look.id]===11){ // full animation: wind-up → strike → recover, 4-step walk, breathing idle with a blink
     const hero=S.heroes.includes(u);
     if(u.stun>0)return 'idle2'; // frozen / stunned: hold still
+    if(u.callT>0&&SP[u.d.look.id+'|call0'])return u.callT>.45?'call0':'call1';
     if(u.animT>0){const k=u.animT/(u.casting>0?.5:hero?.28:.3);return k>.62?'wind':k>.3?'strike':'recover';} // enemies: .3 attack/heal, .4 summon (longer wind-up)
     if(u.moving)return 'walk'+(Math.floor(u.walk*(hero?10:Math.max(5,Math.min(10,u.spd/5))))%4); // slow oni take slower steps
     const i=Math.floor(S.t*6+(hero?u.hx:u.x*.1)*.37);let f=IDLE_SEQ[i%8];if(f===2&&(i>>3)%4===1)f=3;return 'idle'+f;}
@@ -1559,7 +1599,7 @@ function render(){
       if(fxBody(e.d)){ // body comes from pixelfx; just the bar
         LOOK.foeBar(e,24,e.y-e.d.h-6);continue;}
       let spr=sprite(e.d.look,poseOf(e));if(e.flash>0)spr=whiteOf(spr);
-      drawSpr(e.stun>0&&!e.d.boss?tintOf(spr,'stun'):e.enraged?tintOf(spr,'rage'):spr,e.x,e.y,true,e.sc);
+      drawSpr(e.stun>0&&!e.d.boss?tintOf(spr,'stun'):e.enraged?tintOf(spr,'rage'):spr,e.x,e.y,true,e.d.look.big?1:e.sc);
       if(e.shield>0){ctx.strokeStyle='rgba(140,220,255,'+(.35+.15*Math.sin(S.t*6))+')';ctx.lineWidth=1;ctx.beginPath();ctx.ellipse(Math.round(e.x),Math.round(e.y-22*e.sc),15*e.sc,25*e.sc,0,0,7);ctx.stroke();}
       const bw=Math.round(24*Math.min(e.sc,1.6)),by=Math.round(e.d.h?e.y-e.d.h-6:e.y-50*e.sc); // small monsters keep their bar close
       if(!e.d.boss)LOOK.foeBar(e,bw,by);
@@ -1578,6 +1618,8 @@ function render(){
     if(f.t==='pillar'){ctx.globalAlpha=Math.min(1,f.life*2.5);ctx.fillStyle=f.col;const w=Math.round(10+Math.sin(S.t*50)*2);ctx.fillRect(Math.round(f.x-w/2),0,w,Math.round(f.y));ctx.fillStyle='#fff';ctx.fillRect(Math.round(f.x-2),0,4,Math.round(f.y));ctx.globalAlpha=1;}
     if(f.t==='ring'){const p=1-f.life/.5;ctx.strokeStyle=f.col;ctx.globalAlpha=f.life*2;ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(f.x,f.y,20+p*240,6+p*30,0,0,7);ctx.stroke();ctx.globalAlpha=1;}
     if(f.t==='arrowR'){ctx.fillStyle='#8b5a2b';ctx.save();ctx.translate(f.x,f.y);ctx.rotate(1.75);ctx.fillRect(-6,0,10,1);ctx.fillStyle=f.col;ctx.fillRect(4,-1,3,3);ctx.restore();}
+    if(f.t==='shot'){const p=1-f.life/f.max,x=Math.round(f.x+(f.x2-f.x)*p),y=Math.round(f.y+(f.y2-f.y)*p-Math.sin(p*Math.PI)*(f.k==='mail'?14:6)),im=SHOT_IMG[f.k]; // the letters of the SPAM DRONE, the arrows of the RICE ARCHER
+      if(im&&im.complete&&im.naturalWidth)ctx.drawImage(im,x-8,y-6);else{ctx.fillStyle='#140a12';ctx.fillRect(x-8,y-1,17,3);ctx.fillStyle='#8b5a2b';ctx.fillRect(x-4,y,12,1);ctx.fillStyle='#ffffff';ctx.fillRect(x-7,y,4,1);ctx.fillStyle='#d92f3c';ctx.fillRect(x+6,y-1,3,1);ctx.fillRect(x+6,y+1,3,1);}}
     if(f.t==='ice'){ctx.globalAlpha=Math.min(1,f.life*2);for(let i=-2;i<=2;i++){const hgt=14+(2-Math.abs(i))*8;ctx.fillStyle=i%2?'#7fdcff':'#d8f8ff';
       for(let r=0;r<hgt;r+=2){const w=Math.max(1,Math.round((hgt-r)/hgt*5));ctx.fillRect(Math.round(f.x+i*7-w/2),Math.round(f.y-r),w,2);}}ctx.globalAlpha=1;}
   }
@@ -1809,6 +1851,8 @@ const SK_INFO={slash:'Hits enemies in front',pillar:'Hits every enemy',wave:'Hit
   tide:'Hits and pushes back nearby foes',flame:'Burns the 3 closest enemies',tornado:'Hits all, pulls in, stuns 0.9s',bind:'Hits all, holds them for 2s',heal:'Heals team 35%, hits every enemy',meteor:'Hits every enemy'};
 const FOE_INFO={ninja:['NO SKILL','Fast and common'],brute:['NO SKILL','Slow, but it hits hard'],ghost:['NO SKILL','A floating ghost'],skull:['NO SKILL','Fast and strong, but low HP'],slime:['NO SKILL','Slow, with lots of HP'],
   boss:['NO SKILL','Huge HP and heavy hits'],tengu:['NO SKILL','The fastest monster'],frog:['NO SKILL','Steady all-rounder'],kappa:['HEALER','Heals nearby allies 12% every 4s'],tlord:['SUMMONER','Calls 2 TENGU every 7s'],
+  bug:['NO SKILL','Fast and small, comes in swarms'],glitch:['NO SKILL','Strong and hard to look at'],drone:['RANGED','Shoots letters from far away'],firewall:['SHIELD','Shield takes 70% of each hit'],buch:['SUMMONER','Sends 2 new BUGS every 8s'],
+  riceguard:['SHIELD','Shield takes 70% of each hit'],ricearcher:['RANGED','Shoots arrows from far away'],sparrow:['NO SKILL','The fastest of the kingdom'],scarecrow:['NO SKILL','Slow, but it hits hard'],emperor:['SHIELD + HARVEST','Hits your whole team every 9s'],
   guard:['SHIELD','Shield takes 70% of each hit'],bomber:['BOMB','Explodes when it is defeated'],shogun:['SHIELD + RAGE','Below 50% HP: +50% ATK and speed']};
 const FOE_NAME={ninja:'NINJA',brute:'ONI BRUTE'},foeName=e=>e.d.name||FOE_NAME[e.k]||e.k.toUpperCase();
 (()=>{const p=document.createElement('div');p.id='insp';p.className='ol';
@@ -1860,7 +1904,7 @@ function inspUpdate(){let u=INSP.u;if(!u)return;
   if(hero&&LOOK.inspect(g,u))return;
   const down=hp<=0||u.ko;let spr=sprite(d.look,down?'idle2':poseOf(u));if(down)spr=tintOf(spr,'ko');else if(u.flash>0)spr=whiteOf(spr);
   if(hero&&d.rar!=='R'&&!down){const o=rarOutline(sprite(d.look,poseOf(u)),RAR[d.rar].c);g.drawImage(o,30-AX,52-AY,SW,SH);}
-  g.drawImage(spr,30-AX,52-AY,SW,SH);}
+  if(spr.ax>0)g.drawImage(spr,30-spr.ax,(d.h>50?d.h+4-d.look.big.cut:52)-spr.ay);else g.drawImage(spr,30-AX,52-AY,SW,SH);} // a tall one shows its head and shoulders
 // the pointer bobbing over the chosen fighter in the scene
 function inspMark(){const u=INSP.u,im=IN_IMG.mark;if(!u||INSP.gone||!im.complete||!im.naturalWidth)return;
   const f=Math.floor(S.paused?performance.now()/125:S.t*8)%4,top=INSP.hero?(u.ko?30:LOOK.on(u.k)?Math.min(LOOK.tall(u.k),80)+13:68):(u.d.h?u.d.h+10:50*u.sc+(u.d.boss?16:6));
@@ -1925,7 +1969,7 @@ $('rankB').onclick=openRanks;
    moment (never in an Arena match, a summon, a chest opening, a Pioneer payment, a cloud save or the Endless Tower; a window or the Arena
    screen holds it back for 3 minutes at most), counts down 10 seconds, saves to the cloud and loads the new game.
    On localhost nothing happens unless ?updTest=1, which pretends a new version is out after 5 seconds. */
-const GAME_VER='b9afd228557b';
+const GAME_VER='b4ff999b87c5';
 const RELOAD_ALL=1;   // raise this and publish to send every open game the newest page, even with nothing else changed
 const UPD={next:null,since:0,left:0,el:null,tries:+(sessionStorage.getItem('pixeloria.updTries')||0)};
 function updHard(){return !!(window.Tower?.on||(window.ArenaDraft?.A?.on&&ArenaDraft.A.M)||(typeof SUMC!=='undefined'&&SUMC.on)||$('itGot')||window.Pioneer?.coming||window.Packs?.coming||window.Entry?.busy||CLOUD.busy);}
@@ -2089,8 +2133,11 @@ function takeRoll(q,quiet){if(q.id<=(S.sid||0))return [];
       if(!quiet){toast('🪙 +'+fmtT(g.dep.amount)+' ⚡ deposited from your wallet');sfx('coin');}}
     if(g.s){S.shard+=g.s;if(g.gift){if(quiet!==true){toast('🎁 A gift from PIXELORIA: +'+g.s+' 🔷 '+(g.s>1?'Shards':'Shard'));sfx('star');}}else if(!quiet&&!g.pack&&!g.kit&&!g.tower)toast((g.trash?'🔷 Found in the trash: +':'🏪 From the Arena Shop: +')+g.s+(g.s>1?' Shards':' Shard'));}if(g.x2){moreSpeed(g.x2);if(!quiet)toast('🏪 From the Arena Shop: x2 speed for '+g.x2+' hour');}
     if(g.tower){const E=S.eco,v=g.tower.free||0,n=(g.tower.items||[]).length;if(v>0){E.free+=v;E.T.tower=(E.T.tower||0)+v;}if(!quiet&&(v>0||n)){toast('🗼 Endless Tower: '+(v>0?'+'+fmtT(v)+' ⚡ (withdrawable after 00:00 UTC)':'')+(n?(v>0?' · ':'')+'+'+n+(n>1?' items':' item'):''));sfx('coin');}} // the Endless Tower (supabase/tower.sql): its prize goes to eco.free, never to T.out, so the half-a-day hold does not count it twice; the Shard it took is g.s above
+    if(g.world){S.eco.world=Math.max(S.eco.world|0,g.world);if(!quiet){toast('🔓 WORLD '+g.world+' is open: '+(WORLDS[g.world-1]?.n||''));sfx('star');}} // World 4 or 5 (supabase/worlds.sql)
+    if(g.bag&&!quiet){toast('🎒 Your BACKPACK is bigger now');sfx('star');} // supabase/backpack.sql
+    if(g.forge&&!quiet){const n=window.ItemData?.BY[g.forge.k]?.n||'your item',r=g.forge.res;toast('⚒ THE FORGE: '+n+(r==='up'?' is +'+g.forge.to+' now':r==='break'?' broke':' stays +'+(g.forge.to-1)));sfx(r==='up'?'star':'no');window.PxItems?.soon();} // an upgrade whose answer never arrived (supabase/forge.sql)
     if(g.potion&&!quiet){toast('❤ +'+g.potion.n+' '+String(g.potion.k).toUpperCase()+' POTION for the Endless Tower');sfx('coin');}
-    if(g.box){const T=S.eco.T;ecoTake(q.cost);T.bal+=q.cost;T.sink+=q.cost;S.eco.backT+=q.cost;if(!quiet&&!g.potion&&!g.rice){toast('🎁 From the Arena Chest: '+g.box.length+(g.box.length>1?' items':' item')+' for your bag');window.PxItems?.soon();}} // Arena Chests paid with MAGIC FIRE
+    if(g.box){const T=S.eco.T;ecoTake(q.cost);T.bal+=q.cost;T.sink+=q.cost;S.eco.backT+=q.cost;if(!quiet&&!g.potion&&!g.rice&&!g.world&&!g.bag&&!g.forge){toast('🎁 From the Arena Chest: '+g.box.length+(g.box.length>1?' items':' item')+' for your bag');window.PxItems?.soon();}} // Arena Chests paid with MAGIC FIRE
     if(g.rice&&!quiet){toast('👑 Your paid try is waiting in THE EMPEROR\'S TRIAL');sfx('coin');} // a try of the event (supabase/rice.sql), paid the same way: it waits on the server until it is fought
     if(g.pack){S.eco.premUntil=Math.max(Date.now(),S.eco.premUntil||0)+g.prem*864e5;S.eco.farmUntil=Math.max(Date.now(),S.eco.farmUntil||0)+g.farm*864e5;if(S.speed===1)S.speed=2;S.auto=true;passCheck();hudLabels();passTimers();window.PxItems?.soon();} // the Pioneer Pack, on launch day (supabase/pioneer.sql). Its 10 summons come as a roll of their own
     if(g.kit){if(g.farm)S.eco.farmUntil=Math.max(Date.now(),S.eco.farmUntil||0)+g.farm*864e5;if(g.bless)S.eco.blessUntil=Math.max(Date.now(),S.eco.blessUntil||0)+g.bless*864e5;if(g.auto){S.eco.autoUntil=Math.max(Date.now(),S.eco.autoUntil||0)+g.auto*864e5;S.auto=true;}if(g.prem){S.eco.premUntil=Math.max(Date.now(),S.eco.premUntil||0)+g.prem*864e5;if(S.speed===1)S.speed=2;S.auto=true;}passCheck();hudLabels();passTimers();} // a Budget, Starter or Warrior Pack, on launch day (supabase/packs.sql): Shards, OFFLINE FARM, SHRINE BLESSING, AUTO SKILL and PREMIUM days; its summons are a roll of their own
@@ -2377,9 +2424,12 @@ function mkGive(h){const k=h.k,had=!!S.owned[k]; // a hero you already own: keep
   if(!had){S.owned[k]=h.lv;S.stars[k]=h.st;S.eco.asc[k]=h.asc;}
   else{S.owned[k]=Math.max(S.owned[k],h.lv);S.stars[k]=Math.max(S.stars[k]||0,h.st);S.eco.asc[k]=Math.max(S.eco.asc[k]||0,h.asc);S.dupes[k]=(S.dupes[k]||0)+1;}
   refreshStats();buildCards();return had;}
-// a hero or Shards leave for the market (supabase/goods.sql). Duplicates of the hero stay
+// a hero with copies left is never locked: one duplicate becomes the hero at LV 1 (supabase/hero-copies.sql)
+function openCopies(){for(const k in HEROES)if(!S.owned[k]&&S.dupes[k]>0){S.dupes[k]--;S.owned[k]=1;delete S.stars[k];delete S.eco.asc[k];}}
+// a hero or Shards leave for the market (supabase/goods.sql). dupe: one duplicate goes, the hero with the level stays
 function mkTake(h){const k=h.k;if(h.t==='shard'){S.shard=Math.max(0,S.shard-h.n);return;}
-  delete S.owned[k];delete S.stars[k];delete S.eco.asc[k];if(S.team.includes(k)){S.team=S.team.filter(x=>x!==k);if(!S.team.length)S.team=[Object.keys(S.owned)[0]];buildTeam();}refreshStats();buildCards();}
+  if(h.dupe){S.dupes[k]=Math.max(0,(S.dupes[k]||0)-1);refreshStats();buildCards();return;}
+  delete S.owned[k];delete S.stars[k];delete S.eco.asc[k];if(S.team.includes(k)){S.team=S.team.filter(x=>x!==k);if(!S.team.length)S.team=[Object.keys(S.owned)[0]];buildTeam();}openCopies();refreshStats();buildCards();}
 function mkHist(k,name,v,who){S.mkt.hist.unshift({k,n:name,v:Math.round(v),who,at:Date.now()});S.mkt.hist.length=Math.min(S.mkt.hist.length,40);}
 function mkBuy(L,n){const now=Date.now();if(L.gone||L.until<=now){toast('Too late: this listing is gone');sfx('no');return false;}
   const cost=L.t==='shard'?L.unit*n:L.price;
@@ -2692,7 +2742,7 @@ function premPromo(){let tries=0;if(window.UPD_RELOAD)return;
   const go=()=>{if(S.noSave)return;
   if(document.querySelector('.modal.show')||SUMC.on||TV.on||window.Tower?.on){if(++tries<300)setTimeout(go,1000);return;}
   const next=()=>{if(!premOn())openPrem(true);}; // the Endless Tower ad first (look/tower.js), then the Premium Pass ad; no Hero Pack ad (user, 2026-12-22)
-  const tower=()=>{if(window.Tower&&Tower.ad)Tower.ad(next);else next();};if(window.RiceTrial)RiceTrial.ad(tower);else tower();};setTimeout(go,1800);} // THE EMPEROR'S TRIAL first, while it is on (look/rice-event.js)
+  const tower=()=>{if(window.Tower&&Tower.ad)Tower.ad(next);else next();};const event=()=>{if(window.RiceTrial)RiceTrial.ad(tower);else tower();};if(window.BigUpdate)BigUpdate.ad(event);else event();};setTimeout(go,1800);} // the BIG UPDATE first (look/big-update.js), then THE EMPEROR'S TRIAL, while it is on (look/rice-event.js)
 
 
 // heroes: grid of all 12 + a detail panel for the selected one
@@ -2739,8 +2789,29 @@ function fillDetail(el){const k=heroSel;if(!k)return;
     else{if(S.team.length>=4){toast('Max 4 heroes in the team');return false;}S.team.push(k);}return true;},'tm'));
 }
 
-// stage map: 3 worlds × 10 stages; view only — no jumping between stages or waves
-function openStages(){const l=$('stl');l.innerHTML='';const cur=stageOf(S.wave),open=Math.min(STAGES,stageOf(S.best));
+/* ---------- WORLD 4 AND 5: opened with MAGIC FIRE, once ----------
+   The last boss of the world before must be beaten first (S.eco.clr), so nobody pays for a world their team cannot get back to. Signed in, the server takes the fee (world_open in supabase/worlds.sql) and the world arrives as a roll
+   (takeRoll: 'world'); on this PC and in the demo it is paid here. After it the team goes straight to the new world */
+const WO={ask:0,busy:false},worldReady=w=>(S.eco.clr|0)>=w-1&&topWorld()===w-1;
+const WO_NO={poor:'Not enough ⚡ MAGIC FIRE',stage:'Clear the last stage of the world before first',have:'This world is open already',before:'Open the world before it first',pending:'Wait a moment and try again'};
+function worldEnter(w){WO.ask=0;$('mStage').classList.remove('show');goStage((w-1)*10+1);S.best=Math.max(S.best,S.wave);S.flash=.25;S.shake=.3;showBanner('WORLD '+w+' IS OPEN!','#ffd84a');sfx('star');saveGame();}
+async function worldOpen(w){const W=WORLDS[w-1];if(WO.busy)return;if(!worldReady(w)){sfx('no');return toast('🔒 '+WO_NO.stage);}
+  if(S.team.length<WORLD_NEED[w-1]){sfx('no');return toast('🔒 Put '+WORLD_NEED[w-1]+' heroes in your team first');}
+  if(ecoBal()<W.fee){sfx('no');return toast('Not enough ⚡ MAGIC FIRE ('+fmtT(W.fee)+')');}
+  if(!CLOUD.on){if(ON_SITE&&!DEMO)return toast('☁️ Sign in first');if(!ecoSpend(W.fee))return;S.eco.world=w;return worldEnter(w);}
+  WO.busy=true;openStages();let why='';
+  try{let r=null;r=await PxGoods.withFee(async()=>{let q;for(let i=0;i<2;i++){saveGame();await cloudSettle();if(!CLOUD.on)throw new Error('the connection was lost');const sb=await PXCloud.ready(),a=await sb.rpc('world_open',{p_w:w});if(a.error)throw a.error;q=a.data;if(q.no==='have')S.eco.world=Math.max(S.eco.world|0,q.world|0);if(q.no!=='pending')break;takeRolls(q.pending);}return q;},'game');
+    if(r.ok){for(const x of r.pending)takeRoll(x,true);await cloudSettle();}else if(r.no!=='have')why=r.why||WO_NO[r.no]||'The server said no';}
+  catch(e){console.warn('world',e);why='☁️ The server did not answer. If the world was paid, it opens in a moment';}
+  WO.busy=false;if(!why&&topWorld()>=w)return worldEnter(w);sfx('no');toast(why);if($('mStage').classList.contains('show'))openStages();}
+function worldLock(box,w){const W=WORLDS[w-1],g=box.querySelector('.stg'),ready=worldReady(w),l=document.createElement('div');l.className='wlk ol';
+  const no=topWorld()<w-1?'OPEN WORLD '+(w-1)+' FIRST':!ready?'CLEAR STAGE '+(w-1)+'-10 FIRST':'';
+  l.innerHTML=ic('<div class="fee"><small>'+(WO.ask===w?'OPEN WORLD '+w+' FOR':'ENTRY · PAID ONCE')+' · '+PxGoods.FEE+'</small><b>⚡ '+W.fee.toLocaleString('en-US')+'</b></div><div class="more"><small>EARNINGS</small><b>+'+Math.round(W.pay*100)+'%</b></div>'+
+    (no?'<div class="wno">🔒 '+no+'</div>':WO.busy?'<div class="wno">OPENING...</div>':WO.ask===w?'<button class="btn ol yes">YES, OPEN</button><button class="btn ol nah">NOT NOW</button>':'<button class="btn ol yes">OPEN WORLD '+w+'</button>'));
+  const y=l.querySelector('.yes'),n=l.querySelector('.nah');if(y)y.onclick=()=>{sfx('click');if(WO.ask===w)return worldOpen(w);if(ecoBal()<W.fee){sfx('no');return toast('Not enough ⚡ MAGIC FIRE ('+fmtT(W.fee)+')');}WO.ask=w;openStages();};
+  if(n)n.onclick=()=>{sfx('click');WO.ask=0;openStages();};g.replaceWith(l);}
+// stage map: 5 worlds × 10 stages; view only — no jumping between stages or waves
+function openStages(){const l=$('stl'),was=$('mStage').classList.contains('show'),at=l.scrollTop;l.innerHTML='';loadBig();if(!was)WO.ask=0;const cur=stageOf(S.wave),open=Math.min(STAGES,stageOf(S.best));
   WORLDS.forEach((W,wi)=>{const box=document.createElement('div');box.className='stw'+(wi*10<open?'':' no');
     box.innerHTML=LOOK.world(W,wi);LOOK.bossPic(box.querySelector('.boss'),W.boss);
     const g=box.querySelector('.stg');
@@ -2748,8 +2819,9 @@ function openStages(){const l=$('stl');l.innerHTML='';const cur=stageOf(S.wave),
       b.textContent=s>open?'🔒':(wi+1)+'-'+i;
       b.onclick=()=>{toast(s===cur?'You are here: clear 5 waves to move up':'🔒 No stage jumping: clear the waves to move up, a loss sends you back one world');sfx('no');}; // stages can't be picked
       g.appendChild(b);}
+    if(wi>=topWorld()){box.classList.add('pay');worldLock(box,wi+1);}
     l.appendChild(box);});
-  $('mStage').classList.add('show');}
+  $('mStage').classList.add('show');const go=l.children[worldReady(topWorld()+1)&&topWorld()<WORLDS.length?topWorld():worldOf(S.wave)-1];l.scrollTop=was?at:go.offsetTop-l.offsetTop-Math.max(0,(l.clientHeight-go.offsetHeight)/2);}
 
 // offline rewards come ONLY from OFFLINE FARM (BOOSTS): the fights of the time it covers pay ECO_CFG.farm.pay (70%) of
 // what they pay in the open game: enemies beaten and waves cleared, never the minutes. Every 15 minutes there is one chance for a Shard. Time away without it earns nothing.
@@ -2768,14 +2840,14 @@ const awayStr=s=>{const m=Math.floor(s/60),h=Math.floor(m/60),d=Math.floor(h/24)
 function offFight(n,auto,max=3600){
   const dt=.05,wi=worldOf(n)-1,W=WORLDS[wi],R=Math.random,E=[],late=[],P={g:0,m:0},team=[...S.team].sort((a,b)=>(HEROES[b].melee|0)-(HEROES[a].melee|0));
   const H=team.map((k,i)=>{const d=HEROES[k],g=s=>gearOf(k,s),m=Math.pow(1.08,(S.owned[k]||1)-1)*(1+.2*(S.stars[k]||0))*(1+.1*(S.eco.asc[k]||0)),hp=Math.round(d.hp*m*(1+g('hp')));
-    return{d,max:hp,hp,atk:d.atk*m*(1+g('atk')),rate:d.rate/(1+g('speed')),mana:1+g('mana'),sk:1+g('skill'),heal:1+g('heal'),x:HOME[i][0],y:HOME[i][1],hx:HOME[i][0],hy:HOME[i][1],bk:LOOK.back({hx:HOME[i][0]}),cd:R()*.5,en:R()*100};});
-  const add=(k,x,y,m=1)=>{const d=ENEMY[k],hp=d.hp*Math.pow(1.085,n-1);E.push({d,m,x,y,hp,max:hp,atk:d.atk*Math.pow(1.06,n-1),spd:d.spd*(.9+R()*.2),cd:.6+R()*.6,stun:0,mv:true,sc:fxBody(d)?d.h/50:(d.scale||1)*HS,sh:d.shield?hp*d.shield:0,ab:d.heal?d.heal.every*.6:d.summon?d.summon.every*.5:0});};
+    return{d,max:hp,hp,atk:d.atk*m*(1+g('atk')),sp:g('speed'),mana:1+g('mana'),sk:1+g('skill'),heal:1+g('heal'),x:HOME[i][0],y:HOME[i][1],hx:HOME[i][0],hy:HOME[i][1],bk:LOOK.back({hx:HOME[i][0]}),cd:R()*.5,en:R()*100};});
+  const add=(k,x,y,m=1)=>{const d=ENEMY[k],hp=d.hp*foeHp(n);E.push({d,m,x,y,hp,max:hp,atk:d.atk*foeAtk(n),spd:d.spd*(.9+R()*.2),cd:.6+R()*.6,stun:0,mv:true,sc:foeSize(d),sh:d.shield?hp*d.shield:0,ab:d.heal?d.heal.every*.6:d.summon?d.summon.every*.5:d.blast?d.blast.every*.6:0});};
   const pool=wi===0?W.pool.slice(0,1+n):W.pool,list=n%5===0?[W.boss,pool[0],pool[Math.min(pool.length-1,3)]]:Array.from({length:Math.min(9,2+Math.ceil(n*.8))},(_,i)=>pool[i?Math.floor(R()*pool.length):0]);
   list.forEach((k,i)=>add(k,500+VIEW.E+i*30,190+(i%3)*11,0));
   const hurt=(h,a,e)=>{if(h.hp<=0)return;h.hp-=Math.round(a*elemMul(e.d.elem,h.d.elem)*(.9+R()*.2));h.en=Math.min(100,h.en+MANA.hurt*h.mana);};
-  const hit=(e,a,h)=>{if(e.hp<=0)return;if(R()<.15)a*=2;a=Math.round(a*elemMul(h.d.elem,e.d.elem));if(e.sh>0){const s=Math.min(e.sh,a*.7);e.sh-=s;a=Math.round(a-s);}e.hp-=a;if(e.hp<=0){const v=e.d.gold*waveMul(n);P.g+=v;if(e.m)P.m+=v;}
+  const hit=(e,a,h)=>{if(e.hp<=0)return;if(R()<.15)a*=2;a=evenRnd(a*elemMul(h.d.elem,e.d.elem));if(e.sh>0){const s=Math.min(e.sh,a*.7);e.sh-=s;a=Math.round(a-s);}e.hp-=a;if(e.hp<=0){const v=e.d.gold*waveMul(n);P.g+=v;if(e.m)P.m+=v;}
     if(e.hp<=0&&e.d.explode)for(const o of H)if(o.hp>0&&Math.hypot(o.x-e.x,(o.y-e.y)*2)<e.d.explode.r)hurt(o,e.atk*e.d.explode.m,e);};
-  const mend=(o,a,by)=>{if(o.hp>0)o.hp=Math.min(o.max,o.hp+Math.round(a*(o.heal+(by===o?0:by.heal-1))));};
+  const mend=(o,a,by)=>{if(o.hp>0)o.hp=Math.min(o.max,o.hp+evenRnd(a*(o.heal+(by===o?0:by.heal-1))));};
   const skill=h=>{h.en=0;const f=h.d.skill.fx,dmg=h.atk*h.d.skill.m*h.sk,al=E.filter(e=>e.hp>0).sort((a,b)=>a.x-b.x),all=L=>L.forEach(e=>hit(e,dmg,h)),stun=s=>al.forEach(e=>{if(e.hp>0)e.stun=Math.max(e.stun,s);});
     if(f==='tide'){const L=al.filter(e=>e.x-h.x<230);all(L);L.forEach(e=>{if(e.hp>0&&!e.d.boss){e.x=Math.min(470,e.x+45);e.stun=Math.max(e.stun,.6);}});}
     else if(f==='flame')all(al.slice(0,3));
@@ -2794,17 +2866,18 @@ function offFight(n,auto,max=3600){
       let gx=h.hx,gy=h.hy;const bk=h.bk;if(q&&h.d.melee&&!q.mv&&q.x-h.hx-bk<h.d.range+MELEE_STEP){gx=Math.max(h.hx,Math.min(q.x-h.d.range+(bk?-3-Math.min(bk,20):6),h.hx+bk+MELEE_STEP));gy=h.hy+(q.y-h.hy)*.3;}
       const dx=gx-h.x,dy=gy-h.y,D=Math.hypot(dx,dy);if(D>3){const v=Math.min(D,85*dt);h.x+=dx/D*v;h.y+=dy/D*v;}
       h.cd-=dt;
-      if(q&&h.cd<=0&&Math.abs(q.x-h.x)<=h.d.range+(h.d.melee?6+Math.min(bk,20):bk)&&(!h.d.melee||Math.abs(q.y-h.y)<26)){h.cd=h.rate;
+      if(q&&h.cd<=0&&Math.abs(q.x-h.x)<=h.d.range+(h.d.melee?6+Math.min(bk,20):bk)&&(!h.d.melee||Math.abs(q.y-h.y)<26)){h.cd=nextCd(h,h.d.rate,h.sp,dt);
         if(h.d.melee)hit(q,h.atk,h);else late.push({t:Math.hypot(q.x-h.x-16,q.y-20*q.sc-h.y+32)/280,f:()=>hit(q,h.atk,h)});
         if(h.d.heal){let low=null;for(const o of up)if(o.hp>0&&o.hp<o.max&&(!low||o.hp/o.max<low.hp/low.max))low=o;if(low)mend(low,h.atk*.8,h);}
-        h.en=Math.min(100,h.en+MANA.hit*h.mana);}
+        h.en=Math.min(100,h.en+manaHit(h.mana-1,h.en,h));}
       if(h.en>=100&&auto)skill(h);}
     for(const e of alive){e.mv=false;if(e.stun>0){e.stun-=dt;continue;}const d=e.d;
       if(d.enrage&&!e.rage&&e.hp<e.max*d.enrage){e.rage=true;e.atk*=1.5;e.spd*=1.5;}
       if(d.heal&&(e.ab-=dt)<=0){e.ab=d.heal.every;for(const o of alive)if(o.hp<o.max&&Math.abs(o.x-e.x)<d.heal.r)o.hp+=Math.round(Math.min(o.max-o.hp,o.max*d.heal.pct));}
       if(d.summon&&(e.ab-=dt)<=0){e.ab=d.summon.every;if(E.filter(o=>o.hp>0).length<10)for(let i=0;i<d.summon.n;i++)add(d.summon.k,Math.min(470,e.x+24+i*16),e.y-12+i*20);}
+      if(d.blast&&(e.ab-=dt)<=0){e.ab=d.blast.every;e.cd=Math.max(e.cd,.6);late.push({t:.35,f:()=>{for(const h of H)hurt(h,e.atk*d.blast.m,e);}});}
       let q=null;for(const h of up)if(!q||Math.abs(h.x-e.x)<Math.abs(q.x-e.x))q=h;if(!q)continue;
-      if(e.x-q.x>22*e.sc+4){e.x-=e.spd*dt;e.y+=(q.y-e.y)*dt*.8;e.mv=true;}else if((e.cd-=dt)<=0){e.cd=1.15;hurt(q,e.atk,e);}}
+      if(e.x-q.x>(d.reach||22*e.sc+4)){e.x-=e.spd*dt;e.y+=(q.y-e.y)*dt*.8;e.mv=true;}else if((e.cd-=dt)<=0){e.cd=1.15;if(d.shot)late.push({t:.3,f:()=>hurt(q,e.atk,e)});else hurt(q,e.atk,e);}}
     if(!E.some(e=>e.hp>0))return{t:t+1.8,r:1,...P};
     if(!H.some(h=>h.hp>0))return{t:t+2.4,r:0,...P};}
   return{t:max,r:-1,...P};}
@@ -2812,20 +2885,20 @@ function offFight(n,auto,max=3600){
 // same: the last fight had no winner, so it goes on and its first enemies are not paid again
 function offRun(fs,from=Date.now()){
   const C=ECO_CFG.farm,now=Date.now(),seen={},had=(k,at,on)=>at<untilOf(k)&&(on||!passOn(k)); // a pass that ran out meanwhile still counts for its own hours
-  let t=0,w=S.wave,g=0,boss=0,best=S.best,stages=0,falls=0,same=false;const odds=[];
+  let t=0,w=S.wave,g=0,boss=0,best=S.best,stages=0,falls=0,clr=S.eco.clr|0,same=false;const odds=[];
   while(t<fs){const at=from+t*1000,auto=had('auto',at,S.auto),fast=had('speed',at,S.speed>=2)?2:1,L=seen[w+(auto?'a':'')]||(seen[w+(auto?'a':'')]=[]);
     let f;if(L.length<6)L.push(f=offFight(w,auto));else f=L[Math.floor(Math.random()*6)];
     const T=f.t/fast,d=Math.min(T,fs-t),k=C.pay*(fast>1?ECO_CFG.speedEarn:1);t+=d;g+=k*(same?f.m:f.g)*d/T;same=f.r<0;
-    for(;boss<Math.floor(t/60/C.bossMin);boss++)odds.push(shardChance(w));
+    for(;boss<Math.floor(t/60/C.bossMin);boss++)odds.push(shardIdle(w));
     if(t>=fs)break;
-    if(f.r>0){g+=k*(30+w*10)*waveMul(w)*ECO_CFG.clearMul;if(w%5===0)stages++;w++;if(stageOf(w)>STAGES)w=LOOP_WAVE;w=gateWave(w);best=Math.max(best,w);}
-    else if(f.r===0){falls++;w=(Math.max(1,worldOf(w)-1)-1)*50+1;}}
-  g=Math.round(g);return{g,odds,wave:w,best,stages,falls,est:Math.max(0,Math.min(g*ECO_CFG.drop*ecoScale()*(1+streakBonus()+premTok()+teamGear('token')),S.eco.T.bal))};}
+    if(f.r>0){g+=k*clearPay(w);if(w%5===0)stages++;if(w%50===0)clr=Math.max(clr,worldOf(w));w=waveAfter(w);best=Math.max(best,w);}
+    else if(f.r===0){falls++;w=lossWave(w);}}
+  g=Math.round(g);return{g,odds,wave:w,best,clr,stages,falls,est:Math.max(0,Math.min(g*ECO_CFG.drop*ecoScale()*(1+streakBonus()+premTok()+teamGear('token')),S.eco.T.bal))};}
 function idleRewards(quiet){if(!lastAt)return;const now=Date.now(),away=(now-lastAt)/1000;if(away<60)return;
   const fs=Math.max(0,Math.min(now,S.eco.farmUntil||0)-lastAt)/1000,farm=fs>=60;if(quiet&&!farm)return;
   const was=S.wave,best0=S.best,r=farm?offRun(fs,lastAt):null,stN=w=>worldOf(w)+'-'+((stageOf(w)-1)%10+1);
   let sh=0;if(farm){for(const p of r.odds)if(Math.random()<Math.min(1,p*ecoMul()))sh++;
-    S.wave=r.wave;S.best=r.best;S.projs=[];LATER.length=0;S.heroes.forEach(h=>{h.ko=false;h.hp=h.maxhp;});spawnWave();}
+    S.wave=r.wave;S.best=r.best;S.eco.clr=r.clr;S.projs=[];LATER.length=0;S.heroes.forEach(h=>{h.ko=false;h.hp=h.maxhp;});spawnWave();}
   const row=(l,v,c='')=>`<div class="fr"><span>${l}</span><b class="${c}">${v}</b></div>`;
   $('idleH').innerHTML=ic(farm?'⏳ OFFLINE FARM REPORT':'WELCOME BACK!');
   let h=`<div class="frep${farm?' on':''}"><div class="fart"></div><div class="frows">`+row('AWAY',awayStr(away))+
@@ -2843,7 +2916,8 @@ const fmtT=n=>{n=Math.floor(n);return Math.abs(n)>=1e6?(n/1e6).toFixed(2)+'M':n.
 const fmtS=n=>n<100?String(Math.floor(n*10)/10):fmtT(n); // small drops keep one decimal
 const poolFor=day=>{for(const [until,p] of ECO_CFG.schedule)if(day+1<=until)return p;return 0;};
 const ecoScale=()=>1; // drops are the same for everyone, however many people play
-const waveMul=w=>ECO_CFG.dropStart*Math.pow(ECO_CFG.dropGrow,Math.max(1,w)-1)*(worldOf(Math.max(1,w))>1?ECO_CFG.worldCut:1); // drops grow as you climb the stages
+const waveMul=w=>w>150?ECO_CFG.high[worldOf(w)-4]*Math.pow(ECO_CFG.highGrow,(w-1)%50):ECO_CFG.dropStart*Math.pow(ECO_CFG.dropGrow,Math.max(1,w)-1)*(worldOf(Math.max(1,w))>1?ECO_CFG.worldCut:1); // drops grow as you climb the stages
+const clearPay=w=>(30+Math.min(150,w)*10)*waveMul(w)*ECO_CFG.clearMul; // the bonus of a cleared wave
 const ecoPrice=days=>Math.max(1,Math.round(ECO_CFG.baseAvg*days)); // fixed: 0.3 day = 3,000
 const streakBonus=()=>0; // no STREAK any more (ECO_CFG.streakPer)
 // game: kept in the game (can't be withdrawn) · free: everything earned, and market sales since 2026-12-22 · mkt: old market sales · locked: the second half of a withdrawal, on its way
@@ -2895,7 +2969,8 @@ function ecoCompound(max=Infinity){const E=S.eco,T=E.T,amt=Math.floor(Math.min(e
   sfx('star');toast('⚡ KEPT IN GAME: '+fmtT(amt)+' → '+fmtT(amt+bonus)+' (+10%)');saveGame();return true;}
 function ecoBless(){if(!ecoSpend(ECO_CFG.blessPrice))return false;
   S.eco.blessUntil=Math.max(Date.now(),S.eco.blessUntil)+864e5;sfx('star');toast('🧧 SHRINE BLESSING: +25% boss 🔷 Shard luck (24h)');saveGame();return true;}
-const shardChance=w=>Math.min(SHARD_CFG.bossMax,SHARD_CFG.bossChance+SHARD_CFG.bossGrow*(stageOf(w)-1))*SHARD_CFG.dropMul*(1+teamGear('shard')); // stronger boss = better shard odds
+const shardChance=w=>(w>150?SHARD_CFG.high[worldOf(w)-4]:Math.min(SHARD_CFG.bossMax,SHARD_CFG.bossChance+SHARD_CFG.bossGrow*(stageOf(w)-1))*SHARD_CFG.dropMul)*(1+teamGear('shard')); // stronger boss = better shard odds
+const shardIdle=w=>w>150?SHARD_CFG.highIdle[worldOf(w)-4]*(1+teamGear('shard')):shardChance(w); // one chance of OFFLINE FARM
 const shardPct=w=>+(shardChance(w)*100).toFixed(2)+'%';
 const shardPrice=()=>SHARD_CFG.price; // fixed: 100,000
 function buyShard(n=1){const p=shardPrice()*n;if(!ecoSpend(p))return false;S.shard+=n;sfx('star');toast('🔷 +'+n+' SHARD'+(n>1?'S':'')+' (−'+fmtT(p)+' ⚡)');saveGame();return true;}
@@ -3307,11 +3382,11 @@ const TV_CH=[
     if(s.waves>=0){tv9(150,126,180,36);for(let i=0;i<5;i++){const bx=164+i*32,boss=i===4;tg.fillStyle='#140a12';tg.fillRect(bx,134,22,22);tg.fillStyle=i<s.waves?(boss?'#ff4d6d':'#3fbf5a'):'#2a2360';tg.fillRect(bx+1,135,20,20);
       if(boss)tvI('skull',bx+3,137);else if(i<s.waves)tvI('check',bx+5,139);else tvT(String(i+1),bx+11,145,'#8a80c0');}}
     if(s.lost&&s.lost.t<2.4){tvT(s.lost.done?'BACK TO 1-1':'DEFEATED!',240,60,s.lost.done?'#ffd84a':'#ff4d6d',16);}},
-  lines:[["KAI here! This is the map: 3 WORLDS, 10 STAGES each.",s=>{s.lab=0;}],
+  lines:[["KAI here! This is the map: 10 STAGES in each WORLD.",s=>{s.lab=0;}],
    ["Each stage has 5 WAVES. A 💀 BOSS waits in wave 5!",s=>{s.waves=0;s.wt=0;}],
    ["Win to move on! Clear 10 stages to reach the next WORLD.",s=>{s.waves=-1;s.walk={to:12,t:0};}],
    ["Lose, and you fall back one WORLD, to its stage 1.",s=>{s.walk=null;s.node=12;s.lost={t:0};s.fx=s.fx.filter(f=>f.k!=='big');}],
-   ["WORLD 2 needs 3 heroes, WORLD 3 needs 4. Build your team!",s=>{s.lost=null;s.gates=1;sfx('up');}]]},
+   ["WORLD 2 needs 3 heroes, WORLD 3 and up need 4. Build your team!",s=>{s.lost=null;s.gates=1;sfx('up');}]]},
  {title:'REWARD POOL',ic:'🏦',who:'hikari',bg:'night',
   init:s=>{s.A=[tvA('hikari',70)];Object.assign(s,{bank:0,c1:-1,c2:0,rain:0,rt:0,sleep:0,bonus:0});},
   upd:(s,dt)=>{if(s.c1>=0)s.c1+=dt;if(s.rain){s.rt-=dt;if(s.rt<=0){s.rt=s.sleep?.7:.24;const to=s.c1>=0?(s.c2&&Math.random()<.5?[368,120]:[258,120]):[70,108];
@@ -3445,7 +3520,7 @@ function startTut(){tvOpen(0);}
 //  11 frames (heroes): idle ×4 · walk ×4 · wind-up · strike · recover
 const SHEET_POSES=['0-idle','1-idle','2-idle','0-wind','0-strike'];
 const ALIAS11={'0-idle':'idle0','1-idle':'walk0','2-idle':'walk2','0-wind':'wind','0-strike':'strike'}; // old pose names on an 11-frame sheet (KO, portraits)
-const LOOKS=()=>[...Object.values(HEROES),...Object.values(ENEMY)].filter(d=>d.look).map(d=>d.look);
+const LOOKS=()=>[...Object.values(HEROES),...Object.values(ENEMY)].filter(d=>d.look&&!d.look.big).map(d=>d.look);
 const ART={loaded:[]};
 function loadSheets(){
   let pending=0;
@@ -3464,13 +3539,20 @@ function loadSheets(){
     for(const e of S.enemies)if(e.d.fx&&!fxBody(e.d)){if(e.pf){e.pf.stop();e.pf=null;}e.sc=(e.d.scale||1)*HS;}
     if(ART.loaded.length){buildCards();console.log('Pixelorama sprites: '+ART.loaded.length);}}
 }
+// the bigger monsters of World 4 and 5: fetched when they are close (a player near 3-10, or the stage map), each frame keeps where its feet stand
+let bigAsked=false;const SHOT_IMG={};
+function loadBig(){if(bigAsked)return;bigAsked=true;for(let i=FREE_WORLDS;i<WORLDS.length;i++)loadBg(i);SHOT_IMG.mail=new Image();SHOT_IMG.mail.src='look/world-art/w-mail.png';
+  for(const d of Object.values(ENEMY)){const o=d.look,B=o.big;if(!B)continue;const img=new Image();
+    img.onload=()=>{const cut=i=>{const c=document.createElement('canvas');c.width=B.w;c.height=B.h;c.ax=B.ox;c.ay=B.oy;c.getContext('2d').drawImage(img,i*B.w,0,B.w,B.h,0,0,B.w,B.h);return c;};
+      B.map.forEach((i,p)=>SP[o.id+'|'+POSE11[p]]=cut(i));B.call.forEach((i,p)=>SP[o.id+'|call'+p]=cut(i));for(const a in ALIAS11)SP[o.id+'|'+a]=SP[o.id+'|'+ALIAS11[a]];SHEETS[o.id]=11;};
+    img.onerror=()=>{bigAsked=false;};img.src=B.src;}}
 // sprites/bg-<n>.png (tools/bg-art.mjs, 480×270, layered .pxo next to it) replaces the built-in background of world n
-function loadBgs(){
-  WORLDS.forEach((w,wi)=>{const img=new Image();
+function loadBgs(){for(let i=0;i<FREE_WORLDS;i++)loadBg(i);} // World 4 and 5 come with their monsters (loadBig)
+function loadBg(wi){const img=new Image();
     img.onload=()=>{if(img.width!==480||img.height!==270)return console.warn('sprites/bg-'+(wi+1)+'.png should be 480×270 — using built-in background');
       const c=document.createElement('canvas');c.width=480;c.height=270;c.getContext('2d').drawImage(img,0,0);
       BGS[wi]=c;ART.bgs=(ART.bgs||0)+1;if(S.world===wi||(S.world===-1&&wi===0))bg=c;};
-    img.src='sprites/bg-'+(wi+1)+'.png';});
+    img.src='sprites/bg-'+(wi+1)+'.png';
 }
 // dev: send every character's current sheet to "node tools/sprite-tool.mjs export" (writes sprites/<id>.png + .pxo)
 window.exportSprites=async(opt={})=>{const out=[];
@@ -3492,7 +3574,7 @@ function sideDraw(){if(PHONE.matches||!bg||SIDE.bg===bg)return;SIDE.bg=bg;
 function tick(dt){if(window.Tower&&Tower.on)return;sideDraw();if(!S.paused){supUpdate(dt);update(dt*S.speed*(SUP.cur&&SUP.cur.t<.06?.15:1));}render();ui();} // a super freezes the fight for a blink
 window.tick=tick;
 const loaded=loadGame();
-if(stageOf(S.wave)>STAGES)S.wave=LOOP_WAVE; // old saves past the last stage (the old ENDLESS mode)
+if(stageOf(S.wave)>topWorld()*10)S.wave=loopWave(); // old saves past the last stage (the old ENDLESS mode)
 // a new player starts with one free random RARE hero
 if(!loaded){const rs=Object.keys(HEROES).filter(k=>HEROES[k].rar==='R'),k=rs[Math.floor(Math.random()*rs.length)];S.owned={[k]:1};S.team=[k];S.first=k;}
 if(!loaded&&DEMO){const v=2e6;S.eco.game+=v;S.eco.T.bal-=v;S.eco.T.out+=v;} // the demo starts with enough pretend MAGIC FIRE for one x10 summon
@@ -3552,6 +3634,8 @@ function devPanel(){
     // progress
     wave:n=>{S.wave=Math.max(1,n);S.best=Math.max(S.best,S.wave);spawnWave();toast('DEV wave '+S.wave);},
     win:()=>{for(const e of S.enemies)if(e.hp>0){e.hp=0;killEnemy(e);}},
+    // World 4 or 5 with the strongest team and 10M MAGIC FIRE, in TEST MODE: a reload brings the real progress back
+    tryW:n=>{S.noSave=true;S.team=['ryu','kuro','yuki','hikari'];for(const k of S.team){S.owned[k]=100;S.stars[k]=5;E().asc[k]=5;}E().game+=1e7;E().world=n>4?n-1:0;E().clr=n-1;S.best=Math.max(S.best,(n-1)*50);S.wave=(n-1)*50-4;S.projs=[];E().premUntil=Math.max(E().premUntil||0,Date.now()+864e5);S.auto=true;hudLabels();buildTeam();spawnWave();P.classList.remove('show');openStages();toast('TEST MODE: nothing is saved · reload the page to go back');},
     boss:()=>{const w=Math.ceil(S.wave/5)*5;A.wave(w);},
     plv:()=>{gainXp(S.xpNeed-S.xp);},
     heal:()=>{for(const h of S.heroes){h.ko=false;h.hp=h.maxhp;}toast('DEV team healed');},
@@ -3592,7 +3676,7 @@ function devPanel(){
       <div class="ds">⚡ MAGIC FIRE</div><div class="dr">${b('+10K','tok,1e4')}${b('+100K','tok,1e5')}${b('+1M','tok,1e6')}${b('+10M','tok,1e7')}${b('+100K WITHDRAWABLE','tokFree,1e5')}${b('SET 0','tok0','warn')}</div>
       <div class="ds">🔷 SHARDS</div><div class="dr">${b('+1','sh,1')}${b('+5','sh,5')}${b('+15','sh,15')}${b('+100','sh,100')}${b('SET 0','sh0','warn')}</div>
       <div class="ds">⚔ BATTLE</div><div class="dr">${flag('god','GOD MODE')}${flag('ohk','ONE-HIT KILL')}${flag('shard100','BOSS SHARD 100%')}
-        ${b('WIN WAVE','win')}${b('GO TO BOSS','boss')}${b('HEAL TEAM','heal')}${b('FULL ENERGY','energy')}
+        ${b('TRY WORLD 4','tryW,4')}${b('TRY WORLD 5','tryW,5')}${b('WIN WAVE','win')}${b('GO TO BOSS','boss')}${b('HEAL TEAM','heal')}${b('FULL ENERGY','energy')}
         ${[1,3,5,10].map(n=>`<button class="btn ol ${S.speed===n?'on':''}" data-speed="${n}">${n}x</button>`).join('')}</div>
       <div class="ds">🌊 WAVE / PLAYER</div><div class="dr">${b('WAVE -5','wave,'+(S.wave-5))}${b('WAVE +5','wave,'+(S.wave+5))}
         <input id="devW" type="number" min="1" value="${S.wave}">${b('GO','waveIn')}${b('IDLE 1H','idle,1')}${b('IDLE 8H','idle,8')}${b('IDLE 3D','idle,72')}${b('FARM 3D','farm3')}</div>
@@ -3639,10 +3723,11 @@ POOL ${fmtT(e.T.bal)}`;}
 <script src="look/arena.js?v=b6794686"></script>
 <script src="look/arena-shop.js?v=368d487e"></script>
 <script src="look/farm-time.js?v=39fe27c1"></script>
-<script src="look/item-data.js?v=911de6c8"></script>
+<script src="look/item-data.js?v=54b28d91"></script>
 <script src="look/item-win.js?v=1ddb4180"></script>
-<script src="look/goods.js?v=a9340b08"></script>
-<script src="look/items.js?v=870f0202"></script>
+<script src="look/goods.js?v=382e8ee9"></script>
+<script src="look/items.js?v=e99a8c67"></script>
+<script src="look/forge.js?v=c2325ee0"></script>
 <script src="look/market-stats.js?v=03d764bd"></script>
 <script src="look/tower.js?v=40f13885"></script>
 <script src="look/rice-event.js?v=f40bf521"></script>
@@ -3654,6 +3739,7 @@ POOL ${fmtT(e.T.bal)}`;}
 <script src="look/daily.js?v=e54233fa"></script>
 <script src="look/chat.js?v=ac14cec0"></script>
 <script src="look/buy.js?v=8cd74fc2"></script>
+<script src="look/big-update.js?v=2da5720d"></script>
 <script src="look/hud.js?v=05449f5f"></script>
 </body>
 </html>
