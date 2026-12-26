@@ -196,7 +196,7 @@
     const bt = mine(), n = freeLeft(), w = when(), d = dev(), wait = mode() === 'server' && !SV, held = !wait && SV && SV.paid && mode() === 'server', shut = !d && (w === 'soon' || (w === 'over' && !held) || !w), rich = ecoBal() >= RULE.cost;
     const own = Object.keys(HEROES).sort((a, b) => !!S.owned[b] - !!S.owned[a]); if (!pick) pick = own[0];
     const say = busy ? 'WAIT A MOMENT' : wait ? 'LOADING' : shut ? (w === 'soon' ? 'OPENS IN ' + TIMER() : 'THE EVENT IS OVER') : '▶ FACE HIM · ' + (n || d ? 'FREE' : held ? 'PAID' : fmtT(RULE.cost) + ' ' + FIRE), off = busy || wait || shut || !(n || d || held || rich);
-    const rule = `${RULE.free} free tries a day, then ${fmtT(RULE.cost)} MAGIC FIRE each.`, note = d ? 'Developer test: free, and never in the ranking.' : w === 'over' ? 'Thank you for playing!' : w === 'soon' || n ? rule : held ? 'Your paid try is waiting.' : rich ? 'No free tries left today. New ones at 00:00 UTC.' : `You need ${fmtT(RULE.cost)} MAGIC FIRE. New free tries at 00:00 UTC.`;
+    const rule = `${RULE.free} free tries a day, then ${fmtT(RULE.cost)} MAGIC FIRE and ${PxGoods.SOLFEE.game} SOL each.`, note = d ? 'Developer test: free, and never in the ranking.' : w === 'over' ? 'Thank you for playing!' : w === 'soon' || n ? rule : held ? 'Your paid try is waiting.' : rich ? 'No free tries left today. New ones at 00:00 UTC. ' + PxGoods.FEE + '.' : `You need ${fmtT(RULE.cost)} MAGIC FIRE. New free tries at 00:00 UTC.`;
     B.innerHTML = `<div class="rcWin ol">${title("THE RICE EMPEROR'S TRIAL")}<div class="rcMain"><div class="rcL">${SCENE(150, 112)}<div class="rcPz" id="rcPz"><canvas class="rcMini" width="48" height="48"></canvas><div><b>WIN THE RICE CROWN</b>${RULE.crown.climbs} FREE TOWER CLIMBS A DAY<br>ATTACK +${RULE.crown.atk}%</div></div></div>
         <div class="rcR"><div class="rcH"><b>LEADERBOARD</b><span>THE FASTEST TIME WINS</span><em>${mode() === 'local' ? 'EXAMPLE PLAYERS' : w === 'open' ? 'ENDS IN ' + TIMER() : ''}</em></div><div class="rcLb"></div>
           <div class="rcMe"><p>MY RANK<b>${bt && bt.rank ? bt.rank : '-'}</b></p><p>MY BEST<b>${bt ? score(bt) : 'NOT YET'}</b></p><p>FREE TRIES TODAY<b>${n} OF ${RULE.free}</b></p><p>MY MAGIC FIRE<b>${fmtT(ecoBal())}</b></p></div></div></div>
@@ -214,10 +214,10 @@
     try {
       for (let i = 0; i < 4; i++) {
         if (i || !(freeLeft() || dev())) { saveGame(); await cloudSettle(); if (!CLOUD.on) throw new Error('the connection was lost'); }
-        r = await call('rice_start', { p_hero: k }); if (r.no !== 'pay' && r.no !== 'pending') break;
+        r = await PxGoods.withFee(() => call('rice_start', { p_hero: k }), 'game'); if (r.no !== 'pay' && r.no !== 'pending') break;
         for (const q of r.pending) takeRoll(q, !!(q.got && q.got[0] && q.got[0].rice));
       }
-      take(r.state); if (!r.ok) why = NO[r.no] || 'The server said no';
+      take(r.state); if (!r.ok) why = r.why || NO[r.no] || 'The server said no';
     } catch (e) { console.warn('event', e); why = '☁️ The server did not answer. A try you paid for is not lost'; setTimeout(load, 3000); }
     busy = false; if (why) { sfx('no'); toast(why); if (Tower.on && !run()) modal(lobby); return; }
     if (!Tower.on) Tower.open(lobby); modal(null); sfx('up'); fight(k, 0, r.try);

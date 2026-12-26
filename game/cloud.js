@@ -117,7 +117,8 @@
   const goodsBuy = (id, price, n) => call('goods_buy', { p_id: id, p_price: price, p_n: n });      // { ok, pending } · { no: 'why' }
 
   // the SOL fee of a sale or purchase in the market (market-fee.sql): { id, from, to, lamports, memo, blockhash, sent } · { paid, id } · { free } · { no }
-  const marketFee = () => call('market_fee_order');
+  const marketFee = (kind) => call('market_fee_for', { p_kind: kind });                            // 'buy', 'sell' or 'game' (sol-fees.sql)
+  const gameFeeUse = (what) => call('game_fee_use', { p_what: what });                            // SHOP boosts and Shards: { ok } · { no: 'fee' }
   const marketFeeCheck = (id, sig) => call('market_fee_check', { p_id: id, p_sig: sig });          // { paid } · { wait } · { no: 'failed' | 'other' | 'gone' }
 
   // the Pioneer Pack (supabase/pioneer.sql). state = { on, price, launched, no, paid, given, open: a payment is on its way, left: seconds it still has }
@@ -189,5 +190,5 @@
     return data === true;
   }
 
-  window.PXCloud = { solNode, entryState, poolLive, ready, hasSession, econStats, inviteList, towerAdmin, chatList, chatSend, chatPeek, chatHide, chatMute, betaClose, playerProfile, user, standardWallet, signIn, signOut, load, save, summon, arenaState, arenaStart, arenaFinish, arenaRivals, arenaBuy, dailyState, dailyClaim, marketStats, itemsState, itemChest, itemTrash, itemWear, itemSell, itemMarket, itemBuy, goodsState, goodsMarket, goodsSell, goodsBack, goodsBuy, marketFee, marketFeeCheck, pioneerState, pioneerOrder, pioneerCheck, pioneerList, packState, packOrder, packCheck, packList, packGift, passGift, magicGift, magicGifts, shardGift, shardGifts, packGiftUndo, packGifts, username, setUsername, resetUsername, leaderboard, referralInfo, useReferral, claimReferral, testers, topPlayers, review, playerCount, isDev, withdrawState, withdraw, withdrawFee, depositOrder, depositCheck };
+  window.PXCloud = { solNode, entryState, poolLive, ready, hasSession, econStats, inviteList, towerAdmin, chatList, chatSend, chatPeek, chatHide, chatMute, betaClose, playerProfile, user, standardWallet, signIn, signOut, load, save, summon, arenaState, arenaStart, arenaFinish, arenaRivals, arenaBuy, dailyState, dailyClaim, marketStats, itemsState, itemChest, gameFeeUse, itemTrash, itemWear, itemSell, itemMarket, itemBuy, goodsState, goodsMarket, goodsSell, goodsBack, goodsBuy, marketFee, marketFeeCheck, pioneerState, pioneerOrder, pioneerCheck, pioneerList, packState, packOrder, packCheck, packList, packGift, passGift, magicGift, magicGifts, shardGift, shardGifts, packGiftUndo, packGifts, username, setUsername, resetUsername, leaderboard, referralInfo, useReferral, claimReferral, testers, topPlayers, review, playerCount, isDev, withdrawState, withdraw, withdrawFee, depositOrder, depositCheck };
 })();

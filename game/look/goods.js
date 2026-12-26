@@ -30,19 +30,23 @@ async function refresh(force) {
 }
 // the SOL fee of every sale put up and every purchase (market-fee.sql), from the player's own wallet. The server asks for it last, when all the
 // rest is fine. A fee that was paid but not used stays with the player for the next time, so a closed page or a lost race costs nothing
-const SOLFEE = .003, FEE_TO = 'A7hzpVp4MVhG2a5ghRRCiKmJLJex5d8hw5eBZDMrhAYf', FKEY = 'pixeloria.marketfee', nap = (ms) => new Promise((r) => setTimeout(r, ms));
+// Since 2026-12-26 buying costs half of what selling costs (supabase/sol-fees.sql has the same numbers)
+// 'game' = everything else that is bought: summons, chests, Arena Shop, potions, tower climbs, paid event tries, SHOP boosts and Shards
+const SOLFEE = { buy: .0015, sell: .003, game: .001 }, FEE_TO = 'A7hzpVp4MVhG2a5ghRRCiKmJLJex5d8hw5eBZDMrhAYf', FKEYS = { sell: 'pixeloria.marketfee', buy: 'pixeloria.marketfee.buy', game: 'pixeloria.marketfee.game' }, KEPT = { buy: 'the next time you buy in the market', sell: 'the next time you sell', game: 'your next purchase' }, nap = (ms) => new Promise((r) => setTimeout(r, ms));
+document.head.insertAdjacentHTML('beforeend', '<style>body.solFee #toast{z-index:60}</style>');
 let note = ''; const tellFee = (short, long) => { note = short; if (long) toast(long); if (sel) draw(); X.sheet?.(); };
 const FNO = { closed: 'The market is closed right now', wallet: 'Sign in with your wallet first', node: 'Solana does not answer right now: nothing was paid, try again', failed: 'The SOL fee failed on Solana: check that you have enough SOL, then try again', other: 'That payment is not the SOL fee of the market', gone: 'The SOL fee never reached Solana: try again' };
-async function payFee() { // '' = paid, or why not
+async function payFee(kind) { // '' = paid, or why not
+  const FKEY = FKEYS[kind];
   for (let turn = 0; turn < 2; turn++) {
-    const f = await PXCloud.marketFee(); if (f.no) return FNO[f.no] || 'The server said no'; if (f.free || f.paid) return '';
+    const f = await PXCloud.marketFee(kind); if (f.no) return FNO[f.no] || 'The server said no'; if (f.free || f.paid) return '';
     let sig = f.sent; if (!sig) try { const m = JSON.parse(localStorage.getItem(FKEY) || 'null'); if (m?.id === f.id) sig = m.sig; } catch {}
     const old = !!sig;
     if (!old) {
-      if (f.to !== FEE_TO || f.from !== WALLET || f.lamports > SOLFEE * 1e9) return 'The fee has changed: refresh the page and try again';
+      if (f.to !== FEE_TO || f.from !== WALLET || f.lamports > Math.round(SOLFEE[kind] * 1e9)) return 'The fee has changed: refresh the page and try again';
       const L = window.SolPay ? SolPay.wallets() : [], last = (() => { try { return localStorage.getItem('pixeloria.walletName') || ''; } catch { return ''; } })(), name = L.includes(last) ? last : L[0];
       if (!name) return 'No Solana wallet found here: open the game in the browser of your wallet';
-      tellFee('LOOK AT YOUR WALLET', '🪙 Confirm the ' + f.lamports / 1e9 + ' SOL market fee in ' + name);
+      tellFee('LOOK AT YOUR WALLET', '🪙 Confirm the ' + f.lamports / 1e9 + ' SOL fee in ' + name);
       try { sig = await SolPay.pay(name, f); } catch (e) { console.warn('market fee', e); return e?.why === 'account' ? 'Switch your wallet to the account you signed in with' : e?.code === 4001 || /reject|denied|declin|cancel/i.test(e?.message || '') ? 'You did not approve the fee: nothing was paid' : 'The wallet did not finish: check its history before you pay again'; }
       try { localStorage.setItem(FKEY, JSON.stringify({ id: f.id, sig })); } catch {}
     }
@@ -56,15 +60,20 @@ async function payFee() { // '' = paid, or why not
   return FNO.gone;
 }
 // step() asks the server; when only the fee is missing it is paid, then step() asks again
-async function withFee(step) {
-  try { let r = await step(); if (r?.no !== 'fee') return r; const why = await payFee(); if (why) return { ...r, why }; tellFee('ONE MOMENT...'); r = await step(); return r?.ok || r?.no === 'fee' ? r : { ...r, why: (NO[r?.no] || 'The server said no') + '. Your SOL fee is kept for your next trade' }; }
-  finally { note = ''; }
+async function withFee(step, kind = 'sell') {
+  try { let r = await step(); if (r?.no !== 'fee') return r; document.body.classList.add('solFee'); const why = await payFee(kind); if (why) return { ...r, why }; tellFee('ONE MOMENT...'); r = await step(); return r?.ok || r?.roll || r?.no === 'fee' || r?.no === 'pay' ? r : { ...r, why: (NO[r?.no] || 'The server said no') + '. Your SOL fee is kept for ' + KEPT[kind] }; }
+  finally { note = ''; setTimeout(() => { if (!note) document.body.classList.remove('solFee'); }, 4000); }
+}
+// a purchase the game itself does (SHOP boosts and Shards): '' = the fee is paid and used, buy now · or why not. can() is asked again right before the fee is used
+async function gameFee(what, can) {
+  try { const r = await withFee(async () => (can() ? await PXCloud.gameFeeUse(what) : { no: 'not now' }), 'game'); return r.ok ? '' : r.why || 'This can not be bought right now'; }
+  catch (e) { console.warn('fee', e); return '☁️ The server did not answer: try again in a moment'; }
 }
 // one step with the server: it writes down a roll, the game does it, and the next save shows it
-async function deal(f) {
+async function deal(f, kind) {
   X.busy = true; let r = null, why = '';
   try {
-    r = await withFee(async () => { let a; for (let n = 0; n < 2; n++) { saveGame(); await cloudSettle(); if (X.mode() !== 'server') throw new Error('the connection was lost'); a = await f(); if (a.no !== 'pending') break; takeRolls(a.pending); } return a; });
+    r = await withFee(async () => { let a; for (let n = 0; n < 2; n++) { saveGame(); await cloudSettle(); if (X.mode() !== 'server') throw new Error('the connection was lost'); a = await f(); if (a.no !== 'pending') break; takeRolls(a.pending); } return a; }, kind);
     if (r.ok) { for (const p of r.pending) takeRoll(p, true); saveGame(); await cloudSettle(); } else why = r.why || NO[r.no] || 'The server said no';
   } catch (e) { console.warn('hero market', e); why = '☁️ The server did not answer. If it went through, the rest comes with your next save'; }
   X.busy = false; await refresh(true); window.PxItems?.refresh(true); if (why) { sfx('no'); toast(why); } return !!r?.ok;
@@ -84,7 +93,7 @@ async function buy(L, n) {
   const h = { ...thing(L), ...(hero(L) ? {} : { n }) }, cost = L.p * (hero(L) ? 1 : n), had = hero(L) && S.owned[L.k];
   if (mkFree() < cost) { sfx('no'); toast(NO.poor); return false; }
   if (X.mode() === 'local') { mkSpend(cost); give(h); const z = loc.shop.find((o) => o.id === L.no); if (!hero(L) && z.n > n) z.n -= n; else loc.shop = loc.shop.filter((o) => o !== z); loc.locks.push({ k: h.k, n, until: Date.now() + DAY }); loc.hist.unshift({ ...h, sold: false, paid: true, p: cost, who: L.who }); local(); saveGame(); }
-  else if (!(await deal(() => PXCloud.goodsBuy(L.no, L.p, hero(L) ? 1 : n)))) return false;
+  else if (!(await deal(() => PXCloud.goodsBuy(L.no, L.p, hero(L) ? 1 : n), 'buy'))) return false;
   sfx('cash'); sfx('star'); toast(!hero(L) ? '🔷 +' + n + ' SHARD' + (n > 1 ? 'S' : '') : had ? '★ ' + HEROES[L.k].name + ' upgraded · +1 duplicate' : '✨ NEW HERO: ' + HEROES[L.k].name + '! Add them to your team in HEROES'); return true;
 }
 
@@ -119,13 +128,13 @@ function draw() {
   if (w === 'buy') {
     const m = H && mkMine(L.k), cost = L.p * n, can = mkFree() >= cost, o = off(L); rows += row('SELLER', L.who);
     rows += H ? (m ? row('YOU HAVE', `LV ${m.lv}${L.lv > m.lv ? '→' + L.lv : ''}${L.st > m.st ? ` ★${m.st}→${L.st}` : ''}${L.asc > m.asc ? ` ASC ${m.asc}→${L.asc}` : ''} +1 DUPE`, 'g') : row('YOU HAVE IT?', 'NO · A NEW HERO!', 'g')) : row('ON THE STALL', L.n) + row('PRICE EACH', '⚡' + fmtT(L.p)) + row('IN THE SHOP', '⚡' + fmtT(SHARD_CFG.price));
-    low = (H ? '' : steps(L.n)) + `<div class="mkPrice ol"><span>${o >= 1 ? `<span style="color:#7dff8a">${o}% UNDER</span><br>` : o <= -1 ? `<span style="color:#ff9a8a">${-o}% OVER</span><br>` : ''}<span style="color:#8a84b0">SUGGESTED ⚡${fmtT(H ? L.avg : MKT.shard * n)}</span></span><b>${coin}${fmtT(cost)}</b></div>` + row('WITHDRAWABLE AFTER', '⚡' + (can ? fmtT(mkFree() - cost) : 'NEED ' + fmtT(cost - mkFree()) + ' MORE'), can ? '' : 'r') + row('MARKET FEE, FROM YOUR WALLET', SOLFEE + ' SOL') + '<div class="mkSpeed ol" style="color:#9a92c8">🔒 YOU CAN SELL IT AGAIN AFTER 24 HOURS</div>';
+    low = (H ? '' : steps(L.n)) + `<div class="mkPrice ol"><span>${o >= 1 ? `<span style="color:#7dff8a">${o}% UNDER</span><br>` : o <= -1 ? `<span style="color:#ff9a8a">${-o}% OVER</span><br>` : ''}<span style="color:#8a84b0">SUGGESTED ⚡${fmtT(H ? L.avg : MKT.shard * n)}</span></span><b>${coin}${fmtT(cost)}</b></div>` + row('WITHDRAWABLE AFTER', '⚡' + (can ? fmtT(mkFree() - cost) : 'NEED ' + fmtT(cost - mkFree()) + ' MORE'), can ? '' : 'r') + row('MARKET FEE, FROM YOUR WALLET', SOLFEE.buy + ' SOL') + '<div class="mkSpeed ol" style="color:#9a92c8">🔒 YOU CAN SELL IT AGAIN AFTER 24 HOURS</div>';
     go = `<button class="btn ol mkGo${can && !wait ? '' : ' dim'}" data-g="buy">${wait || '🛒 BUY NOW'}</button>`;
   } else if (w === 'sell') {
     const p = each * n, got = p - Math.ceil(p * FEE);
     if (H) { if (S.team.includes(L.k)) { const left = S.team.length - 1, need = WORLD_NEED[worldOf(S.wave) - 1] || 1; rows += row('IN YOUR TEAM', left < need ? 'WORLD ' + worldOf(S.wave) + ' NEEDS ' + need + ' HEROES' : left + ' STAY', 'r'); } if (S.dupes[L.k]) rows += row('DUPLICATES', S.dupes[L.k] + ' STAY WITH YOU'); }
     else rows = row('YOU HAVE', S.shard + (lockN() ? ' · ' + lockN() + ' LOCKED' : '')) + row('PRICE EACH', '⚡' + fmtT(each)) + row('IN THE SHOP', '⚡' + fmtT(SHARD_CFG.price));
-    low = (H ? '' : steps(canShards())) + `<div class="mkStep ol">PRICE <button class="btn ol" data-p="-.1">-10%</button><button class="btn ol" data-p="-.01">-1%</button><button class="btn ol q" data-p="0">SUGGESTED</button><button class="btn ol" data-p=".01">+1%</button><button class="btn ol" data-p=".1">+10%</button> <span style="color:#cfc8ff">${Math.round(pf * 100)}%</span></div><div class="mkPrice ol"><span>YOUR PRICE</span><b>${coin}${fmtT(p)}</b></div>` + row('10% FEE TO THE REWARD POOL', '-⚡' + fmtT(p - got), 'r') + row('YOU GET', '⚡' + fmtT(got), 'g') + row('MARKET FEE, FROM YOUR WALLET', SOLFEE + ' SOL');
+    low = (H ? '' : steps(canShards())) + `<div class="mkStep ol">PRICE <button class="btn ol" data-p="-.1">-10%</button><button class="btn ol" data-p="-.01">-1%</button><button class="btn ol q" data-p="0">SUGGESTED</button><button class="btn ol" data-p=".01">+1%</button><button class="btn ol" data-p=".1">+10%</button> <span style="color:#cfc8ff">${Math.round(pf * 100)}%</span></div><div class="mkPrice ol"><span>YOUR PRICE</span><b>${coin}${fmtT(p)}</b></div>` + row('10% FEE TO THE REWARD POOL', '-⚡' + fmtT(p - got), 'r') + row('YOU GET', '⚡' + fmtT(got), 'g') + row('MARKET FEE, FROM YOUR WALLET', SOLFEE.sell + ' SOL');
     go = `<button class="btn ol mkGo${wait ? ' dim' : ''}" data-g="sell">${wait || 'PUT IT UP FOR SALE'}</button>`;
   } else { low = `<div class="mkPrice ol"><span>YOUR PRICE</span><b>${coin}${fmtT(L.price)}</b></div>` + row('YOU GET WHEN IT SELLS', '⚡' + fmtT(L.price * (1 - FEE)), 'g'); go = `<button class="btn ol mkGo" style="background:#c2304e" data-g="back">${wait || 'TAKE IT BACK'}</button>`; }
   const b = $('mkSheet'), frame = r === 'S' ? 'E' : r;
@@ -170,6 +179,6 @@ setInterval(() => {
 window.PxGoods = {
   join(x) { X = x; if (X.mode() !== 'local') return; try { const d = JSON.parse(localStorage.getItem(KEY) || 'null'); if (d?.v === 1) loc = { ...loc, ...d }; } catch {} for (const k of ['shop', 'mine', 'hist']) loc[k] = loc[k].filter(ok); local(); },
   card, shut, refresh: (f) => { if (X) return refresh(f); }, stock, bar, wire, list, toSell, history, ticks, heroes, shards, deals: () => open().filter((L) => off(L) >= 10).sort(HS.DEAL[1]),
-  withFee, SOLFEE, get note() { return note; }, get mine() { return mine; }, get known() { return known; }, get hist() { return hist; },
+  withFee, gameFee, SOLFEE, FEE: 'FEE ' + SOLFEE.game + ' SOL', get note() { return note; }, get mine() { return mine; }, get known() { return known; }, get hist() { return hist; },
 };
 })();

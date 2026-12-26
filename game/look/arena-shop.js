@@ -100,7 +100,7 @@ const badge = () => `<span class="inset shMed">${sm('medal')}<b class="px">${mod
 // all = the SHOP shows everything: only the chest and a way here
 function shelf(g, all) {
   roll(); refresh(); const head = (t, small, tools = '') => { const h = el(`<div class="shSec ol">${t}<small>${small}</small>${tools}</div>`); g.append(h); return h; };
-  const local = mode() === 'local', h = head(sm('medal') + 'ARENA SHOP', 'for Arena Medals', all || !local || DEMO ? '' : '<span class="tools"><button class="btn ol" id="arTest">TEST +500</button><button class="btn ol" id="arReset">' + (ask === 'reset' ? 'SURE?' : 'RESET') + '</button></span>');
+  const local = mode() === 'local', h = head(sm('medal') + 'ARENA SHOP', '<span>for Arena Medals</span> · <span>' + PxGoods.FEE + '</span>', all || !local || DEMO ? '' : '<span class="tools"><button class="btn ol" id="arTest">TEST +500</button><button class="btn ol" id="arReset">' + (ask === 'reset' ? 'SURE?' : 'RESET') + '</button></span>');
   if (!all && local && !DEMO) { h.querySelector('#arTest').onclick = () => { st.medals += 500; keep(); sfx('coin'); redraw(); }; h.querySelector('#arReset').onclick = () => { if (ask !== 'reset') { ask = 'reset'; return redraw(); } st = NEW(); ask = null; keep(); say('The test shop starts again. Your heroes and Shards stay'); redraw(); }; } // on this PC only, for trying things
   if (window.PxItems) g.append(PxItems.banner());
   if (all) { const b = el('<button class="btn ol" id="arAll" style="grid-column:1/-1;height:44px;background:#7d4fe6">SEE EVERYTHING IN THE ARENA SHOP</button>'); b.onclick = () => { shopCat = 'ARENA'; sfx('up'); renderShop(); $('shGrid').scrollTop = 0; }; g.append(b); return; }
@@ -130,7 +130,7 @@ const NO = { 'sold out': 'Sold out for this week', yours: 'You have this already
 // the server takes the Medals and hands out the supplies; heroes a skin needs must be in its save, so the newest save goes first
 async function buyOnline(q) {
   busy = true; redraw(); let r = null, hero = null, why = '';
-  try { if (!q.kind || q.kind === 'skin') { saveGame(); await cloudSettle(); } if (mode() !== 'server') throw new Error('the connection was lost'); r = await PXCloud.arenaBuy(q.id); if (!r.ok) why = NO[r.no] || 'The server said no'; }
+  try { if (!q.kind || q.kind === 'skin') { saveGame(); await cloudSettle(); } if (mode() !== 'server') throw new Error('the connection was lost'); r = await PxGoods.withFee(() => PXCloud.arenaBuy(q.id), 'game'); if (!r.ok) why = r.why || NO[r.no] || 'The server said no'; }
   catch (e) { console.warn('arena shop', e); why = '☁️ The server did not answer. If the Medals are gone, what you bought arrives with your next save'; }
   if (r?.ok && q.kind) S.eco.wear = { frame: st.frame, title: st.title, skin: { ...st.skin }, ...(q.kind === 'skin' ? { skin: { ...st.skin, [q.id]: true } } : { [q.kind]: q.id }) }; // a new look is put on right away
   if (r?.ok) { for (const p of r.pending) { const g = takeRoll(p, p === r.pending.at(-1)); if (p === r.pending.at(-1)) hero = g[0]; else if (g.length) toast('✨ From your last summon: ' + g.map((h) => HEROES[h.k].name).join(', ')); } saveGame(); cloudPush(true); }

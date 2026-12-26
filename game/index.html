@@ -34,7 +34,7 @@ if(DEMO)try{const real=window.localStorage,P='pixeloria.demo:',mine=()=>{const L
   ls=new Proxy(box,{ownKeys:()=>mine(),getOwnPropertyDescriptor:(t,k)=>typeof k==='string'&&real.getItem(P+k)!==null?{configurable:true,enumerable:true,writable:true,value:real.getItem(P+k)}:undefined});
   Object.defineProperty(window,'localStorage',{configurable:true,enumerable:true,get:()=>ls});}catch(e){console.warn('demo storage',e);}
 </script>
-<script src="cloud.js?v=aa1ec595"></script>
+<script src="cloud.js?v=29370e6f"></script>
 <meta property="og:type" content="website">
 <meta property="og:title" content="PIXELORIA — Pixel auto-battler">
 <meta property="og:description" content="Summon heroes, clear waves of monsters, climb three worlds and earn MAGIC FIRE, right in your browser.">
@@ -545,7 +545,7 @@ b{font-weight:700}
     <button class="btn x ol" data-close>✕</button>
     <div class="mt ol">✦ CRIMSON MOON BANNER ✦</div>
     <div class="feat" id="feat"></div>
-    <div class="rates ol">RARE 62% · EPIC 27% · LEGENDARY 9% · <span style="color:#ff6b81">MYTHIC 2%</span></div>
+    <div class="rates ol">RARE 62% · EPIC 27% · LEGENDARY 9% · <span style="color:#ff6b81">MYTHIC 2%</span> · <span id="sumFee"></span></div>
     <div id="pity" class="pity ol"></div>
     <div id="res"></div>
     <button class="btn sbtn ol" id="s1" style="background:#7b5cff">SUMMON x1</button>
@@ -956,7 +956,7 @@ const SHARD_CFG={asc:[1,2,3,4,5], // shards for ASCEND 1, 2, 3, 4, 5 (15 in all)
 // Every SORA paid out comes from the treasury, so each player has a daily earning limit sized from the day's
 // pool. The treasury gets back everything players spend in the game (withdrawals have no % fee since 2026-12-21).
 // Prices and drops follow the pool ("scale"): when the pool shrinks, both shrink together, so play feels the same.
-// BETA: nothing is on a blockchain, withdrawing is off. Premium is the PREMIUM PASS (0.25 SOL) and the market takes 0.003 SOL for each sale and purchase: look/goods.js.
+// BETA: nothing is on a blockchain, withdrawing is off. Premium is the PREMIUM PASS (0.25 SOL) and every purchase has a small SOL fee (SOLFEE in look/goods.js).
 const BETA=true;
 const ECO_CFG={
   supply:1e9,             // pump.fun supply
@@ -1925,7 +1925,7 @@ $('rankB').onclick=openRanks;
    moment (never in an Arena match, a summon, a chest opening, a Pioneer payment, a cloud save or the Endless Tower; a window or the Arena
    screen holds it back for 3 minutes at most), counts down 10 seconds, saves to the cloud and loads the new game.
    On localhost nothing happens unless ?updTest=1, which pretends a new version is out after 5 seconds. */
-const GAME_VER='55bb41cfb8d3';
+const GAME_VER='161beaaa5a6f';
 const RELOAD_ALL=1;   // raise this and publish to send every open game the newest page, even with nothing else changed
 const UPD={next:null,since:0,left:0,el:null,tries:+(sessionStorage.getItem('pixeloria.updTries')||0)};
 function updHard(){return !!(window.Tower?.on||(window.ArenaDraft?.A?.on&&ArenaDraft.A.M)||(typeof SUMC!=='undefined'&&SUMC.on)||$('itGot')||window.Pioneer?.coming||window.Packs?.coming||window.Entry?.busy||CLOUD.busy);}
@@ -2116,9 +2116,10 @@ async function doSummon(n,cost){if(SUMC.on||sumBusy)return;
   sumBusy=true;
   try{saveGame();await cloudSettle(); // the server pays with what it knows we have
     if(!CLOUD.on)return;
-    const r=await PXCloud.summon(n);
+    const r=await PxGoods.withFee(()=>PXCloud.summon(n),'game');
     if(r.roll){const got=takeRoll(r.roll);if(got.length)show(got);cloudPush(true);}
     else if(r.pending)takeRolls(r.pending);
+    else if(r.why){toast(r.why);sfx('no');}
     else{toast('☁️ The server has not confirmed enough ⚡ MAGIC FIRE for this yet');sfx('no');}
   }catch(e){console.warn('summon failed',e);toast('☁️ The summon did not go through, try again. If the server already rolled it, you get those heroes');sfx('no');}
   finally{sumBusy=false;}}
@@ -2309,7 +2310,7 @@ function sumDrawReveal(rv,spot){const g=SUMC.g,t=SUMC.t,rt=t-rv.t0,gd=rv.g,tr=TI
     g.globalAlpha=1;}
   if(rt>1.1&&Math.floor(t*2.5)%2){g.save();g.setTransform(1,0,0,1,0,0);sumText('TAP ▶',472+VIEW.E,262+VIEW.F,'#ffffff',8,'right');g.restore();}}
 $('s1').onclick=()=>doSummon(1,summonPrice(0));$('s10').onclick=()=>doSummon(10,summonPrice(1));
-const sumLabels=()=>{$('s1').innerHTML=ic('SUMMON x1<br>⚡'+fmtT(summonPrice(0)));$('s10').innerHTML=ic('SUMMON x10<br>⚡'+fmtT(summonPrice(1)));};
+const sumLabels=()=>{$('sumFee').textContent=window.PxGoods?.FEE||'';$('s1').innerHTML=ic('SUMMON x1<br>⚡'+fmtT(summonPrice(0)));$('s10').innerHTML=ic('SUMMON x10<br>⚡'+fmtT(summonPrice(1)));};
 $('sumC').onpointerdown=e=>{e.stopPropagation();sumTap();};
 addEventListener('keydown',e=>{if(SUMC.on&&(e.key===' '||e.key==='Enter'||e.key==='Escape')){e.preventDefault();sumTap();}});
 $('sBack').onclick=()=>{$('mSum').classList.remove('show');openShop('SUMMON');};
@@ -2616,7 +2617,7 @@ function renderShop(){
     if(cat==='PREMIUM'){window.Pioneer?.card(g);window.Packs?.shelf(g);g.appendChild(premCard('shop'));return;} // PREMIUM heads the shop: the pre-sale packs (look/pioneer.js, look/packs.js), then the glowing pass card
     if(cat==='BOOSTS'&&shopCat==='BOOSTS')g.appendChild(premCard('shop')); // and sits on top of the boosts it includes
     const lbl=SHOP_CATS.find(c=>c[0]===cat)[1],h=document.createElement('div');h.className='shSec ol';
-    h.innerHTML=ic(lbl)+'<small>'+{SUMMON:'new heroes and dupes · with pity',SHARDS:'for ASCEND 1 to 5',BOOSTS:'timed bonuses and offline farming'}[cat]+'</small>';g.appendChild(h);
+    h.innerHTML=ic(lbl)+'<small>'+{SUMMON:'new heroes and dupes · with pity',SHARDS:'for ASCEND 1 to 5',BOOSTS:'timed bonuses and offline farming'}[cat]+' · '+PxGoods.FEE+'</small>';g.appendChild(h);
     if(cat==='SUMMON'){const pe=document.createElement('div');pe.className='pity shop ol';g.appendChild(renderPity(pe));} // under the section title
     items.forEach(it=>{const c=document.createElement('div'),st=it.status&&it.status();c.className='pc rare c'+cat+(st?' own':'');
       c.innerHTML=`<div class="art" style="background:${it.bg}">${it.badge?'<span class="bdg ol">'+it.badge+'</span>':''}</div>
@@ -2626,11 +2627,15 @@ function renderShop(){
       const off=typeof it.off==='function'?it.off():it.off;
       b.innerHTML=ic(off&&it.offLabel?it.offLabel:it.label||('⚡'+fmtT(p)));
       if(off)b.disabled=true;else if(p&&ecoBal()<p)b.classList.add('dim');
-      b.onclick=()=>{if(it.buy()!==false)renderShop();};
+      b.onclick=()=>{if(cat==='SUMMON'||!p||!CLOUD.on||ecoBal()<p){if(it.buy()!==false)renderShop();}else shopFee(it,p,b);}; // signed in: the SOL fee first
       c.appendChild(b);g.appendChild(c);});});g.scrollTop=top;}
 // summon from the shop: show the banner screen with the results
 function openSummon(){sumLabels();renderPity($('pity'));$('res').innerHTML='';const f=$('feat');f.innerHTML='';f.style.display='flex';if(LOOK.on('ryu'))f.innerHTML=LOOK.moon();else [['hikari',120],['ryu',160],['kuro',120]].forEach(([k,sz])=>{const c=document.createElement('canvas');c.width=60;c.height=48;c.style.width=sz*1.25+'px';c.style.height=sz+'px';portrait(k,c,true);f.appendChild(c);});
   $('mSum').classList.add('show');}
+let shopPays=false;
+async function shopFee(it,p,b){if(shopPays)return sfx('no');shopPays=true;b.disabled=true;b.textContent='ONE MOMENT...'; // paid and used, then the purchase itself in the same moment
+  const why=await PxGoods.gameFee(it.cat==='SHARDS'?'shard':'boost',()=>ecoBal()>=p&&!(typeof it.off==='function'&&it.off()));shopPays=false;
+  if(why){sfx('no');toast(why);}else it.buy();if($('mShop').classList.contains('show'))renderShop();}
 function shopSummon(n){const cost=summonPrice(n===1?0:1);
   if(ecoBal()<cost){toast('Not enough ⚡ MAGIC FIRE ('+fmtT(cost)+')');sfx('no');return false;}
   $('mShop').classList.remove('show');openSummon();doSummon(n,cost);return false;}
@@ -3631,16 +3636,16 @@ POOL ${fmtT(e.T.bal)}`;}
 <script src="look/lang.js?v=b3dd10b3"></script>
 <script src="look/arena-rules.js?v=f7fb5d6a"></script>
 <script src="look/arena.js?v=b6794686"></script>
-<script src="look/arena-shop.js?v=aa2741fb"></script>
+<script src="look/arena-shop.js?v=368d487e"></script>
 <script src="look/farm-time.js?v=82049abe"></script>
 <script src="look/item-data.js?v=911de6c8"></script>
 <script src="look/item-win.js?v=1ddb4180"></script>
-<script src="look/goods.js?v=e95acf18"></script>
-<script src="look/items.js?v=7f673767"></script>
+<script src="look/goods.js?v=a9340b08"></script>
+<script src="look/items.js?v=870f0202"></script>
 <script src="look/market-stats.js?v=03d764bd"></script>
-<script src="look/tower.js?v=5e13f65f"></script>
-<script src="look/rice-event.js?v=ea4ca996"></script>
-<script src="look/potions.js?v=66f8ed06"></script>
+<script src="look/tower.js?v=40f13885"></script>
+<script src="look/rice-event.js?v=f40bf521"></script>
+<script src="look/potions.js?v=34570dbb"></script>
 <script src="look/sol-pay.js?v=3b5f1271"></script>
 <script src="look/entry.js?v=548df7f3"></script>
 <script src="look/pioneer.js?v=d603ca74"></script>

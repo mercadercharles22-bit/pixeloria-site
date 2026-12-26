@@ -106,11 +106,10 @@
     if (busy) return; busy = true; modal('pick');
     try {
       saveGame(); await cloudSettle();
-      let r = await call('tower_start', { p_hero: k });
-      if (r.no === 'pending') { takeRolls(r.pending); saveGame(); await cloudSettle(); r = await call('tower_start', { p_hero: k }); }
+      const r = await PxGoods.withFee(async () => { let a = await call('tower_start', { p_hero: k }); if (a.no === 'pending') { takeRolls(a.pending); saveGame(); await cloudSettle(); a = await call('tower_start', { p_hero: k }); } return a; }, 'game');
       if (r.state) { TS = r.state; tsAt = Date.now(); window.Potions?.set(r.state.potions); }
       busy = false;
-      if (!r.ok) { sfx('no'); toast(NO[r.no] || 'The server said no'); return modal('pick'); }
+      if (!r.ok) { sfx('no'); toast(r.why || NO[r.no] || 'The server said no'); return modal('pick'); }
       takeAll(r.pending); saveGame(); cloudPush(true);   // the Shard
       sfx('up'); hudCard(k); start(k, { run: r.run, top: r.top });
     } catch (e) { busy = false; console.warn('tower', e); sfx('no'); toast('☁️ The server did not answer. Try again in a moment'); modal('pick'); }
@@ -723,7 +722,7 @@ img.twIc{width:36px;height:36px;margin:2px;background:none}.twShI{width:18px;hei
     if (w === 'over' && R.ev && R.ev.end) { R.ev.end(B); if (look()) LOOK.alive(); return; }
     if (w === 'pick') {
       const P = prize(), bar = barred(), go = !busy && !bar && (P ? S.shard >= TOWER.shard && TS.runs < TS.max : TEST);
-      const entry = () => P ? `<div class="twPrize ol"><div><img class="twIc" src="sprites/ui/s-shard.png" alt=""><p><span>ENTRY</span><b>1 SHARD</b><small>YOU HAVE ${fmt(S.shard || 0)}</small></p></div>
+      const entry = () => P ? `<div class="twPrize ol"><div><img class="twIc" src="sprites/ui/s-shard.png" alt=""><p><span>ENTRY + ${PxGoods.SOLFEE.game} SOL</span><b>1 SHARD</b><small>YOU HAVE ${fmt(S.shard || 0)}</small></p></div>
           <div><i class="twIc"></i><p><span>RUNS TODAY</span><b>${TS.max - TS.runs} OF ${TS.max} LEFT</b><small>${TS.runs >= TS.max ? 'NEW RUNS IN ' + left() : 'NEW DAY 00:00 UTC'}</small></p></div>
           <div><img class="twIc" src="sprites/token/magicfire-icon.png" alt=""><p><span>PRIZE</span><b>700 × FLOOR</b><small>BOSS ×2 · ITEMS 0.3%</small></p></div>
           <div><i class="twIc ch"></i><p><span>WON TODAY</span><b>${fmt(TS.paid)} / ${fmt(TS.cap)}</b><small>WITHDRAW AFTER 00:00 UTC</small></p></div></div>

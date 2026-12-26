@@ -32,9 +32,9 @@ async function buy(q) {
   if (ecoBal() < q.p) { sfx('no'); toast(NO.poor); return; }
   busy = true; redraw(); let r = null, why = '';
   try { // paid like an Arena Chest: the server counts on the newest save, and the potions count once a save shows the price as paid
-    for (let n = 0; n < 2; n++) { saveGame(); await cloudSettle(); if (!CLOUD.on) throw new Error('the connection was lost'); r = await call('potion_buy', { p_k: q.k, p_n: 1 }); if (r.no !== 'pending') break; takeRolls(r.pending); }
+    r = await PxGoods.withFee(async () => { let a; for (let n = 0; n < 2; n++) { saveGame(); await cloudSettle(); if (!CLOUD.on) throw new Error('the connection was lost'); a = await call('potion_buy', { p_k: q.k, p_n: 1 }); if (a.no !== 'pending') break; takeRolls(a.pending); } return a; }, 'game');
     if (r.ok) { for (const x of r.pending) takeRoll(x, true); saveGame(); await cloudSettle(); await refresh(); sfx('coin'); toast('❤ +1 ' + q.n + ' · you have ' + count(q.k)); }
-    else why = NO[r.no] || 'The server said no';
+    else why = r.why || NO[r.no] || 'The server said no';
   } catch (e) { console.warn('potions', e); why = '☁️ The server did not answer. If the potion was paid, it is yours in a moment'; setTimeout(refresh, 4000); }
   busy = false; if (why) { sfx('no'); toast(why); } redraw();
 }
@@ -60,7 +60,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 </style>`);
 function shelf(g) {
   if (mode() === 'server' && !known) refresh().then(redraw);
-  const h = document.createElement('div'); h.className = 'shSec ol'; h.innerHTML = ic('❤') + 'TOWER POTIONS<small>for the Endless Tower · drink them with the keys 1, 2, 3</small>'; g.append(h);
+  const h = document.createElement('div'); h.className = 'shSec ol'; h.innerHTML = ic('❤') + 'TOWER POTIONS<small>for the Endless Tower · drink them with the keys 1, 2, 3 · ' + PxGoods.FEE + '</small>'; g.append(h);
   for (const q of LIST) {
     const c = document.createElement('div'), n = count(q.k); c.className = 'pc rare'; c.dataset.potion = q.k;
     c.innerHTML = `<div class="art" style="background:radial-gradient(circle at 50% 46%,${q.k === 'full' ? '#ff7a5a' : q.k === 'medium' ? '#ff4fa8' : '#ff5a70'}55,transparent 70%)"><div class="potArt" style="background-image:url(${TA}p-${q.k}.png)"></div><span class="potKey px">${q.key}</span>${mode() === 'out' ? '' : `<span class="potHave ol">YOU HAVE ${mode() === 'server' && !known ? '...' : n}</span>`}</div>
