@@ -1019,7 +1019,7 @@ let ranAt=Date.now(); // when the game last really ran: it keeps fighting in the
 function saveGame(){
   if(S.noSave||$('mWait'))return; // test runs, or the cloud save is not here yet
   try{if(WALLET&&localStorage.getItem('pixeloria.saveOwner')!==WALLET)return;}catch(e){} // another wallet signed in from another tab: this save is not theirs
-  try{const data={v:2,cap:6,season:SEASON,at:ranAt}; // cap: what this version can take from the server (1 = the beta starter, 2 = the Pioneer Pack, 3 = the Starter and Warrior Packs, 4 = withdrawals, 5 = deposits, 6 = passes given by a developer)
+  try{const data={v:2,cap:7,season:SEASON,at:ranAt}; // cap: what this version can take from the server (1 = the beta starter, 2 = the Pioneer Pack, 3 = the Starter and Warrior Packs, 4 = withdrawals, 5 = deposits, 6 = passes given by a developer, 7 = farm time without a limit)
     for(const k of SAVE_FIELDS)data[k]=S[k];
     if(S.phase==='clear'){data.wave=waveAfter(S.wave);data.best=Math.max(S.best,data.wave);data.hunt=null;} // the clear bonus is paid already: a reload goes on with the next wave
     localStorage.setItem(SAVE_KEY,JSON.stringify(data));}catch(e){console.warn('save failed',e);}
@@ -1925,7 +1925,7 @@ $('rankB').onclick=openRanks;
    moment (never in an Arena match, a summon, a chest opening, a Pioneer payment, a cloud save or the Endless Tower; a window or the Arena
    screen holds it back for 3 minutes at most), counts down 10 seconds, saves to the cloud and loads the new game.
    On localhost nothing happens unless ?updTest=1, which pretends a new version is out after 5 seconds. */
-const GAME_VER='161beaaa5a6f';
+const GAME_VER='b9afd228557b';
 const RELOAD_ALL=1;   // raise this and publish to send every open game the newest page, even with nothing else changed
 const UPD={next:null,since:0,left:0,el:null,tries:+(sessionStorage.getItem('pixeloria.updTries')||0)};
 function updHard(){return !!(window.Tower?.on||(window.ArenaDraft?.A?.on&&ArenaDraft.A.M)||(typeof SUMC!=='undefined'&&SUMC.on)||$('itGot')||window.Pioneer?.coming||window.Packs?.coming||window.Entry?.busy||CLOUD.busy);}
@@ -2095,6 +2095,7 @@ function takeRoll(q,quiet){if(q.id<=(S.sid||0))return [];
     if(g.pack){S.eco.premUntil=Math.max(Date.now(),S.eco.premUntil||0)+g.prem*864e5;S.eco.farmUntil=Math.max(Date.now(),S.eco.farmUntil||0)+g.farm*864e5;if(S.speed===1)S.speed=2;S.auto=true;passCheck();hudLabels();passTimers();window.PxItems?.soon();} // the Pioneer Pack, on launch day (supabase/pioneer.sql). Its 10 summons come as a roll of their own
     if(g.kit){if(g.farm)S.eco.farmUntil=Math.max(Date.now(),S.eco.farmUntil||0)+g.farm*864e5;if(g.bless)S.eco.blessUntil=Math.max(Date.now(),S.eco.blessUntil||0)+g.bless*864e5;if(g.auto){S.eco.autoUntil=Math.max(Date.now(),S.eco.autoUntil||0)+g.auto*864e5;S.auto=true;}if(g.prem){S.eco.premUntil=Math.max(Date.now(),S.eco.premUntil||0)+g.prem*864e5;if(S.speed===1)S.speed=2;S.auto=true;}passCheck();hudLabels();passTimers();} // a Budget, Starter or Warrior Pack, on launch day (supabase/packs.sql): Shards, OFFLINE FARM, SHRINE BLESSING, AUTO SKILL and PREMIUM days; its summons are a roll of their own
     if(g.pass==='farm'){S.eco.farmUntil=Math.max(Date.now(),S.eco.farmUntil||0)+g.farm*864e5;passTimers();if(quiet!==true){toast('🎁 A gift from PIXELORIA: ⏳ OFFLINE FARM for '+g.farm+(g.farm>1?' days':' day'));sfx('star');}} // a pass given by a developer (pass-gift.sql)
+    if(g.pass==='ftime'){S.eco.ftfree=g.on!==false;window.FarmTime?.hud();if(S.eco.ftfree&&quiet!==true){toast('🎁 A gift from PIXELORIA: your FARM TIME no longer runs out');sfx('star');}} // farm time without a limit, given to one account by a developer (look/farm-time.js); on:false ends it
     if(g.pass==='merchant'){window.Packs?.refresh();if(quiet!==true){toast('🎁 A gift from PIXELORIA: the MERCHANT PASS');sfx('star');}}
     if(g.buy){mkSpend(q.cost);S.eco.T.bal+=Math.ceil(q.cost*.1);} // an item from another player: the price, 10% of it is the market's fee
     if(g.take)mkTake(g.take); // a hero or Shards that went on sale in the market
@@ -3637,7 +3638,7 @@ POOL ${fmtT(e.T.bal)}`;}
 <script src="look/arena-rules.js?v=f7fb5d6a"></script>
 <script src="look/arena.js?v=b6794686"></script>
 <script src="look/arena-shop.js?v=368d487e"></script>
-<script src="look/farm-time.js?v=82049abe"></script>
+<script src="look/farm-time.js?v=39fe27c1"></script>
 <script src="look/item-data.js?v=911de6c8"></script>
 <script src="look/item-win.js?v=1ddb4180"></script>
 <script src="look/goods.js?v=a9340b08"></script>
