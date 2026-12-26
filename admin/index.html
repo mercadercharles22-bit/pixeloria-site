@@ -83,6 +83,7 @@ td.det{white-space:normal;text-align:left;background:var(--panel);padding:14px 1
       <div class="bar" id="spnP" role="group" aria-label="Which days"></div>
       <h3>Where it goes</h3><div class="way" id="spnB"></div><p class="lead" id="spnO" hidden></p>
       <h3>What players buy</h3><div class="tw"><table><thead><tr><th>What</th><th>Times</th><th>Players</th><th>Shards</th><th>Medals</th><th>MAGIC FIRE</th></tr></thead><tbody id="spnK"></tbody></table></div>
+      <h3>SOL fees</h3><p class="lead">Paid by players from their wallet. Real SOL, not MAGIC FIRE. Developer wallets are left out.</p><div class="tw"><table><thead><tr><th>For</th><th>Times</th><th>Players</th><th>SOL</th></tr></thead><tbody id="spnF"></tbody></table></div>
       <h3>Who spends the most</h3><p class="lead">Tap a player to see everything they did.</p><div class="tw"><table><thead><tr><th>Player</th><th>Heroes</th><th>Shop</th><th>Market</th><th>Endless Tower</th><th>Emperor event</th><th id="spnOH">Older level ups, boosts</th><th>Tower Shards</th><th>All MAGIC FIRE</th></tr></thead><tbody id="spnW"></tbody></table></div>
       <div class="bar" style="margin-top:12px"><button id="spnM" hidden>Show all</button><button id="spnC">Download CSV</button></div></section>
     <section id="wal"><h2>Deposits and withdrawals</h2><p class="lead">$MAGIC that players put into the game from their wallet, and $MAGIC sent back out to them. Developer wallets are left out.</p>
@@ -406,9 +407,11 @@ function twDraw(){const note=(id,s,n)=>{const r=el('tr'),c=el('td',s,'det'+(twEr
 $('twrM').onclick=()=>{twAll=!twAll;twDraw();};
 /* ===== ACTIVITY, SPENDING and EVENT (supabase/activity.sql) ===== */
 const itemN=k=>(window.ItemData&&ItemData.BY[k]&&ItemData.BY[k].n)||String(k||'item').toUpperCase(),heroN=k=>String(k||'').toUpperCase(),many=(n,s)=>nf(n)+' '+s+(n===1?'':'s'),mmss=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
-const thing=x=>!x?'something':x.item?itemN(x.item):(g=>!g?'something':g.t==='shard'?many(g.n||1,'Shard'):heroN(g.k)+' LV '+(g.lv||1))(x.give||x.take);
+const thing=x=>!x?'something':x.item?itemN(x.item):(g=>!g?'something':g.t==='shard'?many(g.n||1,'Shard'):g.dupe?'a duplicate of '+heroN(g.k):heroN(g.k)+' LV '+(g.lv||1)+(g.st?' ★'+g.st:''))(x.give||x.take);
 const MEDAL={speed:'x2 SPEED for an hour',shard:'a Shard',summon:'a summon',laurel:'the LAUREL frame',wildfire:'the WILDFIRE frame',frost:'the FROST frame',champion:'the CHAMPION title',dragon:'the DRAGON title',night:'the NIGHT title',ren:'the REN skin',kuro:'the KURO skin',ryu:'the RYU skin'};
-const GIFTN={magic:'MAGIC FIRE',shard:'Shards',farm:'Offline Farm',premium:'the Premium Pass',merchant:'the Merchant Pass',pioneer:'the Pioneer Pack',budget:'the Budget Pack',starter:'the Starter Pack',warrior:'the Warrior Pack'};
+const GIFTN={ftime:'FARM TIME without a limit',ftimeoff:'normal FARM TIME again',magic:'MAGIC FIRE',shard:'Shards',farm:'Offline Farm',premium:'the Premium Pass',merchant:'the Merchant Pass',pioneer:'the Pioneer Pack',budget:'the Budget Pack',starter:'the Starter Pack',warrior:'the Warrior Pack'};
+const FEEN={buy:'buying a hero or Shards from a player','buy item':'buying an item from a player',sell:'putting a hero or Shards up for sale','sell item':'putting an item up for sale',summon:'a summon',chest:'Arena Chests',arena:'the Arena Shop',potion:'a tower potion',tower:'an ENDLESS TOWER climb',event:'a paid try at the Emperor',boost:'a boost from the SHOP',shard:'Shards from the SHOP',bag:'a bigger backpack',world:'opening a World',forge:'a try at the FORGE'};
+const WORLDN=['','World 1','World 2','World 3','World 4 (NEON CITY)','World 5 (RICE KINGDOM)'];
 const TOWERWHY={ko:'fell',quit:'left by choice',left:'started a new climb',gone:'closed the page',open:'still climbing'};
 // one happening in plain words: [icon, what the player did, a small second line]
 const SAY={
@@ -423,6 +426,13 @@ const SAY={
   forge:e=>['⚒️',(e.info.res==='up'?'upgraded ':e.info.res==='break'?'BROKE ':'failed to upgrade ')+itemN(e.info.k)+(e.info.res==='up'?' to +':' at the try for +')+e.info.to],
   bag:e=>['🎒','made the backpack bigger: '+(300+50*e.info.lv)+' items'],
   world:e=>['🗺️','opened World '+e.info.w+' ('+(e.info.w===5?'RICE KINGDOM':'NEON CITY')+')'],
+  fee:e=>['🪙','paid the SOL fee for '+(FEEN[e.info.what]||e.info.what||'a purchase')],
+  star:e=>['⭐','made '+heroN(e.info.hero)+' STAR '+e.info.to+' with duplicates'],
+  stage:e=>['🚩','reached '+(WORLDN[e.info.w]||'World '+e.info.w)+' for the first time'],
+  listitem:e=>['🏪','put '+(e.info.item?itemN(e.info.item)+(e.info.up?' +'+e.info.up:''):'an item')+' up for sale',e.info.price?'for '+nf(e.info.price)+' MAGIC FIRE':''],
+  drink:e=>['🧪','used '+e.n+' '+String(e.info.k||'').toUpperCase()+' tower potion'+(e.n===1?'':'s')],
+  hold:e=>['🔒',e.info.what==='sell'?'may not sell in the market (stopped by a developer)':'may not withdraw (stopped by a developer)',e.info.note||''],
+  refused:e=>['🛡️','had a save refused by the anti-cheat',[e.info.why||'',e.n>1?nf(e.n)+' refused in all':''].filter(Boolean).join(' · ')],
   climb:e=>['🗼',e.info.why==='open'?'is climbing the ENDLESS TOWER with '+heroN(e.info.hero)+', floor '+e.info.floor:'climbed '+many(e.info.floor,'floor')+' of the ENDLESS TOWER with '+heroN(e.info.hero),[TOWERWHY[e.info.why]||'',e.info.items?many(e.info.items,'item')+' found':''].filter(Boolean).join(' · ')],
   potion:e=>['❤️','bought '+e.n+' '+String(e.info.k||'').toUpperCase()+' tower potion'+(e.n===1?'':'s')],
   try:e=>['👑',(e.info.open?'is fighting':e.info.win?'BEAT':'fought')+' the RICE EMPEROR with '+heroN(e.info.hero),(e.info.open?'':e.info.win?'time '+mmss(e.info.secs):'took '+(e.info.hurt||0)+'% of his HP in '+mmss(e.info.secs||0)+' · ')+(e.info.win||e.info.open?'':e.magic>0?'paid try':'free try')+(e.info.odd?' · NOT COUNTED: '+e.info.odd:'')],
@@ -431,7 +441,7 @@ const SAY={
   gift:e=>['💝','got '+(GIFTN[e.info.gift]||e.info.gift)+(e.info.days?' for '+many(e.info.days,'day'):'')+' from PIXELORIA',e.info.came?'':'not picked up yet'],invite:()=>['💌','took their invite reward'],
   arena:e=>['⚔️','fought '+many(e.n,'Arena match').replace('matchs','matches'),nf(e.info.won||0)+' won'],daily:e=>['📅','took '+many(e.n,'DAILY reward')],
   join:()=>['🌱','started playing'],ban:e=>['⛔','was banned',e.info.why]};
-const CATS=[[null,'Everything'],['shop','🛒 Shop'],['hero','🎴 Heroes'],['tower','🗼 Endless Tower'],['event','👑 Emperor event'],['market','🏪 Market'],['wallet','👛 Wallet'],['gift','🎁 Rewards'],['player','🌱 New and banned']];
+const CATS=[[null,'Everything'],['shop','🛒 Shop'],['hero','🎴 Heroes'],['tower','🗼 Endless Tower'],['event','👑 Emperor event'],['market','🏪 Market'],['wallet','👛 Wallet'],['fee','🪙 SOL fees'],['gift','🎁 Rewards'],['player','🌱 Players and anti-cheat']];
 let actCat=null,actWho='',actRows=[],actMore=false,actN=0;
 async function rpc(name,args){const {data,error}=await (await PXCloud.ready()).rpc(name,args||{});if(error)throw error;return data;}
 async function activity(older){const me=++actN;try{const last=older&&actRows.length?actRows[actRows.length-1].at:null;
@@ -441,7 +451,7 @@ async function activity(older){const me=++actN;try{const last=older&&actRows.len
   catch(e){if(me===actN)$('feed').replaceChildren(el('p','Could not load the list: '+(e.message||e),'empty flag'));}}
 function actDraw(s){
   if(s){const K=s.kinds,sum=(f,g)=>K.filter(f).reduce((a,k)=>a+(+g(k)||0),0),of=c=>sum(k=>k.cat===c,k=>k.spent);
-    tiles('actN',[['Spent in the shop',fmt(of('shop'))],['Spent on heroes',fmt(of('hero'))],['Tower climbs',nf(sum(k=>k.kind==='climb',k=>k.times))],['Spent on the Emperor',fmt(of('event'))],['Traded in the market',fmt(of('market'))],['$MAGIC put in',fmt(sum(k=>k.kind==='deposit',k=>k.got))],['$MAGIC sent out',fmt(sum(k=>k.kind==='withdraw',k=>k.spent))],['New players',nf(sum(k=>k.kind==='join',k=>k.times))]]);}
+    tiles('actN',[['Spent in the shop',fmt(of('shop'))],['Spent on heroes',fmt(of('hero'))],['Tower climbs',nf(sum(k=>k.kind==='climb',k=>k.times))],['Spent on the Emperor',fmt(of('event'))],['Traded in the market',fmt(of('market'))],['$MAGIC put in',fmt(sum(k=>k.kind==='deposit',k=>k.got))],['$MAGIC sent out',fmt(sum(k=>k.kind==='withdraw',k=>k.spent))],['SOL fees',sol(sum(k=>k.kind==='fee',k=>k.sol))],['Forge tries',nf(sum(k=>k.kind==='forge',k=>k.times))],['Worlds opened',nf(sum(k=>k.kind==='world',k=>k.times))],['New players',nf(sum(k=>k.kind==='join',k=>k.times))]]);}
   $('actF').replaceChildren(...CATS.map(([k,n])=>{const b=el('button',n,k===actCat?'on':'');b.setAttribute('aria-pressed',k===actCat);b.onclick=()=>{actCat=k;actReset();};return b;}));
   $('actX').hidden=!actWho;$('actM').hidden=!actMore;const out=[];let day='';
   for(const e of actRows){const when=new Date(e.at),dn=when.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});if(dn!==day){day=dn;out.push(el('div',dn,'day'));}
@@ -464,9 +474,11 @@ function spDraw(){$('spnP').replaceChildren(...PER.map(([k,n])=>{const b=el('but
   const K=SP.kinds,way=WAYS.map(([c,n])=>[n,K.filter(k=>k.cat===c).reduce((a,k)=>a+k.spent,0)]);if(SP.older>0)way.push(['Older level ups and boosts',SP.older]);const top=Math.max(1,...way.map(w=>w[1]));
   $('spnB').replaceChildren(...way.flatMap(([n,v])=>{const i=el('i');i.style.width=(100*v/top)+'%';return [el('span',n),i,el('b',fmt(v))];}));
   $('spnO').hidden=!SP.log_from&&!SP.older;$('spnO').textContent='Level ups, boosts, Offline Farm and shop Shards are written down one by one since '+(SP.log_from?new Date(SP.log_from).toLocaleString():'today')+'.'+(SP.older>0?' What was spent on them before that is only known as one total: "Older level ups and boosts".':'');
-  const L=K.filter(k=>['shop','hero','tower','event','market'].includes(k.cat)&&!['trash','list','unlist'].includes(k.kind)).sort((a,b)=>b.spent-a.spent||b.shards-a.shards||b.medals-a.medals);
-  const name=k=>k.kind==='potion'?String(k.k||'').toUpperCase()+' tower potions':k.kind==='world'?'World '+k.k+' opened':k.kind==='medal'?'With Medals: '+(MEDAL[k.k]||k.k):k.kind==='try'?'Emperor tries, '+(k.k==='paid'?'paid':'free'):KN[k.kind]||k.kind;
+  const L=K.filter(k=>['shop','hero','tower','event','market'].includes(k.cat)&&!['trash','list','unlist','listitem','drink','star'].includes(k.kind)).sort((a,b)=>b.spent-a.spent||b.shards-a.shards||b.medals-a.medals);
+  const name=k=>k.kind==='potion'?String(k.k||'').toUpperCase()+' tower potions':k.kind==='world'?(WORLDN[k.k]||'World '+k.k)+' opened':k.kind==='medal'?'With Medals: '+(MEDAL[k.k]||k.k):k.kind==='try'?'Emperor tries, '+(k.k==='paid'?'paid':'free'):KN[k.kind]||k.kind;
   $('spnK').replaceChildren(...(L.length?L.map(k=>{const r=el('tr',undefined,'r');r.append(el('td',name(k)),el('td',nf(k.n)),el('td',nf(k.players)),el('td',k.shards>0?nf(k.shards):'-'),el('td',k.medals>0?nf(k.medals):'-'),el('td',k.spent?nf(k.spent):'-'));return r;}):[oneRow('Nobody has spent anything yet.',6)]));
+  const F=K.filter(k=>k.kind==='fee').sort((a,b)=>b.sol-a.sol),fs=F.reduce((a,k)=>a+(+k.sol),0),fn=F.reduce((a,k)=>a+k.times,0);
+  $('spnF').replaceChildren(...(F.length?[...F.map(k=>[FEEN[k.k]||k.k||'a purchase',k.times,k.players,k.sol]),['All SOL fees',fn,'',fs]].map((v,i)=>{const r=el('tr',undefined,'r'),n=el('td');n.append(i===F.length?el('b',v[0]):v[0][0].toUpperCase()+v[0].slice(1));r.append(n,el('td',nf(v[1])),el('td',v[2]===''?'':nf(v[2])),el('td',sol(v[3])));return r;}):[oneRow('No SOL fees in these days.',4)]));
   const P=SP.players;$('spnM').hidden=P.length<=15;$('spnM').textContent=spAll?'Show top 15':'Show all '+P.length;$('spnOH').hidden=!(SP.older>0);
   $('spnW').replaceChildren(...(P.length?P.slice(0,spAll?P.length:15).map((p,i)=>{const r=el('tr',undefined,'r'),c=v=>el('td',v?fmt(v):'-',v?'':'none');r.tabIndex=0;r.append(el('td','#'+(i+1)+' '+p.name),c(p.hero),c(p.shop),c(p.market),c(p.tower),c(p.event));if(SP.older>0)r.append(c(p.older));const all=el('td');all.append(el('b',fmt(p.total)));r.append(c(p.shards),all);r.onclick=()=>onlyPlayer(p.name);r.onkeydown=e=>{if(e.key==='Enter')r.onclick();};return r;}):[oneRow('Nobody has spent anything yet.',9)]));}
 $('spnM').onclick=()=>{spAll=!spAll;spDraw();};
