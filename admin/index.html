@@ -33,7 +33,7 @@ tr.hid{opacity:.5}
 #inv{margin-bottom:32px}#inv .tw>table{min-width:1000px}#inv th,#inv td{text-align:left}#inv th{cursor:default}#inv th:hover{color:var(--mute)}#inv .sub{margin:-4px 0 12px;color:var(--mute);max-width:75ch}
 #inv .det .tw{margin-top:8px}#inv .det table{min-width:640px}#inv code{font:600 14px ui-monospace,Consolas,monospace;color:var(--gold)}
 h2{margin:0 0 10px;font-size:18px}#pio{margin-bottom:32px}#pio table{min-width:820px}#pio th,#pio tr.r{cursor:default}#pio th:hover{color:var(--mute)}#pio :is(th,td){text-align:left}#pio a{color:var(--sky)}
-:is(#gift,#pass,#magic,#shard){margin-bottom:32px}:is(#gift,#pass,#magic,#shard) table{min-width:820px}:is(#gift,#pass,#magic,#shard) :is(th,td){text-align:left;cursor:default}:is(#gift,#pass,#magic,#shard) th:hover{color:var(--mute)}:is(#gift,#pass,#magic,#shard) .sub{margin:-4px 0 12px;color:var(--mute);max-width:75ch}:is(#gift,#pass,#magic,#shard) select{font:600 14px Poppins,system-ui,sans-serif;color:var(--ink);background:#2a2054;border:2px solid var(--line);padding:8px 10px;min-height:40px}:is(#gift,#pass,#magic,#shard) a{color:var(--sky)}
+:is(#gift,#pass,#magic,#shard,#chest){margin-bottom:32px}:is(#gift,#pass,#magic,#shard,#chest) table{min-width:820px}:is(#gift,#pass,#magic,#shard,#chest) :is(th,td){text-align:left;cursor:default}:is(#gift,#pass,#magic,#shard,#chest) th:hover{color:var(--mute)}:is(#gift,#pass,#magic,#shard,#chest) .sub{margin:-4px 0 12px;color:var(--mute);max-width:75ch}:is(#gift,#pass,#magic,#shard,#chest) select{font:600 14px Poppins,system-ui,sans-serif;color:var(--ink);background:#2a2054;border:2px solid var(--line);padding:8px 10px;min-height:40px}:is(#gift,#pass,#magic,#shard,#chest) a{color:var(--sky)}
 .dot{display:inline-block;width:10px;height:10px;margin-right:8px;background:#544a7c}.dot.on{background:var(--ok)}
 .none{color:var(--mute)}.flag{color:var(--warn)}.fine{color:var(--ok)}.tag{color:var(--sky);margin-left:8px}
 td.det{white-space:normal;text-align:left;background:var(--panel);padding:14px 18px}
@@ -115,6 +115,11 @@ td.det{white-space:normal;text-align:left;background:var(--panel);padding:14px 1
       <div class="bar"><label>Amount <input id="shdA" type="number" min="1" max="1000" step="1" value="1" style="width:130px;flex:none;min-width:0"></label>
         <input id="shdW" placeholder="Username or wallet address" aria-label="Username or wallet address" spellcheck="false" autocomplete="off"><input id="shdNote" placeholder="Why (optional)" aria-label="Why" maxlength="60" style="flex:0 1 220px"><button id="shdGo">Give Shards</button></div>
       <div class="tw"><table><thead><tr><th>Shards</th><th>Why</th><th>Wallet</th><th>Player</th><th>Given</th><th>Status</th><th></th></tr></thead><tbody id="shdR"></tbody></table></div></section>
+    <section id="chest"><h2>Give Arena Chests</h2><p class="sub">Give Arena Chests to a player, 1 to 100 at a time. One chest is one item. The server opens them with the same chances as a bought chest, and the items go straight to the bag, also when it is full. The player can sell the items in the market, and what a sale pays can be withdrawn as $MAGIC. They arrive by themselves within a minute while the player is in the game, or the next time they play.</p>
+      <div class="nums" id="cstN"></div>
+      <div class="bar"><label>Amount <input id="cstA" type="number" min="1" max="100" step="1" value="1" style="width:130px;flex:none;min-width:0"></label>
+        <input id="cstW" placeholder="Username or wallet address" aria-label="Username or wallet address" spellcheck="false" autocomplete="off"><input id="cstNote" placeholder="Why (optional)" aria-label="Why" maxlength="60" style="flex:0 1 220px"><button id="cstGo">Give chests</button></div>
+      <div class="tw"><table><thead><tr><th>Chests</th><th>Why</th><th>Wallet</th><th>Player</th><th>Given</th><th>Status</th><th></th></tr></thead><tbody id="cstR"></tbody></table></div></section>
     <section id="pass"><h2>Give passes</h2><p class="sub">Give OFFLINE FARM or PREMIUM days to a player. No SOL moves. Days are added to what the player has. A gift arrives by itself within a minute while the player is in the game, or the next time they play.</p>
       <div class="bar"><select id="passK" aria-label="Which pass"><option value="farm" selected>Offline Farm</option><option value="premium">Premium Pass</option></select>
         <label id="passDL">Days <input id="passD" type="number" min="1" max="90" step="1" value="1" style="width:76px;flex:none;min-width:0"></label>
@@ -298,7 +303,7 @@ async function gifts(){try{G=await PXCloud.packGifts();giftErr='';}catch(e){gift
 function giftDraw(){const note=(s,bad)=>{const r=el('tr'),c=el('td',s,'det'+(bad?' flag':''));c.colSpan=7;r.append(c);return r;};
   if(!G)return ['giftR','passR'].forEach(t=>$(t).replaceChildren(note(giftErr?'Could not load the gifts: '+giftErr:'Loading...',!!giftErr)));
   $('giftN').replaceChildren(...G.packs.filter(p=>!ISPASS.includes(p.kind)).map(p=>{const d=el('div');d.append(el('b',p.kind==='pioneer'?Math.max(0,p.stock-p.sold-p.given)+' left':Math.max(0,p.kept-p.given)+' left'),GIFTK[p.kind]+(p.kind==='pioneer'?': '+p.sold+' sold, '+p.given+' given of '+p.stock:': '+p.given+' given of '+p.kept+' kept'));return d;}));
-  for(const [t,L,none] of [['giftR',G.gifts.filter(g=>!['magic','shard'].includes(g.kind)&&!ISPASS.includes(g.kind)),'No packs given yet.'],['passR',G.gifts.filter(g=>ISPASS.includes(g.kind)),'No passes given yet.']]){
+  for(const [t,L,none] of [['giftR',G.gifts.filter(g=>!['magic','shard','chest'].includes(g.kind)&&!ISPASS.includes(g.kind)),'No packs given yet.'],['passR',G.gifts.filter(g=>ISPASS.includes(g.kind)),'No passes given yet.']]){
   const out=[];if(giftErr)out.push(note('Could not refresh the gifts: '+giftErr,true));
   if(!L.length)out.push(note(none));
   for(const g of L){const r=el('tr',undefined,'r'),w=el('td',shortW(g.wallet)),a=el('a','solscan'),x=el('td');w.title=g.wallet;a.href='https://solscan.io/account/'+encodeURIComponent(g.wallet);a.target='_blank';a.rel='noopener';w.append(' ',a);
@@ -341,6 +346,24 @@ $('shdGo').onclick=async()=>{const w=$('shdW').value.trim(),n=$('shdNote').value
   b.disabled=true;try{const r=await PXCloud.shardGift(w,v,n);
     $('state').textContent=r.ok?shN(v)+' given to '+(r.name?r.name+' ('+shortW(r.wallet)+')':shortW(r.wallet)+', a wallet with no username yet'):r.no==='treasury'?'That is the treasury wallet':r.no==='amount'?'The amount must be a whole number from 1 to 1,000':'There is no player with the username '+w;
     if(r.ok){$('shdW').value='';$('shdNote').value='';}await shards();}catch(e){$('state').textContent='Failed: '+(e.message||e);}finally{b.disabled=false;}};
+// Arena Chests given by a developer (chest_gift in supabase/chest-gift.sql). Called here and not in cloud.js, so the game stays the same
+const csN=n=>nf(n)+(n>1?' Arena Chests':' Arena Chest');let CG=null,cstErr='';
+async function chests(){try{CG=await rpc('chest_gifts_list');cstErr='';}catch(e){cstErr=e.message||String(e);}cstDraw();}
+function cstDraw(){const note=(s,bad)=>{const r=el('tr'),c=el('td',s,'det'+(bad?' flag':''));c.colSpan=7;r.append(c);return r;};
+  if(!CG)return $('cstR').replaceChildren(note(cstErr?'Could not load the gifts: '+cstErr:'Loading...',!!cstErr));
+  $('cstN').replaceChildren(...[[nf(CG.given),'chests given in all'],[nf(CG.delivered),'arrived'],[nf(CG.given-CG.delivered),'not arrived yet']].map(([b,t])=>{const d=el('div');d.append(el('b',b),t);return d;}));
+  const out=[];if(cstErr)out.push(note('Could not refresh the gifts: '+cstErr,true));if(!CG.gifts.length)out.push(note('No chests given yet.'));
+  for(const g of CG.gifts){const r=el('tr',undefined,'r'),w=el('td',shortW(g.wallet)),a=el('a','solscan'),x=el('td');w.title=g.wallet;a.href='https://solscan.io/account/'+encodeURIComponent(g.wallet);a.target='_blank';a.rel='noopener';w.append(' ',a);
+    if(!g.delivered_at){const b=el('button','Take back');b.onclick=async()=>{if(!confirm('Take back '+csN(g.amount)+' from '+(g.name?g.name+', ':'')+(g.note||shortW(g.wallet))+'? It has not arrived yet.'))return;b.disabled=true;try{const ok=await PXCloud.packGiftUndo(g.id);$('state').textContent=ok?'Gift taken back':'It arrived already, it can not be taken back';await chests();}catch(e){b.disabled=false;$('state').textContent='Failed: '+(e.message||e);}};x.append(b);}
+    r.append(el('td',nf(g.amount)),el('td',g.note||'-',g.note?'':'none'),w,el('td',g.name||'not signed in yet',g.name?'':'none'),el('td',new Date(g.at).toLocaleString()),el('td',g.delivered_at?'delivered '+new Date(g.delivered_at).toLocaleString():'arrives the next time they play',g.delivered_at?'fine':''),x);out.push(r);}
+  $('cstR').replaceChildren(...out);}
+$('cstGo').onclick=async()=>{const w=$('cstW').value.trim(),n=$('cstNote').value.trim(),b=$('cstGo'),v=Number($('cstA').value);
+  if(!(Number.isInteger(v)&&v>=1&&v<=100)){$('state').textContent='The amount must be a whole number from 1 to 100';$('cstA').focus();return;}
+  if(!/^([A-Za-z0-9_]{3,12}|[1-9A-HJ-NP-Za-km-z]{32,44})$/.test(w)){$('state').textContent='Type a username or a Solana wallet address';$('cstW').focus();return;}
+  if(!confirm('Give '+csN(v)+' to '+w+(n?' ('+n+')':'')+'?'))return;
+  b.disabled=true;try{const r=await rpc('chest_gift',{p_to:w,p_amount:v,p_note:n||null});
+    $('state').textContent=r.ok?csN(v)+' given to '+(r.name?r.name+' ('+shortW(r.wallet)+')':shortW(r.wallet)+', a wallet with no username yet'):r.no==='treasury'?'That is the treasury wallet':r.no==='amount'?'The amount must be a whole number from 1 to 100':'There is no player with the username '+w;
+    if(r.ok){$('cstW').value='';$('cstNote').value='';}await chests();}catch(e){$('state').textContent='Failed: '+(e.message||e);}finally{b.disabled=false;}};
 // passes given by a developer (pass_gift): farm and premium days, or the market pass
 $('passK').onchange=()=>{$('passDL').hidden=$('passK').value==='merchant';};
 $('passGo').onclick=async()=>{const k=$('passK').value,w=$('passW').value.trim(),n=$('passNote').value.trim(),b=$('passGo'),m=k==='merchant',d=m?null:Number($('passD').value),what=giftName({kind:k,days:d});
@@ -409,7 +432,7 @@ $('twrM').onclick=()=>{twAll=!twAll;twDraw();};
 const itemN=k=>(window.ItemData&&ItemData.BY[k]&&ItemData.BY[k].n)||String(k||'item').toUpperCase(),heroN=k=>String(k||'').toUpperCase(),many=(n,s)=>nf(n)+' '+s+(n===1?'':'s'),mmss=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 const thing=x=>!x?'something':x.item?itemN(x.item):(g=>!g?'something':g.t==='shard'?many(g.n||1,'Shard'):g.dupe?'a duplicate of '+heroN(g.k):heroN(g.k)+' LV '+(g.lv||1)+(g.st?' ★'+g.st:''))(x.give||x.take);
 const MEDAL={speed:'x2 SPEED for an hour',shard:'a Shard',summon:'a summon',laurel:'the LAUREL frame',wildfire:'the WILDFIRE frame',frost:'the FROST frame',champion:'the CHAMPION title',dragon:'the DRAGON title',night:'the NIGHT title',ren:'the REN skin',kuro:'the KURO skin',ryu:'the RYU skin'};
-const GIFTN={ftime:'FARM TIME without a limit',ftimeoff:'normal FARM TIME again',magic:'MAGIC FIRE',shard:'Shards',farm:'Offline Farm',premium:'the Premium Pass',merchant:'the Merchant Pass',pioneer:'the Pioneer Pack',budget:'the Budget Pack',starter:'the Starter Pack',warrior:'the Warrior Pack'};
+const GIFTN={ftime:'FARM TIME without a limit',ftimeoff:'normal FARM TIME again',magic:'MAGIC FIRE',shard:'Shards',chest:'Arena Chests',farm:'Offline Farm',premium:'the Premium Pass',merchant:'the Merchant Pass',pioneer:'the Pioneer Pack',budget:'the Budget Pack',starter:'the Starter Pack',warrior:'the Warrior Pack'};
 const FEEN={buy:'buying a hero or Shards from a player','buy item':'buying an item from a player',sell:'putting a hero or Shards up for sale','sell item':'putting an item up for sale',summon:'a summon',chest:'Arena Chests',arena:'the Arena Shop',potion:'a tower potion',tower:'an ENDLESS TOWER climb',event:'a paid try at the Emperor',boost:'a boost from the SHOP',shard:'Shards from the SHOP',bag:'a bigger backpack',world:'opening a World',forge:'a try at the FORGE',ascend:'ascending a hero'};
 const WORLDN=['','World 1','World 2','World 3','World 4 (NEON CITY)','World 5 (RICE KINGDOM)'];
 const TOWERWHY={ko:'fell',quit:'left by choice',left:'started a new climb',gone:'closed the page',open:'still climbing'};
@@ -509,7 +532,7 @@ async function rice(){let R;try{R=await rpc('rice_admin');}catch(e){$('rceS').te
 // the tabs. Only the open one asks the server, every 30 s, and only while the page is on screen
 const people=async()=>{D=await PXCloud.testers();draw();};
 const TABS=[['act','📜 Activity',['act'],()=>activity()],['spn','💰 Spending',['spn'],()=>{if(!SP)spDraw();return spending();}],['wal','👛 Deposits and withdrawals',['wal'],()=>{if(!WA)waDraw();return wallets();}],['twr','🗼 Endless Tower',['twr'],()=>tower()],['rce','👑 Emperor event',['rce'],rice],['ply','👥 Players',['ply','arn'],people],
-  ['mkt','📈 Economy and market',['eco','mkt'],()=>econ()],['giv','💝 Give',['magic','shard','pass','gift'],()=>Promise.all([gifts(),magics(),shards()])],['pio','💜 Packs sold',['pio'],()=>packs()],['inv','💌 Invites',['inv'],()=>invites()]];
+  ['mkt','📈 Economy and market',['eco','mkt'],()=>econ()],['giv','💝 Give',['magic','shard','chest','pass','gift'],()=>Promise.all([gifts(),magics(),shards(),chests()])],['pio','💜 Packs sold',['pio'],()=>packs()],['inv','💌 Invites',['inv'],()=>invites()]];
 let tabNow=TABS.some(t=>'#'+t[0]===location.hash)?location.hash.slice(1):'act';
 for(const [k,,ids] of TABS)for(const id of ids)$(id).dataset.tab=k;
 function showTab(k){tabNow=k;history.replaceState(null,'','#'+k);load();scrollTo(0,0);}
