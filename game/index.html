@@ -1194,7 +1194,17 @@ function starUp(k){const need=starNeed(k);if((S.stars[k]||0)>=5){toast('MAX â˜…â
 
 // team formation centred on the screen (melee in front, ranged behind); the fight happens around x 240-290
 const HOME=[[218,192],[176,213],[134,188],[90,208]];
-const MELEE_STEP=70; // how far melee heroes may step forward from their spot to reach an enemy
+const MELEE_STEP=70; // how far melee heroes may step forward from the front spot to reach an enemy
+// The team walks as one line (2026-12-26). An enemy that is stunned far out stops there: the front hero steps out to it and the fight stays there, so the others have to come along.
+// They used to stay at home, out of reach, and did nothing for the rest of the fight. Used by the fight and by OFFLINE FARM (offFight). h: the hero, q: its enemy, still: q stands,
+// back: how much further back this hero stands than in the first line-up, lead: how far the front melee hero is out, front: x of the hero who stands furthest out
+const sideOf=back=>back>30?50:Math.min(back,20); // melee heroes of the back rows hit from a little behind the first one
+const leadOf=up=>Math.max(0,...up.filter(h=>h.d.melee).map(h=>h.x-HOME[0][0])),frontOf=up=>Math.max(...up.map(h=>h.x));
+function standAt(h,q,still,back,lead,front){
+  if(h.d.melee)return q&&still&&q.x-Math.max(h.hx+back,HOME[0][0])<h.d.range+MELEE_STEP?[Math.max(h.hx,Math.min(q.x-h.d.range+(back?-3-sideOf(back):6),HOME[0][0]+MELEE_STEP)),h.hy+(q.y-h.hy)*.3]:[h.hx,h.hy];
+  let x=h.hx+lead;if(q&&still&&q.x-front<=92)x=Math.max(x,q.x-h.d.range-back+4); // an enemy that shoots from far stops before the last row reaches it
+  return [x,h.hy];}
+const inReach=(h,q,back)=>h.d.melee?Math.abs(q.x-h.x)<=h.d.range+6+sideOf(back)&&Math.abs(q.y-h.y)<26:Math.abs(q.x-h.x)<=h.d.range+back;
 // Small item bonuses must arrive too (2026-12-26). +1% on 40 damage was rounded away, +2% speed was lost between two pictures of the game, and +1% mana did not save a hit.
 // Without items all three give what they gave before. Used by the fight and by OFFLINE FARM (offFight)
 const evenRnd=v=>Math.floor(v+Math.random()); // 40.4 is 40 most of the time and 41 four times in ten
@@ -1400,19 +1410,17 @@ function update(dt){
   S.embers.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;});S.embers=S.embers.filter(p=>p.life>0&&p.y>0);
   const alive=S.enemies.filter(e=>e.hp>0),heroesUp=S.heroes.filter(h=>!h.ko);
   // heroes
+  const lead=leadOf(heroesUp),front=frontOf(heroesUp);
   for(const h of S.heroes){
     h.flash=Math.max(0,h.flash-dt);h.animT=Math.max(0,h.animT-dt);h.casting=Math.max(0,(h.casting||0)-dt);h.moving=false;
     if(h.ko)continue;
     let tgt=null;for(const e of alive)if(e.x<472&&(!tgt||Math.abs(e.x-h.x)<Math.abs(tgt.x-h.x)))tgt=e;
-    // heroes hold the line mid-screen and let enemies come to them; melee only steps a short way out to meet them
-    let gx=h.hx,gy=h.hy;
-    // wait for the enemy to arrive (stop walking) before stepping in, so the clash happens at the team's line
-    const back=LOOK.back(h);if(tgt&&h.d.melee&&!tgt.moving&&tgt.x-h.hx-back<h.d.range+MELEE_STEP){gx=Math.max(h.hx,Math.min(tgt.x-h.d.range+(back?-3-Math.min(back,20):6),h.hx+back+MELEE_STEP));gy=h.hy+(tgt.y-h.hy)*.3;}
+    // heroes hold the line mid-screen and let enemies come to them; melee only steps a short way out to meet them, once the enemy stands still, and the others come along
+    const back=LOOK.back(h),[gx,gy]=standAt(h,tgt,tgt&&!tgt.moving,back,lead,front);
     {const dx=gx-h.x,dy=gy-h.y,dist=Math.hypot(dx,dy);
       if(dist>3){const sp=Math.min(dist,85*dt);h.x+=dx/dist*sp;h.y+=dy/dist*sp;h.moving=true;h.walk+=dt;}}
     h.cd-=dt;
-    if(tgt&&S.phase==='fight'){const inR=h.d.melee?Math.abs(tgt.x-h.x)<=h.d.range+6+Math.min(back,20)&&Math.abs(tgt.y-h.y)<26:Math.abs(tgt.x-h.x)<=h.d.range+back;
-      if(inR&&h.cd<=0){h.cd=nextCd(h,h.d.rate,gearOf(h.k,'speed'),dt);h.animT=.28;
+    if(tgt&&S.phase==='fight'){if(h.cd<=0&&inReach(h,tgt,back)){h.cd=nextCd(h,h.d.rate,gearOf(h.k,'speed'),dt);h.animT=.28;
         if(h.d.melee){hitEnemy(tgt,h.atk,h.d.skill.c,h.k);if(!PFX.ok)S.fx.push({t:'slash',x:tgt.x-4,y:tgt.y-20*tgt.sc,life:.16,col:h.k==='kuro'?'#c77dff':'#fff6d0'});}
         else S.projs.push({x:h.x+16,y:h.y-32,tgt,col:h.d.proj,arrow:h.d.arrow,dmg:h.atk,src:h.k});
         if(h.d.heal){let low=null;for(const o of heroesUp)if(o.hp<o.maxhp&&(!low||o.hp/o.maxhp<low.hp/low.maxhp))low=o;if(low)healHero(low,h.atk*.8,h);}
@@ -1969,7 +1977,7 @@ $('rankB').onclick=openRanks;
    moment (never in an Arena match, a summon, a chest opening, a Pioneer payment, a cloud save or the Endless Tower; a window or the Arena
    screen holds it back for 3 minutes at most), counts down 10 seconds, saves to the cloud and loads the new game.
    On localhost nothing happens unless ?updTest=1, which pretends a new version is out after 5 seconds. */
-const GAME_VER='59cfaba590eb';
+const GAME_VER='74abe6cf585f';
 const RELOAD_ALL=1;   // raise this and publish to send every open game the newest page, even with nothing else changed
 const UPD={next:null,since:0,left:0,el:null,tries:+(sessionStorage.getItem('pixeloria.updTries')||0)};
 function updHard(){return !!(window.Tower?.on||(window.ArenaDraft?.A?.on&&ArenaDraft.A.M)||(typeof SUMC!=='undefined'&&SUMC.on)||$('itGot')||window.Pioneer?.coming||window.Packs?.coming||window.Entry?.busy||CLOUD.busy);}
@@ -2852,12 +2860,11 @@ function offFight(n,auto,max=3600){
     else{all(al);if(f==='ice')al.forEach(e=>e.stun=2.5);}};
   for(let t=0;t<max;t+=dt){
     for(let i=0;i<late.length;i++)if((late[i].t-=dt)<=0)late.splice(i--,1)[0].f();
-    const alive=E.filter(e=>e.hp>0),up=H.filter(h=>h.hp>0);
+    const alive=E.filter(e=>e.hp>0),up=H.filter(h=>h.hp>0),lead=leadOf(up),front=frontOf(up);
     for(const h of up){let q=null;for(const e of alive)if(e.x<472&&(!q||Math.abs(e.x-h.x)<Math.abs(q.x-h.x)))q=e;
-      let gx=h.hx,gy=h.hy;const bk=h.bk;if(q&&h.d.melee&&!q.mv&&q.x-h.hx-bk<h.d.range+MELEE_STEP){gx=Math.max(h.hx,Math.min(q.x-h.d.range+(bk?-3-Math.min(bk,20):6),h.hx+bk+MELEE_STEP));gy=h.hy+(q.y-h.hy)*.3;}
-      const dx=gx-h.x,dy=gy-h.y,D=Math.hypot(dx,dy);if(D>3){const v=Math.min(D,85*dt);h.x+=dx/D*v;h.y+=dy/D*v;}
+      const [gx,gy]=standAt(h,q,q&&!q.mv,h.bk,lead,front),dx=gx-h.x,dy=gy-h.y,D=Math.hypot(dx,dy);if(D>3){const v=Math.min(D,85*dt);h.x+=dx/D*v;h.y+=dy/D*v;}
       h.cd-=dt;
-      if(q&&h.cd<=0&&Math.abs(q.x-h.x)<=h.d.range+(h.d.melee?6+Math.min(bk,20):bk)&&(!h.d.melee||Math.abs(q.y-h.y)<26)){h.cd=nextCd(h,h.d.rate,h.sp,dt);
+      if(q&&h.cd<=0&&inReach(h,q,h.bk)){h.cd=nextCd(h,h.d.rate,h.sp,dt);
         if(h.d.melee)hit(q,h.atk,h);else late.push({t:Math.hypot(q.x-h.x-16,q.y-20*q.sc-h.y+32)/280,f:()=>hit(q,h.atk,h)});
         if(h.d.heal){let low=null;for(const o of up)if(o.hp>0&&o.hp<o.max&&(!low||o.hp/o.max<low.hp/low.max))low=o;if(low)mend(low,h.atk*.8,h);}
         h.en=Math.min(100,h.en+manaHit(h.mana-1,h.en,h));}
