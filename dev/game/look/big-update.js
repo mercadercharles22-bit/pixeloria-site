@@ -1,5 +1,5 @@
 // PIXELORIA — the ad of the BIG UPDATE (World 4, World 5, THE FORGE, BACKPACK). It greets every time the game is opened, before the other ads
-// (premPromo in index.html). The banner is the whole window and each of its four pictures opens what it shows. LATER goes on to the next ad.
+// (premPromo in index.html). The banner is the window, at 70% of the screen, and each of its four pictures opens what it shows. LATER goes on to the next ad.
 // Picture: tools/update-banner.mjs (Pixelorama), 12 frames of 480x270. To end the ad, set ON to false.
 (() => {
 const ON = true, SRC = 'look/update-art/b-banner.png', pic = new Image();
@@ -15,11 +15,11 @@ function ad(next = () => {}, n = 0) {
   let m = document.getElementById('buAd');
   if (!m) {
     document.head.insertAdjacentHTML('beforeend', `<style>
-#buAd .bu{position:absolute;left:50%;margin-left:-480px;top:0;width:960px;height:540px;background:url(${SRC}) 0 0/11520px 540px;image-rendering:pixelated;animation:buRun 1.44s steps(12) infinite}@keyframes buRun{to{background-position-x:-11520px}}
+#buAd .bu{position:absolute;left:50%;top:50%;margin:-270px 0 0 -480px;transform:scale(.7);box-shadow:0 0 0 4px #05030a,0 0 0 8px #ffb13b,0 0 0 12px #05030a;width:960px;height:540px;background:url(${SRC}) 0 0/11520px 540px;image-rendering:pixelated;animation:buRun 1.44s steps(12) infinite}@keyframes buRun{to{background-position-x:-11520px}}
 #buAd .bu button.p{position:absolute;padding:0;border:0;margin:0;background:transparent;cursor:pointer}#buAd .bu button.p:hover,#buAd .bu button.p:focus-visible{background:#ffffff1c;outline:4px solid #ffe27a;outline-offset:-2px}
-#buAd .bu .tip{position:absolute;left:20px;top:26px;font-size:16px;line-height:22px;color:#cfc8ff}#buAd .bu .btn{position:absolute;right:14px;top:14px;margin:0;width:120px;height:46px;font-size:16px;background:#c2304e}
+#buAd .bu .tip{position:absolute;left:20px;top:24px;font-size:22px;line-height:28px;color:#cfc8ff}#buAd .bu .btn{position:absolute;right:14px;top:14px;margin:0;width:150px;height:50px;font-size:22px;background:#c2304e}
 @media (prefers-reduced-motion:reduce){#buAd .bu{animation:none}}</style>`);
-    document.getElementById('mSum').insertAdjacentHTML('beforebegin', `<div class="modal" id="buAd"><div class="bu"><div class="tip ol">TAP A PICTURE TO OPEN IT</div>${GO.map(([k, x, y, w, h, t]) => `<button class="p" data-k="${k}" aria-label="${t}" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px"></button>`).join('')}<button class="btn ol" data-no>LATER</button></div></div>`);
+    document.getElementById('mSum').insertAdjacentHTML('beforebegin', `<div class="modal" id="buAd"><div class="bu"><div class="tip ol">TAP A PICTURE</div>${GO.map(([k, x, y, w, h, t]) => `<button class="p" data-k="${k}" aria-label="${t}" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px"></button>`).join('')}<button class="btn ol" data-no>LATER</button></div></div>`);
     m = document.getElementById('buAd');
   }
   const shut = () => { m.classList.remove('show'); sfx('tap'); };
