@@ -44,13 +44,13 @@ css.textContent = `
 document.head.append(css);
 const root = document.createElement('div'); root.id = 'ar'; root.className = 'ol'; $('game').append(root);
 const el = (h) => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstElementChild; };
-const A = { on: false, team: [null, null, null, null], foe: [], level: 1, focus: 'ryu', pick: -1, speed: 1, auto: false, raf: 0, M: null };
+const A = { on: false, team: [null, null, null, null], foe: [], focus: 'ryu', pick: -1, speed: 1, auto: false, raf: 0, M: null };
 try {
   const d = JSON.parse(localStorage.getItem('pixeloria.arenadraft') || '{}');
   if (d.team?.length === 4 && d.team.every((k) => !k || R.HEROES[k])) A.team = d.team;
-  if (d.level === 0) A.level = 0;   // the Arena has no 2x and no AUTO any more (2026-12-20): every match plays at 1x, by hand
+  // the Arena has no 2x and no AUTO any more (2026-12-20): every match plays at 1x, by hand. No EASY either (2026-12-26)
 } catch {}
-const keep = () => { S.eco.ar = A.team.every(Boolean) ? [...A.team] : S.eco.ar; try { localStorage.setItem('pixeloria.arenadraft', JSON.stringify({ team: A.team, level: A.level, speed: A.speed })); } catch {} };
+const keep = () => { S.eco.ar = A.team.every(Boolean) ? [...A.team] : S.eco.ar; try { localStorage.setItem('pixeloria.arenadraft', JSON.stringify({ team: A.team, speed: A.speed })); } catch {} };
 const shuffle = (a) => { a = [...a]; for (let i = a.length; i > 1;) { const j = Math.floor(Math.random() * i--); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 // a sensible order: the toughest melee heroes block, the shooters stay behind
 const line = (t) => [...t].sort((x, y) => R.HEROES[x].far - R.HEROES[y].far || R.HEROES[y].hp - R.HEROES[x].hp);
@@ -169,7 +169,7 @@ function pick() {
   // the buttons
   button(8, 480, 198, 54, mi('dice') + 'RANDOM TEAM', 'blue', () => { A.team = fill(shuffle(have()).slice(0, 4)); A.focus = A.team[0]; A.fside = 0; A.demo = T0; A.pick = -1; keep(); sfx('tap'); pick(); });
   const full = allIn(), go = button(350, 474, 240, 62, !full ? 'PICK 4 HEROES' : rivals.state === 'look' ? 'ONE MOMENT...' : '<span class="p16">FIGHT!</span>', 'gold', fight); if (!full || rivals.state === 'look') go.disabled = true; go.id = 'arGo';
-  button(596, 480, 174, 54, mi('swap') + (rivals.list.length ? 'NEXT PLAYER' : 'NEW TEAM'), 'orange', () => { newFoe(); findPlayers(); sfx('tap'); pick(); }); button(776, 480, 176, 54, mi('atk') + (A.level ? 'NORMAL' : 'EASY'), A.level ? 'violet' : 'green', () => { A.level = 1 - A.level; keep(); sfx('tap'); pick(); SHOP()?.level(A.level); });
+  button(596, 480, 356, 54, mi('swap') + (rivals.list.length ? 'NEXT PLAYER' : 'NEW TEAM'), 'orange', () => { newFoe(); findPlayers(); sfx('tap'); pick(); });
   // the rules, short
   const H = put('<div id="arHow"></div>'); H.onclick = () => H.classList.remove('show'); const P = el(`<div style="position:absolute;left:236px;top:150px;width:488px;height:196px;background:url(${DIR}u-roster.png) 0 0/488px 196px"></div>`); H.append(P); label(24, 18, 'HOW TO PLAY', '#ffd84a', 'p16', P);
   [['FIGHT THE TEAMS OF REAL PLAYERS', '#ffd84a'], ['THE GAME MOVES THEIR HEROES FOR THEM', '#fff'], ['THE FRONT ROW BLOCKS MELEE ATTACKS', '#fff'], [mi('en') + 'ATTACK OR GUARD GIVES 1 ENERGY', '#9fe7ff'], [mi('en') + 'A SKILL COSTS 3 ENERGY', '#c9a6ff'], ['RIGHT ELEMENT: +30% · CRIT: +50%', '#ffb13b'], [mi('clock') + 'AFTER 15 ROUNDS, MOST HP WINS', '#7dff8a'], ['HOLD ANY HERO TO SEE EVERYTHING ABOUT IT', '#d6d2e8']].forEach(([s, c], i) => label(24, 42 + i * 18, s, c, '', P));
@@ -207,7 +207,7 @@ function fight() {
   const nm = label(0, 66, 'VS ' + foeName(), '#ffb3b3'); nm.id = 'arVs'; nm.style.left = 'auto'; nm.style.right = '12px'; ui.append(el('<div id="arEnd"></div>'));
   const gw = [growOf(A.team), A.fm.g], s = R.start(A.team, A.foe, { grow: gw });
   M = A.M = { s, t: 0, c: 0, fx: [], txt: [], num: [], pt: [], arrows: [], tw: [], waits: [], shake: 0, stop: 0, slow: 0, dim: 0, dimTo: 0, cheer: 0, word: null, cut: null, vs: null, timer: 0, act: 'attack', who: null, turn: -1, ask: null, vis: s.u.map((u) => ({ x: (u.side ? 480 + 60 + VIEW.E : -60 - VIEW.E) + (u.slot - 1.5) * 10, y: at(u)[1], z: 0, kx: 0, hp: u.hp, gh: u.hp, a: 'idle', at: u.id * -.23, flash: 0, ko: 0 })) };
-  M.gw = gw; SHOP()?.begin(M, A.level); cv.onclick = tapScene; holds(); const me = M; deck(null); hud();
+  M.gw = gw; SHOP()?.begin(M); cv.onclick = tapScene; holds(); const me = M; deck(null); hud();
   play((dt) => { if (A.M !== me) return; step(dt); draw(); }); run(me).catch((e) => console.error(e));
 }
 const under = (e, side) => { const [x, y] = VIEW.at(e, cv); let best = null, bd = 1e9; for (const u of M.s.u) { if (u.hp <= 0 || (side !== undefined && u.side !== side)) continue; const v = M.vis[u.id], dx = Math.abs(v.x - x), dy = Math.abs(v.y - 34 - y); if (dx < 30 && dy < 56 && dx * 1.8 + dy < bd) { bd = dx * 1.8 + dy; best = u; } } return best; };
@@ -271,7 +271,7 @@ async function run(me) {
     const r = R.round(s); if (r !== rd) { rd = r; if (r === R.CFG.rounds) { word(2, 1); sfx('boss'); await wait(.9); } }
     const n = R.actor(s); me.turn = n.id; hud(); if (n.side) deck(n); const gv = M.vis[n.id], b = R.begin(s); if (gv.a === 'guard') pose(gv, 'idle'); await show(b.ev); if (s.over || A.M !== me) break; if (!b.move) continue;
     const x = b.x; me.who = x; let mv;
-    if (x.side === 1) { await wait(.5); if (!s.over) mv = R.think(s, A.level); }
+    if (x.side === 1) { await wait(.5); if (!s.over) mv = R.think(s, 1); }
     else if (A.auto) { deck(x); await wait(.35); if (!s.over) mv = R.think(s, 1); }
     else { mv = await ask(x); if (!me.quit && !mv) mv = A.auto ? R.think(s, 1) : ['attack', R.targets(s, x, 'attack')[0]]; }
     if (A.M !== me || s.over) break; me.who = null; mv ??= ['guard']; await show(R.play(s, x, mv[0], mv[1]), x); await wait(.16);

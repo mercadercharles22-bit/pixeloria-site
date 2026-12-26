@@ -11,7 +11,7 @@ const D = window.ArenaDraft; if (!D?.kit) return console.warn('ARENA SHOP left o
 const { load, el, pic, mi, button, label, say, portrait, txt, root, IMG, ORDER, ELS } = D.kit, A = D.A, DIR = 'look/shop-art/';
 
 /* ---------- the numbers ---------- */
-const PAY = { win: 10, easy: 5, loss: 3, first: 20, matches: 20 }; // Medals for a win on NORMAL · on EASY · a lost match played to the end · the first win of the day · paid matches a day
+const PAY = { win: 5, loss: 1, first: 10, matches: 20 }; // Medals for a win · a lost match played to the end · the first win of the day · paid matches a day (halved 2026-12-26, were 10 / 3 / 20; EASY is gone)
 const ITEMS = [ // n = the short name on the card · f = the full name · p = price in Medals · lim = how many a week (frames, titles and skins are bought once)
   { id: 'speed', g: 'SUPPLIES', n: 'x2 SPEED', f: 'x2 SPEED FOR 1 HOUR', p: 100, lim: 2, d: 'Battles run twice as fast. Hours add up.' },
   { id: 'shard', g: 'SUPPLIES', n: '1 SHARD', f: '1 SHARD', p: 200, lim: 3, d: 'For ascending a hero at the shrine.' },
@@ -58,15 +58,15 @@ const num = (v) => v.toLocaleString('en-US');
 const left = (q) => (q.lim ? Math.max(0, q.lim - (st.got[q.id] || 0)) : st.own[q.id] ? 0 : 1);
 const worn = (q) => (q.kind === 'skin' ? !!st.skin[q.id] : !!q.kind && st[q.kind] === q.id);
 // one finished match on this PC. Giving up pays nothing and costs no paid match
-function pay(win, quit, level = 1) { roll(); if (quit) return { sum: 0, why: 'quit' }; if (st.n >= PAY.matches) return { sum: 0, why: 'day' };
-  st.n++; const base = !win ? PAY.loss : level ? PAY.win : PAY.easy, first = win && !st.won ? PAY.first : 0; if (win) st.won = true; st.medals += base + first; st.all += base + first; keep(); return { sum: base + first, base, first }; }
+function pay(win, quit) { roll(); if (quit) return { sum: 0, why: 'quit' }; if (st.n >= PAY.matches) return { sum: 0, why: 'day' };
+  st.n++; const base = win ? PAY.win : PAY.loss, first = win && !st.won ? PAY.first : 0; if (win) st.won = true; st.medals += base + first; st.all += base + first; keep(); return { sum: base + first, base, first }; }
 // a match on the server: begin() when it starts, count() when it was played to the end. One after the other, so a quick rematch
 // never closes a match that is still being counted. The server wants a match to last 8 seconds
 const nap = (ms) => new Promise((r) => setTimeout(r, ms)); let line = Promise.resolve();
 const inLine = (f) => { const p = line.then(f); line = p.catch(() => {}); return p; };
 async function tries(f, n) { for (let i = 1; ; i++) try { return await f(); } catch (e) { if (i >= n) throw e; console.warn('arena', e); await nap(1500 * i); } }
-function begin(M, level) { M.level = level; if (mode() !== 'server') return;
-  M.ticket = inLine(async () => { let r = await tries(() => PXCloud.arenaStart(level), 3); if (r.no === 'heroes') { saveGame(); await cloudSettle(); r = await PXCloud.arenaStart(level); } take(r.state); return r.match ? { id: r.match, at: Date.now() } : null; }).catch((e) => (console.warn('arena', e), null)); }
+function begin(M) { if (mode() !== 'server') return;
+  M.ticket = inLine(async () => { let r = await tries(() => PXCloud.arenaStart(1), 3); if (r.no === 'heroes') { saveGame(); await cloudSettle(); r = await PXCloud.arenaStart(1); } take(r.state); return r.match ? { id: r.match, at: Date.now() } : null; }).catch((e) => (console.warn('arena', e), null)); }
 function count(M, win) { return inLine(async () => { const t = await M.ticket; if (!t) return { sum: 0, why: 'net' }; await nap(Math.max(0, 9000 - (Date.now() - t.at)));
   const r = await tries(() => PXCloud.arenaFinish(t.id, win), 4); take(r.state); return r.no ? { sum: 0, why: 'net' } : r; }).catch((e) => (console.warn('arena', e), { sum: 0, why: 'net', again: true })); }
 
@@ -119,7 +119,7 @@ function shelf(g, all) {
     else b(sm('medal') + num(q.p), poor ? '#5a5474' : '', () => { if (poor) { sfx('no'); return say('You need ' + num(q.p - st.medals) + ' more Medals. Win them in the Arena'); } if (q.p >= 400) { ask = q.id; sfx('tap'); redraw(); } else buy(q); });
     g.append(c);
   });
-  g.append(el(`<div class="shSec ol" style="background:none;color:#b8b0dc">${sm('medal')}WIN +${PAY.win} (EASY +${PAY.easy}) · LOSS +${PAY.loss} · FIRST WIN +${PAY.first} · ${PAY.matches} A DAY<br>TODAY ${st.n}/${PAY.matches}</div>`));
+  g.append(el(`<div class="shSec ol" style="background:none;color:#b8b0dc">${sm('medal')}WIN +${PAY.win} · LOSS +${PAY.loss} · FIRST WIN +${PAY.first} · ${PAY.matches} A DAY<br>TODAY ${st.n}/${PAY.matches}</div>`));
 }
 const purse = (css) => `<div class="purse" style="position:absolute;width:152px;height:40px;${css}">${art('purse', 0, 'position:absolute;left:0;top:0')}${art('mini', 0, 'position:absolute;left:12px;top:7px')}<div class="at p16 ol" style="right:14px;top:10px;color:#ffd84a">${mode() === 'server' && !known ? '...' : st.medals > 99999 ? '99K+' : num(st.medals)}</div></div>`;
 function wear(q) { const on = worn(q); ask = null; if (q.kind === 'skin') st.skin[q.id] = !on; else st[q.kind] = on ? null : q.id; keep(); sfx(on ? 'tap' : 'star'); redraw(); }
@@ -162,7 +162,6 @@ async function got(q, h) { // the moment after buying, over the shop
 /* ---------- in the Arena ---------- */
 // on the team screen: the Medals. They are spent in the SHOP
 function team(ui) { roll(); refresh(); const p = el(purse('left:574px;top:1px')); p.id = 'arPurseT'; p.onclick = () => say('Spend your Medals in the SHOP: ARENA SHOP'); ui.append(p); }
-function level(l) { say(l ? 'NORMAL: a win gives ' + PAY.win + ' Medals' : 'EASY: a win gives ' + PAY.easy + ' Medals, not ' + PAY.win); }
 // on the VS screen: the face, name, frame and title of the player on the left and of the opponent on the right (o: what the server told, k: the first of their team)
 const faceImg = (k, skin = st.skin) => (skin[k] && SK.includes(k) && PIC['s-faces'].naturalWidth ? [PIC['s-faces'], SK.indexOf(k)] : [IMG['u-faces'], ORDER.indexOf(k)]);
 function vs(g, t, o, ok) { if (o) return vsFoe(g, t, o, ok); const k = front(), [i, f] = faceImg(k), y = 10; g.fillStyle = '#0e0716'; if (!st.frame) { g.fillRect(12, y + 4, 36, 36); g.fillStyle = '#79b0ff'; g.fillRect(13, y + 5, 34, 34); } g.drawImage(i, f * 32, 0, 32, 32, 14, y + 6, 32, 32);
@@ -175,7 +174,7 @@ function vsFoe(g, t, o, k) { const [i, f] = faceImg(k, o.skin || {}), y = 10, X 
 let paidFor = null, paid = null, seat = null;
 function result({ e, P, M, win, best }) {
   if (paidFor !== M) { paidFor = M; paid = null; const on = mode();
-    if (M.quit) paid = { sum: 0, why: 'quit' }; else if (on === 'local') paid = pay(win, false, M.level); else if (on === 'out' || !M.ticket) paid = { sum: 0, why: 'out' }; else send(M, win); }
+    if (M.quit) paid = { sum: 0, why: 'quit' }; else if (on === 'local') paid = pay(win, false); else if (on === 'out' || !M.ticket) paid = { sum: 0, why: 'out' }; else send(M, win); }
   seat = { e, P, M }; payPlate(win);
   plate();
   if (st.frame && !best.side) { for (const q of P.querySelectorAll(':scope>.at')) if (q.style.left === '22px') q.style.top = ({ '16px': '9px', '226px': '235px', '250px': '257px' })[q.style.top] || q.style.top; P.append(el(frameArt(st.frame, 'position:absolute;left:6px;top:26px;pointer-events:none'))); }
@@ -198,5 +197,5 @@ const skin = (k) => { const i = SK.includes(k) && st.skin[k] && PIC['a-' + k]; r
 const foeSkin = (k, w) => { const i = w?.[k] && SK.includes(k) && PIC['a-' + k]; return i && i.naturalWidth ? i : null; }; // the same for an opponent
 const face = (n, k, css, w) => ((w || st.skin)[k] && SK.includes(k) ? art(n, SK.indexOf(k), css) : null);
 if (!ON_SITE) { const way = el(ic('<button class="btn ol" id="devShop" style="display:block;margin:6px 10px 0;height:34px;background:#7a48d8">🏪 ARENA SHOP (TEST)</button>')); way.onclick = () => { $('devP').classList.remove('show'); openShop('ARENA'); }; $('devBody').before(way); }
-window.ArenaShop = { art, purse, badge, shelf, redraw, spend: (n) => { st.medals -= n; keep(); }, get known() { return mode() !== 'server' || known; }, begin, level, mode, refresh, take, open: () => openShop('ARENA'), skin, foeSkin, face, team, vs, result, pay, ITEMS, PAY, get st() { return st; } };
+window.ArenaShop = { art, purse, badge, shelf, redraw, spend: (n) => { st.medals -= n; keep(); }, get known() { return mode() !== 'server' || known; }, begin, mode, refresh, take, open: () => openShop('ARENA'), skin, foeSkin, face, team, vs, result, pay, ITEMS, PAY, get st() { return st; } };
 })();

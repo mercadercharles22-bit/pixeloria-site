@@ -5,7 +5,7 @@
 //   Arena matches, wins and summons the server counts itself. Without a server (this PC) everything is kept here, for testing.
 // Missions, amounts and prices must match supabase/daily.sql. Pictures: tools/daily-art.mjs (Pixelorama), look/daily-art/.
 (() => {
-const DIR = 'look/daily-art/', PAY = { mission: 10, bonus: 20, login: [10, 15, 20, 25, 30, 40, 60] };
+const DIR = 'look/daily-art/', PAY = { mission: 5, bonus: 10, login: [5, 8, 10, 12, 15, 20, 30] };
 const NEED = { arena: 3, win: 1, summon: 1, boss: 5, kill: 200, lvl: 3, play: 1800 };
 const ICON = ['daily', 'arena', 'win', 'summon', 'boss', 'kill', 'lvl', 'play', 'bonus', 'flame'];
 const SAY = { arena: 'FIGHT 3 ARENA MATCHES', win: 'WIN AN ARENA MATCH', summon: 'SUMMON A HERO', boss: 'DEFEAT 5 BOSSES', kill: 'DEFEAT 200 MONSTERS', lvl: 'LEVEL UP HEROES 3 TIMES', play: 'PLAY 30 MINUTES IN THE STAGES' };
