@@ -1,5 +1,6 @@
 // PIXELORIA — THE FORGE: 3 items and 20,000 MAGIC FIRE make another item one level stronger, up to +15.
-// The rules and the odds are in look/item-data.js (UP). Up to +5 it always works, from +6 it can fail, from +11 a failed try breaks the item.
+// The rules and the odds are in look/item-data.js (UP). Up to +5 it always works, from +6 it can fail, from +11 a failed try breaks the item,
+// unless the player adds 1 Shard as PROTECTION: then it only fails. The Shard is used in every protected try.
 // This file is a page of the HERO ITEMS screen (look/items.js, page 'forge') and draws itself. Pictures: tools/forge-art.mjs (Pixelorama).
 // Signed in, the server rolls every try and takes the price (item_forge in supabase/forge.sql). Played on this PC or in the demo, this file rolls.
 (() => {
@@ -37,7 +38,7 @@ css.textContent = `
 document.head.append(css);
 
 /* ---------- what is on the anvil ---------- */
-const F = { id: 0, mats: [], auto: false, sure: false, slot: 'all', way: 'inv', top: 0, note: '', fresh: false };
+const F = { id: 0, mats: [], auto: false, sure: false, safe: false, slot: 'all', way: 'inv', top: 0, note: '', fresh: false };
 let S0 = null, run = null, playing = false; // S0: the page while it is open · run: the picture loop · playing: a try is being shown
 const items = () => PxItems.items, find = (id) => items().find((i) => i.id === id), it = () => find(F.id), usable = (i) => !i.p && !i.w, to = () => X.lvl(it()) + 1, full = (i) => X.lvl(i) >= U.max;
 const cheap = (a, b) => RK.indexOf(BY[a.k].rar) - RK.indexOf(BY[b.k].rar) || X.quality(a) - X.quality(b) || a.id - b.id;
@@ -46,7 +47,8 @@ const strong = (a, b) => full(a) - full(b) || !!b.h - !!a.h || RK.indexOf(BY[b.k
 const plain = () => fuels().filter((i) => !X.dear(i)), dear = () => F.mats.map(find).filter((i) => i && X.dear(i)); // LEGEND or better is never put in by itself
 const fill = () => { const L = plain().filter((i) => !F.mats.includes(i.id)); while (F.mats.length < U.need && L.length) F.mats.push(L.shift().id); };
 function tidy() { if (!it() || !usable(it())) { F.id = 0; F.mats = []; } const ok = new Set(fuels().map((i) => i.id)); F.mats = F.mats.filter((id) => ok.has(id)); if (F.auto) fill(); }
-const choose = (id) => { F.id = id; F.mats = []; F.sure = false; F.top = 0; F.fresh = false; };
+const shielded = () => F.safe && !!it() && X.risky(to()), bare = () => X.risky(to()) && !F.safe; // PROTECTION is on for this try · this try can break the item
+const choose = (id) => { F.id = id; F.mats = []; F.sure = F.safe = false; F.top = 0; F.fresh = false; };
 const tap = (f) => () => { if (playing) return; F.sure = false; F.fresh = false; f(); sfx('tap'); draw(); };
 
 /* ---------- the page ---------- */
@@ -92,18 +94,19 @@ function right() {
   if (!i) {
     mid(P, 700, 248, 64, 'HOW IT WORKS', '#ffd84a', 'p16'); mid(P, 708, 232, 92, `BURN <b style="font-weight:normal;color:#ffb13b">3 ITEMS</b> AND PAY ${sg('token')}<b style="font-weight:normal;color:#ffd84a">${num(U.fee)}</b> TO MAKE AN ITEM STRONGER.`, '#e0d8f0', 'wrap'); mid(P, 700, 248, 158, 'EACH +1 IS +10% POWER', '#7dff8a');
     const row = (y, a, b, c) => P.append(el(`<div class="fgRow" style="top:${y}px"><span>${a}</span><span style="color:${c}">${b}</span></div>`)); let y = 192; row(y, 'UPGRADE', 'CHANCE', '#8f88c0'); y += 22; row(y, '+1 TO +5', '100%', paint(100)); for (let n = 6; n <= U.max; n++) row(y += 20, '+' + n, (X.risky(n) ? '<span style="color:#ff9aa8">CAN BREAK</span> ' : '') + X.chance(n) + '%', paint(X.chance(n)));
-    mid(P, 704, 240, 446, 'BELOW +11 A FAILED TRY COSTS ONLY THE 3 ITEMS AND THE FEE. FROM +11 ON THE ITEM CAN BREAK!', '#ff9aa8', 'wrap'); return;
+    mid(P, 704, 240, 446, 'FROM +11 ON A FAILED TRY BREAKS THE ITEM. ADD 1 SHARD AND IT CAN NOT BREAK!', '#ff9aa8', 'wrap'); return;
   }
-  const q = BY[i.k], R = IR[q.rar], u = X.lvl(i), n = u + 1, max = full(i), p = X.chance(n), risk = X.risky(n);
+  const q = BY[i.k], R = IR[q.rar], u = X.lvl(i), n = u + 1, max = full(i), p = X.chance(n), risk = X.risky(n), safe = risk && F.safe, dry = safe && S.shard < U.shield;
   mid(P, 700, 248, 62, q.n, R.c); mid(P, 700, 248, 82, (q.rar === 'C' ? 'RAREST' : R.n) + ' · ' + SLOTS[q.slot] + (i.h ? ' · ' + HEROES[i.h].name : ''), '#b8b0dc');
   mid(P, 700, 248, 108, max ? '+' + u : `<span style="color:#cfe4ff">+${u}</span><span style="font-size:16px;color:#8f88c0;vertical-align:8px"> ▶ </span><span style="color:#ffd84a">+${n}</span>`, '#ffd84a', 'big' + (n > 9 && !max ? ' far' : '') + (F.fresh ? ' new' : ''));
   [[q.stat, i.v], [i.t, i.tv]].forEach(([s, v], k) => { const y = 152 + k * 44, off = i.h && !fits(s, i.h); P.append(el(`<div class="fgRow" style="top:${y}px;color:${off ? '#8f88b4' : '#fff'}"><span>${sg(s)}${STATS[s].n}</span></div>`), el(`<div class="fgRow" style="top:${y + 20}px;justify-content:center;gap:8px"><span style="color:#cfe4ff">+${X.pct(v, u)}%</span>${max ? '' : `<span style="color:#8f88c0">▶</span><span style="color:#7dff8a">+${X.pct(v, n)}%</span>`}</div>`)); });
   if (max) { mid(P, 704, 240, 270, 'THE STRONGEST IT CAN BE!', '#ff9ae8'); return; }
   mid(P, 712, 224, 244, `CHANCE <span style="color:${paint(p)}">${p}%</span>`); P.append(el(`<div class="bar"><i style="width:${p}%;--c:${paint(p)}"></i></div>`));
-  mid(P, 704, 240, 294, p >= 100 ? 'IT ALWAYS WORKS' : risk ? `${100 - p}% : THE ITEM BREAKS` : `${100 - p}% : FAILS, STAYS +${u}`, p >= 100 ? '#7dff8a' : risk ? '#ff7a8a' : '#ffcf8a'); mid(P, 704, 240, 314, risk ? 'GONE FOR GOOD' : p >= 100 ? '' : 'ITEMS + FEE ARE USED', risk ? '#ff9aa8' : '#8f88c0');
-  const have = ecoBal(), poor = have < U.fee; P.append(el(`<div class="fgRow" style="top:344px"><span style="color:${poor ? '#ff9aa8' : '#ffd84a'}">${sg('token')}${num(U.fee)}</span><span style="color:#cfc8ff">+ 0.001 SOL</span></div>`), el(`<div class="fgRow" style="top:366px"><span>ITEMS TO BURN</span><span style="color:${F.mats.length < U.need ? '#ff9aa8' : '#7dff8a'}">${F.mats.length} / ${U.need}</span></div>`));
-  const a = button(704, 394, 240, 44, 'AUTO FILL: ' + (F.auto ? 'ON' : 'OFF'), F.auto ? 'violet' : 'blue', tap(() => { F.auto = !F.auto; if (F.auto && plain().length < U.need) say('Not enough RARE and EPIC items to burn'); }), P); a.id = 'fgAuto'; a.title = 'Puts in the weakest items first, after every try too';
-  const ready = F.mats.length === U.need && !poor, go = button(704, 446, 240, 76, F.sure ? `<div><span class="p16">SURE?</span><br>${dear().length ? 'BURNS ' + (dear().length > 1 ? dear().length + ' LEGEND+' : 'YOUR ' + IR[BY[dear()[0].k].rar].n) : 'IT CAN BREAK'}</div>` : `<span class="p16">${sign()}FORGE</span>`, F.sure ? 'orange' : ready ? 'gold' : 'grey', forge, P); go.id = 'fgGo'; go.classList.add('go'); if (ready) go.classList.add('can'); if (C.mode() === 'out') { go.disabled = true; go.textContent = WALLET ? 'NOT CONNECTED' : 'SIGN IN FIRST'; }
+  mid(P, 704, 240, 294, p >= 100 ? 'IT ALWAYS WORKS' : risk && !safe ? `${100 - p}% : THE ITEM BREAKS` : `${100 - p}% : FAILS, STAYS +${u}`, p >= 100 ? '#7dff8a' : risk && !safe ? '#ff7a8a' : '#ffcf8a'); mid(P, 704, 240, 314, safe ? 'IT CAN NOT BREAK' : risk ? 'GONE FOR GOOD' : p >= 100 ? '' : 'ITEMS + FEE ARE USED', safe ? '#7dff8a' : risk ? '#ff9aa8' : '#8f88c0');
+  const have = ecoBal(), poor = have < U.fee; P.append(el(`<div class="fgRow" style="top:${risk ? 336 : 344}px"><span style="color:${poor ? '#ff9aa8' : '#ffd84a'}">${sg('token')}${num(U.fee)}</span><span style="color:#cfc8ff">+ 0.001 SOL</span></div>`), el(`<div class="fgRow" style="top:${risk ? 356 : 366}px"><span>ITEMS TO BURN</span><span style="color:${F.mats.length < U.need ? '#ff9aa8' : '#7dff8a'}">${F.mats.length} / ${U.need}</span></div>`));
+  if (risk) { const s = button(704, 380, 240, 40, (dry ? 'NEED ' : 'PROTECT: ' + (safe ? 'ON' : 'OFF') + ' · ') + U.shield + sg('shard'), dry ? 'orange' : safe ? 'green' : 'blue', tap(() => { F.safe = !F.safe; if (F.safe && S.shard < U.shield) say('You have no Shard. Buy one from other players in the MARKET'); else say(F.safe ? '🔷 A failed try will not break the item. Each try uses ' + U.shield + ' Shard, also when it works. You have ' + num(S.shard) : 'No protection: a failed try breaks the item'); }), P); s.id = 'fgSafe'; s.title = 'With 1 Shard a failed try does not break the item'; }
+  const a = button(704, risk ? 422 : 394, 240, risk ? 40 : 44, 'AUTO FILL: ' + (F.auto ? 'ON' : 'OFF'), F.auto ? 'violet' : 'blue', tap(() => { F.auto = !F.auto; if (F.auto && plain().length < U.need) say('Not enough RARE and EPIC items to burn'); }), P); a.id = 'fgAuto'; a.title = 'Puts in the weakest items first, after every try too';
+  const ready = F.mats.length === U.need && !poor && !dry, go = button(704, risk ? 464 : 446, 240, risk ? 62 : 76, F.sure ? `<div><span class="p16">SURE?</span><br>${dear().length ? 'BURNS ' + (dear().length > 1 ? dear().length + ' LEGEND+' : 'YOUR ' + IR[BY[dear()[0].k].rar].n) : 'IT CAN BREAK'}</div>` : `<span class="p16">${sign()}FORGE</span>`, F.sure ? 'orange' : ready ? 'gold' : 'grey', forge, P); go.id = 'fgGo'; go.classList.add('go'); if (ready) go.classList.add('can'); if (C.mode() === 'out') { go.disabled = true; go.textContent = WALLET ? 'NOT CONNECTED' : 'SIGN IN FIRST'; }
 }
 const sign = () => fg('sign', 0, 'vertical-align:middle;margin:-8px 4px -6px 0;');
 
@@ -111,30 +114,31 @@ const sign = () => fg('sign', 0, 'vertical-align:middle;margin:-8px 4px -6px 0;'
 async function forge() {
   const i = it(); if (playing || !i || full(i)) return; if (F.mats.length < U.need) { sfx('no'); return say('Put in ' + (U.need - F.mats.length) + ' more ' + (U.need - F.mats.length > 1 ? 'items' : 'item') + ' to burn'); }
   if (ecoBal() < U.fee) { sfx('no'); return say('You need ' + price(U.fee - ecoBal()) + ' more ⚡ MAGIC FIRE'); }
-  if ((X.risky(to()) || dear().length) && !F.sure) { F.sure = true; F.fresh = false; sfx('tap'); if (dear().length) say('This burns ' + dear().map(nm).join(' and ') + ' for good' + (X.risky(to()) ? ', and the item can break too' : '')); return right(); }
+  if (shielded() && S.shard < U.shield) { sfx('no'); return say('You need ' + U.shield + ' Shard for the protection. Buy one in the MARKET, or turn it off'); }
+  if ((bare() || dear().length) && !F.sure) { F.sure = true; F.fresh = false; sfx('tap'); if (dear().length) say('This burns ' + dear().map(nm).join(' and ') + ' for good' + (bare() ? ', and the item can break too' : '')); return right(); }
   if (C.mode() === 'server') return forgeOn(i);
-  const M = F.mats.map(find), was = { ...i }, res = X.forge(i); if (M.some((m) => !m || !X.fuel(m, to())) || !ecoSpend(U.fee)) return draw();
+  const M = F.mats.map(find), was = { ...i }, safe = shielded(), res = X.forge(i, safe); if (M.some((m) => !m || !X.fuel(m, to())) || !ecoSpend(U.fee)) return draw(); if (safe) S.shard -= U.shield;
   playing = true; F.sure = false; // the result counts at once, the show comes after: closing the game changes nothing
   const gone = new Set(F.mats); if (res === 'up') i.u = X.lvl(i) + 1; else if (res === 'break') gone.add(i.id); C.loc.items = C.loc.items.filter((z) => !gone.has(z.id)); F.mats = []; C.take(); saveGame(); head();
-  try { await show(was, M, res); } catch (e) { console.warn('forge', e); } playing = false; S0?.querySelector('#fgW')?.remove(); F.fresh = res === 'up'; if (res === 'break') { F.id = 0; F.slot = 'all'; } draw();
+  try { await show(was, M, res, safe); } catch (e) { console.warn('forge', e); } playing = false; S0?.querySelector('#fgW')?.remove(); F.fresh = res === 'up'; if (res === 'break') { F.id = 0; F.slot = 'all'; } draw();
 }
 // the same with the server. The answer already holds the new bag: closing the game during the show changes nothing
-const NO = { fee: 'The SOL fee is missing, try again', gone: 'This item is not yours any more', waiting: 'The payment for this item is on its way', listed: 'Take it out of the market first', level: 'This item has changed: look at it again', max: 'This item can not get any stronger', burn: 'One of the 3 items can not be used any more', poor: 'Not enough ⚡ MAGIC FIRE', pending: 'One moment, try again' };
+const NO = { shard: 'You need 1 Shard for the protection', fee: 'The SOL fee is missing, try again', gone: 'This item is not yours any more', waiting: 'The payment for this item is on its way', listed: 'Take it out of the market first', level: 'This item has changed: look at it again', max: 'This item can not get any stronger', burn: 'One of the 3 items can not be used any more', poor: 'Not enough ⚡ MAGIC FIRE', pending: 'One moment, try again' };
 async function forgeOn(i) {
-  const M = F.mats.map(find), was = { ...i }, up = X.lvl(i), ids = [...F.mats]; if (C.busy || M.some((m) => !m || !X.fuel(m, up + 1))) return draw();
+  const M = F.mats.map(find), was = { ...i }, up = X.lvl(i), ids = [...F.mats], safe = shielded(); if (C.busy || M.some((m) => !m || !X.fuel(m, up + 1))) return draw();
   playing = C.busy = true; F.sure = false; wait(); let r = null, why = '';
   try {
-    r = await window.PxGoods.withFee(async () => { let a; for (let k = 0; k < 2; k++) { saveGame(); await cloudSettle(); if (C.mode() !== 'server') throw new Error('the connection was lost'); a = await PXCloud.itemForge(i.id, up, ids); if (a.no !== 'pending') break; takeRolls(a.pending); } return a; }, 'game');
+    r = await window.PxGoods.withFee(async () => { let a; for (let k = 0; k < 2; k++) { saveGame(); await cloudSettle(); if (C.mode() !== 'server') throw new Error('the connection was lost'); a = await PXCloud.itemForge(i.id, up, ids, safe); if (a.no !== 'pending') break; takeRolls(a.pending); } return a; }, 'game');
     if (r.ok) { for (const q of r.pending) takeRoll(q, true); saveGame(); } else why = r.why || NO[r.no] || 'The server said no';
     if (r.items) PxItems.take(r);
   } catch (e) { console.warn('forge', e); why = '☁️ The server did not answer. If the try went through, you see it here in a moment'; PxItems.refresh(true); }
-  if (r?.ok && S0?.isConnected) { F.mats = []; head(); try { await show(was, M, r.res); } catch (e) { console.warn('forge', e); } }
+  if (r?.ok && S0?.isConnected) { F.mats = []; head(); try { await show(was, M, r.res, safe); } catch (e) { console.warn('forge', e); } }
   playing = C.busy = false; S0?.querySelector('#fgW')?.remove(); F.fresh = r?.res === 'up'; if (r?.res === 'break') { F.id = 0; F.slot = 'all'; } draw(); if (why) { sfx('no'); say(why); }
   if (r?.ok) cloudSettle().catch((e) => console.warn('forge', e));
 }
 const wait = () => { S0.querySelectorAll('.ub').forEach((b) => (b.disabled = true)); const g = S0.querySelector('#fgGo'); if (g) g.innerHTML = '<div>ONE MOMENT...<br>LOOK AT YOUR WALLET</div>'; };
 // the show: the three fly into the item, the hammer falls three times, a breath, and then it is decided
-async function show(i, M, res) {
+async function show(i, M, res, safe) {
   const me = S0, W = el('<div id="fgW"></div>'), I = me.querySelector('#fgI'), H = me.querySelector('#fgY'), n = X.lvl(i) + 1; me.append(W); let wake = null, hurry = false; W.onclick = () => { hurry = true; wake?.(); };
   const alive = () => me.isConnected, nap = (ms) => new Promise((r) => { if (hurry || !alive()) return r(); const id = setTimeout(r, ms); wake = () => { clearTimeout(id); r(); }; }), jolt = () => { me.classList.remove('shake'); void me.offsetWidth; if (!calm.matches) me.classList.add('shake'); };
   me.querySelectorAll('#fgR .ub,#fgL .ub').forEach((b) => (b.disabled = true)); I.className = ''; I.innerHTML = `<div>${iconOf(i, 0, 0, 3)}</div>`; await nap(80);
@@ -146,7 +150,7 @@ async function show(i, M, res) {
   I.className = 'idle'; const word = (f, a, c) => { W.append(el(`<div class="w">${fg('word', f)}</div>`)); mid(W, 328, 352, 324, a, c); }, D = { ...i, u: n }; hurry = false; wake = null;
   if (res === 'up') {
     const top = n === U.max, big = top || U.glow.includes(n); H.innerHTML = art('rays', (n >= 15 ? 4 : n >= 10 ? 3 : n >= 5 ? 0 : 2) * 2, at(-24, -96)); I.innerHTML = `<div>${iconOf(D, 0, 0, 3)}</div>`; flash = 1; jolt(); sfx(big ? 'sumFanfare' : 'fgUp'); if (big) sfx('fgUp'); spray(252, 84, big ? 110 : 54, n >= 15 ? '#ff9ae8' : n >= 10 ? '#ffd84a' : '#9fe7ff', 2); word(top ? 3 : 0, nm(D) + (big && !top ? ' STARTS TO GLOW!' : ''), IR[BY[i.k].rar].c); await nap(big ? 2600 : 1150);
-  } else if (res === 'fail') { flash = .25; smoke(252, 92, 26); sfx('fgFail'); word(1, 'IT STAYS +' + X.lvl(i) + '. NOTHING BROKE', '#cfc8ff'); await nap(1500); }
+  } else if (res === 'fail') { flash = .25; smoke(252, 92, 26); sfx('fgFail'); if (safe) spray(252, 84, 40, '#b14cff', 2); word(1, 'IT STAYS +' + X.lvl(i) + (safe ? '. THE SHARD SAVED IT' : '. NOTHING BROKE'), safe ? '#e3a6ff' : '#cfc8ff'); await nap(1500); }
   else {
     const d = I.firstElementChild, c = el(fg('crack', 0, at(0, 0), 3)); I.className = ''; d.append(c); for (let k = 0; k < 4 && !hurry; k++) { c.style.backgroundPositionX = -k * 132 + 'px'; sfx('sumCrack'); jolt(); await nap(230); } if (!alive()) return; hurry = false; I.style.visibility = 'hidden'; flash = .8; red = 1; jolt(); sfx('fgBreak'); shatter(BY[i.k].i, 252, 84); spray(252, 84, 40, '#ff7a8a', 2); smoke(252, 96, 14); word(2, nm(i) + ' IS GONE', '#ff9aa8'); await nap(4200);
   }

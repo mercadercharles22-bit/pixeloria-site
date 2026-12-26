@@ -47,10 +47,11 @@ const FEE = .10; // the market keeps 10%, like the Marketplace
 // k: the order here is the order of the pictures in look/item-art/i-items.png
 // UPGRADES. An item goes from +0 to +15 at the FORGE. One try burns 3 other items and 20,000 MAGIC FIRE.
 // Every + makes both of its bonuses 10% stronger. Up to +5 it always works. From +6 to +10 it can fail and the item keeps its level.
-// From +11 on a failed try BREAKS the item: it is gone. supabase/forge.sql holds the same table and rolls on the server: change both together.
+// From +11 on a failed try BREAKS the item: it is gone. With 1 Shard as PROTECTION (shield) that try only fails; the Shard is used either way. supabase/forge.sql holds the same table and rolls on the server: change both together.
 const UP = { max: 15, fee: 20000, need: 3, step: .1, glow: [5, 10, 15],
   ok: [100, 100, 100, 100, 100, 95, 90, 85, 80, 75, 70, 65, 60, 55, 50], // % that the try for +1, +2 ... +15 works
   breaks: 11, // from the try for this level on, a failed one breaks the item
+  shield: 1, // Shards that protect the item for one try from "breaks" on (supabase/forge-shield.sql)
   epic: 6 }; // from the try for this level on, the 3 items must be EPIC or better. Before that RARE is fine too
 // what the upgrades of a +n item cost on average (3 items at their fair price, the fee, and the failed tries): only for the suggested market price
 const SPENT = [0, 5e4, 1e5, 1.5e5, 2e5, 2.5e5, 4.6e5, 6.8e5, 9.2e5, 1.17e6, 1.43e6, 2.33e6, 3.9e6, 6.8e6, 1.27e7, 2.58e7], LUCKY = [1.43, 2.2, 3.66, 6.66, 13.3];
@@ -58,7 +59,7 @@ const lvl = (it) => it?.u || 0, boost = (u = 0) => 1 + UP.step * u, chance = (to
 const fuel = (it, to) => !lvl(it) && !it.h && !it.p && !it.w && (BY[it.k].rar !== 'R' || to < UP.epic), dear = (it) => 'LMC'.includes(BY[it.k].rar); // can this one be burned for a try for +to · dear: LEGEND or better, burned only when the player picks it
 const fair = (it) => RAR[BY[it.k].rar].fair * (LUCKY[lvl(it) - 11] || 1) + SPENT[lvl(it)], most = (it) => RAR[BY[it.k].rar].hi + 3 * SPENT[lvl(it)];
 // one try. Gives 'up', 'fail' or 'break'
-const forge = (it, r = Math.random) => { const to = lvl(it) + 1; return r() * 100 < chance(to) ? 'up' : risky(to) ? 'break' : 'fail'; };
+const forge = (it, safe = false, r = Math.random) => { const to = lvl(it) + 1; return r() * 100 < chance(to) ? 'up' : risky(to) && !safe ? 'break' : 'fail'; };
 
 const LIST = [
   // rings

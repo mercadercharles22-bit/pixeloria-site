@@ -34,7 +34,7 @@ if(DEMO)try{const real=window.localStorage,P='pixeloria.demo:',mine=()=>{const L
   ls=new Proxy(box,{ownKeys:()=>mine(),getOwnPropertyDescriptor:(t,k)=>typeof k==='string'&&real.getItem(P+k)!==null?{configurable:true,enumerable:true,writable:true,value:real.getItem(P+k)}:undefined});
   Object.defineProperty(window,'localStorage',{configurable:true,enumerable:true,get:()=>ls});}catch(e){console.warn('demo storage',e);}
 </script>
-<script src="cloud.js?v=1d4e0d67"></script>
+<script src="cloud.js?v=50cadadc"></script>
 <meta property="og:type" content="website">
 <meta property="og:title" content="PIXELORIA — Pixel auto-battler">
 <meta property="og:description" content="Summon heroes, clear waves of monsters, climb five worlds and earn MAGIC FIRE, right in your browser.">
@@ -1969,7 +1969,7 @@ $('rankB').onclick=openRanks;
    moment (never in an Arena match, a summon, a chest opening, a Pioneer payment, a cloud save or the Endless Tower; a window or the Arena
    screen holds it back for 3 minutes at most), counts down 10 seconds, saves to the cloud and loads the new game.
    On localhost nothing happens unless ?updTest=1, which pretends a new version is out after 5 seconds. */
-const GAME_VER='0a56fef3c667';
+const GAME_VER='38ca7322fa00';
 const RELOAD_ALL=1;   // raise this and publish to send every open game the newest page, even with nothing else changed
 const UPD={next:null,since:0,left:0,el:null,tries:+(sessionStorage.getItem('pixeloria.updTries')||0)};
 function updHard(){return !!(window.Tower?.on||(window.ArenaDraft?.A?.on&&ArenaDraft.A.M)||(typeof SUMC!=='undefined'&&SUMC.on)||$('itGot')||window.Pioneer?.coming||window.Packs?.coming||window.Entry?.busy||CLOUD.busy);}
@@ -2131,7 +2131,7 @@ function takeRoll(q,quiet){if(q.id<=(S.sid||0))return [];
       if(!quiet){toast('✔ '+fmtT(g.wd.now)+' $MAGIC on its way to your wallet'+(g.wd.later>0?' · '+fmtT(g.wd.later)+' more after 00:00 UTC':''));sfx('coin');}}
     if(g.dep){const E=S.eco;E.free+=g.dep.amount;E.dep=(E.dep||0)+g.dep.amount; // a deposit (deposit.sql): $MAGIC from the player's wallet. Not play, so it can't be KEPT IN GAME
       if(!quiet){toast('🪙 +'+fmtT(g.dep.amount)+' ⚡ deposited from your wallet');sfx('coin');}}
-    if(g.s){S.shard+=g.s;if(g.gift){if(quiet!==true){toast('🎁 A gift from PIXELORIA: +'+g.s+' 🔷 '+(g.s>1?'Shards':'Shard'));sfx('star');}}else if(!quiet&&!g.pack&&!g.kit&&!g.tower)toast((g.trash?'🔷 Found in the trash: +':'🏪 From the Arena Shop: +')+g.s+(g.s>1?' Shards':' Shard'));}if(g.x2){moreSpeed(g.x2);if(!quiet)toast('🏪 From the Arena Shop: x2 speed for '+g.x2+' hour');}
+    if(g.s){S.shard+=g.s;if(g.gift){if(quiet!==true){toast('🎁 A gift from PIXELORIA: +'+g.s+' 🔷 '+(g.s>1?'Shards':'Shard'));sfx('star');}}else if(!quiet&&!g.pack&&!g.kit&&!g.tower&&!g.forge)toast((g.trash?'🔷 Found in the trash: +':'🏪 From the Arena Shop: +')+g.s+(g.s>1?' Shards':' Shard'));}if(g.x2){moreSpeed(g.x2);if(!quiet)toast('🏪 From the Arena Shop: x2 speed for '+g.x2+' hour');}
     if(g.tower){const E=S.eco,v=g.tower.free||0,n=(g.tower.items||[]).length;if(v>0){E.free+=v;E.T.tower=(E.T.tower||0)+v;}if(!quiet&&(v>0||n)){toast('🗼 Endless Tower: '+(v>0?'+'+fmtT(v)+' ⚡ (withdrawable after 00:00 UTC)':'')+(n?(v>0?' · ':'')+'+'+n+(n>1?' items':' item'):''));sfx('coin');}} // the Endless Tower (supabase/tower.sql): its prize goes to eco.free, never to T.out, so the half-a-day hold does not count it twice; the Shard it took is g.s above
     if(g.world){S.eco.world=Math.max(S.eco.world|0,g.world);if(!quiet){toast('🔓 WORLD '+g.world+' is open: '+(WORLDS[g.world-1]?.n||''));sfx('star');}} // World 4 or 5 (supabase/worlds.sql)
     if(g.bag&&!quiet){toast('🎒 Your BACKPACK is bigger now');sfx('star');} // supabase/backpack.sql
@@ -2772,8 +2772,8 @@ function fillDetail(el){const k=heroSel;if(!k)return;
   // 3. ASCEND — shards
   const sc=SHARD_CFG.asc[a],asMax=a>=5;
   track('#e3a6ff','🔷ASCEND','ASC '+a+' / 5',pips(a,'#ce4af9'),
-    a<4?'+10% STATS · LV CAP '+(20*(a+1))+' → '+(20*(a+2)):'+10% STATS EACH',
-    [btn(asMax?'MAX ASCEND':'ASCEND<br>🔷'+S.shard+' / '+sc,'#9945ff',asMax||S.shard<sc,()=>ascend(k)),
+    (a<4?'+10% STATS · LV CAP '+(20*(a+1))+' → '+(20*(a+2)):'+10% STATS EACH')+(asMax?'':'<br>'+PxGoods.FEE),
+    [btn(asMax?'MAX ASCEND':ascPays?'ONE<br>MOMENT...':'ASCEND<br>🔷'+S.shard+' / '+sc,'#9945ff',asMax||ascPays||S.shard<sc,()=>ascendFee(k)),
      ...(asMax?[]:[btn('🛒','#3a3480',false,()=>{openShop('MARKET','SHARDS');return false;},'lnk')])]);
   el.querySelector('.tmw').appendChild(btn(inT?'LEAVE TEAM':'JOIN TEAM',inT?'#ff3d6e':'#3d8bff',false,()=>{const i=S.team.indexOf(k);
     if(i>=0){if(S.team.length<=1){toast('The team needs at least 1 hero');return false;}S.team.splice(i,1);}
@@ -2963,6 +2963,15 @@ function ecoBless(){if(!ecoSpend(ECO_CFG.blessPrice))return false;
 const shardChance=w=>(w>150?SHARD_CFG.high[worldOf(w)-4]:Math.min(SHARD_CFG.bossMax,SHARD_CFG.bossChance+SHARD_CFG.bossGrow*(stageOf(w)-1))*SHARD_CFG.dropMul)*(1+teamGear('shard')); // stronger boss = better shard odds
 const shardIdle=w=>w>150?SHARD_CFG.highIdle[worldOf(w)-4]*(1+teamGear('shard')):shardChance(w); // one chance of OFFLINE FARM
 const shardPct=w=>+(shardChance(w)*100).toFixed(2)+'%';
+// signed in, the SOL fee comes first (game_fee_use 'ascend' in supabase/forge-shield.sql): paid and used, then the ascend itself in the same moment
+let ascPays=false;
+function ascendFee(k){const a=S.eco.asc[k]||0,cost=SHARD_CFG.asc[a];if(ascPays)return false;
+  if(a>=5||S.shard<cost||!CLOUD.on&&(!ON_SITE||DEMO))return ascend(k);
+  if(!CLOUD.on){sfx('no');toast('☁️ No connection to the server: try again in a moment');return false;}
+  ascPays=true;const can=()=>S.owned[k]&&(S.eco.asc[k]||0)===a&&S.shard>=cost;
+  PxGoods.gameFee('ascend',can).then(why=>{ascPays=false;if(why){sfx('no');toast(why);}else ascend(k);}).catch(e=>{ascPays=false;console.warn('ascend',e);})
+    .then(()=>{if($('mHero').classList.contains('show'))renderHeroes();});
+  return true;}
 function ascend(k){const a=S.eco.asc[k]||0; // each ascend also lifts the level cap by 20 (see maxLv)
   if(a>=5){toast('MAX ASCEND 5');return false;}
   const cost=SHARD_CFG.asc[a];if(S.shard<cost){toast('Not enough 🔷 Shards ('+cost+')');sfx('no');return false;}
@@ -3712,13 +3721,13 @@ POOL ${fmtT(e.T.bal)}`;}
 <script src="look/arena.js?v=b6794686"></script>
 <script src="look/arena-shop.js?v=368d487e"></script>
 <script src="look/farm-time.js?v=39fe27c1"></script>
-<script src="look/item-data.js?v=54b28d91"></script>
+<script src="look/item-data.js?v=61067381"></script>
 <script src="look/item-win.js?v=1ddb4180"></script>
 <script src="look/goods.js?v=bb2c3668"></script>
 <script src="look/items.js?v=b4015d89"></script>
-<script src="look/forge.js?v=c2325ee0"></script>
+<script src="look/forge.js?v=a1a36c10"></script>
 <script src="look/market-stats.js?v=03d764bd"></script>
-<script src="look/tower.js?v=40f13885"></script>
+<script src="look/tower.js?v=336ae14e"></script>
 <script src="look/rice-event.js?v=f40bf521"></script>
 <script src="look/potions.js?v=34570dbb"></script>
 <script src="look/sol-pay.js?v=3b5f1271"></script>

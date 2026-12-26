@@ -144,7 +144,7 @@ td.det{white-space:normal;text-align:left;background:var(--panel);padding:14px 1
     <div class="tw"><table><thead><tr id="head"></tr></thead><tbody id="rows"></tbody></table></div></section>
   </div>
 </main>
-<script src="../game/cloud.js?v=1d4e0d67"></script>
+<script src="../game/cloud.js?v=50cadadc"></script>
 <script src="../game/look/item-data.js"></script>
 <script>
 const $=id=>document.getElementById(id),el=(t,x,c)=>{const e=document.createElement(t);if(x!==undefined)e.textContent=x;if(c)e.className=c;return e;};
@@ -410,7 +410,7 @@ const itemN=k=>(window.ItemData&&ItemData.BY[k]&&ItemData.BY[k].n)||String(k||'i
 const thing=x=>!x?'something':x.item?itemN(x.item):(g=>!g?'something':g.t==='shard'?many(g.n||1,'Shard'):g.dupe?'a duplicate of '+heroN(g.k):heroN(g.k)+' LV '+(g.lv||1)+(g.st?' ★'+g.st:''))(x.give||x.take);
 const MEDAL={speed:'x2 SPEED for an hour',shard:'a Shard',summon:'a summon',laurel:'the LAUREL frame',wildfire:'the WILDFIRE frame',frost:'the FROST frame',champion:'the CHAMPION title',dragon:'the DRAGON title',night:'the NIGHT title',ren:'the REN skin',kuro:'the KURO skin',ryu:'the RYU skin'};
 const GIFTN={ftime:'FARM TIME without a limit',ftimeoff:'normal FARM TIME again',magic:'MAGIC FIRE',shard:'Shards',farm:'Offline Farm',premium:'the Premium Pass',merchant:'the Merchant Pass',pioneer:'the Pioneer Pack',budget:'the Budget Pack',starter:'the Starter Pack',warrior:'the Warrior Pack'};
-const FEEN={buy:'buying a hero or Shards from a player','buy item':'buying an item from a player',sell:'putting a hero or Shards up for sale','sell item':'putting an item up for sale',summon:'a summon',chest:'Arena Chests',arena:'the Arena Shop',potion:'a tower potion',tower:'an ENDLESS TOWER climb',event:'a paid try at the Emperor',boost:'a boost from the SHOP',shard:'Shards from the SHOP',bag:'a bigger backpack',world:'opening a World',forge:'a try at the FORGE'};
+const FEEN={buy:'buying a hero or Shards from a player','buy item':'buying an item from a player',sell:'putting a hero or Shards up for sale','sell item':'putting an item up for sale',summon:'a summon',chest:'Arena Chests',arena:'the Arena Shop',potion:'a tower potion',tower:'an ENDLESS TOWER climb',event:'a paid try at the Emperor',boost:'a boost from the SHOP',shard:'Shards from the SHOP',bag:'a bigger backpack',world:'opening a World',forge:'a try at the FORGE',ascend:'ascending a hero'};
 const WORLDN=['','World 1','World 2','World 3','World 4 (NEON CITY)','World 5 (RICE KINGDOM)'];
 const TOWERWHY={ko:'fell',quit:'left by choice',left:'started a new climb',gone:'closed the page',open:'still climbing'};
 // one happening in plain words: [icon, what the player did, a small second line]
@@ -423,7 +423,7 @@ const SAY={
   farm:e=>['🌙','bought OFFLINE FARM for '+many(e.n,'day')],speed:e=>['⏩','bought x2 SPEED for '+many(e.n,'day')],auto:e=>['🔁','bought AUTO SKILL for '+many(e.n,'day')],bless:e=>['🧧','bought SHRINE BLESSING for '+many(e.n,'day')],
   shard:e=>['🔷','bought '+many(e.n,'Shard')+' in the SHOP'],other:()=>['🛒','bought something in the game'],
   medal:e=>['🏅','bought '+(MEDAL[e.info.item]||e.info.item)+' with Medals'],medalchest:e=>['🎁','opened '+many(e.n,'Arena Chest')+' with Medals'],trash:e=>['♻️','traded '+many(e.n,'old item')+' for Shards'],
-  forge:e=>['⚒️',(e.info.res==='up'?'upgraded ':e.info.res==='break'?'BROKE ':'failed to upgrade ')+itemN(e.info.k)+(e.info.res==='up'?' to +':' at the try for +')+e.info.to],
+  forge:e=>['⚒️',(e.info.res==='up'?'upgraded ':e.info.res==='break'?'BROKE ':'failed to upgrade ')+itemN(e.info.k)+(e.info.res==='up'?' to +':' at the try for +')+e.info.to,e.info.safe?'protected with 1 Shard':''],
   bag:e=>['🎒','made the backpack bigger: '+(300+50*e.info.lv)+' items'],
   world:e=>['🗺️','opened World '+e.info.w+' ('+(e.info.w===5?'RICE KINGDOM':'NEON CITY')+')'],
   fee:e=>['🪙','paid the SOL fee for '+(FEEN[e.info.what]||e.info.what||'a purchase')],

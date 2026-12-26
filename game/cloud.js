@@ -104,7 +104,8 @@
   const itemsState = () => call('items_state');
   const bagUpgrade = (lv) => call('bag_upgrade', { p_lv: lv });                                  // the BACKPACK (supabase/backpack.sql): { ok, pending } · { no }
   const itemChest = (n, pay) => call('item_chest', { p_n: n, p_pay: pay });                        // 1, 5 or 10. 'medal': { ok, items, state: the Arena's } · 'token': { ok, pending } · { no }
-  const itemForge = (id, up, burn) => call('item_forge', { p_id: id, p_up: up, p_burn: burn });    // THE FORGE (supabase/forge.sql): state + { ok, res: up, fail or break, to, pending } or { no }
+  const itemForge = (id, up, burn, safe) => call('item_forge', { p_id: id, p_up: up, p_burn: burn, p_safe: !!safe }); // safe: 1 Shard, a failed try does not break the item (forge-shield.sql)
+     // THE FORGE (supabase/forge.sql): state + { ok, res: up, fail or break, to, pending } or { no }
   const itemTrash = ids => call('item_trash', { p_ids: ids });                                     // state + { ok, n, s: Shards found, pending } or { no }
   const itemWear = (id, hero) => call('item_wear', { p_id: id, p_hero: hero || null });             // state + { ok } or { no: 'why' }, hero null = take it off
   const itemSell = (id, price) => call('item_sell', { p_id: id, p_price: price || null });          // the same, price null = take the offer back
@@ -120,7 +121,7 @@
 
   // the SOL fee of a sale or purchase in the market (market-fee.sql): { id, from, to, lamports, memo, blockhash, sent } · { paid, id } · { free } · { no }
   const marketFee = (kind) => call('market_fee_for', { p_kind: kind });                            // 'buy', 'sell' or 'game' (sol-fees.sql)
-  const gameFeeUse = (what) => call('game_fee_use', { p_what: what });                            // SHOP boosts and Shards: { ok } · { no: 'fee' }
+  const gameFeeUse = (what) => call('game_fee_use', { p_what: what });                            // SHOP boosts ('boost') and ASCEND ('ascend'): { ok } · { no: 'fee' }
   const marketFeeCheck = (id, sig) => call('market_fee_check', { p_id: id, p_sig: sig });          // { paid } · { wait } · { no: 'failed' | 'other' | 'gone' }
 
   // the Pioneer Pack (supabase/pioneer.sql). state = { on, price, launched, no, paid, given, open: a payment is on its way, left: seconds it still has }
