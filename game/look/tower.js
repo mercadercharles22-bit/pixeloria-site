@@ -8,7 +8,7 @@
 //   Every 5 floors the tower changes hall (moonlit, ember, frost, jade). From floor 2 there are traps that hurt the hero: spikes in the
 //   floor and on ledges, fire vents (from floor 4) and swinging blades (from floor 6); each one shows itself before it hurts.
 //   Room art: tools/tower-art.mjs (Pixelorama). Effects: pixelfx. Strength: heroStats() (level, stars, ascends, items).
-//   THE PRIZE RUN (phase 2, supabase/tower.sql): a signed-in player pays 1 Shard to climb, 5 runs a day. The server opens and closes the
+//   THE PRIZE RUN (phase 2, supabase/tower.sql): a signed-in player pays 100,000 MAGIC FIRE to climb (1 Shard till 2026-12-26, supabase/tower-cost.sql), 5 runs a day. The server opens and closes the
 //   run, counts the floors only as fast and as high as the hero could really go, and pays 700 MAGIC FIRE x the floor for every floor
 //   cleared (boss floors twice), at most 210,000 a day, withdrawable after the next 00:00 UTC; a boss floor may leave an item (0.3%).
 //   Until the server's switch is on, only developer wallets climb for prizes; everyone else (and anyone not signed in) gets a practice run.
@@ -84,7 +84,7 @@
   /* ---------- the run ---------- */
   let R = null, on = false, raf = 0, last = 0, wasPaused = false, best = +(localStorage.getItem('pixeloria.tower.best') || 0);
   // the prize run: what it costs and pays must match private.tower_rule() in supabase/tower.sql
-  const TOWER = { runs: 5, shard: 1, pay: 700, cap: 210000 };   // 30% less since 2026-12-22 (was 1000 / 300000), the same in tower.sql
+  const TOWER = { runs: 5, cost: 100000, pay: 700, cap: 210000 };   // the same in tower-cost.sql: the server refuses another price
   const payOf = (f) => { const b = Math.floor(f / 5); return TOWER.pay * (f * (f + 1) / 2 + 5 * b * (b + 1) / 2); };
   let TS = null, tsAt = 0, tsBusy = false, busy = false;   // the server's tower state, and when it came
   const srv = () => typeof CLOUD !== 'undefined' && CLOUD.on && !S.noSave && !!window.PXCloud;
@@ -100,17 +100,17 @@
   async function tsLoad() { if (!srv() || tsBusy) return; tsBusy = true;
     try { const r = await call('tower_state'); TS = r; tsAt = Date.now(); window.Potions?.set(r.potions); if (r.pending && r.pending.length) { takeRolls(r.pending); saveGame(); } } catch (e) { console.warn('tower', e); }
     tsBusy = false; if (on && !R && $('twM').classList.contains('show')) modal('pick'); }
-  const NO = { deposit: 'The ENDLESS TOWER is for players who deposited or bought a pass or pack', off: 'The prize tower is not open yet', runs: 'No runs left today', shard: 'You need 1 Shard to climb', hero: 'That hero is not in your saved game yet: wait a moment', pending: 'Wait a moment and try again' };
+  const NO = { deposit: 'The ENDLESS TOWER is for players who deposited or bought a pass or pack', off: 'The prize tower is not open yet', runs: 'No runs left today', poor: 'Not enough ⚡ MAGIC FIRE: a climb costs ' + fmt(TOWER.cost), old: 'The price of a climb has changed: reload the game', hero: 'That hero is not in your saved game yet: wait a moment', pending: 'Wait a moment and try again' };
   const left = () => { const s = Math.max(0, (TS ? TS.day_left : 0) - (Date.now() - tsAt) / 1000); return Math.floor(s / 3600) + 'H ' + Math.floor(s % 3600 / 60) + 'M'; };
   async function climb(k) {
     if (busy) return; busy = true; modal('pick');
     try {
       saveGame(); await cloudSettle();
-      const r = await PxGoods.withFee(async () => { let a = await call('tower_start', { p_hero: k }); if (a.no === 'pending') { takeRolls(a.pending); saveGame(); await cloudSettle(); a = await call('tower_start', { p_hero: k }); } return a; }, 'game');
+      const r = await PxGoods.withFee(async () => { const q = { p_hero: k, p_cost: TOWER.cost }; let a = await call('tower_start', q); if (a.no === 'pending') { takeRolls(a.pending); saveGame(); await cloudSettle(); a = await call('tower_start', q); } return a; }, 'game');
       if (r.state) { TS = r.state; tsAt = Date.now(); window.Potions?.set(r.state.potions); }
       busy = false;
       if (!r.ok) { sfx('no'); toast(r.why || NO[r.no] || 'The server said no'); return modal('pick'); }
-      takeAll(r.pending); saveGame(); cloudPush(true);   // the Shard
+      takeAll(r.pending); saveGame(); cloudPush(true);   // the price
       sfx('up'); hudCard(k); start(k, { run: r.run, top: r.top });
     } catch (e) { busy = false; console.warn('tower', e); sfx('no'); toast('☁️ The server did not answer. Try again in a moment'); modal('pick'); }
   }
@@ -652,7 +652,7 @@
 .twPrize span{color:#9a92c8;font-size:11px}.twPrize b{color:#ffe08a;font-weight:normal;font-size:15px;line-height:20px;display:flex;align-items:center;gap:4px}.twPrize small{color:#c8c0f0;font-size:10px}
 .twSh{display:inline-block;width:14px;height:14px;background:#5ab8ff;clip-path:polygon(50% 0,100% 40%,50% 100%,0 40%);box-shadow:inset -3px -3px 0 #2a6ad0;vertical-align:middle}
 .twWon{margin-top:8px;padding:6px 10px;text-align:center}.twPay{color:#ffd84a;font-size:24px;line-height:32px}.twPay small{font-size:13px;color:#ffe08a}
-#twGo[disabled]{filter:grayscale(.8) brightness(.7);cursor:default}.twLine{color:#c8c0f0;font-size:14px;line-height:22px}
+#twGo{width:228px}#twGo[disabled]{filter:grayscale(.8) brightness(.7);cursor:default}.twLine{color:#c8c0f0;font-size:14px;line-height:22px}
 .twEnd{display:flex;align-items:center;gap:14px;justify-content:center;margin:0 0 10px;text-align:left}.twEnd canvas{width:168px;height:200px;image-rendering:pixelated}
 /* the tower's own windows: a stone frame with moon stones, a battlement title board, the hero in a moonlit window, slate tablets (tools/tower-ui-art.mjs) */
 #twM .mbox{padding:4px 16px 12px;border-image:url(${TA}u-panel.png) 14/28px round;background:linear-gradient(#0000 50%,#06030f99),#160e2c url(${TA}u-wall.png) 0 0/80px 80px border-box;image-rendering:pixelated}
@@ -665,7 +665,7 @@
 .twPrize{padding:0;margin:2px 0 6px}.twPrize>div{flex-direction:row;align-items:center;gap:6px;text-align:left;border:8px solid transparent;border-image:url(${TA}u-tab.png) 8 fill/16px;padding:0 2px;min-height:44px}
 .twPrize p{margin:0;display:flex;flex-direction:column;gap:1px;min-width:0}.twPrize b,.twPrize small{white-space:nowrap}
 .twIc{flex:none;width:40px;height:40px;background:url(${TA}u-icons.png) 0 0/160px 40px;image-rendering:pixelated}.twIc.ch{background-position:-40px 0}
-img.twIc{width:36px;height:36px;margin:2px;background:none}.twShI{width:18px;height:18px;vertical-align:-3px;image-rendering:pixelated}
+img.twIc{width:36px;height:36px;margin:2px;background:none}
 .twMed{position:relative;flex:none;width:128px;height:128px;background:url(${TA}u-medal.png) 0 0/128px 128px;text-align:center}
 .twMed b{position:absolute;left:0;right:0;top:40px;font-size:30px;line-height:32px;color:#ffe08a;font-weight:normal}.twMed small{position:absolute;left:0;right:0;top:76px;font-size:10px;color:#c8c0f0}
 .twWon{display:flex;align-items:center;gap:8px;text-align:left;border:8px solid transparent;border-image:url(${TA}u-tab.png) 8 fill/16px;padding:2px 8px 2px 2px;margin-top:6px}
@@ -721,12 +721,12 @@ img.twIc{width:36px;height:36px;margin:2px;background:none}.twShI{width:18px;hei
     if (typeof w === 'function') { w(B); if (look()) LOOK.alive(); return; }
     if (w === 'over' && R.ev && R.ev.end) { R.ev.end(B); if (look()) LOOK.alive(); return; }
     if (w === 'pick') {
-      const P = prize(), bar = barred(), go = !busy && !bar && (P ? S.shard >= TOWER.shard && TS.runs < TS.max : TEST);
-      const entry = () => P ? `<div class="twPrize ol"><div><img class="twIc" src="sprites/ui/s-shard.png" alt=""><p><span>ENTRY + ${PxGoods.SOLFEE.game} SOL</span><b>1 SHARD</b><small>YOU HAVE ${fmt(S.shard || 0)}</small></p></div>
+      const P = prize(), bar = barred(), kept = P && TS.open && !TS.open.floor, go = !busy && !bar && (P ? kept || ecoBal() >= TOWER.cost && TS.runs < TS.max : TEST);
+      const entry = () => P ? `<div class="twPrize ol"><div><img class="twIc" src="sprites/token/magicfire-icon.png" alt=""><p><span>ENTRY + ${PxGoods.SOLFEE.game} SOL</span><b>${fmt(TOWER.cost)}</b><small>YOU HAVE ${fmt(Math.floor(ecoBal()))}</small></p></div>
           <div><i class="twIc"></i><p><span>RUNS TODAY</span><b>${TS.max - TS.runs} OF ${TS.max} LEFT</b><small>${TS.runs >= TS.max ? 'NEW RUNS IN ' + left() : 'NEW DAY 00:00 UTC'}</small></p></div>
           <div><img class="twIc" src="sprites/token/magicfire-icon.png" alt=""><p><span>PRIZE</span><b>700 × FLOOR</b><small>BOSS ×2 · ITEMS 0.3%</small></p></div>
           <div><i class="twIc ch"></i><p><span>WON TODAY</span><b>${fmt(TS.paid)} / ${fmt(TS.cap)}</b><small>WITHDRAW AFTER 00:00 UTC</small></p></div></div>
-          <div class="twNote ol">${bar ? '🔒 ' + barTxt() : S.shard < TOWER.shard ? 'You need 1 Shard to climb: Shards drop from bosses, and players sell them in the MARKET.' : TS.runs >= TS.max ? 'No runs left today. Come back after 00:00 UTC.' : TS.live ? 'The server counts every floor you clear, as fast and as high as your hero can really go.' : 'DEVELOPER TEST: the prize tower is not open to players yet.'}${TS.best && !bar ? ' · YOUR BEST: FLOOR ' + TS.best : ''}</div>`
+          <div class="twNote ol">${bar ? '🔒 ' + barTxt() : kept ? 'You paid for this climb already and cleared no floor yet: climb now, it costs nothing more.' : TS.runs >= TS.max ? 'No runs left today. Come back after 00:00 UTC.' : TS.paid >= TS.cap ? 'You won all of today\'s ' + fmt(TS.cap) + ' already: a climb pays no more MAGIC FIRE until 00:00 UTC.' : ecoBal() < TOWER.cost ? 'You need ' + fmt(TOWER.cost) + ' MAGIC FIRE to climb.' : TS.live ? 'The server counts every floor you clear, as fast and as high as your hero can really go.' : 'DEVELOPER TEST: the prize tower is not open to players yet.'}${TS.best && !bar ? ' · YOUR BEST: FLOOR ' + TS.best : ''}</div>`
         : `<div class="twNote ol">${!TEST ? (srv() ? (TS ? 'The tower opens soon.' : tsBusy ? 'Asking the server...' : 'The server did not answer. Close this window and try again in a moment.') : '🔒 Connect your wallet first. ' + barTxt()) : srv() ? (TS ? 'PRACTICE RUN: the prize tower opens soon. Nothing is taken and nothing is won.' : tsBusy ? 'Asking the server...' : 'PRACTICE RUN: the server did not answer, so nothing is taken and nothing is won.') : 'PRACTICE RUN: connect a wallet to climb for MAGIC FIRE. Nothing is taken and nothing is won.'}${best ? ' · YOUR BEST: FLOOR ' + best : ''}</div>`;
       const own = Object.keys(S.owned).filter((k) => HEROES[k]).sort((a, b) => heroStats(b).atk - heroStats(a).atk); if (!pick || !S.owned[pick]) pick = own[0];
       const d = HEROES[pick], st = heroStats(pick), r = RAR[d.rar];
@@ -735,7 +735,7 @@ img.twIc{width:36px;height:36px;margin:2px;background:none}.twShI{width:18px;hei
           <div class="sg"><div class="s ol"><span>HP</span><b>${fmt(st.hp)}</b></div><div class="s ol"><span>ATK</span><b>${fmt(st.atk)}</b></div><div class="s w ol"><span>SKILL</span><b style="color:${d.skill.c || '#ffd84a'}">${d.skill.n.replace(/!$/, '')}</b></div><div class="s w ol"><span>${d.melee ? 'CLOSE RANGE' : 'LONG RANGE'}</span><b>LV ${S.owned[pick]}</b></div></div></div>
         <div class="twList" id="twHs"></div></div>
         ${entry()}
-        <button class="btn sbtn ol" id="twGo" style="background:${bar && srv() ? '#3d86e8' : '#3fbf5a'}"${go || bar && srv() ? '' : ' disabled'}>${bar && srv() ? 'DEPOSIT' : busy ? 'OPENING...' : prize() ? '▶ CLIMB · 1 <img class="twShI" src="sprites/ui/s-shard.png" alt="">' : '▶ CLIMB'}</button><button class="btn sbtn ol" id="twLeave" style="background:#c2304e">LEAVE</button>
+        <button class="btn sbtn ol" id="twGo" style="background:${bar && srv() ? '#3d86e8' : '#3fbf5a'}"${go || bar && srv() ? '' : ' disabled'}>${bar && srv() ? 'DEPOSIT' : busy ? 'OPENING...' : prize() ? kept ? '▶ CLIMB · PAID' : '▶ CLIMB · ' + fmt(TOWER.cost) : '▶ CLIMB'}</button><button class="btn sbtn ol" id="twLeave" style="background:#c2304e">LEAVE</button>
         <div class="twKeys ol">LEFT CLICK: ATTACK (HOLD FOR THE COMBO) · RIGHT CLICK: DASH · S: SKILL · A D: WALK · SPACE: JUMP, AGAIN IN THE AIR · SHIFT: RUN · ↓ + SPACE: DROP · 1 2 3: POTIONS${window.Potions ? ' (YOU HAVE ' + POTK.map((k) => Potions.count(k)).join(' · ') + ')' : ''} · ESC: PAUSE</div>`;
       const hs = $('twHs'); for (const k of own) { const s = heroStats(k), b = document.createElement('div'); b.className = 'twH ol' + (k === pick ? ' on' : ''); b.style.setProperty('--rc', RAR[HEROES[k].rar].c);
         const c = document.createElement('canvas'); c.width = c.height = 32; if (look()) LOOK.portrait(k, c); b.append(c); b.insertAdjacentHTML('beforeend', `${HEROES[k].name}<small>LV ${S.owned[k]}</small><small>ATK ${kfmt(s.atk)}</small>`);
@@ -798,7 +798,7 @@ img.twIc{width:36px;height:36px;margin:2px;background:none}.twShI{width:18px;hei
         <div class="twAdG">
           <div><img class="twIc" src="sprites/token/magicfire-icon.png" alt=""><p style="margin:0"><b>700 × FLOOR</b><small>WITHDRAWABLE MAGIC FIRE</small></p></div>
           <div><i class="twIc ch"></i><p style="margin:0"><b>BOSS ×2</b><small>EVERY 5 FLOORS · ITEMS 0.3%</small></p></div>
-          <div><img class="twIc" src="sprites/ui/s-shard.png" alt=""><p style="margin:0"><b>1 SHARD</b><small>A CLIMB · 5 A DAY</small></p></div>
+          <div><img class="twIc" src="sprites/token/magicfire-icon.png" alt=""><p style="margin:0"><b>${fmt(TOWER.cost)}</b><small>A CLIMB · 5 A DAY</small></p></div>
           <div><i class="twIc"></i><p style="margin:0"><b>${fmt(TOWER.cap)}</b><small>A DAY AT MOST</small></p></div>
         </div></div></div>
       <div class="twAdH ol"><i class="twHoard"></i>NEEDS 100,000 $MAGIC DEPOSITED, OR A PASS OR PACK</div>

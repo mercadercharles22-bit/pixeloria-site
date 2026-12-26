@@ -110,7 +110,7 @@ td.det{white-space:normal;text-align:left;background:var(--panel);padding:14px 1
       <div class="bar"><label>Amount <input id="magA" type="number" min="1" max="10000000" step="1" value="100000" style="width:130px;flex:none;min-width:0"></label>
         <input id="magW" placeholder="Username or wallet address" aria-label="Username or wallet address" spellcheck="false" autocomplete="off"><input id="magNote" placeholder="Why (optional)" aria-label="Why" maxlength="60" style="flex:0 1 220px"><button id="magGo">Give MAGIC FIRE</button></div>
       <div class="tw"><table><thead><tr><th>MAGIC FIRE</th><th>Why</th><th>Wallet</th><th>Player</th><th>Given</th><th>Status</th><th></th></tr></thead><tbody id="magR"></tbody></table></div></section>
-    <section id="shard"><h2>Give Shards</h2><p class="sub">Give Shards to a player, 1 to 1,000 at a time. Shards ASCEND heroes and pay for an Endless Tower climb. The player can also sell them in the market, and what a sale pays can be withdrawn as $MAGIC. They arrive by themselves within a minute while the player is in the game, or the next time they play.</p>
+    <section id="shard"><h2>Give Shards</h2><p class="sub">Give Shards to a player, 1 to 1,000 at a time. Shards ASCEND heroes and protect an item in the FORGE. The player can also sell them in the market, and what a sale pays can be withdrawn as $MAGIC. They arrive by themselves within a minute while the player is in the game, or the next time they play.</p>
       <div class="nums" id="shdN"></div>
       <div class="bar"><label>Amount <input id="shdA" type="number" min="1" max="1000" step="1" value="1" style="width:130px;flex:none;min-width:0"></label>
         <input id="shdW" placeholder="Username or wallet address" aria-label="Username or wallet address" spellcheck="false" autocomplete="off"><input id="shdNote" placeholder="Why (optional)" aria-label="Why" maxlength="60" style="flex:0 1 220px"><button id="shdGo">Give Shards</button></div>
@@ -243,7 +243,7 @@ function drawEcon(){const T=E.totals,K=T.by_kind||{},M=E.market,ec=$('ecoC'),mc=
   let c=card(ec,'Earned and spent, per hour','From the saves since '+(E.tracked_since?hr(E.tracked_since):'now')+'. Before that the server kept only totals.',[{n:'Earned',c:C1},{n:'Spent',c:C2}]);
   lines(c,fill(E.hours,['earned','spent','saves']),[{k:'earned',n:'Earned',c:C1},{k:'spent',n:'Spent',c:C2}]);
   c=card(ec,'Where the MAGIC FIRE goes','This season, summed over every player.');
-  hbars(c,[{label:'Level ups, boosts, shop',v:T.in_browser},{label:'Summons',v:K.summon||0},{label:'Arena Chests',v:K.chest||0},{label:'Market buys',v:K.buy||0},{label:'World 4 and 5',v:K.world||0},{label:'Backpacks',v:K.bag||0},{label:'Forge',v:K.forge||0}].sort((a,b)=>b.v-a.v),[{k:'v',n:'Spent',c:C2}]);
+  hbars(c,[{label:'Level ups, boosts, shop',v:T.in_browser},{label:'Summons',v:K.summon||0},{label:'Arena Chests',v:K.chest||0},{label:'Market buys',v:K.buy||0},{label:'World 4 and 5',v:K.world||0},{label:'Backpacks',v:K.bag||0},{label:'Forge',v:K.forge||0},{label:'Endless Tower climbs',v:K.climb||0}].sort((a,b)=>b.v-a.v),[{k:'v',n:'Spent',c:C2}]);
   const S=[{k:'summon',n:'Summons',c:C1},{k:'chest',n:'Arena Chests',c:C2},{k:'buy',n:'Market buys',c:C3}];
   c=card(ec,'Summons, chests and market buys, per hour','Every hour of this season. Level ups and boosts are not in here: the server only sees them as totals.',S);columns(c,fill(E.roll_hours,['summon','chest','buy']),S);
   c=card(ec,'Top 15 earners: earned and spent','Earned in play, and everything they spent.',[{n:'Earned',c:C1},{n:'Spent',c:C2}]);
@@ -390,7 +390,7 @@ async function tower(){try{TW=await PXCloud.towerAdmin();twErr='';}catch(e){twEr
 function twDraw(){const note=(id,s,n)=>{const r=el('tr'),c=el('td',s,'det'+(twErr?' flag':''));c.colSpan=n;r.append(c);$(id).replaceChildren(r);};
   if(!TW){$('twrS').textContent=twErr?'Could not load the tower: '+twErr:'Loading...';return;}
   const R=TW.rule||{},A=TW.all,T=TW.today;
-  $('twrS').textContent=(TW.live?'OPEN to everyone':'SHUT (developers only)')+' · '+nf(R.pay)+' MAGIC FIRE x the floor, boss floors x'+R.boss+', at most '+nf(R.cap)+' a day per player, '+R.runs+' climbs a day, '+R.shard+' Shard a climb. Developer wallets are left out of these numbers.';
+  $('twrS').textContent=(TW.live?'OPEN to everyone':'SHUT (developers only)')+' · '+nf(R.pay)+' MAGIC FIRE x the floor, boss floors x'+R.boss+', at most '+nf(R.cap)+' a day per player, '+R.runs+' climbs a day, '+nf(R.cost)+' MAGIC FIRE a climb. Developer wallets are left out of these numbers.';
   tiles('twrT',[['Climbs',nf(T.runs)],['Players',nf(T.players)],['Floors cleared',nf(T.floors)],['MAGIC FIRE paid',nf(T.paid)],['Best floor',nf(T.best)],['Items found',nf(T.items)],['Reached the daily cap',nf(T.capped)],['Climbing now',nf(TW.open)]]);
   tiles('twrA',[['Climbs',nf(A.runs)],['Players',nf(A.players)],['Floors cleared',nf(A.floors)],['MAGIC FIRE paid',nf(A.paid)],['Best floor',nf(A.best)],['Average floor',A.avg],['Items found',nf(A.items)],...Object.entries(TW.why||{}).map(([k,v])=>['Ended: '+(WHY[k]||k),nf(v)])]);
   tiles('twrH',TW.heroes.length?TW.heroes.map(h=>[h.hero.toUpperCase()+' · avg '+h.avg+' · best '+h.best,nf(h.runs)+' climbs']):[['Nobody has climbed yet','-']]);
@@ -433,6 +433,7 @@ const SAY={
   drink:e=>['🧪','used '+e.n+' '+String(e.info.k||'').toUpperCase()+' tower potion'+(e.n===1?'':'s')],
   hold:e=>['🔒',e.info.what==='sell'?'may not sell in the market (stopped by a developer)':'may not withdraw (stopped by a developer)',e.info.note||''],
   refused:e=>['🛡️','had a save refused by the anti-cheat',[e.info.why||'',e.n>1?nf(e.n)+' refused in all':''].filter(Boolean).join(' · ')],
+  entry:()=>['🗼','paid for a climb of the ENDLESS TOWER'],
   climb:e=>['🗼',e.info.why==='open'?'is climbing the ENDLESS TOWER with '+heroN(e.info.hero)+', floor '+e.info.floor:'climbed '+many(e.info.floor,'floor')+' of the ENDLESS TOWER with '+heroN(e.info.hero),[TOWERWHY[e.info.why]||'',e.info.items?many(e.info.items,'item')+' found':''].filter(Boolean).join(' · ')],
   potion:e=>['❤️','bought '+e.n+' '+String(e.info.k||'').toUpperCase()+' tower potion'+(e.n===1?'':'s')],
   try:e=>['👑',(e.info.open?'is fighting':e.info.win?'BEAT':'fought')+' the RICE EMPEROR with '+heroN(e.info.hero),(e.info.open?'':e.info.win?'time '+mmss(e.info.secs):'took '+(e.info.hurt||0)+'% of his HP in '+mmss(e.info.secs||0)+' · ')+(e.info.win||e.info.open?'':e.magic>0?'paid try':'free try')+(e.info.odd?' · NOT COUNTED: '+e.info.odd:'')],
@@ -466,7 +467,7 @@ function onlyPlayer(n){actWho=n;actCat=null;$('actQ').value=n;if(tabNow!=='act')
 $('actG').onclick=()=>{actWho=$('actQ').value.trim();actReset();};$('actQ').onkeydown=e=>{if(e.key==='Enter')$('actG').onclick();};$('actX').onclick=()=>{$('actQ').value='';actWho='';actReset();};$('actM').onclick=()=>activity(true);
 // SPENDING
 const PER=[['day','Today'],['week','Last 7 days'],['all','Since the launch']],WAYS=[['hero','Heroes'],['shop','Shop'],['market','Market'],['tower','Endless Tower'],['event','Emperor event']];
-const KN={summon:'Summons',bag:'Bigger backpacks',forge:'Forge tries',level:'Level ups',ascend:'Ascends',chest:'Arena Chests',farm:'Offline Farm (days)',speed:'x2 SPEED (days)',auto:'AUTO SKILL (days)',bless:'SHRINE BLESSING (days)',shard:'Shards from the shop',other:'Other',medalchest:'Arena Chests with Medals',climb:'Endless Tower climbs',buy:'Bought from other players'};
+const KN={summon:'Summons',bag:'Bigger backpacks',forge:'Forge tries',level:'Level ups',ascend:'Ascends',chest:'Arena Chests',farm:'Offline Farm (days)',speed:'x2 SPEED (days)',auto:'AUTO SKILL (days)',bless:'SHRINE BLESSING (days)',shard:'Shards from the shop',other:'Other',medalchest:'Arena Chests with Medals',climb:'Endless Tower climbs',entry:'Endless Tower entries',buy:'Bought from other players'};
 let SP=null,spPer='day',spAll=false,spN=0;
 async function spending(){const me=++spN;try{const d=await rpc('game_spending',{p_period:spPer});if(me!==spN)return;SP=d;spDraw();}catch(e){if(me===spN)$('spnK').replaceChildren(oneRow('Could not load the spending: '+(e.message||e),6));}}
 const oneRow=(s,n)=>{const r=el('tr'),c=el('td',s,'det');c.colSpan=n;r.append(c);return r;};

@@ -1969,7 +1969,7 @@ $('rankB').onclick=openRanks;
    moment (never in an Arena match, a summon, a chest opening, a Pioneer payment, a cloud save or the Endless Tower; a window or the Arena
    screen holds it back for 3 minutes at most), counts down 10 seconds, saves to the cloud and loads the new game.
    On localhost nothing happens unless ?updTest=1, which pretends a new version is out after 5 seconds. */
-const GAME_VER='38ca7322fa00';
+const GAME_VER='59cfaba590eb';
 const RELOAD_ALL=1;   // raise this and publish to send every open game the newest page, even with nothing else changed
 const UPD={next:null,since:0,left:0,el:null,tries:+(sessionStorage.getItem('pixeloria.updTries')||0)};
 function updHard(){return !!(window.Tower?.on||(window.ArenaDraft?.A?.on&&ArenaDraft.A.M)||(typeof SUMC!=='undefined'&&SUMC.on)||$('itGot')||window.Pioneer?.coming||window.Packs?.coming||window.Entry?.busy||CLOUD.busy);}
@@ -2132,12 +2132,12 @@ function takeRoll(q,quiet){if(q.id<=(S.sid||0))return [];
     if(g.dep){const E=S.eco;E.free+=g.dep.amount;E.dep=(E.dep||0)+g.dep.amount; // a deposit (deposit.sql): $MAGIC from the player's wallet. Not play, so it can't be KEPT IN GAME
       if(!quiet){toast('🪙 +'+fmtT(g.dep.amount)+' ⚡ deposited from your wallet');sfx('coin');}}
     if(g.s){S.shard+=g.s;if(g.gift){if(quiet!==true){toast('🎁 A gift from PIXELORIA: +'+g.s+' 🔷 '+(g.s>1?'Shards':'Shard'));sfx('star');}}else if(!quiet&&!g.pack&&!g.kit&&!g.tower&&!g.forge)toast((g.trash?'🔷 Found in the trash: +':'🏪 From the Arena Shop: +')+g.s+(g.s>1?' Shards':' Shard'));}if(g.x2){moreSpeed(g.x2);if(!quiet)toast('🏪 From the Arena Shop: x2 speed for '+g.x2+' hour');}
-    if(g.tower){const E=S.eco,v=g.tower.free||0,n=(g.tower.items||[]).length;if(v>0){E.free+=v;E.T.tower=(E.T.tower||0)+v;}if(!quiet&&(v>0||n)){toast('🗼 Endless Tower: '+(v>0?'+'+fmtT(v)+' ⚡ (withdrawable after 00:00 UTC)':'')+(n?(v>0?' · ':'')+'+'+n+(n>1?' items':' item'):''));sfx('coin');}} // the Endless Tower (supabase/tower.sql): its prize goes to eco.free, never to T.out, so the half-a-day hold does not count it twice; the Shard it took is g.s above
+    if(g.tower){const E=S.eco,v=g.tower.free||0,n=(g.tower.items||[]).length;if(v>0){E.free+=v;E.T.tower=(E.T.tower||0)+v;}if(!quiet&&(v>0||n)){toast('🗼 Endless Tower: '+(v>0?'+'+fmtT(v)+' ⚡ (withdrawable after 00:00 UTC)':'')+(n?(v>0?' · ':'')+'+'+n+(n>1?' items':' item'):''));sfx('coin');}} // the Endless Tower (supabase/tower.sql): its prize goes to eco.free, never to T.out, so the half-a-day hold does not count it twice; its price (tower-cost.sql) is paid below as a g.box
     if(g.world){S.eco.world=Math.max(S.eco.world|0,g.world);if(!quiet){toast('🔓 WORLD '+g.world+' is open: '+(WORLDS[g.world-1]?.n||''));sfx('star');}} // World 4 or 5 (supabase/worlds.sql)
     if(g.bag&&!quiet){toast('🎒 Your BACKPACK is bigger now');sfx('star');} // supabase/backpack.sql
     if(g.forge&&!quiet){const n=window.ItemData?.BY[g.forge.k]?.n||'your item',r=g.forge.res;toast('⚒ THE FORGE: '+n+(r==='up'?' is +'+g.forge.to+' now':r==='break'?' broke':' stays +'+(g.forge.to-1)));sfx(r==='up'?'star':'no');window.PxItems?.soon();} // an upgrade whose answer never arrived (supabase/forge.sql)
     if(g.potion&&!quiet){toast('❤ +'+g.potion.n+' '+String(g.potion.k).toUpperCase()+' POTION for the Endless Tower');sfx('coin');}
-    if(g.box){const T=S.eco.T;ecoTake(q.cost);T.bal+=q.cost;T.sink+=q.cost;S.eco.backT+=q.cost;if(!quiet&&!g.potion&&!g.rice&&!g.world&&!g.bag&&!g.forge){toast('🎁 From the Arena Chest: '+g.box.length+(g.box.length>1?' items':' item')+' for your bag');window.PxItems?.soon();}} // Arena Chests paid with MAGIC FIRE
+    if(g.box){const T=S.eco.T;ecoTake(q.cost);T.bal+=q.cost;T.sink+=q.cost;S.eco.backT+=q.cost;if(!quiet&&!g.potion&&!g.rice&&!g.world&&!g.bag&&!g.forge&&!g.tower){toast('🎁 From the Arena Chest: '+g.box.length+(g.box.length>1?' items':' item')+' for your bag');window.PxItems?.soon();}} // Arena Chests paid with MAGIC FIRE
     if(g.rice&&!quiet){toast('👑 Your paid try is waiting in THE EMPEROR\'S TRIAL');sfx('coin');} // a try of the event (supabase/rice.sql), paid the same way: it waits on the server until it is fought
     if(g.pack){S.eco.premUntil=Math.max(Date.now(),S.eco.premUntil||0)+g.prem*864e5;S.eco.farmUntil=Math.max(Date.now(),S.eco.farmUntil||0)+g.farm*864e5;if(S.speed===1)S.speed=2;S.auto=true;passCheck();hudLabels();passTimers();window.PxItems?.soon();} // the Pioneer Pack, on launch day (supabase/pioneer.sql). Its 10 summons come as a roll of their own
     if(g.kit){if(g.farm)S.eco.farmUntil=Math.max(Date.now(),S.eco.farmUntil||0)+g.farm*864e5;if(g.bless)S.eco.blessUntil=Math.max(Date.now(),S.eco.blessUntil||0)+g.bless*864e5;if(g.auto){S.eco.autoUntil=Math.max(Date.now(),S.eco.autoUntil||0)+g.auto*864e5;S.auto=true;}if(g.prem){S.eco.premUntil=Math.max(Date.now(),S.eco.premUntil||0)+g.prem*864e5;if(S.speed===1)S.speed=2;S.auto=true;}passCheck();hudLabels();passTimers();} // a Budget, Starter or Warrior Pack, on launch day (supabase/packs.sql): Shards, OFFLINE FARM, SHRINE BLESSING, AUTO SKILL and PREMIUM days; its summons are a roll of their own
@@ -3727,7 +3727,7 @@ POOL ${fmtT(e.T.bal)}`;}
 <script src="look/items.js?v=b4015d89"></script>
 <script src="look/forge.js?v=a1a36c10"></script>
 <script src="look/market-stats.js?v=03d764bd"></script>
-<script src="look/tower.js?v=336ae14e"></script>
+<script src="look/tower.js?v=fa71b82f"></script>
 <script src="look/rice-event.js?v=f40bf521"></script>
 <script src="look/potions.js?v=34570dbb"></script>
 <script src="look/sol-pay.js?v=3b5f1271"></script>
