@@ -10,7 +10,7 @@
 (function () {
   'use strict';
   if (window.PXLang) return;
-  const LANGS = [['en', 'English'], ['pt', 'Português'], ['es', 'Español'], ['fil', 'Filipino'], ['tr', 'Türkçe'], ['id', 'Bahasa Indonesia']];
+  const LANGS = [['en', 'English'], ['pt', 'Português'], ['es', 'Español'], ['fil', 'Filipino'], ['tr', 'Türkçe'], ['id', 'Bahasa Indonesia'], ['ja', '日本語'], ['th', 'ไทย']];
   const KEY = 'ph-lang', CACHE = 'pixeloria.lang.cache';
   // the real localStorage, also in the demo (its wrapper would read 'pixeloria.demo:ph-lang' instead of the site's choice)
   // (the page itself cannot reach it once the wrapper is in place; a hidden empty frame of the same site still can)
@@ -30,7 +30,7 @@
 
   function pick() {
     let c = get(KEY) || '';
-    if (!c) { const map = { en: 'en', pt: 'pt', es: 'es', fil: 'fil', tl: 'fil', tr: 'tr', id: 'id', in: 'id' };
+    if (!c) { const map = { en: 'en', pt: 'pt', es: 'es', fil: 'fil', tl: 'fil', tr: 'tr', id: 'id', in: 'id', ja: 'ja', th: 'th' };
       for (const l of navigator.languages || [navigator.language || 'en']) { const m = map[String(l).toLowerCase().split('-')[0]]; if (m) { c = m; break; } } }
     return LANGS.some((l) => l[0] === c) ? c : 'en';
   }
@@ -53,8 +53,8 @@
   }
   function tr(s) {           // a whole text node: keeps the spaces around it and the signs in front
     if (!LETTER.test(s)) return null;
-    const m = /^(\s*)([^\p{L}\p{N}]*?)(.*?)([\s:!?.…▼▲►▶›»]*)$/su.exec(s);
-    const pre = m[1] + m[2], core = m[3], post = m[4];
+    const m = /^(\s*)([^\p{L}\p{N}]*)(.*?)([\s:!?.…▼▲►▶›»]*)$/su.exec(s);
+    const pre = m[1] + m[2], core = m[3], post = LANG === 'ja' && m[4] === '.' ? '。' : LANG === 'th' && m[4] === '.' ? '' : m[4];   // Japanese has its own full stop, Thai has none
     if (!core) return null;
     let r = one(m[2] + core);
     if (r != null) return m[1] + r + post;
@@ -140,10 +140,30 @@
 
   /* the game's small pixel font (Silkscreen) has no ı İ ğ Ğ ş Ş: in Turkish those letters come from Press Start 2P, made smaller to match */
   // and its lowercase letters are drawn as small capitals, so Turkish text in it is written in capitals (I, not a lone ı)
+  // Japanese and Thai: the pixel fonts have no such letters, so DotGothic16 (a Japanese pixel font) and Chakra Petch (Thai) are added to
+  // the page's own font names, for those letters only. Every style and the canvas use them without a change. Fetched only when chosen
+  const ASIA = { ja: ['DotGothic16', 0x2E80, 0xFFFF, '112%'], th: ['Chakra+Petch:wght@600', 0x0E00, 0x0E7F, '118%'] }, asiaDone = {};
+  async function asia(code) {
+    const a = ASIA[code]; if (!a || asiaDone[code]) return; asiaDone[code] = true;
+    try {
+      const css = await (await fetch('https://fonts.googleapis.com/css2?family=' + a[0] + '&display=swap')).text();
+      let out = '';
+      for (const m of css.matchAll(/@font-face\s*\{([^}]*)\}/g)) {
+        const src = (/src:\s*([^;]+);/.exec(m[1]) || [])[1], r = (/unicode-range:\s*([^;]+);/.exec(m[1]) || [])[1];
+        if (!src) continue;
+        const keep = (r || 'U+' + a[1].toString(16) + '-' + a[2].toString(16)).split(',').map((x) => x.trim()).filter((x) => { const n = parseInt(x.slice(2), 16); return n >= a[1] && n <= a[2]; });
+        if (!keep.length) continue;
+        for (const [fam, ws, big] of [['Silkscreen', [400, 700], 1], ['Press Start 2P', [400], 1]].concat(code === 'th' ? [['M PLUS Rounded 1c', [500, 700, 800], 0], ['Jersey 10', [400], 0], ['Jersey 15', [400], 0]] : []))
+          for (const w of ws) out += '@font-face{font-family:"' + fam + '";font-weight:' + w + ';font-display:swap;' + (big ? 'size-adjust:' + a[3] + ';' : '') + 'src:' + src + ';unicode-range:' + keep.join(',') + '}';
+      }
+      const st = document.createElement('style'); st.textContent = out; document.head.appendChild(st);
+    } catch (e) { asiaDone[code] = false; }
+  }
   let fixed = false;
   const SILK = new WeakMap();
   function silk(el) { if (!el) return false; let v = SILK.get(el); if (v === undefined) { v = /Silkscreen/.test(getComputedStyle(el).fontFamily); SILK.set(el, v); } return v; }
   async function fonts(code) {
+    asia(code);
     if (code !== 'tr' || fixed || !document.fonts || ![...document.fonts].some((f) => /Silkscreen/.test(f.family))) return;
     fixed = true;
     try {
@@ -201,7 +221,7 @@
       + '.pxlL button:hover,.pxlL button:focus-visible{background:#34204a}.pxlL button[aria-current=true]{color:#f3c64a}.pxlL img{width:30px;height:22px;image-rendering:pixelated}'
       // the game: a row of the MENU, and the list covers the menu
       + '#langRow>#langB{position:absolute;inset:0;width:auto;height:auto;margin:0;padding:0 8px;justify-content:flex-end;gap:8px;background:none;border:0;color:#ffe08a;font:inherit;text-shadow:inherit}#langRow .pxlF{width:30px;height:21px}#langRow .pxlG{display:none}.pxlN{font-weight:400}'
-      + '#hudM>.pxlL{left:4px!important;right:4px;top:4px!important;bottom:4px;min-width:0;display:grid;align-content:space-evenly;box-shadow:none}#hudM>.pxlL[hidden]{display:none}#hudM>.pxlL button{font:inherit;text-shadow:inherit}'
+      + '#hudM>.pxlL{left:4px!important;right:4px;top:4px!important;bottom:4px;min-width:0;display:grid;align-content:space-evenly;box-shadow:none}#hudM>.pxlL[hidden]{display:none}#hudM>.pxlL button{font:inherit;text-shadow:inherit;min-height:33px;padding:2px 8px}'
       + '.top .in{position:relative}.top .in>#langB{flex:none;width:58px;height:40px;background:#1d0f2a;border:3px solid #f3c64a;box-shadow:0 0 0 2px #0b0614}'   // the wiki: in its top bar
       + '.top .in>#langB .pxlG{width:20px;height:20px}';
     document.head.appendChild(st);

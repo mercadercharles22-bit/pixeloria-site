@@ -1977,7 +1977,7 @@ $('rankB').onclick=openRanks;
    moment (never in an Arena match, a summon, a chest opening, a Pioneer payment, a cloud save or the Endless Tower; a window or the Arena
    screen holds it back for 3 minutes at most), counts down 10 seconds, saves to the cloud and loads the new game.
    On localhost nothing happens unless ?updTest=1, which pretends a new version is out after 5 seconds. */
-const GAME_VER='74abe6cf585f';
+const GAME_VER='08859c7d11d6';
 const RELOAD_ALL=1;   // raise this and publish to send every open game the newest page, even with nothing else changed
 const UPD={next:null,since:0,left:0,el:null,tries:+(sessionStorage.getItem('pixeloria.updTries')||0)};
 function updHard(){return !!(window.Tower?.on||(window.ArenaDraft?.A?.on&&ArenaDraft.A.M)||(typeof SUMC!=='undefined'&&SUMC.on)||$('itGot')||window.Pioneer?.coming||window.Packs?.coming||window.Entry?.busy||CLOUD.busy);}
@@ -3453,8 +3453,9 @@ function tvGoTo(i){TV.ch=i;TV.st={A:[],E:[],fx:[],t:0,shake:0};TV_CH[i].init(TV.
   $('tvChip').innerHTML=ic(C.ic)+' '+(i+1)+' / '+TV_CH.length+' · '+C.title;tvName(C.who);
   document.querySelectorAll('.tvSeg').forEach((g,k)=>g.classList.toggle('cur',k===i));}
 function tvName(k){const d=HEROES[k];$('tvName').innerHTML='<span style="color:'+RAR[d.rar].c+'">'+d.name+'</span><small>'+d.title+'</small>';}
-function tvSetText(str){const el=$('tvTxt');el.innerHTML=ic(str);const units=[];
-  const walk=n=>{for(const c of [...n.childNodes]){if(c.nodeType===3){const fr=document.createDocumentFragment();for(const ch of c.nodeValue){const sp=document.createElement('span');sp.className='tvU';sp.textContent=ch;fr.appendChild(sp);units.push(sp);}c.replaceWith(fr);}
+const tvChars=s=>window.Intl&&Intl.Segmenter?[...new Intl.Segmenter().segment(s)].map(x=>x.segment):[...s]; // Thai vowels and tone marks stay on their letter
+function tvSetText(str){str=window.PXLang?PXLang.t(str):str;const el=$('tvTxt');el.innerHTML=ic(str);const units=[]; // translated here: the letters appear one by one, so look/lang.js never sees the whole line
+  const walk=n=>{for(const c of [...n.childNodes]){if(c.nodeType===3){const fr=document.createDocumentFragment();for(const ch of tvChars(c.nodeValue)){const sp=document.createElement('span');sp.className='tvU';sp.textContent=ch;fr.appendChild(sp);units.push(sp);}c.replaceWith(fr);}
     else if(c.tagName==='IMG'){c.classList.add('tvU');units.push(c);}else walk(c);}};
   walk(el);TV.units=units;}
 function tvLine(i){const L=TV_CH[TV.ch].lines[i];TV.li=i;TV.typed=0;TV.hold=0;$('tvMore').style.display='none';tvSetText(L[0]);TV.need=1.3+TV.units.length*.028;tvName(tvWho());if(L[1])L[1](TV.st);}
@@ -3723,7 +3724,7 @@ POOL ${fmtT(e.T.bal)}`;}
   setInterval(devInfo,250);
 }
 </script>
-<script src="look/lang.js?v=b3dd10b3"></script>
+<script src="look/lang.js?v=01a8f858"></script>
 <script src="look/arena-rules.js?v=f7fb5d6a"></script>
 <script src="look/arena.js?v=b6794686"></script>
 <script src="look/arena-shop.js?v=368d487e"></script>

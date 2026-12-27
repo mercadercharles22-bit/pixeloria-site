@@ -335,7 +335,7 @@ let CLOSES=Date.now()<LAUNCH?Date.parse('2026-12-19T00:00:00Z'):null;
 
 /* LANGUAGES: English is written in this page (data-t / data-ta above and EN below). The others load from lang/<code>.json
    with the same keys. Names of heroes, monsters and skills stay in English. */
-const LANGS=[['en','English'],['pt','Português'],['es','Español'],['fil','Filipino'],['tr','Türkçe'],['id','Bahasa Indonesia']];
+const LANGS=[['en','English'],['pt','Português'],['es','Español'],['fil','Filipino'],['tr','Türkçe'],['id','Bahasa Indonesia'],['ja','日本語'],['th','ไทย']];
 const EN={
  'st.left':'Open now. It closes in {t}.','st.open':'Plays in your browser, on PC or phone.','st.closed':'The official launch is in {t} (21 December, 00:00 UTC).','st.wait':'The launch is starting. Try again in a moment.','st.live':'PIXELORIA is out! Plays in your browser, on PC or phone.','hero.enter':'Open the game',
  'w.connect':'Connect','w.get':'Install','w.open':'Open app','w.wait':'Approve the sign-in in {w}…','w.ok':'Connected: {a}','w.no':'The connection was cancelled. Try again.',
@@ -420,13 +420,16 @@ function langUI(){const cur=LANGS.find(l=>l[0]===LANG);$('langFlag').src=`assets
   langBtn.setAttribute('aria-label',`${t('aria.lang')}: ${cur[1]}`);
   langList.querySelectorAll('[data-lang]').forEach(b=>b.setAttribute('aria-current',b.dataset.lang===LANG));}
 const openLang=o=>{langList.hidden=!o;langBtn.setAttribute('aria-expanded',o);};
+/* the page's fonts have no Thai letters (they do have Japanese): Chakra Petch is loaded when Thai is chosen */
+function thaiFont(){if($('thaiF'))return;const l=document.createElement('link');l.id='thaiF';l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&display=swap';document.head.append(l);
+  const s=document.createElement('style');s.textContent=":root:lang(th){--px:'Jersey 15','Chakra Petch',sans-serif;--ph:'Jersey 10','Chakra Petch',sans-serif}:root:lang(th) body{font-family:'M PLUS Rounded 1c','Chakra Petch',sans-serif}";document.head.append(s);}
 async function setLang(code,save){
   const my=setLang.n=(setLang.n||0)+1;
   if(!LANGS.some(l=>l[0]===code))code='en';
   let d={};
   if(code!=='en'){try{const r=await fetch(`lang/${code}.json`);if(!r.ok)throw new Error(r.status);d=await r.json();}catch(err){code='en';d={};}}
   if(my!==setLang.n)return;
-  LANG=code;DICT=d;document.documentElement.lang=code;
+  LANG=code;DICT=d;document.documentElement.lang=code;if(code==='th')thaiFont();
   if(save)try{localStorage.setItem('ph-lang',code);}catch(err){}
   render();
 }
@@ -509,7 +512,7 @@ if(location.hash==='#play')openPlay();
 /* start in the saved language, else the browser's first language we have, else English */
 let first='';
 try{first=localStorage.getItem('ph-lang')||'';}catch(err){}
-if(!first){const map={en:'en',pt:'pt',es:'es',fil:'fil',tl:'fil',tr:'tr',id:'id',in:'id'};
+if(!first){const map={en:'en',pt:'pt',es:'es',fil:'fil',tl:'fil',tr:'tr',id:'id',in:'id',ja:'ja',th:'th'};
   for(const l of navigator.languages||[navigator.language||'en']){const c=map[String(l).toLowerCase().split('-')[0]];if(c){first=c;break;}}}
 render();
 if(first&&first!=='en')setLang(first);
