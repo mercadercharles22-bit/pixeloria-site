@@ -66,7 +66,7 @@ async function withFee(step, kind = 'sell') {
 }
 // a purchase the game itself does (SHOP boosts): '' = the fee is paid and used, buy now · or why not. can() is asked again right before the fee is used
 async function gameFee(what, can) {
-  try { const r = await withFee(async () => (can() ? await PXCloud.gameFeeUse(what) : { no: 'not now' }), 'game'); return r.ok ? '' : r.why || 'This can not be bought right now'; }
+  try { const r = await withFee(async () => (can() ? await PXCloud.gameFeeUse(what) : { no: 'not now' }), 'game'); return r.ok ? '' : r.no === 'over' ? 'Boosts now come with the PREMIUM PASS' : r.why || 'This can not be bought right now'; }
   catch (e) { console.warn('fee', e); return '☁️ The server did not answer: try again in a moment'; }
 }
 // one step with the server: it writes down a roll, the game does it, and the next save shows it

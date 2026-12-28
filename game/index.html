@@ -1917,7 +1917,9 @@ function inspUpdate(){let u=INSP.u;if(!u)return;
 function inspMark(){const u=INSP.u,im=IN_IMG.mark;if(!u||INSP.gone||!im.complete||!im.naturalWidth)return;
   const f=Math.floor(S.paused?performance.now()/125:S.t*8)%4,top=INSP.hero?(u.ko?30:LOOK.on(u.k)?Math.min(LOOK.tall(u.k),80)+13:68):(u.d.h?u.d.h+10:50*u.sc+(u.d.boss?16:6));
   ctx.drawImage(im,((INSP.hero?0:4)+f)*13,0,13,12,Math.round(u.x-6),Math.round(u.y-top-12),13,12);}
-// x2 SPEED and AUTO SKILL are day passes from the shop (BOOSTS); without one the button shows a lock and opens the shop
+// x2 SPEED and AUTO SKILL come with the PREMIUM PASS; without it the button shows a lock and opens the shop
+// The SHOP sells no boosts for MAGIC FIRE from this moment on (owner, 2026-12-28); the server stops at the same time (supabase/boosts-end.sql). What was bought before runs on until its time is up
+const BOOST_END=Date.UTC(2026,11,29),boostsOn=()=>Date.now()<BOOST_END;
 // PREMIUM PASS covers all three (speed, auto, bless) for its 7 days
 const premOn=()=>Date.now()<(S.eco.premUntil||0);
 const untilOf=k=>Math.max(S.eco[k+'Until']||0,premOn()?S.eco.premUntil:0);
@@ -1929,9 +1931,9 @@ function passTimers(){for(const k of ['speed','auto']){const el=$(k+'T'),on=pass
 const PASS={speed:{n:'x2 SPEED',i:'⏭',price:()=>ECO_CFG.speedPrice},auto:{n:'AUTO SKILL',i:'🔁',price:()=>ECO_CFG.autoPrice}},passWas={};
 function hudLabels(){const sp=passOn('speed'),au=passOn('auto');
   $('speed').innerHTML=ic(sp||DEV.speed?(DEV.speed?'» ':'')+S.speed+'x':'🔒1x');$('speed').classList.toggle('off',!sp&&!DEV.speed);
-  $('speed').title=sp?'Game speed · x2 pass '+passLeft('speed'):'x2 SPEED: day pass in the shop';
+  $('speed').title=sp?'Game speed · x2 pass '+passLeft('speed'):'x2 SPEED: comes with the PREMIUM PASS';
   $('auto').innerHTML=ic(au?'AUTO':'🔒AUTO');$('auto').classList.toggle('off',!S.auto||!au);
-  $('auto').title=au?'Auto skills · pass '+passLeft('auto'):'AUTO SKILL: day pass in the shop';}
+  $('auto').title=au?'Auto skills · pass '+passLeft('auto'):'AUTO SKILL: comes with the PREMIUM PASS';}
 function moreSpeed(h){S.eco.speedUntil=Math.max(Date.now(),untilOf('speed'))+h*36e5;DEV.speed=false;S.speed=2;passCheck();hudLabels();} // h more hours of x2 speed
 function passCheck(){ // a pass that runs out turns its feature back off (dev speeds are left alone)
   let ch=false;const pEnd=passWas.prem&&!premOn();if(pEnd){toast('👑 PREMIUM PASS ended · renew it in the shop');ch=true;}passWas.prem=premOn();
@@ -1942,7 +1944,7 @@ function buyPass(k){const P=PASS[k];if(!ecoSpend(P.price()))return false;
   S.eco[k+'Until']=Math.max(Date.now(),S.eco[k+'Until']||0)+864e5;
   if(k==='speed'){DEV.speed=false;S.speed=2;}else S.auto=true;
   passCheck();hudLabels();sfx('star');toast(P.i+' '+P.n+' ON · '+leftStr(S.eco[k+'Until']-Date.now())+' left');saveGame();return true;}
-function lockedPass(k){toast('🔒 '+PASS[k].n+' needs a day pass (⚡'+fmtT(PASS[k].price())+' / 24h)');sfx('no');openShop('BOOSTS');}
+function lockedPass(k){toast(boostsOn()?'🔒 '+PASS[k].n+' needs a day pass (⚡'+fmtT(PASS[k].price())+' / 24h)':'🔒 '+PASS[k].n+' comes with the 👑 PREMIUM PASS');sfx('no');openShop('BOOSTS');}
 $('speed').onclick=()=>{if(!passOn('speed')&&!DEV.speed)return lockedPass('speed');DEV.speed=false;S.speed=S.speed===2?1:2;hudLabels();saveGame();};
 $('auto').onclick=()=>{if(!passOn('auto'))return lockedPass('auto');S.auto=!S.auto;hudLabels();saveGame();toast(S.auto?'AUTO SKILL: ON':'AUTO OFF — click a card to use its skill');};
 $('walB').onclick=()=>{sfx('tap');openEco();}; // the WALLET button next to MENU: DEPOSIT, KEEP IN GAME and WITHDRAW live in the REWARD POOL
@@ -1977,7 +1979,7 @@ $('rankB').onclick=openRanks;
    moment (never in an Arena match, a summon, a chest opening, a Pioneer payment, a cloud save or the Endless Tower; a window or the Arena
    screen holds it back for 3 minutes at most), counts down 10 seconds, saves to the cloud and loads the new game.
    On localhost nothing happens unless ?updTest=1, which pretends a new version is out after 5 seconds. */
-const GAME_VER='3c2a4ef27bbc';
+const GAME_VER='5409964f4ffd';
 const RELOAD_ALL=1;   // raise this and publish to send every open game the newest page, even with nothing else changed
 const UPD={next:null,since:0,left:0,el:null,tries:+(sessionStorage.getItem('pixeloria.updTries')||0)};
 function updHard(){return !!(window.Tower?.on||(window.ArenaDraft?.A?.on&&ArenaDraft.A.M)||(typeof SUMC!=='undefined'&&SUMC.on)||$('itGot')||window.Pioneer?.coming||window.Packs?.coming||window.Entry?.busy||CLOUD.busy);}
@@ -2631,7 +2633,7 @@ $('mkSheet').onclick=e=>{const b=e.target.closest('[data-q],[data-pf],[data-act]
     else if(a==='cancel'){mkReturn(L,false);toast('✔ '+mkName(L)+' is back with you');mkClose();mkRender(true);}}};
 
 let shopCat='PREMIUM';
-function openShop(cat,tab){shopPics();if(cat==='MARKET')return openMkt(tab);shopCat=cat||'PREMIUM';renderShop();$('mShop').classList.add('show');$('shGrid').scrollTop=0;}
+function openShop(cat,tab){shopPics();if(cat==='MARKET')return openMkt(tab);shopCat=cat&&(cat!=='BOOSTS'||boostsOn())?cat:'PREMIUM';renderShop();$('mShop').classList.add('show');$('shGrid').scrollTop=0;}
 // the pictures of every page are fetched with the first one, so that no page shows up with holes in it
 let shopPicL=null;
 function shopPics(){if(!shopPicL)shopPicL=['mk-floor','s-fire','s-light','mk-sold',...SHOP.map(i=>i.art).filter(a=>a&&!/^(banner|shard|token)/.test(a))].map(n=>UIP+n+'.png').concat('sprites/shard.png').map(u=>{const im=new Image();im.src=u;return im;});}
@@ -2643,7 +2645,7 @@ const putBal=(el,mk)=>{const h=shopBal(mk);if(el.bal!==h||!el.firstChild){el.bal
 // withdrawn, so game-only MAGIC FIRE (admin gifts, KEEP IN GAME) must not buy, or a second account turns it into $MAGIC. goods_buy/item_buy check it too
 const mkFree=()=>Math.floor(Math.max(0,S.eco.free));
 function mkSpend(c){const E=S.eco,u=Math.min(Math.max(0,E.free),c);E.free-=u;if(c-u>0)ecoTake(c-u);ecoPlayFit();}
-function shopNav(nav,cur,can){const cats=cur==='MARKET'?[]:SHOP_CATS.filter(([k])=>!((k==='ARENA'&&!window.ArenaShop)||(k==='POTIONS'&&!window.Potions)||(k==='MARKET'&&!window.PxItems))),key=document.documentElement.lang+cats;
+function shopNav(nav,cur,can){const cats=cur==='MARKET'?[]:SHOP_CATS.filter(([k])=>!((k==='BOOSTS'&&!boostsOn())||(k==='ARENA'&&!window.ArenaShop)||(k==='POTIONS'&&!window.Potions)||(k==='MARKET'&&!window.PxItems))),key=document.documentElement.lang+cats;
   nav.cur=cur;nav.can=can;
   if(nav.key!==key){nav.key=key;nav.innerHTML='';cats.forEach(([k,l])=>{const b=document.createElement('button');b.cat=k;b.className='btn ol n'+k+(k==='PREMIUM'?' pnav':'');b.innerHTML=ic(l);
     b.onclick=()=>{if(k===nav.cur||(nav.can&&!nav.can()))return;sfx('up');const from=nav.closest('.modal'),to=$(k==='MARKET'?'mMkt':'mShop');
@@ -2657,7 +2659,7 @@ function shopArt(it,el){
   else if(it.art==='token'){const im=new Image();im.src='sprites/token/magicfire-token-512.gif';im.className='smooth';im.style.width='112px';im.style.height='112px';el.appendChild(im);}
   else if(it.art==='b-farm'){const d=document.createElement('div');d.className='fart';d.style.width=d.style.height='96px';d.style.backgroundSize='768px 96px';d.style.animationName='pcr96';el.appendChild(d);}
   else{const im=new Image();im.src='sprites/ui/'+it.art+'.png';im.style.width='96px';im.style.height='96px';el.appendChild(im);}}
-function renderShop(){
+function renderShop(){if(shopCat==='BOOSTS'&&!boostsOn())shopCat='PREMIUM';
   putBal($('shBal'));shopNav($('shNav'),shopCat);
   const g=$('shGrid'),top=g.scrollTop;g.innerHTML='';
   [shopCat].forEach(cat=>{
@@ -2677,14 +2679,14 @@ function renderShop(){
       const off=typeof it.off==='function'?it.off():it.off;
       b.innerHTML=ic(off&&it.offLabel?it.offLabel:it.label||('⚡'+fmtT(p)));
       if(off)b.disabled=true;else if(p&&ecoBal()<p)b.classList.add('dim');
-      b.onclick=()=>{if(cat==='SUMMON'||!p||!CLOUD.on||ecoBal()<p){if(it.buy()!==false)renderShop();}else shopFee(it,p,b);}; // signed in: the SOL fee first
+      b.onclick=()=>{if(cat==='BOOSTS'&&!boostsOn())return renderShop();if(cat==='SUMMON'||!p||!CLOUD.on||ecoBal()<p){if(it.buy()!==false)renderShop();}else shopFee(it,p,b);}; // signed in: the SOL fee first
       c.appendChild(b);g.appendChild(c);});});g.scrollTop=top;}
 // summon from the shop: show the banner screen with the results
 function openSummon(){sumLabels();renderPity($('pity'));$('res').innerHTML='';const f=$('feat');f.innerHTML='';f.style.display='flex';if(LOOK.on('ryu'))f.innerHTML=LOOK.moon();else [['hikari',120],['ryu',160],['kuro',120]].forEach(([k,sz])=>{const c=document.createElement('canvas');c.width=60;c.height=48;c.style.width=sz*1.25+'px';c.style.height=sz+'px';portrait(k,c,true);f.appendChild(c);});
   $('mSum').classList.add('show');}
 let shopPays=false;
 async function shopFee(it,p,b){if(shopPays)return sfx('no');shopPays=true;b.disabled=true;b.textContent='ONE MOMENT...'; // paid and used, then the purchase itself in the same moment
-  const why=await PxGoods.gameFee('boost',()=>ecoBal()>=p&&!(typeof it.off==='function'&&it.off()));shopPays=false;
+  const why=await PxGoods.gameFee('boost',()=>ecoBal()>=p&&boostsOn()&&!(typeof it.off==='function'&&it.off()));shopPays=false;
   if(why){sfx('no');toast(why);}else it.buy();if($('mShop').classList.contains('show'))renderShop();}
 function shopSummon(n){const cost=summonPrice(n===1?0:1);
   if(ecoBal()<cost){toast('Not enough ⚡ MAGIC FIRE ('+fmtT(cost)+')');sfx('no');return false;}
@@ -2822,7 +2824,7 @@ function openStages(){const l=$('stl'),was=$('mStage').classList.contains('show'
     l.appendChild(box);});
   $('mStage').classList.add('show');const go=l.children[worldReady(topWorld()+1)&&topWorld()<WORLDS.length?topWorld():worldOf(S.wave)-1];l.scrollTop=was?at:go.offsetTop-l.offsetTop-Math.max(0,(l.clientHeight-go.offsetHeight)/2);}
 
-// offline rewards come ONLY from OFFLINE FARM (BOOSTS): the fights of the time it covers pay ECO_CFG.farm.pay (70%) of
+// offline rewards come ONLY from OFFLINE FARM (PREMIUM PASS): the fights of the time it covers pay ECO_CFG.farm.pay (70%) of
 // what they pay in the open game: enemies beaten and waves cleared, never the minutes. Every 15 minutes there is one chance for a Shard. Time away without it earns nothing.
 // The team does not stand still while it farms: the hours are really fought through, fight by fight (offFight), with the same team, items and
 // rules as in the open game. It climbs, falls back a world when it loses, goes round after stage 3-10, and the player finds it where it got to.
@@ -3731,7 +3733,7 @@ POOL ${fmtT(e.T.bal)}`;}
 <script src="look/farm-time.js?v=39fe27c1"></script>
 <script src="look/item-data.js?v=d4d4f940"></script>
 <script src="look/item-win.js?v=1ddb4180"></script>
-<script src="look/goods.js?v=bb2c3668"></script>
+<script src="look/goods.js?v=3d70bc2c"></script>
 <script src="look/items.js?v=15e5e21a"></script>
 <script src="look/forge.js?v=759900f1"></script>
 <script src="look/market-stats.js?v=03d764bd"></script>

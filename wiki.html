@@ -282,7 +282,7 @@ html:not(.js) .book{display:block}html:not(.js) :is(.side,.find){display:none}ht
     <li><b>Old items</b> you throw away leave one sometimes.</li>
   </ul>
   <div class="ex"><b>Example</b>The boss of stage 1-10 drops a Shard 0.32% of the time. That is about <strong>1 in 314 bosses</strong>. One hero needs 15 Shards for all five ascends.</div>
-  <details class="num"><summary>Exact numbers</summary><div><div class="tbl"><table id="shardT"></table></div><p style="margin-top:12px">SHRINE BLESSING from the shop, or Premium: 25% better chance. Offline Farm beats one boss every 15 minutes with the same chance; in World 4 it is 0.65% and in World 5 0.71%. An item you throw away leaves 1 or 2 Shards 0.75% of the time. Players can trade Shards from the official launch on.</p></div></details>
+  <details class="num"><summary>Exact numbers</summary><div><div class="tbl"><table id="shardT"></table></div><p style="margin-top:12px">SHRINE BLESSING, part of the PREMIUM PASS: 25% better chance. Offline Farm beats one boss every 15 minutes with the same chance; in World 4 it is 0.65% and in World 5 0.71%. An item you throw away leaves 1 or 2 Shards 0.75% of the time. Players can trade Shards from the official launch on.</p></div></details>
 </article>
 
 <article class="topic paper" id="items" data-g="Your heroes" data-n="Items">
@@ -603,20 +603,23 @@ html:not(.js) .book{display:block}html:not(.js) :is(.side,.find){display:none}ht
 
 <article class="topic paper" id="shop" data-g="Shop and MAGIC FIRE" data-n="The shop">
   <h2>The shop</h2>
-  <p class="ans">Summons and boosts for MAGIC FIRE. A boost runs for 24 hours.</p>
+  <p class="ans">Summons for MAGIC FIRE, and the PREMIUM PASS with every boost.</p>
+  <p>The <b>PREMIUM PASS</b> costs 0.25 SOL for 7 days, paid from your wallet. It gives you:</p>
   <ul>
-    <li><b>x2 SPEED</b> (300,000): battles run twice as fast.</li>
-    <li><b>AUTO SKILL</b> (100,000): heroes use their skills by themselves.</li>
-    <li><b>SHRINE BLESSING</b> (150,000): bosses drop Shards 25% more often.</li>
-    <li><b>PREMIUM PASS</b>: all three, 10% more MAGIC FIRE, and 7 days of <a href="#offline">OFFLINE FARM</a>. 0.25 SOL for 7 days, paid from your wallet.</li>
+    <li><b>x2 SPEED</b>: battles run twice as fast.</li>
+    <li><b>AUTO SKILL</b>: heroes use their skills by themselves.</li>
+    <li><b>SHRINE BLESSING</b>: bosses drop Shards 25% more often.</li>
+    <li><b>10% more MAGIC FIRE</b> from playing.</li>
+    <li><b><a href="#offline">OFFLINE FARM</a></b> for 7 days: your team fights while the game is closed.</li>
   </ul>
+  <p>From 29 December 2026, 00:00 UTC, the shop no longer sells boosts for MAGIC FIRE. Boosts bought before that keep running until their time is up.</p>
   <div class="ex"><b>Example</b>With x2 SPEED you win twice as many fights, but each one pays 80%. So an hour pays <strong>1.6 times</strong> as much.</div>
   <figure class="pic"><img src="wiki/prem.png" width="960" height="540" loading="lazy" alt="The Premium Pass"></figure>
   <h3 id="offline">Offline Farm</h3>
-  <p>While the game is closed your heroes rest and earn nothing, but your <a href="#farmtime">farm time</a> keeps running. With OFFLINE FARM they keep earning: 100,000 for 1 day, 250,000 for 3 days.</p>
+  <p>While the game is closed your heroes rest and earn nothing, but your <a href="#farmtime">farm time</a> keeps running. With OFFLINE FARM they keep earning. It comes with the <a href="#shop">PREMIUM PASS</a>, 7 days each time.</p>
   <p>They don't stay where you left them. They fight on from stage to stage with your real team, items and passes. If they lose, they drop back one world, the same as when you play. After stage 3-10 they go round again from 2-1, or on into World 4 and 5 if you opened them. When you come back, you continue from the stage they reached.</p>
-  <div class="try"><b>Try it: is it worth it for you?</b><div class="fields"><label>Average stage<select id="ofS"></select></label><label>Hours away<input id="ofH" type="number" min="1" max="72" value="8"></label></div><p class="out" id="ofOut" aria-live="polite"></p></div>
-  <details class="num"><summary>Exact numbers</summary><div><div class="tbl"><table><tr><th>Thing</th><th class="n">MAGIC FIRE</th></tr><tr><td>1 summon / 10 summons</td><td class="n">200,000 / 2,000,000</td></tr><tr><td>Arena Chest</td><td class="n">25,000</td></tr></table></div><p style="margin-top:12px">Buying a boost again adds 24 hours. Offline Farm gives one Shard chance every 15 minutes, with the normal chance of the stage your team is in. Each minute pays 2 x (20 + 7.5 x the wave your team is in) x drop growth, turned into MAGIC FIRE like any drop. The calculator leaves out Premium.</p></div></details>
+  <div class="try"><b>Try it: what does your team earn?</b><div class="fields"><label>Average stage<select id="ofS"></select></label><label>Hours away<input id="ofH" type="number" min="1" max="72" value="8"></label></div><p class="out" id="ofOut" aria-live="polite"></p></div>
+  <details class="num"><summary>Exact numbers</summary><div><div class="tbl"><table><tr><th>Thing</th><th class="n">MAGIC FIRE</th></tr><tr><td>1 summon / 10 summons</td><td class="n">200,000 / 2,000,000</td></tr><tr><td>Arena Chest</td><td class="n">25,000</td></tr></table></div><p style="margin-top:12px">Buying the pass again adds 7 more days. Offline Farm gives one Shard chance every 15 minutes, with the normal chance of the stage your team is in. Each minute pays 2 x (20 + 7.5 x the wave your team is in) x drop growth, turned into MAGIC FIRE like any drop. The calculator leaves out Premium.</p></div></details>
 </article>
 
 <article class="topic paper" id="magic" data-g="Shop and MAGIC FIRE" data-n="MAGIC FIRE">
@@ -653,7 +656,7 @@ html:not(.js) .book{display:block}html:not(.js) :is(.side,.find){display:none}ht
   <div class="ex"><b>Example</b>You play on your PC and go out. Open the game in your wallet app on the phone, sign in with <strong>the same wallet</strong>, and your heroes are there.</div>
   <h3 id="solfee">SOL fees</h3>
   <ul>
-    <li><b>0.001 SOL for each purchase:</b> a summon, an item chest, the Arena Shop, a potion, an ENDLESS TOWER climb, a paid try of an event, a boost from the SHOP, a BACKPACK upgrade, a try at the Forge, an ascend, and opening World 4 or 5. A x5 or x10 is one purchase, so it is one fee.</li>
+    <li><b>0.001 SOL for each purchase:</b> a summon, an item chest, the Arena Shop, a potion, an ENDLESS TOWER climb, a paid try of an event, a BACKPACK upgrade, a try at the Forge, an ascend, and opening World 4 or 5. A x5 or x10 is one purchase, so it is one fee.</li>
     <li><b>In the market:</b> 0.0015 SOL each time you buy, 0.003 SOL each time you put something up for sale.</li>
     <li><b>No fee:</b> level ups, STAR UP, ASCEND, Arena fights, DAILY rewards, free tries of an event, wearing items, and taking your own things back from the market.</li>
     <li>You approve each fee in your wallet. If the purchase does not go through, the paid fee is kept for your next one.</li>
@@ -665,6 +668,8 @@ html:not(.js) .book{display:block}html:not(.js) :is(.side,.find){display:none}ht
   <h2>What’s new</h2>
   <p class="ans">The last changes to the game, newest first.</p>
   <div class="log">
+    <h3><span class="d">29</span> December</h3>
+    <ul><li>From 00:00 UTC the <a href="#shop">shop</a> no longer sells boosts for MAGIC FIRE: x2 SPEED, AUTO SKILL, SHRINE BLESSING and OFFLINE FARM come with the <b>PREMIUM PASS</b>, 0.25 SOL for 7 days. Boosts you already bought keep running until their time is up. The pass helps pay for the server, the tools and marketing.</li></ul>
     <h3><span class="d">28</span> December</h3>
     <ul><li>The prizes of <b>THE RICE EMPEROR'S TRIAL</b> are ready. The first 20 on the leaderboard win: the champion gets the only RICE CROWN (5 free climbs of the <a href="#tower">ENDLESS TOWER</a> a day and ATTACK +3% for the hero who wears it), places 2 and 3 get 1,000 Medals and the EMPEROR'S GUARD badge, places 4 to 20 get 400 Medals and the CHALLENGER badge.</li><li>The event ends on 31 December, 00:00 UTC. The prizes arrive by themselves soon after, in a royal chest that you open in the game. The crown stays with its owner: it can not be sold, upgraded or thrown away.</li></ul>
     <h3><span class="d">26</span> December</h3>
@@ -700,8 +705,8 @@ html:not(.js) .book{display:block}html:not(.js) :is(.side,.find){display:none}ht
   <h3>Why can’t I open World <span class="d">4</span>?</h3><p>Clear stage 3-10 once, have 4 heroes in your team and 2,000,000 MAGIC FIRE. Then tap STAGE and OPEN WORLD 4.</p>
   <h3>My hero stopped at level <span class="d">20</span>.</h3><p>That is the first limit. ASCEND with a Shard opens 20 more levels. The next limits are 40, 60 and 80.</p>
   <h3>Why did my team stop fighting?</h3><p>Your <a href="#farmtime">farm time</a> is used up. It also runs while the game is closed. Finish an Arena match: a win gives 2 hours, a loss 1 hour.</p>
-  <h3>Do I earn while the game is closed?</h3><p>Only with <a href="#offline">OFFLINE FARM</a> from the shop. While the game is open, also in another tab, your team keeps fighting. A phone usually stops the game when you lock it.</p>
-  <h3>Is something sold for real money?</h3><p>Only the <a href="#packs">Hero Packs</a>, and you never need one.</p>
+  <h3>Do I earn while the game is closed?</h3><p>Only with <a href="#offline">OFFLINE FARM</a>, which comes with the PREMIUM PASS. While the game is open, also in another tab, your team keeps fighting. A phone usually stops the game when you lock it.</p>
+  <h3>Is something sold for real money?</h3><p>Yes, the <a href="#shop">PREMIUM PASS</a>: 0.25 SOL for 7 days. You can play without it.</p>
   <h3>What is the best team?</h3><p>Mix the elements. HIKARI keeps everybody alive, and KURO and RYU hit the hardest. Give your Shards to the heroes you will keep.</p>
 </article>
 
@@ -822,13 +827,13 @@ const waveMul=w=>.3*Math.pow(1.03,w-1)*(w>50?.5:1),f2=v=>v<10?v.toFixed(2):v<100
 $('dropT').innerHTML=head('Stage',['One ninja'],['A wave'],['The boss'],['Offline, per hour'])+SOME.map(s=>{const w=(s-1)*5+1;return row(stg(s),[f2(12*waveMul(w)*.2)],[f2((30+10*w)*waveMul(w)*.06)],[f2([250,320,420][Math.ceil(s/10)-1]*waveMul(w+4)*.2)],[f2(perMin(w)*60)]);}).join('');
 for(let i=1;i<=30;i++)$('ofS').add(new Option(stg(i),i,i===10,i===10));
 function ofCalc(){const s=+$('ofS').value,h=clamp(+$('ofH').value,1,72),w=(s-1)*5+1,g=perMin(w)*60*h,b=h*4,d=perMin(w)*1440;
-  $('ofOut').innerHTML=`${h} hour${h>1?'s':''} away around stage ${stg(s)}: about <strong>${fmt(g)}</strong> MAGIC FIRE and ${b} Shard chances.<br>Without Offline Farm: <strong>0</strong>.<br>`+(d>=1e5?`A full day pays about ${fmt(d)}, more than the 100,000 it costs.`:`A full day pays about ${fmt(d)}, less than the 100,000 it costs. Climb higher first, or use it only for the Shard chance.`);}
+  $('ofOut').innerHTML=`${h} hour${h>1?'s':''} away around stage ${stg(s)}: about <strong>${fmt(g)}</strong> MAGIC FIRE and ${b} Shard chances.<br>Without Offline Farm: <strong>0</strong>.<br>A full day pays about ${fmt(d)}.`;}
 $('ofS').oninput=$('ofH').oninput=ofCalc;ofCalc();
 
 /* ---------- all numbers ---------- */
 $('numT').innerHTML=[['Team','Up to 4 heroes. World 2 needs 3, World 3 and up need 4'],['Stages','5 worlds x 10 stages x 5 waves. Wave 5 is the boss'],['World 4 and 5','Entry 2,000,000 and 5,000,000, paid once. +10% and +20% MAGIC FIRE and Shards an hour'],['Monsters grow','HP x1.085 and attack x1.06 every wave, slower in World 4 and 5'],['Critical hit','15% chance, double damage'],['Elements','Strong +30%, weak -20%. Light and dark +30% both ways'],['Energy','+9.8 per attack, +3.5 when hit. Skill at 100'],['Losing','Back one world, to its stage 1'],
  ['Level','+8% each. Costs 500 x 1.059 for every level. Limit 20, and 20 more with each ascend'],['Star','1, 2, 3, 4, 5 copies. +20% each'],['Ascend','1, 2, 3, 4, 5 Shards and 0.001 SOL each time. +10% each'],['Summon','200,000, or 2,000,000 for ten. RARE 62%, EPIC 27%, LEGEND 9%, MYTHIC 2%'],['Sure summons','LEGEND or better within 20. MYTHIC chance climbs from 46 and is sure at 60'],['Shard','Not in the shop: players sell them in the MARKET. Bosses 0.15% to 0.69%, 0.98% in World 4, 1.11% in World 5'],
- ['Boosts, 24 hours','x2 SPEED 300,000. AUTO SKILL 100,000. SHRINE BLESSING 150,000'],['Offline Farm','100,000 for 1 day, 250,000 for 3 days. A boss every 15 minutes'],['Premium','0.25 SOL, 7 days. All boosts, 10% more MAGIC FIRE and 7 days of Offline Farm'],['Drops','Reward x 0.2 x drop growth. +3% every wave, half in World 2 and 3, 80% per kill at double speed'],['Keep in game','+10%'],
+ ['Boosts','x2 SPEED, AUTO SKILL and SHRINE BLESSING, only with Premium'],['Offline Farm','Comes with Premium. A boss every 15 minutes'],['Premium','0.25 SOL, 7 days. All boosts, 10% more MAGIC FIRE and 7 days of Offline Farm'],['Drops','Reward x 0.2 x drop growth. +3% every wave, half in World 2 and 3, 80% per kill at double speed'],['Keep in game','+10%'],
  ['Endless Tower','Needs 100,000 $MAGIC deposited in all, or a pass or pack. 100,000 MAGIC FIRE a climb, 5 a day. 700 MAGIC FIRE x the floor, boss floors x2, 210,000 a day at most, withdrawable after 00:00 UTC. Items 0.3% a boss floor'],['Arena','Win 5 Medals, loss 1, first win of the day +10. 20 paid matches a day'],['Farm time','24 hours at most. Arena win +2, loss +1'],['Arena Chest','25,000 MAGIC FIRE or 100 Medals. RARE 71.4%, EPIC 27%, LEGEND 0.8%, MYTHIC 0.5%, CROWN 0.3%'],['Items','6 for each hero, 300 in the bag. MAGIC FIRE and SHARD LUCK 15% at most for the team'],['Market','10% fee. 20 items for sale at once. Buying after 1 hour of play'],['Invite','2% of what your friends spend'],
  ['Hero Packs','BUDGET 0.25 SOL (100). STARTER 0.5 SOL (50). WARRIOR 1 SOL (30). PIONEER 1.5 SOL (20, one per wallet)'],['Token','1,000,000,000 in all. Reward Pool 300,000,000, up to 30,000,000 a day for all players']].map(([a,b])=>row(`<b style="color:var(--gold)">${a}</b>`,b)).join('');
 /* after the beta closes the first page says so */
