@@ -56,7 +56,7 @@ const UP = { max: 15, fee: 20000, need: 3, step: .1, glow: [5, 10, 15],
 // what the upgrades of a +n item cost on average (3 items at their fair price, the fee, and the failed tries): only for the suggested market price
 const SPENT = [0, 5e4, 1e5, 1.5e5, 2e5, 2.5e5, 4.6e5, 6.8e5, 9.2e5, 1.17e6, 1.43e6, 2.33e6, 3.9e6, 6.8e6, 1.27e7, 2.58e7], LUCKY = [1.43, 2.2, 3.66, 6.66, 13.3];
 const lvl = (it) => it?.u || 0, boost = (u = 0) => 1 + UP.step * u, chance = (to) => UP.ok[to - 1] ?? 0, risky = (to) => to >= UP.breaks;
-const fuel = (it, to) => !lvl(it) && !it.h && !it.p && !it.w && (BY[it.k].rar !== 'R' || to < UP.epic), dear = (it) => 'LMC'.includes(BY[it.k].rar); // can this one be burned for a try for +to · dear: LEGEND or better, burned only when the player picks it
+const fuel = (it, to) => !BY[it.k].one && !lvl(it) && !it.h && !it.p && !it.w && (BY[it.k].rar !== 'R' || to < UP.epic), dear = (it) => 'LMC'.includes(BY[it.k].rar); // can this one be burned for a try for +to · dear: LEGEND or better, burned only when the player picks it
 const fair = (it) => RAR[BY[it.k].rar].fair * (LUCKY[lvl(it) - 11] || 1) + SPENT[lvl(it)], most = (it) => RAR[BY[it.k].rar].hi + 3 * SPENT[lvl(it)];
 // one try. Gives 'up', 'fail' or 'break'
 const forge = (it, safe = false, r = Math.random) => { const to = lvl(it) + 1; return r() * 100 < chance(to) ? 'up' : risky(to) && !safe ? 'break' : 'fail'; };
@@ -120,8 +120,11 @@ const LIST = [
   ['c-dragon', 'DRAGON CROWN', 'crown', 'C', 'token', 'A whole dragon hoard, melted into one crown.'],
 ].map(([k, n, slot, rar, stat, d]) => ({ k, n, slot, rar, stat, d }));
 const BY = {}; LIST.forEach((q, i) => { q.i = i; BY[q.k] = q; });
+// THE RICE CROWN: there is only one, the first prize of THE RICE EMPEROR'S TRIAL. It is not in LIST, so no chest can open it and no page counts it.
+// v 6 = ATTACK +3%, no trait (tv 0), and 5 free climbs of the ENDLESS TOWER a day while the player has it, worn or not (supabase/rice-prizes.sql)
+BY['c-rice'] = { k: 'c-rice', n: 'RICE CROWN', slot: 'crown', rar: 'C', stat: 'atk', d: 'It fell off the Emperor. There is only one.', i: LIST.length, one: { v: 6, climbs: 5 } };
 
-const mainRange = (q) => STATS[q.stat].v[q.rar];
+const mainRange = (q) => q.one ? [q.one.v, q.one.v] : STATS[q.stat].v[q.rar];
 const traitRange = (rar, t) => STATS[t].v[rar].map((v) => Math.ceil(v / 2)); // a trait is about half a main bonus
 const roll = ([a, b], r) => a + Math.floor(r() * (b - a + 1));
 // one item out of a chest: { k, v: main bonus, t: trait, tv: trait bonus }
@@ -131,7 +134,7 @@ function open(r = Math.random) {
   return { k: q.k, v: roll(mainRange(q), r), t, tv: roll(traitRange(rar, t), r) };
 }
 // how good a copy is for its rarity: 50 the lowest rolls, 100 the highest
-function quality(it) { const q = BY[it.k], a = mainRange(q), b = traitRange(q.rar, it.t), f = (v, [x, y]) => (y > x ? (v - x) / (y - x) : 1); return 50 + Math.round((f(it.v, a) * 2 + f(it.tv, b)) / 3 * 50); }
+function quality(it) { const q = BY[it.k]; if (q.one) return 100; const a = mainRange(q), b = traitRange(q.rar, it.t), f = (v, [x, y]) => (y > x ? (v - x) / (y - x) : 1); return 50 + Math.round((f(it.v, a) * 2 + f(it.tv, b)) / 3 * 50); }
 // the bonuses a hero gets from the items it wears, in %. el = the hero's element
 function bonuses(items, el) {
   const o = { atk: 0, hp: 0, speed: 0, mana: 0, heal: 0, token: 0, shard: 0, skill: 0 };

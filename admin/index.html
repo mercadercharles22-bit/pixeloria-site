@@ -95,6 +95,9 @@ td.det{white-space:normal;text-align:left;background:var(--panel);padding:14px 1
       <div class="bar" style="margin-top:12px"><button id="walM" hidden>Show all</button><button id="walC">Download CSV</button></div></section>
     <section id="rce"><h2>The Rice Emperor's Trial</h2><p class="lead" id="rceS">Loading...</p>
       <h3>Today, since 00:00 UTC</h3><div class="nums" id="rceD"></div><h3>Since it opened</h3><div class="nums" id="rceA"></div>
+      <h3>Prizes</h3><p class="lead" id="rcePS">Loading...</p>
+      <div class="tw"><table><thead><tr><th>Place</th><th>Player</th><th>Best result</th><th>Prize</th><th>Wins</th><th>Tries</th><th>Not counted</th><th></th></tr></thead><tbody id="rcePR"></tbody></table></div>
+      <div class="bar" style="margin-top:12px"><button id="rceG" hidden>Give the prizes</button></div>
       <h3>Ranking and spending</h3><p class="lead">"Not counted" are tries the server did not believe. Look at them before you give the prizes. Tap a player to see their tries.</p>
       <div class="tw"><table><thead><tr><th>Player</th><th>Best result</th><th>Hero</th><th>Tries</th><th>Paid tries</th><th>Not counted</th><th>Last try</th><th>MAGIC FIRE spent</th></tr></thead><tbody id="rceP"></tbody></table></div></section>
     <section id="pio"><h2>Hero Packs</h2><div class="bar" id="pioT" role="group" aria-label="Which pack"></div><div class="nums" id="pioN"></div>
@@ -523,7 +526,20 @@ function walPlayer(n){actWho=n;actCat='wallet';$('actQ').value=n;actRows=[];show
 $('walM').onclick=()=>{waAll=!waAll;waDraw();};
 $('walC').onclick=()=>{if(WA)save([['player','put_in','deposits','sent_out','withdrawals','difference','last'],...waView().map(p=>[p.name,Math.floor(p.put),p.puts,Math.floor(p.sent),p.sents,Math.round(p.put-p.sent),p.last])],'pixeloria-wallets-'+waPer+'.csv');};
 // THE RICE EMPEROR'S TRIAL
-async function rice(){let R;try{R=await rpc('rice_admin');}catch(e){$('rceS').textContent='Could not load the event: '+(e.message||e);return;}
+// the prizes (supabase/rice-prizes.sql): the server gives them by itself after the event. Until then a player can be taken out; the button is for when the server's job failed
+let RP=null,rpBusy=false,rpSure=0;
+const rpPrize=p=>p.place===1?'👑 Rice Crown':p.medals?p.medals+' Medals + '+(p.place<=3?"Emperor's Guard":'Challenger')+' badge':'-';
+async function ricePrizes(){if(rpBusy)return;try{RP=await rpc('rice_prize_list');}catch(e){$('rcePS').textContent='Could not load the prizes: '+(e.message||e);return;}rpDraw();}
+async function rpDo(f,a,why){if(rpBusy)return;rpBusy=true;rpSure=0;rpDraw();let m='';try{const r=await rpc(f,a);if(r.list)RP=r;if(!r.ok)m={early:'It is too early: the server gives them by itself when the event is over.',given:'The prizes were given already.',changed:'The ranking has changed. Look at it again, then give the prizes.',who:'This player is not in the ranking.'}[r.no]||'The server said no.';else m=why;}catch(e){m='It did not work: '+(e.message||e);}rpBusy=false;rpDraw(m);}
+function rpDraw(msg){if(!RP)return;const g=RP.given;
+  $('rcePS').textContent=(msg?msg+' ':'')+(g?'Given on '+new Date(g).toLocaleString()+'. Each player sees a window about it the next time they play.':(RP.can?'The server should have given these by itself. Tap the button to give them now.':'The server gives these by itself when the event ends, '+new Date(RP.closes).toLocaleString()+', as soon as the last fights are over (30 minutes later at most). Until then you can take out anybody who did not play fair: everyone below moves up.'));
+  const rows=RP.list.map(p=>{const r=el('tr',undefined,'r'),x=el('td');r.append(el('td','#'+p.place),el('td',p.name),el('td',p.win?'WON in '+mmss(p.secs):p.hurt!=null?p.hurt+'% of his HP':'-',p.win?'fine':''),el('td',rpPrize(p)),el('td',g?'':nf(p.wins)),el('td',g?'':nf(p.tries)),el('td',g?'':nf(p.odd),p.odd?'flag':''),x);
+    if(g)x.textContent=p.seen?'seen':'not seen yet';else{if(p.status!=='ok')x.append(el('b',p.status+' ','flag'));const b=el('button','Take out');b.disabled=rpBusy;b.onclick=()=>{const w=prompt('Take '+p.name+' out of the ranking? You can put them back until the prizes are given. Why (only developers see it):','');if(w!==null)rpDo('rice_prize_out',{p_try:p.try,p_out:true,p_why:w},p.name+' is out.');};x.append(b);}return r;});
+  for(const o of g?[]:RP.out){const r=el('tr',undefined,'r'),x=el('td'),b=el('button','Put back');b.disabled=rpBusy;b.onclick=()=>rpDo('rice_prize_out',{p_try:o.try,p_out:false},o.name+' is back.');x.append(b);r.append(el('td','out'),el('td',o.name),el('td',o.why||''),el('td','-'),el('td'),el('td'),el('td'),x);rows.push(r);}
+  $('rcePR').replaceChildren(...(rows.length?rows:[oneRow('Nobody is in the ranking yet.',8)]));
+  const b=$('rceG'),sure=Date.now()<rpSure;b.hidden=!!g||!RP.can||!RP.list.length;b.disabled=rpBusy;b.textContent=rpBusy?'One moment...':sure?'Sure? It can not be undone. Tap again':'Give the prizes';}
+$('rceG').onclick=()=>{if(!RP||rpBusy)return;if(Date.now()>=rpSure){rpSure=Date.now()+8000;rpDraw();setTimeout(()=>rpDraw(),8100);return;}rpDo('rice_prize_give',{p_tries:RP.list.filter(p=>p.place<=20).map(p=>p.try)},'Done!');};
+async function rice(){ricePrizes();let R;try{R=await rpc('rice_admin');}catch(e){$('rceS').textContent='Could not load the event: '+(e.message||e);return;}
   const now=Date.parse(R.now),o=Date.parse(R.opens),c=Date.parse(R.closes),st=!R.show?'HIDDEN from the players':now<o?'OPENS '+new Date(o).toLocaleString():now<c?'OPEN NOW · ends '+new Date(c).toLocaleString():'OVER since '+new Date(c).toLocaleString();
   $('rceS').textContent=st+'. Developer wallets are left out of these numbers.';
   const T=x=>[['Players',nf(x.players)],['Tries',nf(x.tries)],['Free tries',nf(x.free)],['Paid tries',nf(x.paid)],['MAGIC FIRE spent',nf(x.spent)],['Wins',nf(x.wins)],['Not counted',nf(x.odd)]];tiles('rceD',T(R.day));tiles('rceA',T(R.all));

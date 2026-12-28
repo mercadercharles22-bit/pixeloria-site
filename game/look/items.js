@@ -15,7 +15,7 @@ const KEY = 'pixeloria.items';
 let items = [], hist = [], shop = [], known = false, knownShop = false, packLv = null, busy = false, askedAt = 0, shopAt = 0;
 let box = null, page = 'bag', pick = null, hk = null, slot = 'all', rar = 'all', sort = 'new', mine = false, selling = 0, ask = false, solo = false, put = null, seen = null, bin = null, pays = 'token'; // bin: the items marked for throwing away · pays: how chests were paid last
 let loc = { v: 1, id: 1, items: [], hist: [], shop: [] };
-if (mode() === 'local') { try { const d = JSON.parse(localStorage.getItem(KEY) || 'null'); if (d?.v === 1) loc = { ...loc, ...d }; } catch (e) { console.warn('items', e); } loc.items = loc.items.filter((i) => BY[i.k]); for (const i of [...loc.items, ...loc.shop]) { const q = BY[i.k], fit = (v, [a, b]) => Math.max(a, Math.min(b, v)); if (!q) continue; i.v = fit(i.v, X.mainRange(q)); i.tv = fit(i.tv, X.traitRange(q.rar, i.t)); } /* made before the numbers changed */ items = loc.items; hist = loc.hist; shop = loc.shop; known = knownShop = true; packLv = loc.bag | 0; }
+if (mode() === 'local') { try { const d = JSON.parse(localStorage.getItem(KEY) || 'null'); if (d?.v === 1) loc = { ...loc, ...d }; } catch (e) { console.warn('items', e); } loc.items = loc.items.filter((i) => BY[i.k]); for (const i of [...loc.items, ...loc.shop]) { const q = BY[i.k], fit = (v, [a, b]) => Math.max(a, Math.min(b, v)); if (!q || q.one) continue; i.v = fit(i.v, X.mainRange(q)); i.tv = fit(i.tv, X.traitRange(q.rar, i.t)); } /* made before the numbers changed */ items = loc.items; hist = loc.hist; shop = loc.shop; known = knownShop = true; packLv = loc.bag | 0; }
 // how many items fit: 300, and 50 more for every upgrade of the BACKPACK. packLv null = not known, or a server without backpacks
 const cap = () => X.BAG + X.BAG_UP.step * (packLv || 0), fullTxt = () => 'Your bag is full (' + cap() + '). ' + (packLv !== null && packLv < X.BAG_UP.cost.length ? 'Make your BACKPACK bigger in the INVENTORY, or sell some items or throw some away' : 'Sell some items or throw some away first');
 const keepLocal = () => { if (mode() === 'local' && !S.noSave) try { localStorage.setItem(KEY, JSON.stringify(loc)); } catch {} };
@@ -37,7 +37,7 @@ async function soon() { if (mode() !== 'server') return; for (let k = 0; k < 3; 
 setInterval(() => { if (mode() === 'server' && !known && !document.hidden && Date.now() - askedAt > 10000) refresh(true); }, 3000);
 
 /* ---------- pictures ---------- */
-const SZ = { items: [40, 40, 50], tile: [44, 44, 7], ghost: [40, 40, 6], sign: [13, 13, 21], chest: [112, 100, 10], rays: [200, 200, 10], stage: [54, 134, 1], purse: [88, 20, 1], aura: [44, 44, 48], spark: [44, 44, 48], glint: [40, 40, 16], edge: [44, 44, 16], inv: [76, 70, 1], pack: [64, 64, 6] };
+const SZ = { items: [40, 40, 50], rice: [40, 40, 1], tile: [44, 44, 7], ghost: [40, 40, 6], sign: [13, 13, 21], chest: [112, 100, 10], rays: [200, 200, 10], stage: [54, 134, 1], purse: [88, 20, 1], aura: [44, 44, 48], spark: [44, 44, 48], glint: [40, 40, 16], edge: [44, 44, 16], inv: [76, 70, 1], pack: [64, 64, 6] };
 for (const n of [...Object.keys(SZ), 'bg', 'card']) { const i = new Image(); i.src = DIR + 'i-' + n + '.png'; }
 const art = (n, f = 0, css = '', z = 2) => { const [w, h, c] = SZ[n]; return `<i class="pic" style="width:${w * z}px;height:${h * z}px;background:url(${DIR}i-${n}.png) -${f * w * z}px 0/${c * w * z}px ${h * z}px no-repeat;${css}"></i>`; };
 const SIGN = ['atk', 'hp', 'speed', 'mana', 'heal', 'token', 'shard', 'skill', 'weapon', 'armor', 'boots', 'ring', 'wing', 'crown', 'chest', 'bag', 'sale', 'on', 'all', 'trash', 'auto'], ELE = ['fire', 'water', 'wind', 'light', 'dark'], INL = 'vertical-align:middle;margin:-8px 2px -6px;';
@@ -47,8 +47,8 @@ const at = (x, y) => `position:absolute;left:${x}px;top:${y}px;`;
 const SHINE = { L: 0, M: 1, C: 2 }, SF = 16;
 const loop = (n, f, x, y, z, d, css = '') => { const w = SZ[n][0] * z; return art(n, f, at(x, y) + `--a:${-f * w}px;--b:${-(f + SF) * w}px;animation:itShine 1.92s steps(${SF}) ${d}s infinite;` + css, z); };
 function item(k, x, y, z = 2) {
-  const q = BY[k], s = SHINE[q.rar], pos = at(x + 2 * z, y + 2 * z), one = art('items', q.i, pos, z); if (s === undefined) return one;
-  const d = -(q.i * 7 % SF) * .12, m = `url(${DIR}i-items.png) ${-q.i * 40 * z}px 0/${LIST.length * 40 * z}px ${40 * z}px no-repeat`;
+  const q = BY[k], s = SHINE[q.rar], pos = at(x + 2 * z, y + 2 * z), one = q.one ? art('rice', 0, pos, z) : art('items', q.i, pos, z); if (s === undefined) return one;
+  const d = -(q.i * 7 % SF) * .12, m = q.one ? `url(${DIR}i-rice.png) 0 0/${40 * z}px ${40 * z}px no-repeat` : `url(${DIR}i-items.png) ${-q.i * 40 * z}px 0/${LIST.length * 40 * z}px ${40 * z}px no-repeat`;
   return loop('aura', s * SF, x, y, z, d) + one + loop('glint', 0, x + 2 * z, y + 2 * z, z, d, `-webkit-mask:${m};mask:${m};`) + loop('spark', s * SF, x, y, z, d);
 }
 // an item on its tile; z 2 = 88 px, z 4 = 176 px
@@ -159,15 +159,16 @@ function render() {
 // the grid in the middle: L = what to show, f = the line under an item
 function grid(L, f, none) {
   if (!L.length) { put(`<div class="none">${none}</div>`); return; } const g = put('<div id="itG"></div>');
-  for (const i of L) { const no = bin && !canBin(i), c = el(`<div class="c${no ? ' no' : ''}">${iconOf(i, 0, 0)}${pick === i.id ? art('tile', 6, at(0, 0)) : ''}${i.h ? `<div style="${at(50, 48)}width:34px;height:36px;overflow:hidden">${pic('heads', D.kit.ORDER.indexOf(i.h), at(-8, -6))}</div>` : ''}${i.p ? art('sign', 16, at(8, 6)) : ''}${i.t ? grade(i) : ''}<div class="t">${f(i)}</div>${bin?.has(i.id) ? '<div class="bye">' + art('sign', SIGN.indexOf('trash'), '', 3) + '</div>' : ''}</div>`); c.dataset.id = i.id; c.onclick = bin ? () => { if (no) { sfx('no'); return say(i.h ? HEROES[i.h].name + ' wears this one' : 'Take it out of the market first'); } bin.has(i.id) ? bin.delete(i.id) : bin.add(i.id); ask = false; sfx('tap'); render(); } : tap(() => { pick = i.id; }); g.append(c); }
+  for (const i of L) { const no = bin && !canBin(i), c = el(`<div class="c${no ? ' no' : ''}">${iconOf(i, 0, 0)}${pick === i.id ? art('tile', 6, at(0, 0)) : ''}${i.h ? `<div style="${at(50, 48)}width:34px;height:36px;overflow:hidden">${pic('heads', D.kit.ORDER.indexOf(i.h), at(-8, -6))}</div>` : ''}${i.p ? art('sign', 16, at(8, 6)) : ''}${i.t ? grade(i) : ''}<div class="t">${f(i)}</div>${bin?.has(i.id) ? '<div class="bye">' + art('sign', SIGN.indexOf('trash'), '', 3) + '</div>' : ''}</div>`); c.dataset.id = i.id; c.onclick = bin ? () => { if (no) { sfx('no'); return say(BY[i.k].one ? NO.one : i.h ? HEROES[i.h].name + ' wears this one' : 'Take it out of the market first'); } bin.has(i.id) ? bin.delete(i.id) : bin.add(i.id); ask = false; sfx('tap'); render(); } : tap(() => { pick = i.id; }); g.append(c); }
 }
+const climbs = (q) => sg('on') + q.one.climbs + ' FREE CLIMBS A DAY'; // the RICE CROWN
 // the panel on the right. i = a real item, or { k } for one from the list of all items
 function detail(i) {
   if (!i) { if (page === 'bag' && window.Forge) button(724, 290, 200, 54, Forge.sign() + 'THE FORGE', 'orange', () => { page = 'forge'; Forge.from('bag'); sfx('tap'); render(); }, box).id = 'itForge'; return void mid(700, 248, 248, items.length || page !== 'bag' ? 'TAP AN ITEM' : 'NO ITEMS YET', '#8f88c0'); }
   const q = BY[i.k], R = IR[q.rar], real = !!i.t, k = page === 'bag' ? hk : page === 'spy' ? spy.k : null, ok = (s) => !k || fits(s, k), [a, b] = X.mainRange(q).map((v) => X.pct(v)); put(`<div>${iconOf(i, 736, 62, 4)}</div>`);
-  mid(700, 248, 246, nm(i), R.c); mid(700, 248, 266, (q.rar === 'C' ? 'RAREST' : R.n) + ' · ' + SLOTS[q.slot], '#b8b0dc');
+  mid(700, 248, 246, nm(i), R.c); mid(700, 248, 266, (q.one ? 'THE ONLY ONE' : q.rar === 'C' ? 'RAREST' : R.n) + ' · ' + SLOTS[q.slot], '#b8b0dc');
   const line = (y, s, v) => ln(710, y, sg(s) + STATS[s].n + ' ' + plus(v, ok(s)), ok(s) ? '#fff' : '#8f88b4');
-  if (real) { line(292, q.stat, X.pct(i.v, i.u)); line(316, i.t, X.pct(i.tv, i.u)); const odd = [q.stat, i.t].find((s) => !ok(s)); mid(700, 248, 340, odd ? 'NEEDS A ' + STATS[odd].n.split(' ')[0] + ' HERO' : 'GRADE ' + grade(i) + ' · ' + X.quality(i) + '%', odd ? '#ff9a7a' : '#8f88c0'); }
+  if (real) { line(292, q.stat, X.pct(i.v, i.u)); if (q.one) ln(710, 316, climbs(q), '#ffd84a'); else line(316, i.t, X.pct(i.tv, i.u)); const odd = q.one ? 0 : [q.stat, i.t].find((s) => !ok(s)); mid(700, 248, 340, q.one ? 'THE CHAMPION\'S PRIZE' : odd ? 'NEEDS A ' + STATS[odd].n.split(' ')[0] + ' HERO' : 'GRADE ' + grade(i) + ' · ' + X.quality(i) + '%', odd ? '#ff9a7a' : '#8f88c0'); }
   else { line(292, q.stat, a === b ? a : a + '-' + b); ln(710, 316, sg('skill') + 'AND A RANDOM TRAIT', '#d6d2e8'); mid(700, 248, 340, 'YOU HAVE ' + items.filter((z) => z.k === i.k).length, '#8f88c0'); }
   if (!selling) put(`<div class="mid wrap" style="left:712px;width:224px;top:360px;color:#cfc8ff">${real ? q.d : STATS[q.stat].d + '.'}</div>`); if (!real) put(`<div class="mid wrap" style="left:712px;width:224px;top:432px;color:#b8b0dc">${q.d}</div>`); return q;
 }
@@ -194,12 +195,13 @@ function bag() {
   if (i.w) return void mid(700, 248, 440, 'THE PAYMENT IS ON ITS WAY', '#ffd84a');
   if (i.p) { mid(700, 248, 436, 'FOR SALE: ' + sg('token') + price(i.p), '#ffd84a'); act(468, mi('x') + 'TAKE IT BACK', 'violet', () => offer(i, null), 0, 'itBack'); return; }
   if (selling) return sell(i, q);
-  const F3 = !!window.Forge; if (F3) act(444, Forge.sign() + 'FORGE', 'orange', () => { page = 'forge'; Forge.from('bag', i.id); sfx('tap'); render(); }, 0, 'itForge', 40);
+  const F3 = !!window.Forge && !q.one; if (F3) act(444, Forge.sign() + 'FORGE', 'orange', () => { page = 'forge'; Forge.from('bag', i.id); sfx('tap'); render(); }, 0, 'itForge', 40);
   act(F3 ? 402 : 416, i.h === hk ? mi('x') + 'TAKE IT OFF' : sg('on') + (i.h ? 'MOVE TO ' : 'WEAR ON ') + d.name, i.h === hk ? 'violet' : 'green', () => wear(i, i.h === hk ? null : hk), 0, 'itWear', F3 ? 40 : 50);
+  if (q.one) return void mid(700, 248, 486, 'YOURS FOR GOOD', '#ffd84a');
   { const b = button(704, F3 ? 486 : 468, 118, F3 ? 38 : 50, sg('sale') + 'SELL', F3 ? 'blue' : 'orange', () => { selling = usual(i); ask = false; sfx('tap'); render(); }, box), t = button(826, F3 ? 486 : 468, 118, F3 ? 38 : 50, ask === 'one' ? 'SURE?' : sg('trash') + 'TRASH', ask === 'one' ? 'orange' : 'grey', () => { if (!canBin(i)) { sfx('no'); return say('Take it off first'); } if (ask !== 'one') { ask = 'one'; sfx('tap'); render(); say(q.n + ' will be gone for good'); return; } trash([i]); }, box); b.id = 'itSell'; t.id = 'itTrash'; if (busy) b.disabled = t.disabled = true; }
 }
 // throwing away: mark what should go, two taps, and with luck a Shard is left
-const canBin = (i) => !i.h && !i.p && !i.w, lucky = '1 OR 2 ' + sg('shard') + 'SHARDS';
+const canBin = (i) => !BY[i.k].one && !i.h && !i.p && !i.w, lucky = '1 OR 2 ' + sg('shard') + 'SHARDS';
 function binPanel(L) {
   for (const id of bin) if (!items.some((i) => i.id === id && canBin(i))) bin.delete(id);
   const marked = items.filter((i) => bin.has(i.id)), n = marked.length, top = marked.filter((i) => BY[i.k].rar in SHINE).length;
@@ -343,7 +345,7 @@ function drawInv() {
   g.innerHTML = ''; if (!L.length) { const none = mode() === 'out' && !known ? (WALLET ? 'NOT CONNECTED.' : 'SIGN IN TO SEE YOUR ITEMS.') : !known ? 'LOADING...' : items.length ? 'NOTHING OF THIS KIND YET.' : ''; g.append(el(`<div class="none">${none || 'YOUR BAG IS EMPTY.<br>ITEMS COME OUT OF THE ARENA CHEST.'}</div>`)); if (!none) { const b = el(`<button class="btn ol">${sg('chest')}TO THE CHEST</button>`); b.onclick = () => open('chest'); g.firstChild.append(el('<br>'), b); } }
   for (const i of L) { const bins = V.how === 'bin', no = bins && !canBin(i), c = el(`<div class="c${no ? ' no' : ''}" title="${nm(i)}">${iconOf(i, 0, 0)}${!bins && V.how !== 'pack' && V.pick === i.id ? art('tile', 6, at(0, 0)) : ''}${i.p ? art('sign', 16, at(8, 6)) : ''}${i.t ? grade(i) : ''}${V.bin.has(i.id) ? '<div class="bye">' + art('sign', SIGN.indexOf('trash'), '', 3) + '</div>' : ''}</div>`); c.dataset.id = i.id;
     if (i.h) { const f = document.createElement('canvas'); f.className = 'who'; portrait(i.h, f); c.append(f); }
-    c.onclick = () => { if (busy) return; if (no) { sfx('no'); return toast(i.h ? HEROES[i.h].name + ' wears this one' : 'Take it out of the market first'); } doInv(() => { if (bins) V.bin.has(i.id) ? V.bin.delete(i.id) : V.bin.add(i.id); else { V.pick = i.id; V.how = ''; } })(); }; g.append(c); }
+    c.onclick = () => { if (busy) return; if (no) { sfx('no'); return toast(BY[i.k].one ? NO.one : i.h ? HEROES[i.h].name + ' wears this one' : 'Take it out of the market first'); } doInv(() => { if (bins) V.bin.has(i.id) ? V.bin.delete(i.id) : V.bin.add(i.id); else { V.pick = i.id; V.how = ''; } })(); }; g.append(c); }
   g.scrollTop = top; side(L); foot();
 }
 // the BACKPACK: paid once with MAGIC FIRE, it stays bigger for good. Signed in, the server takes the price (bag_upgrade in supabase/backpack.sql) and the size counts once a save has paid it
@@ -390,12 +392,13 @@ function side(L) {
     for (const k of heroes()) { const w = wears(k, q.slot), bad = [q.stat, i.t].find((s) => !fits(s, k)), e = el(`<div class="${i.h === k ? 'me' : bad ? 'off' : ''}" data-h="${k}" style="--rc:${RAR[HEROES[k].rar].c}" title="${HEROES[k].name}${bad ? ': no ' + bad + ' hero, part of it does nothing' : ''}"><canvas></canvas>${w && w !== i ? `<div class="has">${icon(w.k, 0, 0, 1)}</div>` : ''}</div>`); portrait(k, e.querySelector('canvas')); e.onclick = () => { if (busy) return; V.how = ''; if (i.h === k) { sfx('tap'); return drawInv(); } wear(i, k); }; hs.append(e); }
     b('BACK', '#565070', doInv(() => { V.how = ''; }), 'ivBack'); d.append(ac); return;
   }
-  add(`<div class="big">${iconOf(i, 0, 0, 3)}</div>`); add(`<div class="l" style="color:${R.c}">${nm(i)}</div>`); add(`<div class="l" style="color:#b8b0dc">${R.n === SLOTS[q.slot] ? 'RAREST' : R.n} · ${SLOTS[q.slot]}</div>`);
-  add(`<div class="l">${sg(q.stat) + STATS[q.stat].n} ${plus(X.pct(i.v, i.u))}</div>`); add(`<div class="l">${sg(i.t) + STATS[i.t].n} ${plus(X.pct(i.tv, i.u))}</div>`); add(`<div class="l" style="color:#b8b0dc">GRADE ${grade(i)} · ${X.quality(i)}%</div>`);
+  add(`<div class="big">${iconOf(i, 0, 0, 3)}</div>`); add(`<div class="l" style="color:${R.c}">${nm(i)}</div>`); add(`<div class="l" style="color:#b8b0dc">${q.one ? 'THE ONLY ONE' : R.n === SLOTS[q.slot] ? 'RAREST' : R.n} · ${SLOTS[q.slot]}</div>`);
+  add(`<div class="l">${sg(q.stat) + STATS[q.stat].n} ${plus(X.pct(i.v, i.u))}</div>`); add(q.one ? `<div class="l" style="color:#ffd84a;letter-spacing:-1px">${climbs(q)}</div>` : `<div class="l">${sg(i.t) + STATS[i.t].n} ${plus(X.pct(i.tv, i.u))}</div>`); add(q.one ? '<div class="w" style="color:#cfc8ff">' + q.d + '</div>' : `<div class="l" style="color:#b8b0dc">GRADE ${grade(i)} · ${X.quality(i)}%</div>`);
   if (mode() === 'out' || !known) { b(WALLET ? 'NOT CONNECTED' : 'SIGN IN FIRST', '#565070', null, 'ivOff').disabled = true; d.append(ac); return; }
   if (i.w) { b('ON ITS WAY', '#565070', null, 'ivOff').disabled = true; d.append(ac); return; } // paid, and waiting for the next save
   if (i.p) { add(`<div class="l" style="margin-top:8px;color:#ffd84a">FOR SALE: ${sg('token') + price(i.p)}</div>`); b('TAKE IT BACK', '#7d4fe6', () => offer(i, null), 'ivTake'); d.append(ac); return; }
   if (i.h) { b('TAKE OFF', '#7d4fe6', () => wear(i, null), 'ivOffB', 1); b('MOVE', '#2f9a5a', doInv(() => { V.how = 'wear'; }), 'ivWear', 1); LOOK.snug(ac.children); } else b('EQUIP', '#2f9a5a', doInv(() => { V.how = 'wear'; }), 'ivWear');
+  if (q.one) { add('<div class="w" style="margin-top:6px;color:#ffd84a">IT STAYS WITH YOU FOR GOOD</div>'); d.append(ac); return; }
   if (window.Forge) b(Forge.sign() + 'FORGE', '#b8461e', () => { const id = i.id; open('forge', i.h, id); }, 'ivForge');
   b('SELL', '#1f9e8a', () => { $('mMkB').classList.add('its'); sheet(i, 'sell'); }, 'ivSell', !!window.Forge);
   b(window.Forge ? 'TRASH' : 'THROW AWAY', '#565070', () => { if (!canBin(i)) { sfx('no'); return toast('Take it off first'); } doInv(() => { V.how = 'bin'; V.bin = new Set([i.id]); })(); }, 'ivBin', !!window.Forge); d.append(ac);
@@ -410,7 +413,7 @@ setInterval(foot, 1000);
 
 /* ---------- wearing and offering ---------- */
 const paint = () => { if (box && !$('itGot')) render(); if (shopOn()) drawShop(true); drawInv(); }, tellU = (s) => (box && !shopOn() ? say : toast)(s);
-const NO = { fee: 'The SOL fee is missing, try again', gone: 'This item is not yours any more', waiting: 'The payment for this item is on its way', listed: 'Take it out of the market first', hero: 'You need this hero first', price: 'This price is not allowed', name: 'Pick a username first', full: '20 items for sale is the most', sold: 'Too late: somebody was faster', own: 'This is your own item', changed: 'The price has changed', poor: 'Not enough withdrawable ⚡ MAGIC FIRE: the market takes only what you earned by playing, deposited or got from sales', new: 'Trading opens after 1 hour of play', closed: 'The market is closed for this account', pending: 'One moment, try again' };
+const NO = { one: 'There is only one RICE CROWN: it can not be sold, upgraded or thrown away', fee: 'The SOL fee is missing, try again', gone: 'This item is not yours any more', waiting: 'The payment for this item is on its way', listed: 'Take it out of the market first', hero: 'You need this hero first', price: 'This price is not allowed', name: 'Pick a username first', full: '20 items for sale is the most', sold: 'Too late: somebody was faster', own: 'This is your own item', changed: 'The price has changed', poor: 'Not enough withdrawable ⚡ MAGIC FIRE: the market takes only what you earned by playing, deposited or got from sales', new: 'Trading opens after 1 hour of play', closed: 'The market is closed for this account', pending: 'One moment, try again' };
 async function tell(f) {
   busy = true; ask = false; selling = 0; paint(); let r = null, why = '';
   try { if (mode() !== 'server') throw new Error('the connection was lost'); r = await f(); take(r); if (!r.ok) why = r.why || NO[r.no] || 'The server said no'; } catch (e) { console.warn('items', e); why = '☁️ The server did not answer, try again'; refresh(true); }
@@ -449,7 +452,7 @@ async function offer(i, p) {
 
 /* ---------- MARKET: the stalls of the MARKETPLACE (#mMkt, #mMkB in index.html), full of items ---------- */
 const G = window.PxGoods, Q = { tab: 'HOT', sell: 'HEROES', list: [], shown: 0, mode: 'buy', grid: null, el: null, sel: null, smode: '', price: 0 }, shopOn = () => $('mMkt').classList.contains('show') && $('mMkt').classList.contains('its');
-const usual = (i) => (i.u ? STEPS.find((v) => v >= X.fair(i)) || STEPS.at(-1) : IR[BY[i.k].rar].fair), off = (i) => Math.round((1 - i.p / usual(i)) * 100), forSale = () => shop.filter((i) => !i.me), mineFor = () => items.filter((i) => i.p), free = () => items.filter((i) => !i.p && !i.w);
+const usual = (i) => (i.u ? STEPS.find((v) => v >= X.fair(i)) || STEPS.at(-1) : IR[BY[i.k].rar].fair), off = (i) => Math.round((1 - i.p / usual(i)) * 100), forSale = () => shop.filter((i) => !i.me), mineFor = () => items.filter((i) => i.p), free = () => items.filter((i) => !i.p && !i.w && !BY[i.k].one);
 const SORT = { new: ['NEWEST', () => 0], low: ['CHEAPEST', (a, b) => a.p - b.p], deal: ['BEST DEAL', (a, b) => a.p / usual(a) - b.p / usual(b)], best: ['RAREST', (a, b) => RK.indexOf(BY[b.k].rar) - RK.indexOf(BY[a.k].rar) || a.p - b.p] };
 function openShop(tab) {
   shutInv(); if (tab) Q.tab = tab; const m = $('mMkt'); m.classList.add('its'); $('mMkB').classList.add('its');

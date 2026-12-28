@@ -3,10 +3,10 @@
   const EA = 'look/event-art/', TA = 'look/tower-art/', { VW, VH, RW, GY, IMG, ok, fx, num, puff, sparks, move, mob, word, nword, shadow, flat, hurtHero, modal } = T;
   const $ = (id) => document.getElementById(id), rnd = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), toward = (v, w, d) => (v < w ? Math.min(w, v + d) : Math.max(w, v - d));
   const run = () => Tower.run, mmss = (s) => Math.floor(s / 60) + ':' + (s % 60).toFixed(1).padStart(4, '0');
-  let had = false; const art = () => { if (had) return; had = true; for (const n of ['e-emperor', 'e-emperor-rage', 'e-guard', 'e-archer', 'e-fall', 'e-mark', 'e-shot', 'e-dome', 'e-badges', 'c-stage', 'c-rays', 'c-crown', 'c-star', 'c-card']) T.img(n, EA); IMG['c-small'] = Object.assign(new Image(), { src: 'look/event-art/crown-sheet.png' });
+  let had = false; const art = () => { if (had) return; had = true; for (const n of ['e-emperor', 'e-emperor-rage', 'e-guard', 'e-archer', 'e-fall', 'e-mark', 'e-shot', 'e-dome', 'e-badges', 'c-stage', 'c-rays', 'c-crown', 'c-star', 'c-card', 'p-chest', 'p-rays', 'p-words']) T.img(n, EA); IMG['c-small'] = Object.assign(new Image(), { src: 'look/event-art/crown-sheet.png' });
     for (const [n, f] of [['t-bg-rice', 'e-hall'], ['t-tile-rice', 'e-tile']]) IMG[n] = Object.assign(new Image(), { src: EA + f + '.png' }); };
   const PALACE = { k: '-rice', n: 'THE PALACE OF RICE', torch: null };
-  const RULE = { free: 3, cost: 10000, crown: { climbs: 5, atk: 3 }, same: { hp: 40000, atk: 2500 }, hp: 750000, turns: [.6, .42, .25] };
+  const RULE = { free: 3, cost: 10000, crown: { climbs: 5, atk: 3 }, medals: { guard: 1000, rest: 400 }, same: { hp: 40000, atk: 2500 }, hp: 750000, turns: [.6, .42, .25] };
 
   let SV = null; const HOME = ['localhost', '127.0.0.1'].includes(location.hostname);
   const mode = () => ((CLOUD.on || SV) && !S.noSave && !DEMO ? 'server' : HOME && !DEMO ? 'local' : 'out');
@@ -223,8 +223,9 @@
     if (!Tower.on) Tower.open(lobby); modal(null); sfx('up'); fight(k, 0, r.try);
   }
   function prizes(B) {
-    B.innerHTML = `<div class="rcWin ol">${title('PRIZES')}<div class="rcPr"><div><i class="b1"></i><b>EMPEROR'S GUARD</b><em>TOP 2 AND 3</em>A badge by your name, and Medals.</div><div class="big"><canvas width="188" height="180"></canvas><div class="tx"><b>THE RICE CROWN</b><em>ONLY FOR THE CHAMPION</em><p>${RULE.crown.climbs} FREE TOWER CLIMBS EVERY DAY<br>ATTACK +${RULE.crown.atk}%</p></div></div><div><i class="b2"></i><b>CHALLENGER</b><em>TOP 4 TO 20</em>A badge by your name, and Medals.</div></div>
-      <div class="rcBt" style="margin:12px 0 6px"><button class="btn sbtn ol" id="rcBack" style="background:#3fbf5a">BACK</button></div></div>`;
+    B.innerHTML = `<div class="rcWin ol">${title('PRIZES')}<div class="rcPr"><div><i class="b1"></i><b>EMPEROR'S GUARD</b><em>TOP 2 AND 3</em>A badge by your name<p>${RULE.medals.guard} MEDALS</p></div><div class="big"><canvas width="188" height="180"></canvas><div class="tx"><b>THE RICE CROWN</b><em>ONLY FOR THE CHAMPION</em><p>${RULE.crown.climbs} FREE TOWER CLIMBS EVERY DAY<br>ATTACK +${RULE.crown.atk}%</p></div></div><div><i class="b2"></i><b>CHALLENGER</b><em>TOP 4 TO 20</em>A badge by your name<p>${RULE.medals.rest} MEDALS</p></div></div>
+      <div class="rcBt" style="margin:12px 0 6px"><button class="btn sbtn ol" id="rcBack" style="background:#3fbf5a">BACK</button>${mode() === 'local' ? [1, 3, 8].map((n) => `<button class="btn sbtn ol" data-try="${n}" style="background:#4a3fa6">PREVIEW #${n}</button>`).join('') : ''}</div></div>`;
+    B.querySelectorAll('[data-try]').forEach((b) => { b.onclick = () => { sfx('tap'); tryPrize(+b.dataset.try); }; });
     $('rcBack').onclick = () => { sfx('tap'); modal(lobby); }; treasure(B.querySelector('.big canvas'));
   }
   function trialEnd(B, ev) { const r = ev.res, bt = mine(), srv = !!ev.id, top = srv ? ev.top : bt && ST.tries.includes(r) && bestTry() === r, n = freeLeft(), d = dev(), held = srv && SV && SV.paid, shut = srv && !d && when() !== 'open' && !held; ev.box = B;
@@ -234,6 +235,79 @@
       <div class="rcBt" style="margin:12px 0 6px"><button class="btn sbtn ol go" id="rcGo" style="background:#3fbf5a"${!ev.wait && !shut && (n || d || held || ecoBal() >= RULE.cost) ? '' : ' disabled'}>${ev.wait ? 'WAIT A MOMENT' : shut ? 'THE EVENT IS OVER' : d ? '↻ TRY AGAIN · FREE' : n ? '↻ TRY AGAIN · FREE (' + n + ' LEFT)' : held ? '↻ TRY AGAIN · PAID' : '↻ TRY AGAIN · ' + fmtT(RULE.cost) + ' ' + FIRE}</button><button class="btn sbtn ol" id="rcBack" style="background:#4a3fa6">LEADERBOARD</button><button class="btn sbtn ol" id="rcOut" style="background:#c2304e">LEAVE</button></div></div>`;
     const back = () => { Tower.close(); Tower.open(lobby); };
     $('rcGo').onclick = () => { if (srv) { back(); return enter(r.h); } modal(null); enter(r.h); }; $('rcBack').onclick = () => { sfx('tap'); back(); if (srv) load(); }; $('rcOut').onclick = Tower.close; scene(B.querySelector('.rcScene'), ev.won ? 'ko' : 'laugh', !ev.won && ev.boss.rage); }
+  document.head.insertAdjacentHTML('beforeend', `<style>
+.rcBdg{display:inline-block;flex:none;width:20px;height:20px;margin:-6px 1px;vertical-align:middle;image-rendering:pixelated;background:url(${EA}e-badges.png) 0 0/40px 20px}.rcBdg.b1{background:url(look/event-art/crown.png) 0 0/20px 20px}.rcBdg.b3{background-position:-20px 0}
+#rcWon{z-index:95;background:#0b0616;cursor:pointer;overflow:visible}#rcWon::before{content:'';position:absolute;inset:-300px -600px;background:#0b0616;z-index:-1}
+#rcWon .st{position:absolute;left:50%;top:50%;width:960px;height:540px;margin:-270px 0 0 -480px}#rcWon canvas{position:absolute;left:0;top:0;width:960px;height:540px;image-rendering:pixelated;-webkit-mask-image:linear-gradient(90deg,#0000,#000 90px,#000 870px,#0000);mask-image:linear-gradient(90deg,#0000,#000 90px,#000 870px,#0000)}
+#rcWon .tp{position:absolute;left:0;right:0;top:484px;text-align:center;color:#ffe08a;font-size:24px;line-height:32px;opacity:0}#rcWon .tp.on{animation:rcTap .9s steps(2,jump-none) infinite}
+#rcWon .in{position:absolute;left:0;right:0;top:330px;bottom:0;padding-top:20px;background:linear-gradient(#0b061600,#0b0616d0 50px);text-align:center;opacity:0;visibility:hidden;translate:0 18px;transition:opacity .35s,translate .35s,visibility .35s}#rcWon .in.on{opacity:1;visibility:visible;translate:0 0}
+#rcWon .n{font:18px/28px 'Press Start 2P',monospace;color:#ffe08a}#rcWon .g{color:#7dff8a;font-size:18px;line-height:26px}#rcWon .g b{font:22px/34px 'Press Start 2P',monospace;color:#ffe08a}#rcWon .g u{display:inline-block;text-decoration:none;zoom:1.5;margin-right:4px}#rcWon .g u i{display:inline-block;image-rendering:pixelated}#rcWon .s{color:#d8d0ff;font-size:14px;line-height:20px;margin:4px 0 10px}
+@keyframes rcTap{from{opacity:1}to{opacity:.25}}
+</style>`);
+  const TITLE = { 1: 'RICE CHAMPION', 2: "EMPEROR'S GUARD", 3: 'CHALLENGER' }, badgeOf = (place) => (place === 1 ? 1 : place <= 3 ? 2 : 3);
+  const badge = (n) => (TITLE[n] ? `<i class="rcBdg b${n}" title="${TITLE[n]}"></i>` : '');
+  const BURST = 1.15, LAND = .42, PRIZE = [240, 112];
+  function won(p, done = () => {}, wait = 0) {
+    art(); const n = badgeOf(p.place), need = ['p-chest', 'p-rays', 'p-words', n === 1 ? 'c-crown' : 'e-badges'];
+    if (!need.every((k) => ok(IMG[k])) && wait < 30) return void setTimeout(() => won(p, done, wait + 1), 300);
+    let m = $('rcWon'); if (!m) { $('mSum').insertAdjacentHTML('beforebegin', '<div class="modal" id="rcWon"></div>'); m = $('rcWon'); }
+    const fmtN = (v) => Math.round(v).toLocaleString('en-US');
+    m.innerHTML = `<div class="st"><canvas width="480" height="270"></canvas><div class="tp ol">TAP TO OPEN</div><div class="in">
+      ${n === 1 ? `<div class="n">THE RICE CROWN IS YOURS</div><div class="g ol">${RULE.crown.climbs} FREE TOWER CLIMBS EVERY DAY · ATTACK +${RULE.crown.atk}%</div>` : `<div class="g ol"><u>${window.PxItems?.medal?.() || ''}</u><b data-md>0</b> <b>MEDALS</b></div>`}
+      <div class="s ol">YOU FINISHED #${p.place} IN THE RICE EMPEROR'S TRIAL.<br>${n === 1 ? 'There is only one crown in the whole game. It shows by your name.' : 'Your new badge shows by your name in the chat and on the leaderboards.'}</div>
+      <div class="rcBt"><button class="btn sbtn ol go" data-ok style="background:#3fbf5a">${n === 1 ? 'SEE MY CROWN' : 'THANK YOU'}</button></div></div></div>`;
+    const c = m.querySelector('canvas'), tp = m.querySelector('.tp'), inn = m.querySelector('.in'), md = m.querySelector('[data-md]');
+    let T0 = 0, at = null, shake = 0, last = 0, closed = false; const once = {}, first = (k) => !once[k] && (once[k] = true), bits = [];
+    const add = (N, f) => { for (let i = 0; i < N; i++) bits.push(f(i)); }, GOLDS = ['#fffbe0', '#ffdf6a', '#f2b632', '#ffffff'], PARTY = n === 1 ? ['#ffdf6a', '#ff6a6a', '#fff3dc', '#7fd8ff', '#ffffff'] : n === 2 ? ['#ffdf6a', '#ff6a6a', '#ffffff'] : ['#b9d4ff', '#ffdf6a', '#ffffff'];
+    const tap = () => { if (closed) return; if (at === null) { if (T0 < LAND + .25) return; at = T0; tp.classList.remove('on'); sfx('tap'); sfx('sumGather'); } else if (T0 - at < BURST - .1) at = T0 - BURST + .05; };
+    m.onclick = tap;
+    const key = (e) => { if (!m.classList.contains('show')) return removeEventListener('keydown', key, true); if (!['Enter', ' ', 'Escape'].includes(e.key)) return; e.preventDefault(); e.stopImmediatePropagation(); if (e.repeat) return; if (inn.classList.contains('on')) m.querySelector('[data-ok]').click(); else tap(); };
+    addEventListener('keydown', key, true);
+    m.querySelector('[data-ok]').onclick = (e) => { e.stopPropagation(); if (closed) return; closed = true; m.classList.remove('show'); removeEventListener('keydown', key, true); sfx('tap'); done(); if (n === 1 && window.PxItems) { if (Tower.on) Tower.close(); const i = PxItems.items.find((q) => q.k === 'c-rice'); if (i) PxItems.kit.inv(i.id); else PxItems.bag(); } };
+    const tw = twinkle([[14, 58], [28, 60], [66, 60], [81, 58], [48, 60], [6, 22], [91, 22], [31, 14], [66, 14], [42, 10], [45, 30], [22, 50], [74, 50], [10, 76], [86, 76], [52, 4]], .16), clamp = (v) => Math.max(0, Math.min(1, v)), back = (u) => 1 + 2.4 * Math.pow(u - 1, 3) + 1.4 * Math.pow(u - 1, 2);
+    const word = (g, i, y, z) => { if (!ok(IMG['p-words'])) return; const w = Math.round(400 * z), h = Math.round(44 * z); g.drawImage(IMG['p-words'], 0, i * 44, 400, 44, Math.round(240 - w / 2), Math.round(y - h / 2), w, h); };
+    m.classList.add('show');
+    alive(c, (g, t) => {
+      const dt = Math.min(.05, t - last); last = t; T0 = t; const o = at === null ? -1 : t - at, u = o - BURST, X = 176, FLOOR = 94;
+      g.fillStyle = '#0b0616'; g.fillRect(0, 0, 480, 270);
+      g.save(); if (shake > .2) { g.translate(Math.round(rnd(-shake, shake)), Math.round(rnd(-shake, shake))); shake *= Math.pow(.004, dt); }
+      const pan = Math.round(190 * Math.pow(clamp((u - .3) / .75), 2) * (3 - 2 * clamp((u - .3) / .75)));
+      if (ok(IMG['t-bg-rice'])) { g.globalAlpha = .34 * (1 - clamp((u - .2) / .8) * .75); g.drawImage(IMG['t-bg-rice'], 0, pan >> 2); g.globalAlpha = 1; }
+      if (u > 0 && ok(IMG['p-rays'])) { const z = Math.min(1, .25 + u * 2.2), s = Math.round(270 * z), cy = Math.round(150 + (PRIZE[1] - 150) * clamp(u / .55)); g.globalAlpha = Math.min(1, u * 5); g.drawImage(IMG['p-rays'], Math.floor(t * 11) % 8 * 270, 0, 270, 270, 240 - (s >> 1), cy - (s >> 1), s, s); g.globalAlpha = 1; }
+      let y = t < LAND ? -120 + (FLOOR + 120) * Math.pow(t / LAND, 2) : FLOOR - (t < LAND + .24 ? Math.sin((t - LAND) / .24 * Math.PI) * 7 : 0), x = X, f = 0; const hop = at === null && t > 1 ? (t % 1.7) : 9;
+      if (t >= LAND && first('land')) { shake = 5; sfx('boom'); add(26, (i) => ({ x: 240 + rnd(-52, 52), y: FLOOR + 108, vx: (i % 2 ? 1 : -1) * rnd(20, 90), vy: rnd(-46, -8), g: 60, l: rnd(.35, .75), a: 0, c: ['#8a6a7a', '#6a4c62', '#b99a9a'][i % 3], z: i % 3 + 1 })); }
+      if (t > LAND + .3 && at === null && first('ask')) { tp.classList.add('on'); sfx('up'); }
+      if (hop < .42) { x += Math.round(Math.sin(hop * 45) * 2); y -= Math.abs(Math.sin(hop / .42 * Math.PI)) * 5; f = hop > .1 && hop < .32 ? 1 : 0; }
+      if (o >= 0 && u < 0) { const k = o / BURST; x += Math.round(rnd(-1, 1) * (1 + k * 4)); y += Math.round(rnd(-1, 1) * k * 2); f = Math.sin(o * o * 38) > -.2 ? 1 : 0; if (Math.random() < .9) { const A = rnd(0, 6.283), D = rnd(90, 150); bits.push({ to: 1, x: 240 + Math.cos(A) * D, y: 150 + Math.sin(A) * D * .7, l: .45, a: 0, c: GOLDS[bits.length % 4], z: 1 + (bits.length % 2) }); } }
+      if (u >= 0) f = u < .06 ? 2 : u < .12 ? 3 : u < .28 ? 4 : 5;
+      if (f === 1 && !(u >= 0)) { g.globalAlpha = .35 + (o > 0 ? o * .3 : 0); g.fillStyle = '#ffe89a'; for (const [w, h] of [[118, 3], [150, 1]]) g.fillRect(240 - (w >> 1) + x - X, Math.round(y) + 59 - (h >> 1), w, h); g.globalAlpha = 1; }
+      const cy = Math.round(y) + pan;
+      if (cy < 280) { g.fillStyle = 'rgba(0,0,0,.45)'; const sw = Math.round(54 * clamp(1 - (FLOOR - y) / 260)); g.fillRect(240 - sw, FLOOR + 107 + pan, sw * 2, 3); g.fillRect(240 - sw + 8, FLOOR + 110 + pan, sw * 2 - 16, 1); if (ok(IMG['p-chest'])) g.drawImage(IMG['p-chest'], f * 128, 0, 128, 112, Math.round(x), cy, 128, 112); }
+      if (u >= 0 && first('burst')) { shake = 9; sfx('sumBurst'); sfx('sumCrack');
+        add(130, (i) => { const A = -Math.PI / 2 + rnd(-1.15, 1.15), V = rnd(90, 330); return { x: 240 + rnd(-30, 30), y: 150, vx: Math.cos(A) * V, vy: Math.sin(A) * V, g: 260, l: rnd(1, 2.3), a: 0, c: PARTY[i % PARTY.length], z: 1 + i % 3, rice: i % 3 === 0, w: rnd(0, 6) }; }); }
+      if (u >= 0 && u < .5) { const q = 1 - u / .5; g.fillStyle = '#fff6c0'; for (const [w, a] of [[92, .3], [60, .4], [30, .7]]) { g.globalAlpha = a * q; g.fillRect(240 - (w >> 1), 0, w, 150 + pan); } g.globalAlpha = 1; }
+      if (u > .05) { const q = clamp((u - .05) / .6), z = .3 + .7 * Math.min(1, q * 1.5), py = Math.round(148 + (PRIZE[1] - 148) * back(q) + (q >= 1 ? Math.sin(t * 1.8) * 2.4 : 0));
+        if (n === 1) { const w = Math.round(96 * z), h = Math.round(88 * z), k = Math.floor((t % SHINE) / .055) + 1; if (ok(IMG['c-crown'])) g.drawImage(IMG['c-crown'], (k < 16 ? k : 0) * 96, 0, 96, 88, 240 - (w >> 1), py - (h >> 1), w, h); if (q >= 1) tw(g, t, 192, py - 44); }
+        else { const w = Math.round(80 * z); if (ok(IMG['e-badges'])) g.drawImage(IMG['e-badges'], (n - 2) * 40, 0, 40, 40, 240 - (w >> 1), py - (w >> 1), w, w); if (q >= 1) tw(g, t, 192, py - 40); } }
+      for (let i = bits.length - 1; i >= 0; i--) { const b = bits[i]; b.a += dt; if (b.a > b.l) { bits.splice(i, 1); continue; }
+        if (b.to) { const q = b.a / b.l, e = q * q; g.fillStyle = b.c; g.fillRect(Math.round(b.x + (240 - b.x) * e), Math.round(b.y + (150 - b.y) * e), b.z, b.z); continue; }
+        b.vy += b.g * dt; b.vx *= 1 - dt * .9; if (b.max) b.vy = Math.min(b.vy, b.max); b.x += b.vx * dt; b.y += b.vy * dt; if (b.l - b.a < .25 && Math.floor(b.a * 30) % 2) continue; g.fillStyle = b.c;
+        if (b.rice) { const s = Math.floor(b.a * 8 + b.w) % 4, d = [[1, 4], [3, 2], [4, 1], [2, 3]][s]; g.fillStyle = '#fff3dc'; g.fillRect(Math.round(b.x), Math.round(b.y), d[0], d[1]); } else g.fillRect(Math.round(b.x), Math.round(b.y), b.z, Math.max(1, Math.round(b.z * Math.abs(Math.cos(b.a * 9 + (b.w || 0)))))); }
+      if (u > .8 && Math.random() < dt * (n === 1 ? 26 : 13)) bits.push({ x: rnd(20, 460), y: -4, vx: rnd(-8, 8), vy: rnd(26, 60), g: 24, max: 74, l: 6, a: 0, c: PARTY[Math.random() * PARTY.length | 0], z: 1 + (Math.random() * 3 | 0), rice: Math.random() < .5, w: rnd(0, 6) });
+      if (at === null && t > LAND + .12) word(g, 0, 50, 1 + 1.4 * Math.pow(1 - clamp((t - LAND - .12) / .16), 2));
+      if (u > .62) { const q = clamp((u - .62) / .15); word(g, n, 30, 1 + 1.8 * (1 - q)); if (q >= 1 && first('word')) { shake = 4; sfx(n === 1 ? 'sumMythic' : 'sumFanfare'); add(34, (i) => { const A = i / 34 * 6.283; return { x: 240 + Math.cos(A) * 90, y: 30 + Math.sin(A) * 12, vx: Math.cos(A) * 130, vy: Math.sin(A) * 60, g: 30, l: rnd(.3, .6), a: 0, c: GOLDS[i % 4], z: 1 + i % 2 }; }); } }
+      if (u > 1.05 && first('tell')) inn.classList.add('on');
+      if (md && u > 1.15) { const q = clamp((u - 1.15) / .9), v = fmtN(p.medals * (1 - Math.pow(1 - q, 2))); if (md.textContent !== v) { md.textContent = v; if (q < 1) sfx('coin'); else sfx('cash'); } }
+      g.restore();
+      if (u >= 0 && u < .45) { g.globalAlpha = Math.pow(1 - u / .45, 1.6); g.fillStyle = '#ffffff'; g.fillRect(0, 0, 480, 270); g.globalAlpha = 1; } });
+  }
+  function tryPrize(place) { if (place === 1 && window.PxItems && !PxItems.items.some((q) => q.k === 'c-rice')) PxItems.gift({ k: 'c-rice', v: RULE.crown.atk * 2, t: 'atk', tv: 0 }); won({ place, medals: place === 1 ? 0 : place <= 3 ? RULE.medals.guard : RULE.medals.rest }); }
+  let told = false; const calm = () => !Tower.on && !SUMC.on && !document.querySelector('.modal.show') && !document.getElementById('ar')?.offsetParent;
+  setInterval(() => {
+    const p = mode() === 'server' && SV && SV.prize; if (!p || p.seen || told || document.hidden || !calm()) return; told = true;
+    window.PxItems?.refresh(true); window.ArenaShop?.refresh?.(true);
+    won(p, () => { p.seen = true; call('rice_prize_seen').catch((e) => console.warn('event', e)); });
+  }, 2000);
   const open = () => { art(); ST = read(); Tower.open(lobby); if (Date.now() - svAt > 15000) load(); };
   const inLobby = () => Tower.on && !run() && $('twM').classList.contains('show') && !!document.querySelector('#twM .rcLb');
   const CARD = { soon: () => 'WIN THE RICE CROWN<br>OPENS IN ' + TIMER(), open: () => 'WIN THE RICE CROWN<br>' + (mode() === 'local' ? '7 DAYS ONLY' : 'ENDS IN ' + TIMER()), over: () => 'THE EVENT IS OVER<br>SEE THE LEADERBOARD' };
@@ -242,9 +316,11 @@
     const k = w + dev() + mode(); if (c.dataset.k === k) return; c.dataset.k = k; c.querySelector('p').innerHTML = `<b>THE EMPEROR'S TRIAL</b><small>${CARD[w]()}</small>` + (dev() && w === 'soon' ? '<em style="display:block">DEVELOPERS CAN TEST IT NOW</em>' : ''); };
   function fresh() { card(); if (inLobby() && !busy) modal(lobby); }
   addEventListener('click', () => setTimeout(() => { card(); if ($('twC')?.classList.contains('show') && Date.now() - svAt > 60000) load(); }), true);
-  let was = null, ask = 0; setInterval(() => {
+  let was = null, ask = 0, askP = 0; setInterval(() => {
     if (mode() === 'server' && !SV && Date.now() > ask) { ask = Date.now() + 60000; load(); }
-    const w = when(); if (w) art(); if (w !== was) { if (was === 'soon' && w === 'open') { toast("👑 THE EMPEROR'S TRIAL IS OPEN! Tap BATTLE"); sfx('star'); setTimeout(load, rnd(1000, 20000)); } was = w; fresh(); }
+    const w = when(); if (w) art(); if (w === 'over' && was === 'open') askP = Date.now() + rnd(1000, 40000);
+    if (w === 'over' && !SV.prize && SV.me && SV.me.rank <= 40 && clock() < SV.closes + 3600 && Date.now() > askP) { askP = Date.now() + rnd(60000, 100000); load(); }
+    if (w !== was) { if (was === 'soon' && w === 'open') { toast("👑 THE EMPEROR'S TRIAL IS OPEN! Tap BATTLE"); sfx('star'); setTimeout(load, rnd(1000, 20000)); } was = w; fresh(); }
     if (typeof LOOK !== 'undefined') LOOK.tag('arenaB', w === 'open' ? 'EVENT' : w === 'soon' ? 'SOON' : '');
     for (const e of document.querySelectorAll('[data-rct]')) e.textContent = left(); }, 1000);
   function ad(next = () => {}, n = 0) {
@@ -268,5 +344,5 @@
       <div class="rcBt"><button class="btn sbtn ol go" data-go style="background:#3fbf5a">▶ FACE HIM${f || dev() ? ' · FREE' : ''}</button><button class="btn sbtn ol" data-no style="background:#c2304e">LATER</button></div>`;
     const q = (s) => B.querySelector(s), shut = () => { m.classList.remove('show'); sfx('tap'); }, later = () => { shut(); setTimeout(next, 400); }, face1 = () => { shut(); open(); };
     q('[data-x]').onclick = q('[data-no]').onclick = later; q('[data-go]').onclick = q('.c').onclick = face1; m.classList.add('show'); treasure(q('.big canvas')); sfx('up'); }
-  window.RiceTrial = { open, ad, fight, load, RULE, get state() { return ST; }, get server() { return SV; } };
+  window.RiceTrial = { open, ad, badge, won, fight, load, RULE, get state() { return ST; }, get server() { return SV; } };
 })();

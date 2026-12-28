@@ -69,7 +69,7 @@ function left() {
   const P = S0.querySelector('#fgL'), i = it(), g0 = P.querySelector('#fgG'), key = [F.id, F.slot].join(), top = P.__k === key && g0 ? g0.scrollTop : 0; P.__k = key; P.innerHTML = ''; const g = el('<div id="fgG"></div>');
   if (!i) {
     ['all', ...SLOT].forEach((s, n) => { const b = button(14 + n * 42, 60, 44, 38, sg(s, 'margin:-4px 0'), F.slot === s ? 'gold' : 'grey', tap(() => { F.slot = s; }), P); b.classList.add('sq'); b.title = s === 'all' ? 'EVERYTHING' : SLOTS[s]; }); P.append(g);
-    const L = items().filter((q) => usable(q) && (F.slot === 'all' || BY[q.k].slot === F.slot)).sort(strong);
+    const L = items().filter((q) => usable(q) && !BY[q.k].one && (F.slot === 'all' || BY[q.k].slot === F.slot)).sort(strong);
     for (const q of L) g.append(cell(q, sg(BY[q.k].stat) + plus(X.pct(q.v, q.u)), '', tap(() => { choose(q.id); if (F.auto) fill(); })));
     if (!L.length) g.append(el(`<div class="none">${!C.known ? 'LOADING...' : items().length ? 'NOTHING FOR THIS SLOT YET.' : 'YOUR BAG IS EMPTY.<br>ITEMS COME OUT OF<br>THE ARENA CHEST.'}</div>`)); mid(P, 12, 296, 478, 'CHOOSE AN ITEM TO UPGRADE', '#ffd84a');
   } else {
