@@ -5,12 +5,13 @@
 //   Heroes are the same big models the main game and the Arena draw (look/art/a-<id>.png, through LOOK) with 11 frames the tower
 //   adds (jump, fall, land, sprint and 3 more blows: tools/tower-hero-art.mjs -> look/tower-art/x-<id>.png). Monsters are drawn as in the battle.
 //   The HUD and the windows use the main game's own pieces: the stage plate, the hero card, the boss bar, the gold panels.
-//   Every 5 floors the tower changes hall (moonlit, ember, frost, jade). From floor 2 there are traps that hurt the hero: spikes in the
+//   Every 5 floors the tower changes hall (moonlit, ember, frost, neon, rice, jade). From floor 2 there are traps that hurt the hero: spikes in the
 //   floor and on ledges, fire vents (from floor 4) and swinging blades (from floor 6); each one shows itself before it hurts.
 //   Room art: tools/tower-art.mjs (Pixelorama). Effects: pixelfx. Strength: heroStats() (level, stars, ascends, items).
-//   THE PRIZE RUN (phase 2, supabase/tower.sql): a signed-in player pays 100,000 MAGIC FIRE to climb (1 Shard till 2026-12-26, supabase/tower-cost.sql), 5 runs a day. The server opens and closes the
-//   run, counts the floors only as fast and as high as the hero could really go, and pays 700 MAGIC FIRE x the floor for every floor
-//   cleared (boss floors twice), at most 210,000 a day, withdrawable after the next 00:00 UTC; a boss floor may leave an item (0.3%).
+//   THE PRIZE RUN (phase 2, supabase/tower.sql): a signed-in player pays 50,000 MAGIC FIRE to climb (100,000 before the big update, 1 Shard till 2026-12-26), 5 runs a day. The server opens and closes the
+//   run, counts the floors only as fast and as high as the hero could really go, and pays every floor (payOf)
+//   cleared, withdrawable after the next 00:00 UTC; a boss floor may leave an item (0.3%).
+//   A hero that falls can stand up again on the same floor with half its HP: 1 Shard each time, 3 times a climb (revive(), server: tower-revive.sql).
 //   Until the server's switch is on, only developer wallets climb for prizes; everyone else (and anyone not signed in) gets a practice run.
 //   PC: A/D or arrows walk · LEFT CLICK attack (hold for the whole combo) · RIGHT CLICK dash · S skill when the blue bar is full ·
 //   SPACE/W/UP jump, again in the air, hold for higher · SHIFT run (or tap a direction twice) · DOWN + jump drops from a ledge · ESC
@@ -25,33 +26,84 @@
   const BLOW = [{ w: .05, s: .13, r: .1, m: 1, kb: 70, go: 115, y: .55 }, { w: .05, s: .12, r: .1, m: 1.1, kb: 70, go: 95, y: .42 },
     { w: .06, s: .14, r: .1, m: 1.25, kb: 90, go: 70, y: .62 }, { w: .1, s: .17, r: .2, m: 2, kb: 200, go: 185, y: .55, big: 1 }];
   const BLOWX = { sword: [{}, { pop: 1 }, { around: 1 }, {}], scythe: [{}, { pop: 1 }, { around: 1 }, {}], fist: [{}, {}, { pop: 1 }, {}], staff: [{}, {}, {}, {}], bow: [{}, {}, {}, {}] };
-  const C = { walk: 96, dash: 430, dashT: .17, dashCd: .42, sprint: 184, accG: 1350, accA: 820, fric: 1500, jump: 395, jump2: 350, cut: 170, coyote: .1, buffer: .13, hang: .28, inv: 1, mpHit: 6, mpSec: 3, bossEvery: 5, grow: 1.16, hitGrow: 1.12, match: .8 };   // a floor up: monsters 1.16x health, 1.12x blows (was 1.13 / 1.1 till 2026-12-22)
+  const C = { walk: 96, dash: 430, dashT: .17, dashCd: .42, sprint: 184, accG: 1350, accA: 820, fric: 1500, jump: 395, jump2: 350, cut: 170, coyote: .1, buffer: .13, hang: .28, inv: 1, mpHit: 6, mpSec: 3, bossEvery: 5, see: 240, wake: 9, grow: 1.05, hitGrow: 1.04, mobHp: 60, mobAtk: 56, trapHp: 5500, bossHp: .45, bossAtk: 1.4, touch: .2, start: 5, poise: 2, potFloors: 3, deep: 1.05, deepAt: 20, potWeak: .6, cleanHeal: .08, dodgeHeal: .02, blessEvery: 2, revives: 3, revHp: .5, potGap: 12, rage: 50, rageBoss: 80 };   // a floor up: monsters 1.05x health, 1.04x blows, and more of them
   // match: the monsters grow with the hero. All that makes a hero stronger than it was at LV 1 (level, stars, ascension, gear, items) makes them
   // stronger too, to the power .8: their health follows the hero's attack, their blows the hero's health. A LV 37 hero (16x) keeps a 1.7x edge
   // on each side instead of 16x, so levels still help a few floors but never walk through the tower. The server's floor cap counts the same (tower.sql)
   // monsters of the tower, by floor: the game's own (ENEMY in index.html). kind: melee · bomb (throws) · shot (spits)
-  const MOBS = [{ k: 'ninja', from: 1, kind: 'melee' }, { k: 'brute', from: 1, kind: 'melee' }, { k: 'tengu', from: 4, kind: 'melee' }, { k: 'kappa', from: 6, kind: 'shot' },
-    { k: 'bomber', from: 8, kind: 'bomb' }, { k: 'guard', from: 11, kind: 'melee' }];
-  const BOSSES = ['boss', 'tlord', 'shogun'];
+  const MOBS = [{ k: 'ninja', from: 1, kind: 'melee' }, { k: 'brute', from: 1, kind: 'melee' }, { k: 'tengu', from: 2, kind: 'melee' }, { k: 'kappa', from: 3, kind: 'shot' },
+    { k: 'bomber', from: 7, kind: 'bomb' }, { k: 'guard', from: 11, kind: 'melee' }];
+  // floors 16-20 belong to World 4 and floors 21-25 to World 5: their own monsters (wd = how wide) and bosses. They come with loadBig() in index.html
+  const HALLMOBS = { '-neon': [{ k: 'bug', kind: 'melee' }, { k: 'glitch', kind: 'melee' }, { k: 'drone', kind: 'shot' }, { k: 'firewall', kind: 'melee' }], '-rice': [{ k: 'riceguard', kind: 'melee' }, { k: 'ricearcher', kind: 'shot' }, { k: 'sparrow', kind: 'melee' }, { k: 'scarecrow', kind: 'melee' }] };
+  const WIDE = { bug: 24, glitch: 27, drone: 25, firewall: 34, riceguard: 25, ricearcher: 24, sparrow: 26, scarecrow: 28, buch: 46, emperor: 50 };
+  const BOSSES = ['boss', 'tlord', 'shogun', 'buch', 'emperor', 'tlord'];   // one for each hall
+  const BOSSDO = { boss: ['quake'], tlord: ['call'], shogun: ['blades'], buch: ['call', 'quake'], emperor: ['blades', 'quake'] };   // what each boss can do beside slam, orbs and dash
+  const CALLS = { tlord: 'tengu', buch: 'bug' };
+  const mail = (s, x, y) => { const c = typeof SHOT_IMG !== 'undefined' && SHOT_IMG.mail; if (ok(c)) g.drawImage(c, x - 8, y - 5, 16, 11); else { g.fillStyle = '#ffffff'; g.fillRect(x - 6, y - 4, 12, 8); } };   // the letters of the SPAM DRONE and of BUCH
+  // how a melee monster strikes: from = how near it starts, wind = how long the warning lasts, m = how hard. steady: a light blow does not break the warning
+  const MOVES = { ninja: { k: 'lunge', from: 88, wind: .48, m: 1 }, tengu: { k: 'leap', from: 150, wind: .5, m: 1.05 }, brute: { k: 'smash', from: 44, wind: .75, m: 1.35, steady: 1 }, guard: { k: 'cut', from: 0, wind: .5, m: 1.1 },
+    bug: { k: 'lunge', from: 78, wind: .42, m: .85 }, glitch: { k: 'lunge', from: 110, wind: .5, m: 1 }, firewall: { k: 'smash', from: 44, wind: .75, m: 1.3, steady: 1 }, riceguard: { k: 'cut', from: 46, wind: .5, m: 1.1 }, sparrow: { k: 'leap', from: 150, wind: .45, m: 1 }, scarecrow: { k: 'smash', from: 46, wind: .7, m: 1.35, steady: 1 } };
+  // elites: from floor 3, one monster can be a stronger one with a golden edge. Beating it fills part of the skill bar
+  const ELITE = { swift: { n: 'SWIFT', c: '#9effe0', hp: 1.5, atk: 1.05, spd: 1.55 }, giant: { n: 'GIANT', c: '#ffb347', hp: 2.4, atk: 1.25, spd: .85, sc: 1.28 }, bomb: { n: 'VOLATILE', c: '#ff7a8a', hp: 1.6, atk: 1.05, spd: 1.1 } };
+  // blessings: after every 2nd floor you pick one of three. They last for this climb only. Each has levels, and the first one after a boss gives two levels at once.
+  // Four paths: 3 levels in one path awaken it (WAKE)
+  const PATH = { flame: { n: 'FLAME', c: '#ff8a5a' }, storm: { n: 'STORM', c: '#ffd84a' }, moon: { n: 'MOON', c: '#c8a8ff' }, earth: { n: 'EARTH', c: '#8ae07a' } };
+  const WAKE = { need: 3, flame: { n: 'INFERNO', t: 'Your skill does 50% more damage' }, storm: { n: 'THUNDER GOD', t: 'Critical hits do 2x damage, not 1.6x' }, moon: { n: 'ECLIPSE', t: 'After a dash your next blow does 2x damage, once every 3 seconds' }, earth: { n: 'MOUNTAIN', t: 'Under 40% HP you take 25% less damage' } };
+  const BLESS = [
+    { k: 'atk', p: 'flame', max: 5, n: 'SHARP EDGE', i: 's-sword', t: (l) => '+' + 18 * l + '% attack' },
+    { k: 'skill', p: 'flame', max: 4, n: 'INNER FLAME', i: 's-fire', t: (l) => '+' + 35 * l + '% skill damage' },
+    { k: 'burn', p: 'flame', max: 3, n: 'EMBER BLADE', i: 'i-fire', t: (l) => 'Your hits burn: ' + 60 * l + '% of your attack over 3 seconds' },
+    { k: 'burst', p: 'flame', max: 3, n: 'WILDFIRE', i: 'i-boom', t: (l) => 'A fallen monster blows up: ' + 130 * l + '% of your attack to the ones near it' },
+    { k: 'crit', p: 'storm', max: 4, n: 'LUCKY STAR', i: 's-star', t: (l) => '+' + 12 * l + '% chance of a critical hit' },
+    { k: 'mp', p: 'storm', max: 3, n: 'CLEAR MIND', i: 's-bolt', t: (l) => 'The skill bar fills ' + 25 * l + '% faster' },
+    { k: 'chain', p: 'storm', max: 3, n: 'CHAIN LIGHTNING', i: 'i-chain', t: (l) => 'Every 5th hit: lightning does ' + 120 * l + '% of your attack to 3 monsters' },
+    { k: 'spd', p: 'storm', max: 3, n: 'LIGHT STEPS', i: 's-wind', t: (l) => '+' + 8 * l + '% speed, dash is ready ' + 15 * l + '% sooner' },
+    { k: 'dodge', p: 'moon', max: 3, n: 'MOON DANCE', i: 's-sparkle', t: (l) => 'A perfect dodge: +' + 12 * l + ' skill bar, ' + 20 * l + '% more damage' },
+    { k: 'frost', p: 'moon', max: 3, n: 'FROST TOUCH', i: 's-water', t: (l) => 'Your hits slow monsters by ' + 12 * l + '%, bosses by half of that' },
+    { k: 'ward', p: 'moon', max: 2, n: 'MOON WARD', i: 'i-moon', t: (l) => 'Blocks the first ' + (l > 1 ? l + ' blows' : 'blow') + ' on every 2nd floor' },
+    { k: 'mark', p: 'moon', max: 3, n: 'LAST LIGHT', i: 's-skull', t: (l) => '+' + 25 * l + '% damage to enemies under 40% HP' },
+    { k: 'hp', p: 'earth', max: 5, n: 'STRONG HEART', i: 's-heart', t: (l) => '+' + 6 * l + '% max HP' },
+    { k: 'def', p: 'earth', max: 4, n: 'STONE SKIN', i: 's-lock', t: (l) => 'You take ' + 5 * l + '% less damage' },
+    { k: 'thorn', p: 'earth', max: 3, n: 'THORNS', i: 's-warn', t: (l) => 'A blow that hits you gives ' + 150 * l + '% of your attack back to all near you' },
+    { k: 'spring', p: 'earth', max: 3, n: 'WARM SPRING', i: 's-plus', t: (l) => 'Heals ' + l + '% HP on every new floor' },
+    { k: 'pot', max: 2, n: 'ALCHEMIST', i: 'i-flask', c: '#7dff8a', t: (l) => 'A potion also gives +' + 20 * l + '% damage for 12 seconds' },
+    { k: 'life', max: 1, n: 'SECOND DAWN', i: 's-light', c: '#fff2a8', t: () => 'Once, a deadly blow leaves you at 20% HP' }];
+  for (const b of BLESS) if (b.p) b.c = PATH[b.p].c;
+  // the same in short, for the cards: the number that grows, and what it is
+  const SHORT = { atk: [(l) => '+' + 18 * l + '%', 'ATTACK'], skill: [(l) => '+' + 35 * l + '%', 'SKILL DAMAGE'], burn: [(l) => 60 * l + '%', 'OF YOUR ATTACK AS FIRE DAMAGE OVER 3 SECONDS'], burst: [(l) => 130 * l + '%', 'OF YOUR ATTACK TO ALL NEAR A MONSTER THAT FALLS'],
+    crit: [(l) => '+' + 12 * l + '%', 'CHANCE OF A CRITICAL HIT'], mp: [(l) => '+' + 25 * l + '%', 'FASTER SKILL BAR'], chain: [(l) => 120 * l + '%', 'OF YOUR ATTACK TO 3 MONSTERS, EVERY 5TH HIT'], spd: [(l) => '+' + 8 * l + '%', 'SPEED, AND YOUR DASH IS READY SOONER'],
+    dodge: [(l) => '+' + 20 * l + '%', 'DAMAGE AFTER A PERFECT DODGE, AND MORE SKILL BAR'], frost: [(l) => '-' + 12 * l + '%', 'SPEED OF MONSTERS YOU HIT. BOSSES: HALF'], ward: [(l) => l + (l > 1 ? ' BLOCKS' : ' BLOCK'), 'STOPS THE FIRST BLOWS ON EVERY 2ND FLOOR'], mark: [(l) => '+' + 25 * l + '%', 'DAMAGE TO ENEMIES UNDER 40% HP'],
+    hp: [(l) => '+' + 6 * l + '%', 'MAX HP'], def: [(l) => '-' + 5 * l + '%', 'DAMAGE YOU TAKE'], thorn: [(l) => 150 * l + '%', 'OF YOUR ATTACK BACK TO ALL NEAR YOU WHEN YOU ARE HIT'], spring: [(l) => '+' + l + '%', 'HP ON EVERY NEW FLOOR'],
+    pot: [(l) => '+' + 20 * l + '%', 'DAMAGE FOR 12 SECONDS AFTER A POTION'], life: [() => '1 LIFE', 'ONCE, A DEADLY BLOW LEAVES YOU AT 20% HP'] };
+  // every hero climbs with the same HP and attack, as in the Emperor's Trial (look/rice-event.js): the player and the blessings decide, not the levels or the items.
+  // mobHp and mobAtk (in C) are how much stronger the monsters are than in the main game, to fit these stats
+  const SAME = { hp: 40000, atk: 2500 };
+  const has = (k) => (R && R.bless && R.bless[k]) || 0;
+  const pathOf = (p) => BLESS.reduce((n, b) => n + (b.p === p ? has(b.k) : 0), 0), awake = (p) => pathOf(p) >= WAKE.need;
+  // the halls, the monsters, the elites and the blessings on offer are the same for every player on the same day (UTC), so a ranking compares the players and not their luck
+  const power = () => (1 + .18 * has('atk')) * (R.dodgeT > 0 ? 1.25 + .2 * has('dodge') : 1) * (R.brewT > 0 ? 1 + .2 * has('pot') : 1);   // on top of the hero's attack
   // the hero's skill in the tower, from the skill's effect in the main game
   const SKFX = { slash: 'melee/sword-slash', pillar: 'holy/holy-pillar', wave: 'impacts/ground-slam', rain: 'impacts/crit-hit', ice: 'ice/ice-spikes', reaper: 'melee/scythe-reap',
     tide: 'water/wave-crash', bind: 'shadow/shadow-tendrils', flame: 'fire/flame-pillar', heal: 'holy/heal-aoe', meteor: 'fire/meteor', tornado: 'nature/tornado' };
   const FXN = ['fire/torch', 'fire/flamethrower', 'impacts/hit-spark', 'impacts/crit-hit', 'impacts/heavy-landing', 'impacts/ground-slam', 'spawn/poof', 'spawn/spawn-portal', 'ui/exclamation',
-    'explosions/small-explosion', 'shadow/dark-explosion', 'holy/heal', ...new Set(Object.values(SKFX))];
+    'explosions/small-explosion', 'lightning/zap-hit', 'shadow/dark-explosion', 'holy/heal', ...new Set(Object.values(SKFX))];
   const RED = ['#ffb0a8', '#f04a5c', '#9c1c40'];
   const POTK = ['small', 'medium', 'full'];   // the potions on the board, keys 1, 2, 3 (look/potions.js)
   const IMG = {}, img = (n, dir = TA) => IMG[n] || (IMG[n] = Object.assign(new Image(), { src: dir + n + '.png' }));
-  for (const n of ['t-bg', 't-tile', 't-plat', 't-door', 't-orb', 't-wave', 't-warn', 't-bomb', 't-spike', 't-blade', 't-vent', 't-chain', 't-hud', 't-bg-ember', 't-bg-frost', 't-bg-jade', 't-tile-ember', 't-tile-frost', 't-tile-jade']) img(n);
+  for (const n of ['t-bg', 't-tile', 't-plat', 't-door', 't-orb', 't-wave', 't-warn', 't-bomb', 't-spike', 't-blade', 't-vent', 't-chain', 't-hud', 't-bg-ember', 't-bg-frost', 't-bg-jade', 't-tile-ember', 't-tile-frost', 't-tile-jade', 't-bg-neon', 't-tile-neon']) img(n);
   // the halls: every 5 floors the stone, the night and the torches change colour
   const HALLS = [{ k: '', n: 'MOONLIT HALL' }, { k: '-ember', n: 'EMBER HALL', torch: ['#2a0808', '#5a0e10', '#8a1418', '#c4221e', '#f2481d', '#ff7a2a', '#ffb03d', '#ffe08a', '#ffffff'] },
     { k: '-frost', n: 'FROST HALL', torch: ['#0c1430', '#162c5c', '#1f4f94', '#2f7fcc', '#58b4ec', '#9bdcff', '#d8f4ff', '#ffffff', '#ffffff'] },
+    { k: '-neon', n: 'NEON HALL', torch: ['#1a0630', '#3a0c5a', '#6a1490', '#b01fb8', '#ff4fae', '#ff8ad0', '#7ae8ff', '#c8f8ff', '#ffffff'] },
+    { k: '-rice', n: 'RICE HALL', torch: ['#2a1604', '#5a300a', '#8a5210', '#c47a18', '#f2a51d', '#ffc83a', '#ffe06a', '#fff2b0', '#ffffff'] },
     { k: '-jade', n: 'JADE HALL', torch: ['#0d1a0c', '#173a14', '#265e18', '#3f8a1e', '#6cb82a', '#a8e04a', '#e0ff8a', '#f4ffd0', '#ffffff'] }];
   const hallOf = (f) => HALLS[Math.floor((f - 1) / 5) % HALLS.length];
   const art = (n, k) => (ok(IMG[n + k]) ? IMG[n + k] : IMG[n]);
-  // traps: how long each part of a cycle lasts, how much of the hero's health a touch takes (a little more on higher floors)
+  // traps: how long each part of a cycle lasts, how hard a touch hits on floor 1, as a part of a LV 1 hero's health
   const TRAP = { spike: { down: 1.6, warn: .5, up: .9, hurt: .1 }, vent: { down: 1.9, warn: .7, up: .8, hurt: .12 }, blade: { amp: 55, per: 2.6, len: 160, hurt: .14 } };
   const NEWTRAP = { 2: 'WATCH OUT FOR SPIKES!', 4: 'FIRE VENTS!', 6: 'SWINGING BLADES!' };
   for (const n of ['g-boss', 'g-band', 'u-ring']) img(n, LA);
+  for (const b of BLESS) img(b.i, 'sprites/ui/');   // ready before the first choice
   const ok = (i) => i && i.complete && i.naturalWidth > 0;
   const $ = (id) => document.getElementById(id), rnd = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const toward = (v, w, d) => (v < w ? Math.min(w, v + d) : Math.max(w, v - d));
@@ -84,8 +136,14 @@
   /* ---------- the run ---------- */
   let R = null, on = false, raf = 0, last = 0, wasPaused = false, best = +(localStorage.getItem('pixeloria.tower.best') || 0);
   // the prize run: what it costs and pays must match private.tower_rule() in supabase/tower.sql
-  const TOWER = { runs: 5, cost: 100000, pay: 700, cap: 210000 };   // the same in tower-cost.sql: the server refuses another price
-  const payOf = (f) => { const b = Math.floor(f / 5); return TOWER.pay * (f * (f + 1) / 2 + 5 * b * (b + 1) / 2); };
+  // cap: all the prizes of one day together are at most this much. The same numbers are in tower-fair.sql
+  const TOWER = { runs: 5, cost: 50000, cap: 105000 };
+  // what five floors pay together: each floor a tenth of it, the boss six tenths. Floor 15 brings the price of the climb back
+  const blockPay = (b) => [10000, 25000, 35000, 40000][b] ?? 50000;
+  const floorPay = (f) => blockPay(Math.floor((f - 1) / 5)) * (f % 5 ? 1 : 6) / 10;
+  const payOf = (f) => { let t = 0; for (let i = 1; i <= f; i++) t += floorPay(i); return t; };
+  const won = (f) => Math.min(payOf(f), R && R.run && TS ? Math.max(0, TS.cap - TS.paid - (TS.shared || 0)) : TOWER.cap);   // what this climb really pays: never over the day's limit
+  const nextPay = (f) => { const v = won(f + 1) - won(f); return v > 0 ? 'NEXT FLOOR +' + fmt(v) : "TODAY'S LIMIT IS REACHED"; };
   let TS = null, tsAt = 0, tsBusy = false, busy = false;   // the server's tower state, and when it came
   const srv = () => typeof CLOUD !== 'undefined' && CLOUD.on && !S.noSave && !!window.PXCloud;
   const prize = () => srv() && TS && (TS.live || TS.dev);
@@ -103,11 +161,13 @@
   const NO = { deposit: 'The ENDLESS TOWER is for players who deposited or bought a pass or pack', off: 'The prize tower is not open yet', runs: 'No runs left today', poor: 'Not enough ⚡ MAGIC FIRE: a climb costs ' + fmt(TOWER.cost), old: 'The price of a climb has changed: reload the game', hero: 'That hero is not in your saved game yet: wait a moment', pending: 'Wait a moment and try again' };
   const price = () => (TS && TS.crown ? 0 : TOWER.cost);   // free for the player who has the RICE CROWN (supabase/rice-prizes.sql)
   const left = () => { const s = Math.max(0, (TS ? TS.day_left : 0) - (Date.now() - tsAt) / 1000); return Math.floor(s / 3600) + 'H ' + Math.floor(s % 3600 / 60) + 'M'; };
+  // this browser's own random id: all accounts that climb in it share one day's limit
+  const device = () => { const K = 'pixeloria.tower.dev'; let v = localStorage.getItem(K); if (!/^[a-zA-Z0-9-]{16,64}$/.test(v || '')) { v = crypto.randomUUID ? crypto.randomUUID() : [...crypto.getRandomValues(new Uint8Array(16))].map((x) => x.toString(16).padStart(2, '0')).join(''); localStorage.setItem(K, v); } return v; };
   async function climb(k) {
     if (busy) return; busy = true; modal('pick');
     try {
       saveGame(); await cloudSettle();
-      const r = await PxGoods.withFee(async () => { const q = { p_hero: k, p_cost: price() }; let a = await call('tower_start', q); if (a.no === 'pending') { takeRolls(a.pending); saveGame(); await cloudSettle(); a = await call('tower_start', q); } return a; }, 'game');
+      const r = await PxGoods.withFee(async () => { const q = { p_hero: k, p_cost: price(), p_dev: device() }; let a = await call('tower_start', q); if (a.no === 'pending') { takeRolls(a.pending); saveGame(); await cloudSettle(); a = await call('tower_start', q); } return a; }, 'game');
       if (r.state) { TS = r.state; tsAt = Date.now(); window.Potions?.set(r.state.potions); }
       busy = false;
       if (!r.ok) { sfx('no'); toast(r.why || NO[r.no] || 'The server said no'); return modal('pick'); }
@@ -115,37 +175,72 @@
       sfx('up'); hudCard(k); start(k, { run: r.run, top: r.top });
     } catch (e) { busy = false; console.warn('tower', e); sfx('no'); toast('☁️ The server did not answer. Try again in a moment'); modal('pick'); }
   }
-  // a floor was cleared: the server keeps count, so a closed page still pays for it
-  function report(n) { if (!R || !R.run) return; const run = R.run, rr = R; call('tower_floor', { p_run: run, p_floor: n }).then((r) => { if (r && r.no === 'run' && rr.run === run) rr.lost = true; }).catch((e) => console.warn('tower', e)); }
+  // a floor was cleared: the server keeps count, so a closed page still pays for it. What it gets is the proof of the floor (tower_step in tower-update.sql): the climb's clock,
+  // the monsters beaten, their health and what is left of the hero's. One call at a time; what did not arrive goes again with the next floor
+  function report(n) { if (!R || !R.run) return; const h = R.hero; R.proof.push({ f: n, t: +R.t.toFixed(1), k: R.kills - R.lgK, d: Math.round(R.lgD), hp: +(h.hp / h.max).toFixed(2) }); R.lgK = R.kills; R.lgD = 0; tell(R); }
+  function tell(rr) { return rr.telling = (rr.telling || Promise.resolve()).then(async () => { if (!rr.proof.length || rr.lost) return;
+    try { const r = await call('tower_step', { p_run: rr.run, p_log: rr.proof }); if (r.no === 'run') rr.lost = true; else { if (!r.ok) console.warn('tower', r); rr.proof = rr.proof.filter((q) => q.f > r.floor); } } catch (e) { console.warn('tower', e); } }); }
   // the run is over: the server works out the prize
   async function finish() {
     const rr = R; if (!rr || !rr.run || rr.end) return; rr.end = { wait: true };
-    try { const r = await call('tower_end', { p_run: rr.run, p_floor: rr.floor - 1, p_why: rr.quit ? 'quit' : 'ko' });
+    try { for (let i = 0; i < 3 && (i === 0 || rr.proof.length && !rr.lost); i++) { if (i) await new Promise((q) => setTimeout(q, 1500)); await tell(rr); }   // the last floors first
+      const r = await call('tower_end', { p_run: rr.run, p_floor: rr.floor - 1, p_why: rr.quit ? 'quit' : 'ko' });
       if (r.state) { TS = r.state; tsAt = Date.now(); } rr.end = r.ok ? r : { no: r.no };
       takeAll(r.pending); saveGame(); cloudPush(true); if (r.ok && (r.pay > 0 || r.items.length)) { sfx('coin'); setTimeout(() => sfx('star'), 160); }
     } catch (e) { console.warn('tower', e); rr.end = { err: true }; }
     if (R === rr && rr.shown) modal('over');   // the window is already up: show the prize in it
   }
+  /* ---------- standing up again: 1 Shard, C.revives times a climb ---------- */
+  // the climb stays open on the server until the player says no, so nothing is paid or lost while the window asks
+  const freeRev = () => !R.run && srv();   // a practice climb of a signed-in player takes nothing
+  const canRevive = () => !R.ev && !R.quit && !R.lost && R.revived < C.revives && (freeRev() || S.shard >= 1);
+  async function revive() {
+    const rr = R; if (!rr || !rr.ask || rr.revBusy) return;
+    if (rr.run) {
+      rr.revBusy = true; modal('revive'); let r = null;
+      try { // p_n: which revive this is, so an answer that got lost is never paid twice
+        const q = { p_run: rr.run, p_n: rr.revived + 1 };
+        for (let n = 0; n < 2; n++) { saveGame(); await cloudSettle(); r = await call('tower_revive', q); if (r.no !== 'pending') break; takeRolls(r.pending); }
+        takeAll(r.pending); saveGame(); cloudPush(true);
+      } catch (e) { console.warn('tower', e); r = null; }
+      rr.revBusy = false; if (R !== rr) return;
+      if (!r) { sfx('no'); toast('☁️ The server did not answer. Try again in a moment'); return modal('revive'); }
+      if (r.no) { sfx('no'); if (r.no === 'pending') { toast(NO.pending); return modal('revive'); } toast(r.no === 'shard' ? 'You have no 🔷 Shard' : 'This climb is closed already'); return endClimb(); }
+      rr.top = r.top;
+    } else if (!freeRev()) { if (S.shard < 1) { sfx('no'); return endClimb(); } S.shard--; saveGame(); }
+    standUp();
+  }
+  function endClimb() { if (!R || !R.ask) return; R.ask = false; finish(); modal('over'); }
+  function standUp() {
+    const h = R.hero; R.revived++; R.over = R.shown = R.ask = false; R.endT = R.slow = 0; R.floorT = 0;
+    Object.assign(R, { shots: R.shots.filter((q) => q.me), waves: [], warns: [], blasts: [] });
+    Object.assign(h, { dead: false, deadT: 0, hp: h.max * C.revHp, inv: 3, hurt: 0, act: null, vx: 0 });
+    for (const e of R.mobs) if (e.hp > 0 && Math.abs(e.x - h.x) < 130) { if (e.kind !== 'boss') e.vx = (e.x < h.x ? -1 : 1) * 240; e.stun = Math.max(e.stun || 0, 1.2); }   // room to breathe
+    for (const k in keys) keys[k] = false; for (const k in tap) tap[k] = false; hk = ''; last = performance.now(); modal(null); R.flash = .14; R.shake = .25;
+    fx('holy/holy-pillar', h.x, h.y, { life: 1.2 }); R.rings.push({ x: h.x, y: h.y - h.hh / 2, t: 0, col: '#8ae6ff' }); sparks(h.x, h.y - h.hh / 2, '#8ae6ff', 16); num('REVIVED!', h.x, h.y - h.hh - 18, '#8ae6ff', 2); sfx('star'); potHud();
+  }
   const keys = {}, tap = {};   // keys held · pressed this frame
-  function heroOf(k, same) {
-    const d = HEROES[k], s = same ? same : typeof heroStats === 'function' ? heroStats(k) : { hp: d.hp, atk: d.atk };
+  function heroOf(k, same) {   // same: the stats of an event; the tower itself gives every hero SAME
+    const d = HEROES[k], s = same || SAME;
     return { k, d, x: 60, y: GY, vx: 0, vy: 0, face: 1, ground: true, air: 0, hp: s.hp, max: s.hp, atk: s.atk, mp: 30, inv: 0, hurt: 0, land: 0, coyote: 0, jbuf: 0, abuf: 0, drop: 0, hang: .28, dashT: 0, dashCd: 0, airDashed: false, w: WPN[k] || (d.melee ? 'sword' : 'staff'),
-      act: null, t: 0, run: 0, dbl: 9, dblD: 0, dash: false, sprint: false, dustT: 0, trailT: 0, trail: [], dead: false, deadT: 0, hh: Math.min(look() ? LOOK.tall(k) : 64, 76), ranged: !d.melee, padRun: false,
-      mh: same ? 1 : Math.pow(Math.max(1, s.hp / d.hp), C.match), ma: same ? 1 : Math.pow(Math.max(1, s.atk / d.atk), C.match) };   // how much the monsters grow for this hero
+      act: null, t: 0, run: 0, dbl: 9, dblD: 0, dash: false, sprint: false, dustT: 0, trailT: 0, trail: [], dead: false, deadT: 0, hh: Math.min(look() ? LOOK.tall(k) : 64, 76), ranged: !d.melee, padRun: false, mh: 1, ma: 1 };
   }
   // ev: an event that changes the climb (look/rice-event.js): its own room, doors, monsters and windows. Without it R.ev is null and nothing changes
   function start(k, run, ev) {
     if ($('twPot')) $('twPot').style.visibility = ev && ev.dry ? 'hidden' : '';
     img('x-' + k);
-    R = { ev: ev || null, run: run ? run.run : null, top: run ? run.top : 0, hero: heroOf(k, ev && ev.same), floor: 0, mobs: [], shots: [], waves: [], warns: [], nums: [], parts: [], rings: [], plats: [], torches: [], portal: null, cam: 0, t: 0, kills: 0, bosses: 0,
-      fade: 1, fadeTo: 0, hits: [], paused: false, over: false, boss: null, shake: 0, banner: 0, stop: 0, slow: 0, flash: 0, combo: 0, comboT: 0, clearT: 0, bossHp: 1, endT: 0, best0: best };
+    R = { ev: ev || null, day: Math.floor((window.TowerUp ? TowerUp.now() : Date.now()) / 864e5), proof: [], lgK: 0, lgD: 0, telling: null, run: run ? run.run : null, top: run ? run.top : 0, hero: heroOf(k, ev && ev.same), floor: 0, mobs: [], shots: [], waves: [], warns: [], nums: [], parts: [], rings: [], plats: [], torches: [], portal: null, cam: 0, t: 0, kills: 0, bosses: 0,
+      flawless: 0, revived: 0, ask: false, drunk: 0, bless: {}, used: {}, blessing: null, rerolls: 1, hitN: 0, ward: 0, eclT: 0, ecl: false, dodgeT: 0, brewT: 0, fade: 1, fadeTo: 0, hits: [], paused: false, over: false, boss: null, shake: 0, banner: 0, stop: 0, slow: 0, flash: 0, combo: 0, comboT: 0, clearT: 0, bossHp: 1, endT: 0, best0: best };
     next(); modal(null); hudFloor(); potHud(); loop0();
   }
   // a new floor: ledges, torches, monsters (or the boss)
   function next() {
-    const f = ++R.floor, rng = RNG(f * 7919 + 13), boss = f % C.bossEvery === 0; if (f > 1) report(f - 1);
-    Object.assign(R, { mobs: [], shots: [], waves: [], warns: [], parts: [], rings: [], hits: [], portal: null, boss: null, banner: 2.4, clearT: 0, combo: 0 }); FX.live = [];
+    const f = ++R.floor, rng = RNG(f * 7919 + 13 + R.day % 9973 * 104729), boss = f % C.bossEvery === 0; if (f > 1) report(f - 1);
+    Object.assign(R, { clean: true, dodgeN: 0, mobs: [], shots: [], waves: [], warns: [], blasts: [], parts: [], rings: [], hits: [], portal: null, boss: null, banner: 2.4, clearT: 0, combo: 0, floorT: 0, rage: 0 }); FX.live = [];
     const h = R.hero; Object.assign(h, { x: 60, y: GY, vx: 0, vy: 0, face: 1, ground: true, air: 0, inv: 1, act: null, trail: [] }); if (boss) h.hp = Math.min(h.max, h.hp + h.max * .1);
+    if (has('spring')) { const v = Math.min(h.max - h.hp, h.max * .01 * has('spring')); if (v > 0) { h.hp += v; num('+' + fmt(v), h.x + 20, h.y - h.hh - 8, '#7dff8a', 1); } }
+    R.ward = f % 2 ? 0 : has('ward');
+    if (f > 1 && (f - 1) % C.potFloors === 0) { if (Object.keys(R.used).length) num('POTIONS ARE READY AGAIN', h.x + 60, h.y - h.hh - 26, '#7dff8a', 1); R.used = {}; potHud(); }   // floors 4, 7, 10...
     R.cam = 0;
     if (R.ev && R.ev.room) return R.ev.room();
     // ledges: two rows, never on top of each other, all reachable with one jump from the row under them
@@ -161,9 +256,11 @@
       if (k === 'spike' && rng() < .35) { const wide = R.plats.filter((p) => p.w >= 96 && Math.abs(p.x + p.w / 2 - x) < 120); if (wide.length) { const p = wide[0]; y = p.y; w = 32; R.traps.push({ k, x: p.x + p.w / 2, y, w, t: rng() * 3 }); i++; continue; } }
       R.traps.push({ k, x, y, w, t: rng() * 3, fire: null }); i++;
     }
-    if (boss) { const k = BOSSES[(f / C.bossEvery - 1) % BOSSES.length]; R.boss = mob(k, RW - 150, GY, 'boss', f); R.boss.skill = 2.2; R.mobs.push(R.boss); R.bossHp = 1; }
-    else { const pool = MOBS.filter((m) => f >= m.from), n = Math.min(10, 3 + Math.floor(f / 2)); for (let i = 0; i < n; i++) { const far = R.plats.filter((p) => p.x + p.w > 270), m = pool[(rng() * pool.length) | 0], onP = far.length && rng() < .4 ? far[(rng() * far.length) | 0] : null;   // nobody waits right at the door you came in by
-      const x = onP ? Math.max(onP.x + 14, 250) + rng() * Math.max(0, onP.x + onP.w - 14 - Math.max(onP.x + 14, 250)) : 250 + rng() * (RW - 290), e = mob(m.k, x, onP ? onP.y : GY, m.kind, f); e.home = onP; R.mobs.push(e); } }
+    if (boss) { const k = BOSSES[(f / C.bossEvery - 1) % HALLS.length]; R.boss = mob(k, RW - 150, GY, 'boss', f); R.boss.skill = 2.2; R.mobs.push(R.boss); R.bossHp = 1; }
+    else { const pool = HALLMOBS[R.hall.k] || MOBS.filter((m) => f >= m.from), n = Math.min(10, C.start + Math.floor(f / 4)); for (let i = 0; i < n; i++) { const far = R.plats.filter((p) => p.x + p.w > 270), m = pool[(rng() * pool.length) | 0], onP = far.length && rng() < .4 ? far[(rng() * far.length) | 0] : null;   // nobody waits right at the door you came in by
+      const x = onP ? Math.max(onP.x + 14, 250) + rng() * Math.max(0, onP.x + onP.w - 14 - Math.max(onP.x + 14, 250)) : 250 + rng() * (RW - 290), e = mob(m.k, x, onP ? onP.y : GY, m.kind, f); R.mobs.push(e); }
+      for (let q = 0; q < (f < 11 ? 1 : f < 21 ? 2 : 3); q++) if (f >= 3 && rng() < Math.min(.85, .4 + f * .03)) { const c = R.mobs.filter((e) => e.kind === 'melee' && !e.elite), e = c[(rng() * c.length) | 0], ks = Object.keys(ELITE), E = ELITE[ks[(rng() * ks.length) | 0]];
+        if (e) { e.elite = E; e.hp = e.max = e.max * E.hp; e.atk *= E.atk; e.fast = E.spd; if (E.sc) { e.sc *= E.sc; e.z *= E.sc; e.w *= E.sc; e.h *= E.sc; } } } }
     for (const e of R.mobs) fx('spawn/poof', e.x, e.y, { life: 1 });
     sfx(boss ? 'boss' : 'star'); hudFloor();
   }
@@ -171,23 +268,26 @@
   function trapState(t) { const T = TRAP[t.k]; if (t.k === 'blade') return 2; const q = t.t % (T.down + T.warn + T.up); return q < T.down ? 0 : q < T.down + T.warn ? 1 : 2; }
   const bladeAt = (t) => { const T = TRAP.blade, a = T.amp * Math.sin(t.t / T.per * Math.PI * 2), r = a * Math.PI / 180; return { a, px: t.x + Math.sin(r) * T.len, py: Math.cos(r) * T.len, cx: t.x + Math.sin(r) * (T.len + 21), cy: Math.cos(r) * (T.len + 21) }; };
   function trapsStep(dt) {
-    const h = R.hero, hurt = (k) => h.max * Math.min(.2, TRAP[k].hurt + R.floor * .003), seen = (x) => x > R.cam - 20 && x < R.cam + VW + 20;
+    const h = R.hero, hurt = (k) => Math.min(h.max * .4, C.trapHp * TRAP[k].hurt * 0.38 * Math.pow(1.1, R.floor - 1)),   // grows with the floor, not with your HP
+       seen = (x) => x > R.cam - 20 && x < R.cam + VW + 20;
     for (const t of R.traps) {
       const was = trapState(t); t.t += dt; const st = trapState(t);
       if (t.k === 'spike') { if (st === 2 && was !== 2 && seen(t.x)) sfx('tap');
-        if (st === 2 && !h.dead && Math.abs(h.x - t.x) < t.w / 2 + 3 && h.y > t.y - 12 && h.y <= t.y + 1) hurtHero(hurt('spike'), t.x); }
+        if (st === 2 && !h.dead && Math.abs(h.x - t.x) < t.w / 2 + 3 && h.y > t.y - 12 && h.y <= t.y + 1) hurtHero(hurt('spike'), t.x, 1); }
       else if (t.k === 'vent') {
         if (st === 1) { if (Math.random() < dt * 14) R.parts.push({ dust: 1, x: t.x + rnd(-9, 9), y: GY - 2, vx: rnd(-8, 8), vy: -rnd(20, 50), life: rnd(.4, .7), max: .7, sz: 2, g: -10 }); if (Math.random() < dt * 8) R.parts.push({ x: t.x + rnd(-8, 8), y: GY - 3, vx: rnd(-20, 20), vy: -rnd(60, 120), life: .3, max: .3, col: '#ffb347', sz: 1, g: 200 }); }
         if (st === 2 && was !== 2) { t.fire = fx('fire/flamethrower', t.x, GY - 2, { angle: -90, reach: 64, keep: true, light: .8 }); if (seen(t.x)) sfx('boom'); }
         if (st !== 2 && t.fire) { t.fire.stop(); t.fire = null; }
-        if (st === 2 && !h.dead && Math.abs(h.x - t.x) < 11 && h.y > GY - 74) hurtHero(hurt('vent'), t.x); }
+        if (st === 2 && !h.dead && Math.abs(h.x - t.x) < 11 && h.y > GY - 74) hurtHero(hurt('vent'), t.x, 1); }
       else { const b = bladeAt(t), bx = clamp(b.cx, h.x - 9, h.x + 9), by = clamp(b.cy, h.y - h.hh * .9, h.y);
-        if (!h.dead && Math.hypot(b.cx - bx, b.cy - by) < 12) hurtHero(hurt('blade'), b.cx); }
+        if (!h.dead && Math.hypot(b.cx - bx, b.cy - by) < 12) hurtHero(hurt('blade'), b.cx, 1); }
     }
   }
+  // how much stronger the monsters of a floor are. Past floor 20 they grow faster (C.deep), so potions alone do not carry a climb
+  const rise = (g, f) => Math.pow(g, f - 1) * Math.pow(C.deep, Math.max(0, f - C.deepAt));
   function mob(k, x, y, kind, f) {
-    const d = ENEMY[k], B = kind === 'boss', sc = HS * (d.scale || 1), H = R.hero, hp = d.hp * (B ? .8 : 1) * Math.pow(C.grow, f - 1) * H.ma, atk = d.atk * (B ? 1.5 : 2.1) * Math.pow(C.hitGrow, f - 1) * H.mh;
-    return { k, d, kind, x, y, vx: 0, vy: 0, face: -1, hp, max: hp, atk, sc, w: 18 * sc, h: 40 * sc, st: 'idle', stT: rnd(.3, 1.2), cd: rnd(.8, 1.8), flash: 0, stun: 0, ground: true, home: null, t: rnd(0, 9), skill: 0, sk: null, rage: false };
+    const d = ENEMY[k], B = kind === 'boss', Z = !!(d.look && d.look.big), sc = Z ? d.h / 50 : HS * (d.scale || 1), hp = d.hp * (B ? C.bossHp : 1) * rise(C.grow, f) * C.mobHp, atk = d.atk * (B ? C.bossAtk : 4.4) * rise(C.hitGrow, f) * C.mobAtk;
+    return { k, d, kind, x, y, vx: 0, vy: 0, face: -1, hp, max: hp, atk, sc, w: Z ? WIDE[k] || 26 : 18 * sc, h: Z ? Math.min(d.h, 92) : 40 * sc, z: Z ? 1 : 0, st: 'idle', stT: rnd(.3, 1.2), cd: rnd(.8, 1.8), flash: 0, stun: 0, ground: true, awake: false, fast: 1, elite: null, hop: 0, thru: 0, t: rnd(0, 9), skill: 0, sk: null, rage: false };
   }
 
   /* ---------- the hero ---------- */
@@ -195,18 +295,20 @@
     const h = R.hero; h.t += dt;
     for (const q of ['inv', 'hurt', 'land', 'coyote', 'jbuf', 'abuf', 'drop', 'dashT', 'dashCd']) h[q] = Math.max(0, h[q] - dt);
     if (h.dead) { h.deadT += dt; h.vx = toward(h.vx, 0, 600 * dt); move(h, dt); return; }
-    h.mp = Math.min(100, h.mp + C.mpSec * dt); h.dbl += dt;
+    h.dodge = Math.max(0, (h.dodge || 0) - dt); R.dodgeT = Math.max(0, R.dodgeT - dt); R.brewT = Math.max(0, R.brewT - dt); R.eclT = Math.max(0, R.eclT - dt);
+    if (!R.clearT) mpUp(C.mpSec * dt);   // not on a cleared floor: no waiting there for a free skill
+    h.dbl += dt;
     const dir = keys.left && !keys.right ? -1 : keys.right && !keys.left ? 1 : 0, a = h.act;
     // tapping a direction twice runs, until it is let go
     for (const [k, d] of [['left', -1], ['right', 1]]) if (tap[k]) { if (h.dbl < .26 && h.dblD === d) h.dash = true; h.dbl = 0; h.dblD = d; }
     if (!dir) h.dash = false;
     h.sprint = !!dir && (keys.run || h.dash || h.padRun);
-    let want = dir * (h.sprint ? C.sprint : C.walk);
+    let want = dir * (h.sprint ? C.sprint : C.walk) * (1 + .08 * has('spd'));
     if (a) want = a.k === 'skill' ? 0 : want * .2;
     if (h.hurt > 0) want = h.vx;
     // the dash (right click): a burst the way you hold, or the way you face; it goes on as a run while the direction is held
     if (tap.dash && h.dashCd <= 0 && h.hurt <= 0 && (!a || a.k === 'atk') && (h.ground || !h.airDashed)) {
-      const d = dir || h.face; h.face = d; h.act = null; h.dashT = C.dashT; h.dashCd = C.dashCd; h.vx = d * C.dash; h.inv = Math.max(h.inv, .14); if (dir) h.dash = true;
+      const d = dir || h.face; h.face = d; h.act = null; h.dashT = C.dashT; h.dashCd = C.dashCd * (1 - .15 * has('spd')); h.dodge = .24; h.vx = d * C.dash; h.inv = Math.max(h.inv, .14); if (dir) h.dash = true; if (R.eclT <= 0 && awake('moon')) R.ecl = true;
       if (!h.ground) { h.airDashed = true; h.vy = Math.min(h.vy, 0); } puff(h.x - d * 6, h.y, 6, 1.2, -d); R.rings.push({ x: h.x - d * 8, y: h.y - h.hh / 2, t: 0, col: '#ffffff' }); sfx('tap'); }
     if (h.dashT > 0) { h.vx = Math.sign(h.vx || h.face) * C.dash; if (!h.ground) h.vy = 0; }
     else if (!a || a.k !== 'atk' || a.t > a.w + a.s * .5) h.vx = toward(h.vx, want, (h.ground ? (want ? C.accG : C.fric) : C.accA) * dt);
@@ -267,24 +369,27 @@
   }
   // later(t, fn): runs fn after t seconds of the world's own time, so hit-stop and slow motion hold it too
   const later = (t, fn) => (t <= 0 ? fn() : R.hits.push({ t, fn }));
-  const crit = () => Math.random() < .12;
+  const crit = () => Math.random() < .12 + .12 * has('crit');
+  const critX = () => (awake('storm') ? 2 : 1.6);
+  const mpUp = (v) => { const h = R.hero; h.mp = Math.min(100, h.mp + v * (1 + .25 * has('mp'))); };
+  // same stats, but a close range hero has to stand next to the danger: its blows do 1.25x, a shot from far .95x
   function strike(h, n) {
     const B = BLOW[n], X = BLOWX[h.w][n], m = B.m, big = !!B.big;
     if (h.ground) h.vx = h.face * B.go;
     else if (big) { h.vy = Math.max(h.vy, 260); h.hang = 0; }   // the last hit in the air dives down
     else if (h.hang > 0 && h.vy > 0) h.vy *= .35;               // the others only slow the fall a little, never lift
-    if (h.ranged) { const col = h.d.proj || h.d.skill.c || '#ffffff'; R.shots.push({ me: 1, x: h.x + h.face * 22, y: h.y - h.hh * B.y, vx: h.face * (big ? 440 : 380), vy: 0, life: ((h.d.range || 150) + 120) / 380, dmg: h.atk * m * 1.05, col, arrow: !!h.d.arrow, big, r: 4 }); sfx('tap'); return; }
+    if (h.ranged) { const col = h.d.proj || h.d.skill.c || '#ffffff'; R.shots.push({ me: 1, x: h.x + h.face * 22, y: h.y - h.hh * B.y, vx: h.face * (big ? 440 : 380), vy: 0, life: ((h.d.range || 150) + 120) / 380, dmg: h.atk * m * .95 * power(), col, arrow: !!h.d.arrow, big, r: 4 }); sfx('tap'); return; }
     const reach = 46 + (big ? 12 : 0); let hit = 0;
     // a whirlwind cuts behind too; a rising cut or an uppercut throws the monster up instead of away
-    for (const e of R.mobs) if (e.hp > 0 && e.y - e.h < h.y + 6 && e.y > h.y - h.hh - (X.pop ? 30 : 10) && (e.x - h.x) * h.face > (X.around ? -reach * .8 - e.w / 2 : -14) && Math.abs(e.x - h.x) < reach + e.w / 2) { const c = crit(); hurtMob(e, h.atk * m * (c ? 1.6 : 1), X.pop ? 30 : B.kb, c, big || X.pop); hit++; }
-    if (hit) { h.mp = Math.min(100, h.mp + C.mpHit * hit); R.stop = big ? .1 : n === 2 ? .065 : .05; R.shake = Math.max(R.shake, big ? .18 : n === 2 ? .09 : .06); sfx(big ? 'crit' : 'hit'); } else sfx('tap');
+    for (const e of R.mobs) if (e.hp > 0 && e.y - e.h < h.y + 6 && e.y > h.y - h.hh - (X.pop ? 30 : 10) && (e.x - h.x) * h.face > (X.around ? -reach * .8 - e.w / 2 : -14) && Math.abs(e.x - h.x) < reach + e.w / 2) { const c = crit(); hurtMob(e, h.atk * m * 1.25 * power() * (c ? critX() : 1), X.pop ? 30 : B.kb, c, big || X.pop); hit++; }
+    if (hit) { mpUp(C.mpHit * hit); R.stop = big ? .1 : n === 2 ? .065 : .05; R.shake = Math.max(R.shake, big ? .18 : n === 2 ? .09 : .06); sfx(big ? 'crit' : 'hit'); } else sfx('tap');
   }
   // when each skill's effect really lands, in seconds into the effect, read from its pixelfx file (HIT, ERUPT, OPEN, CRASH, act.hits),
   // where it goes (at: ahead of the hero · each: on the nearest monsters) and how far it reaches. front/ice: the hit runs out along the floor.
-  const SKT = { slash: { hit: .06, at: 30, w: 72, ahead: 1 }, pillar: { hit: .66, each: 3, w: 30 }, wave: { hit: .02, at: 30, w: 104, front: 1 },
-    rain: { hit: .04, each: 4, w: 26, rain: 1 }, ice: { hit: .04, at: 16, w: 172, ice: 1 }, reaper: { hit: .14, at: 0, w: 70, ahead: 1 },
-    tide: { hit: 1.2, at: 80, w: 110 }, bind: { hit: .34, at: 70, w: 46 }, flame: { hit: .55, each: 1, w: 34 }, heal: { hit: .3, at: 0, w: 0 },
-    meteor: { hit: .62, at: 110, w: 58 }, tornado: { hit: .12, at: 60, w: 38, ticks: 3 } };
+  const SKT = { slash: { hit: .06, at: 30, w: 78, ahead: 1, m: 6.2 }, pillar: { hit: .66, each: 3, w: 42, m: 3.9 }, wave: { hit: .02, at: 30, w: 104, front: 1, m: 3.8 },
+    rain: { hit: .04, each: 4, w: 30, rain: 1, m: 3.3 }, ice: { hit: .04, at: 16, w: 172, ice: 1, m: 4.4 }, reaper: { hit: .14, at: 0, w: 80, ahead: 1, m: 7.8 },
+    tide: { hit: 1.2, at: 80, w: 110 }, bind: { hit: .34, at: 70, w: 46 }, flame: { hit: .55, each: 1, w: 44, m: 5.4 }, heal: { hit: .3, at: 0, w: 96, m: 2.6, heal: 0.025 },
+    meteor: { hit: .62, at: 110, w: 64, m: 7.4 }, tornado: { hit: .12, at: 60, w: 38, ticks: 3, m: 4.8 } };
   const slamAt = (d) => .015 + .6 * (1 - Math.cbrt(1 - clamp((d - 7) / 97, 0, 1)));                        // ground-slam: when its shock front reaches d
   const iceAt = (d) => .04 + .44 * (1 - Math.pow(1 - clamp(d / 172, 0, 1), 1 / 1.7)) + .05;               // ice-spikes: when the frost line reaches d and the spike is up
   // the skill: the hero gathers power (cast, hold) and lets go at the very moment the effect lands; that is when the damage comes
@@ -305,8 +410,8 @@
   function land(h, sk, P, spots, face) {
     if (R.over) return;
     R.shake = .35; R.stop = .12; R.flash = .12; sfx('skill');
-    if (sk.fx === 'heal') { const v = h.max * .3; h.hp = Math.min(h.max, h.hp + v); num('+' + fmt(v), h.x, h.y - h.hh - 8, '#7dff8a', 1); sfx('heal'); return; }
-    const dmg = h.atk * (sk.m || 3) * 1.2 / (P.ticks || 1), o = spots[0];
+    if (P.heal && h.healed !== R.floor && h.hp < h.max) { h.healed = R.floor; const v = Math.min(h.max - h.hp, h.max * P.heal); h.hp += v; num('+' + fmt(v), h.x, h.y - h.hh - 8, '#7dff8a', 1); sfx('heal'); }   // once on each floor: past that, potions are the way to heal
+    const dmg = h.atk * power() * (1 + .35 * has('skill') + (awake('flame') ? .5 : 0)) * (P.m || sk.m || 3) * 1.2 / (P.ticks || 1), o = spots[0];
     // how long after the landing a monster is reached, or -1 when the skill misses it
     const reach = (e) => {
       if (P.each) return spots.some((s) => Math.abs(e.x - s.x) < P.w + e.w / 2 && Math.abs(e.y - s.y) < 40) ? 0 : -1;
@@ -322,12 +427,26 @@
         later(t, () => { if (e.hp <= 0) return; hurtMob(e, dmg, P.ticks ? 90 : 230, false, true); fx('impacts/crit-hit', e.x, e.y - e.h / 2, { life: .6 }); }); }
     });
   }
-  function hurtHero(dmg, from) {
-    const h = R.hero; if (h.inv > 0 || h.dead || R.over) return; dmg = Math.round(dmg); h.hp -= dmg; h.inv = C.inv; h.hurt = .32; h.act = null; let d = h.x < from ? -1 : 1, up = 210;
+  // dashing through a blow at the last moment: the world slows, the skill bar fills a little and the hero hits harder for a while
+  const mend = (k) => { const h = R.hero, v = Math.min(h.max - h.hp, h.max * k); if (v > 0) { h.hp += v; num('+' + fmt(v), h.x + 16, h.y - h.hh - 8, '#7dff8a', 1); } };
+  function perfect(h) {
+    if (!R.ev && R.dodgeN++ < 3) mend(C.dodgeHeal);   // the first three on a floor
+    h.dodge = 0; h.inv = Math.max(h.inv, .35); R.slow = Math.max(R.slow, .28); R.dodgeT = 3; mpUp(15 + 12 * has('dodge')); R.dodges = (R.dodges || 0) + 1;
+    num('PERFECT!', h.x, h.y - h.hh - 14, '#8af0ff', 1); R.rings.push({ x: h.x, y: h.y - h.hh / 2, t: 0, col: '#8af0ff' }); sparks(h.x, h.y - h.hh / 2, '#8af0ff', 10); sfx('star');
+  }
+  function hurtHero(dmg, from, soft) {   // soft: touching a monster or a trap, never a perfect dodge
+    const h = R.hero; if (!soft && h.dodge > 0 && !h.dead && !R.over) return perfect(h);
+    if (h.inv > 0 || h.dead || R.over) return; 
+    if (!soft && R.ward > 0 && !R.quit) { R.ward--; h.inv = .8; num('BLOCKED!', h.x, h.y - h.hh - 14, '#c8a8ff', 1); R.rings.push({ x: h.x, y: h.y - h.hh / 2, t: 0, col: '#c8a8ff' }); sparks(h.x, h.y - h.hh / 2, '#c8a8ff', 10); sfx('star'); return; }
+    dmg = Math.round(dmg * (1 - .05 * has('def')) * (h.hp < h.max * .4 && awake('earth') ? .75 : 1));
+    if (!soft && has('thorn') && !R.quit) { const v = h.atk * 1.5 * has('thorn'), x = h.x, y = h.y; fx('impacts/ground-slam', x, y, { life: .7 }); later(.05, () => { for (const e of R.mobs) if (e.hp > 0 && Math.abs(e.x - x) < 80 && Math.abs(e.y - y) < 60) sting(e, v, '#8ae07a'); }); }
+    if (dmg >= h.hp && has('life') && !h.saved && !R.quit) { h.saved = true; h.hp = dmg + h.max * .2; h.inv = 0; num('SECOND DAWN!', h.x, h.y - h.hh - 18, '#fff2a8', 2); fx('holy/heal', h.x, h.y, { life: 1.2 }); R.flash = .14; }
+    if (!R.quit) R.clean = false;
+    h.hp -= dmg; h.inv = C.inv; h.hurt = .32; h.act = null; let d = h.x < from ? -1 : 1, up = 210;
     if ((d < 0 && h.x < 44) || (d > 0 && h.x > RW - 44)) { d = -d; up = 330; }   // against a wall: thrown over the monster, never pinned there
     h.vx = d * (up > 300 ? 210 : 170); h.vy = -up; h.ground = false; h.air = 1;
     R.shake = .25; R.stop = .06; R.combo = 0; num('-' + fmt(dmg), h.x, h.y - h.hh, '#ff5a6a'); fx('impacts/hit-spark', h.x, h.y - h.hh / 2, { life: .5 }); sparks(h.x, h.y - h.hh / 2, '#ff6a7a', 6); sfx('hit');
-    if (h.hp <= 0) { h.hp = 0; h.dead = true; h.deadT = 0; R.over = true; R.slow = 1.3; R.endT = 2; sfx('ko'); const got = R.floor - 1; if (got > best) { best = got; localStorage.setItem('pixeloria.tower.best', best); } if (R.ev) R.ev.ko(); else finish(); }
+    if (h.hp <= 0) { h.hp = 0; h.dead = true; h.deadT = 0; R.over = true; R.slow = 1.3; R.endT = 2; sfx('ko'); const got = R.floor - 1; if (got > best) { best = got; localStorage.setItem('pixeloria.tower.best', best); } if (R.ev) R.ev.ko(); else if (!(R.ask = canRevive())) finish(); }
   }
 
   /* ---------- the monsters ---------- */
@@ -335,36 +454,87 @@
     if (e.own && e.own.hurt && !(dmg = e.own.hurt(e, dmg))) return;
     if (e.kind === 'melee' && e.d.shield && Math.sign(R.hero.x - e.x) === e.face && e.st !== 'strike') dmg *= 1 - e.d.shield;   // the Oni Guard blocks from the front
     if (e.kind === 'boss' && e.d.shield && e.rage) dmg *= 1 - e.d.shield;
-    dmg = Math.max(1, Math.round(dmg * rnd(.92, 1.08))); e.hp -= dmg; e.flash = .1;
-    if (e.kind !== 'boss') { e.vx = Math.sign(e.x - R.hero.x || 1) * kb; e.stun = Math.max(e.stun, kb > 100 ? .5 : .2); if (big && e.ground) { e.vy = -190; e.ground = false; } if (e.st === 'wind') e.st = 'idle'; }
+    if (e.hp < e.max * .4) dmg *= 1 + .25 * has('mark');
+    if (R.ecl) { R.ecl = false; R.eclT = 3; dmg *= 2; R.rings.push({ x: e.x, y: e.y - e.h / 2, t: 0, col: '#c8a8ff' }); }
+    if (has('burn')) { e.burn = 3; e.burnT = e.burnT || .5; } if (has('frost')) e.slow = 2;
+    if (has('chain') && ++R.hitN % 5 === 0) { const v = R.hero.atk * 1.2 * has('chain'); R.mobs.filter((m) => m.hp > 0 && Math.abs(m.x - e.x) < 170 && Math.abs(m.y - e.y) < 110).sort((a, b) => Math.abs(a.x - e.x) - Math.abs(b.x - e.x)).slice(0, 3).forEach((m, i) => later(.06 + i * .05, () => { if (m.hp > 0) { bolt(m); sting(m, v, '#ffe06a'); } })); }
+    dmg = Math.max(1, Math.round(dmg * rnd(.92, 1.08))); e.hp -= dmg; e.flash = .1; for (const m of R.mobs) if (m === e || m.hp > 0 && Math.abs(m.x - e.x) < 110 && Math.abs(m.y - e.y) < 70) wake(m);
+    if (e.kind !== 'boss') { const vx1 = e.vx; e.vx = Math.sign(e.x - R.hero.x || 1) * kb; // two light hits in a row and it stands firm for a moment: it strikes back through your blows, so step out or dash through it
+      e.poise = (e.poise || 0) + (big ? 0 : 1); e.poiseT = 1.6; if (e.poise >= C.poise && !(e.firm > 0) && e.kind === 'melee') { e.firm = 2.2; e.poise = 0; e.cd = 0; e.stun = 0; }
+      const steady = !big && (e.firm > 0 || (e.st === 'wind' || e.st === 'strike') && MOVES[e.k] && MOVES[e.k].steady); if (steady) e.vx = e.st === 'strike' ? vx1 : 0; else { e.stun = Math.max(e.stun, kb > 100 ? .5 : .2); if (big && e.ground) { e.vy = -190; e.ground = false; } if (e.st === 'wind' || e.st === 'strike') e.st = 'idle'; } }
     R.combo++; R.comboT = 1.4;
     num(fmt(dmg) + (c ? '!' : ''), e.x + rnd(-6, 6), e.y - e.h - 6, c ? '#ffd84a' : big ? '#ffe9a0' : '#ffffff', c ? 1 : 0); fx('impacts/hit-spark', e.x, e.y - e.h / 2, { life: .4 }); sparks(e.x, e.y - e.h / 2, R.hero.d.skill.c || '#ffffff', c ? 8 : 4);
-    if (e.hp <= 0) { e.hp = 0; e.dead = .55; R.kills++; fx('spawn/poof', e.x, e.y, { life: 1 }); sparks(e.x, e.y - e.h / 2, '#c8b8ff', 10);
+    if (e.hp <= 0) fell(e);
+  }
+  // damage from a blessing (fire, lightning, thorns): it does not push, stop or stun, and brings no other blessing with it
+  function sting(e, dmg, col) { if (e.hp <= 0) return; dmg = Math.max(1, Math.round(dmg)); e.hp -= dmg; e.flash = Math.max(e.flash, .05); wake(e); num(fmt(dmg), e.x + rnd(-10, 10), e.y - e.h - 2, col); if (e.hp <= 0) fell(e); }
+  function bolt(m) { fx('lightning/zap-hit', m.x, m.y - m.h / 2, { life: .6 }); sparks(m.x, m.y - m.h / 2, '#ffe06a', 5); }
+  function fell(e) {
+    { e.hp = 0; e.dead = .55; R.kills++; R.lgD += e.max;
+      if (has('burst')) { const x = e.x, y = e.y, v = R.hero.atk * 1.3 * has('burst'); later(.12, () => { fx('explosions/small-explosion', x, y - 14, { life: .8 }); for (const m of R.mobs) if (m.hp > 0 && Math.abs(m.x - x) < 75 && Math.abs(m.y - y) < 60) sting(m, v, '#ffb347'); }); }
+      if (e.elite) { const h = R.hero; mpUp(35); num('+SKILL', h.x, h.y - h.hh - 8, '#8ab8ff', 1); if (e.elite === ELITE.bomb) { const x = e.x, y = e.y, d = e.atk; num('!', x, y - 30, '#ff7a8a', 1); R.blasts.push({ x, y, t: .8, d }); } } fx('spawn/poof', e.x, e.y, { life: 1 }); sparks(e.x, e.y - e.h / 2, '#c8b8ff', 10);
       if (e.kind === 'boss') { R.bosses++; R.shake = .6; R.slow = .8; fx('shadow/dark-explosion', e.x, e.y, { life: 1.8 }); sfx('win'); } else sfx('ko'); if (R.ev && R.ev.down) R.ev.down(e); }
   }
   function mobStep(e, dt) {
-    const h = R.hero; e.t += dt; e.flash = Math.max(0, e.flash - dt); e.cd -= dt;
+    const h = R.hero; if (e.slow > 0 && e.dead === undefined) { e.slow -= dt; dt *= 1 - .12 * has('frost') * (e.kind === 'boss' ? .5 : 1); if (Math.random() < dt * 6) R.parts.push({ x: e.x + rnd(-9, 9), y: e.y - rnd(4, e.h), vx: 0, vy: 12, life: .5, max: .5, col: '#a8e8ff', sz: 2, g: 20 }); }
+    if (e.burn > 0 && e.hp > 0) { e.burn -= dt; if (Math.random() < dt * 9) R.parts.push({ x: e.x + rnd(-8, 8), y: e.y - rnd(4, e.h), vx: rnd(-8, 8), vy: -40, life: .4, max: .4, col: '#ff9a3a', sz: 2, g: -30 }); if ((e.burnT -= dt) <= 0) { e.burnT = .5; sting(e, h.atk * .1 * has('burn'), '#ff9a3a'); } }
+    e.t += dt; e.flash = Math.max(0, e.flash - dt); e.cd -= dt;
     if (e.dead !== undefined) { e.dead -= dt; e.vx *= .9; move(e, dt); return; }
     if (e.stun > 0) { e.stun -= dt; e.vx = toward(e.vx, 0, 700 * dt); move(e, dt); return; }
     if (e.own && e.own.step) return e.own.step(e, dt);
     if (e.kind === 'boss') return bossStep(e, dt);
-    const dx = h.x - e.x, dy = h.y - e.y, near = Math.abs(dx) < 240 && Math.abs(dy) < 70 && !h.dead, edge = e.home ? [e.home.x + 8, e.home.x + e.home.w - 8] : [20, RW - 20];
+    const dx = h.x - e.x, dy = h.y - e.y;
+    // awake: you came near on any level, it was hurt (hurtMob wakes the ones beside it too), or the floor has lasted a while. Awake monsters hunt you on every level
+    if (!e.awake && !h.dead && (Math.abs(dx) < C.see && Math.abs(dy) < 70 || Math.abs(dx) < C.see * .75 || R.floorT > C.wake)) wake(e);
+    if (e.firm > 0) e.firm -= dt; if (e.poiseT > 0 && (e.poiseT -= dt) <= 0) e.poise = 0;
+    if (e.hop > 0) e.hop -= dt; if (e.thru > 0) e.thru -= dt;
+    const near = e.awake && !h.dead, lv = levelOf(e), edge = lv && !near ? [lv.x + 8, lv.x + lv.w - 8] : [20, RW - 20];
     if (e.st === 'wind') { e.stT -= dt; e.vx = 0; if (e.stT <= 0) { e.st = 'strike'; e.stT = .2;
-        if (e.kind === 'melee') { if (Math.abs(dx) < 30 + e.w / 2 && Math.abs(dy) < 40 && Math.sign(dx) === e.face) hurtHero(e.atk, e.x); }
+        if (e.kind === 'melee') { const M = MOVES[e.k] || MOVES.guard; e.hitOk = true;
+          if (M.k === 'lunge') { e.stT = .26; puff(e.x, e.y, 4, 1, -e.face); sfx('tap'); }
+          else if (M.k === 'leap') { e.stT = .7; e.vy = -270; e.ground = false; e.jx = clamp(dx / .55, -250, 250); puff(e.x, e.y, 4, .8); }
+          else if (M.k === 'smash') { R.shake = Math.max(R.shake, .14); puff(e.x + e.face * 26, e.y, 8, 1.2); sfx('boom'); if (Math.abs(dx) < 46 + e.w / 2 && Math.abs(dy) < 40 && dx * e.face > -10) hurtHero(e.atk * M.m, e.x); }
+          else if (Math.abs(dx) < 34 + e.w / 2 && Math.abs(dy) < 40 && dx * e.face > -6) hurtHero(e.atk * M.m, e.x); }
         else if (e.kind === 'bomb') R.shots.push({ bomb: 1, x: e.x, y: e.y - 40, vx: clamp(dx * 1.1, -200, 200), vy: -280, life: 3, dmg: e.atk * 1.2, r: 5 });
-        else R.shots.push({ x: e.x + e.face * 16, y: e.y - 30, vx: e.face * 180, vy: 0, life: 2.4, dmg: e.atk * .9, col: '#5ab8ff', r: 4, own: e.d.shot }); } }
-    else if (e.st === 'strike') { e.stT -= dt; if (e.stT <= 0) { e.st = 'rec'; e.stT = .22; } }
-    else if (e.st === 'rec') { e.stT -= dt; if (e.stT <= 0) { e.st = 'idle'; e.cd = rnd(1, 1.7); } }
+        else { const a = R.ev ? 0 : clamp(Math.atan2(h.y - h.hh / 2 - (e.y - 30), Math.max(40, Math.abs(dx))), -.75, .75); R.shots.push({ x: e.x + e.face * 16, y: e.y - 30, vx: e.face * 180 * Math.cos(a), vy: 180 * Math.sin(a), life: 2.4, dmg: e.atk * .9, col: '#5ab8ff', r: 4, own: typeof e.d.shot === 'function' ? e.d.shot : e.d.shot === 'mail' ? mail : null, arrow: e.d.shot === 'arrow' }); } } }   // the thrower aims, up and down too
+    else if (e.st === 'strike') { e.stT -= dt; const M = MOVES[e.k] || MOVES.guard, on = e.kind === 'melee' && (M.k === 'lunge' || M.k === 'leap');
+      if (on) { e.vx = M.k === 'lunge' ? e.face * 330 : e.ground ? 0 : e.jx; if (e.hitOk && Math.abs(dx) < e.w / 2 + 12 && Math.abs(dy) < 36) { e.hitOk = false; hurtHero(e.atk * M.m, e.x); } if (M.k === 'leap' && e.ground && e.stT < .5) e.stT = 0; }
+      if (e.stT <= 0) { e.st = 'rec'; e.stT = on ? .5 : M.k === 'smash' ? .55 : .3; e.vx = 0; } }   // a big move leaves it open for a moment
+    else if (e.st === 'rec') { e.stT -= dt; if (e.stT <= 0) { e.st = 'idle'; e.cd = rnd(.7, 1.3); } }
     else {
       const want = e.kind === 'melee' ? 0 : 120;   // throwers keep their distance
-      if (near) { e.face = Math.sign(dx) || e.face; const gap = Math.abs(dx) - want; e.vx = Math.abs(gap) < 8 ? 0 : Math.sign(dx) * Math.sign(gap) * e.d.spd * 1.35;
-        const inReach = e.kind === 'melee' ? Math.abs(dx) < 28 + e.w / 2 && Math.abs(dy) < 40 : Math.abs(dy) < 80;
-        if (inReach && e.cd <= 0) { e.st = 'wind'; e.stT = e.kind === 'melee' ? .45 : .6; e.vx = 0; } }
+      if (near) { const to = e.ground ? chase(e, h, dx, dy) : null;   // null: the same level, or already in the air
+        if (to !== null) { e.vx = Math.abs(to - e.x) < 5 ? 0 : Math.sign(to - e.x) * e.d.spd * 1.6; if (e.vx) e.face = Math.sign(e.vx); }
+        else if (e.ground) { e.face = Math.sign(dx) || e.face; const gap = Math.abs(dx) - want; e.vx = Math.abs(gap) < 8 ? 0 : Math.sign(dx) * Math.sign(gap) * e.d.spd * (gap > 110 ? 1.75 : 1.35); }
+        const M = MOVES[e.k] || MOVES.guard;
+        // only a few strike at the same time; the others wait a step away for their turn
+        const busy = e.kind === 'melee' && R.mobs.reduce((n, m) => n + (m !== e && m.hp > 0 && m.kind === 'melee' && (m.st === 'wind' || m.st === 'strike') ? 1 : 0), 0) >= (R.floor < 10 ? 2 : R.floor < 18 ? 3 : 4);
+        if (busy && to === null && e.ground && Math.abs(dx) < 62) e.vx = Math.abs(dx) < 48 ? -Math.sign(dx) * e.d.spd : 0;
+        const inReach = !e.ground || busy ? false : e.kind === 'melee' ? Math.abs(dx) < Math.max(28 + e.w / 2, M.from) && Math.abs(dy) < 40 : Math.abs(dy) < 130 && Math.abs(dx) < 260;
+        if (inReach && e.cd <= 0) e.face = Math.sign(dx) || e.face;
+        if (inReach && e.cd <= 0) { e.st = 'wind'; e.stT = e.kind === 'melee' ? M.wind : .6; e.vx = 0; } }
       else { e.stT -= dt; if (e.stT <= 0) { e.stT = rnd(1, 2.4); e.vx = Math.random() < .35 ? 0 : (Math.random() < .5 ? -1 : 1) * e.d.spd * .7; if (e.vx) e.face = Math.sign(e.vx); } }
     }
-    const nx = e.x + e.vx * dt; if (nx < edge[0] || nx > edge[1]) e.vx = 0;
-    move(e, dt);
-    if (Math.abs(dx) < e.w / 2 + 8 && dy > -e.h && dy < 10) hurtHero(e.atk * .5, e.x);   // touching hurts a little
+    const v0 = e.vx, fast = e.st === 'idle' && e.ground ? e.fast : 1; e.vx *= fast;
+    if (e.st === 'idle') {   // side by side, never one inside another
+      if (e.ground) for (const m of R.mobs) if (m !== e && m.hp > 0 && m.ground && Math.abs(m.y - e.y) < 6) { const d = e.x - m.x, w = (e.w + m.w) * .42; if (Math.abs(d) < w) e.x = clamp(e.x + Math.sign(d || e.t - m.t || 1) * 34 * dt, 16, RW - 16); } }
+    const nx = e.x + e.vx * dt; if (nx < edge[0] && e.vx < 0 || nx > edge[1] && e.vx > 0) e.vx = 0;   // only on the way out: one thrown against the wall walks back in
+    move(e, dt, e.thru > 0); if (fast !== 1 && e.vx) e.vx = v0;
+    if (Math.abs(dx) < e.w / 2 + 8 && dy > -e.h && dy < 10) hurtHero(e.atk * C.touch, e.x, 1);   // touching hurts a little
+  }
+  const levelOf = (b) => b.y >= GY - 1 ? null : R.plats.find((p) => Math.abs(p.y - b.y) < 2 && b.x > p.x - 5 && b.x < p.x + p.w + 5) || null;
+  function wake(e) { if (e.awake || e.kind === 'boss') return; e.awake = true; e.hop = rnd(.25, .7); }   // no sign over it: '!' means a strike is coming
+  // the way to a hero on another level: where to walk, or null when it stands on the same one. It hops up a row at a time (two when there is no step on the way) and drops through a ledge, like you do
+  function chase(e, h, dx, dy) {
+    const hy = h.ground ? h.y : floorUnder(h), up = e.y - hy, lv = levelOf(e);   // a jump alone does not count as another level
+    if (Math.abs(up) < 24) return null;
+    if (e.kind !== 'melee' && Math.abs(up) < 100 && Math.abs(dx) < 230) return null;   // a thrower reaches you from where it is
+    if (up < 0) { if (Math.abs(dx) < 150 && e.hop <= 0 && lv) { e.thru = .16; e.ground = false; e.y += 1; e.hop = rnd(.5, .9); return e.x; } return h.x; }   // near: down through the ledge; far: over its end
+    let best = null, bq = 0, bd = 1e9;
+    for (const p of R.plats) { const q = e.y - p.y; if (q < 24 || q > 125 || p.y < hy - 2) continue; const a = clamp(e.x, p.x + 10, p.x + p.w - 10), d = Math.abs(a - e.x) + Math.abs(clamp(h.x, p.x, p.x + p.w) - h.x) * (p.y > hy + 2 ? 1.4 : 3) + (q > 70 ? 60 : 0) + (p.y > hy + 2 ? 40 : 0); if (d < bd) { bd = d; best = a; bq = q; } }
+    if (best === null) return h.x;
+    if (Math.abs(best - e.x) < 6 && e.hop <= 0) { e.vy = -Math.sqrt(2 * G * (bq + 17)); e.ground = false; e.hop = rnd(.6, 1.1); puff(e.x, e.y, 3, .7); }
+    return best;
   }
   // the boss: walks to you and uses a skill every few seconds, faster under half health. Every skill shows itself first.
   function bossStep(e, dt) {
@@ -372,34 +542,39 @@
     const sk = e.sk;
     if (!sk) {
       e.face = Math.sign(dx) || e.face; e.vx = Math.abs(dx) > 90 && !h.dead ? Math.sign(dx) * e.d.spd * (e.rage ? 2.8 : 2.2) : 0; e.skill -= dt;
-      if (e.skill <= 0 && !h.dead) { const list = ['slam', 'orbs', 'dash']; if (e.k === 'tlord') list.push('call'); const k = list[(Math.random() * list.length) | 0]; e.sk = { k, t: 0 }; e.vx = 0;
+      if (e.skill <= 0 && !h.dead) { const list = h.y < GY - 44 ? ['orbs'] : ['slam', 'orbs', 'dash']; for (const m of BOSSDO[e.k] || ['blades']) if (m !== 'call' || R.mobs.filter((x) => x.hp > 0).length < 5) list.push(m);   // on a ledge only the orbs reach you, so it throws them
+        const k = list[(Math.random() * list.length) | 0]; e.sk = { k, t: 0 }; e.vx = 0;
         if (k === 'slam') { e.sk.tx = clamp(h.x, 50, RW - 50); R.warns.push({ x: e.sk.tx, life: .95 }); }
         else fx('ui/exclamation', e.x, e.y - e.h - 8, { life: 1 }); }
     } else {
       sk.t += dt; const k = sk.k;
       if (k === 'slam') { if (sk.t > .95 && !sk.up) { sk.up = 1; e.vy = -460; e.vx = (sk.tx - e.x) / .95; e.ground = false; } if (sk.up && e.landed) { e.vx = 0; R.shake = .5; R.stop = .06; fx('impacts/ground-slam', e.x, GY, { life: 1.2 }); puff(e.x - 20, GY, 8, 1.4); puff(e.x + 20, GY, 8, 1.4);
           if (Math.abs(h.x - e.x) < 54 && h.y > GY - 44) hurtHero(e.atk * 1.4, e.x); for (const s of [-1, 1]) R.waves.push({ x: e.x, dir: s, life: 2.4, dmg: e.atk }); sfx('boom'); e.sk = null; e.skill = e.rage ? 1.6 : 2.6; } }
-      else if (k === 'orbs') { if (sk.t > .7 && !sk.done) { sk.done = 1; const oy = e.y - e.h * .6, a0 = Math.atan2(h.y - h.hh / 2 - oy, h.x - e.x), n = e.rage ? 7 : 5; for (let i = 0; i < n; i++) { const a = a0 + (i - (n - 1) / 2) * .22; R.shots.push({ orb: 1, x: e.x, y: oy, vx: Math.cos(a) * 160, vy: Math.sin(a) * 160, life: 4, dmg: e.atk * .9, r: 5 }); } sfx('skill'); } if (sk.t > 1.1) { e.sk = null; e.skill = e.rage ? 1.5 : 2.4; } }
+      else if (k === 'orbs') { if (sk.t > .7 && !sk.done) { sk.done = 1; const oy = e.y - e.h * .6, a0 = Math.atan2(h.y - h.hh / 2 - oy, h.x - e.x), n = e.rage ? 7 : 5; for (let i = 0; i < n; i++) { const a = a0 + (i - (n - 1) / 2) * .22; R.shots.push({ orb: 1, own: e.k === 'buch' ? mail : null, x: e.x, y: oy, vx: Math.cos(a) * 160, vy: Math.sin(a) * 160, life: 4, dmg: e.atk * .9, r: 5 }); } sfx('skill'); } if (sk.t > 1.1) { e.sk = null; e.skill = e.rage ? 1.5 : 2.4; } }
       else if (k === 'dash') { if (sk.t < .75) { e.vx = 0; e.flash = Math.floor(sk.t * 12) % 2 ? .05 : 0; e.face = Math.sign(dx) || e.face; } else { if (!sk.go) { sk.go = 1; sk.dir = e.face; sfx('boss'); } e.vx = sk.dir * 340; if (Math.floor(sk.t * 30) % 2) puff(e.x - sk.dir * 20, GY, 1, .8, -sk.dir);
           if (Math.abs(h.x - e.x) < e.w / 2 + 10 && h.y > e.y - e.h + 10) hurtHero(e.atk * 1.2, e.x - sk.dir * 30);
           if (e.x <= 24 || e.x >= RW - 24) { R.shake = .4; R.stop = .06; sfx('boom'); puff(e.x + sk.dir * 10, GY - 30, 8, 1.2, -sk.dir); e.sk = { k: 'bonk', t: 0 }; e.vx = -sk.dir * 140; e.vy = -230; e.ground = false; num('DIZZY!', e.x, e.y - e.h - 10, '#ffd84a', 1); }   // hits the wall: bounces back and is dizzy for a moment
           else if (sk.t > 3) { e.vx = 0; e.sk = null; e.skill = e.rage ? 1.4 : 2.3; } } }
       else if (k === 'bonk') { if (e.ground) e.vx = toward(e.vx, 0, 500 * dt); e.stun = 0; if (sk.t > 1.3) { e.sk = null; e.skill = e.rage ? 1.2 : 2; } }
-      else if (k === 'call') { if (sk.t > .7 && !sk.done) { sk.done = 1; for (const s of [-1, 1]) { const m = mob('tengu', clamp(e.x + s * 70, 30, RW - 30), GY, 'melee', R.floor); m.hp = m.max = m.max * .6; R.mobs.push(m); fx('spawn/poof', m.x, GY, { life: 1 }); } } if (sk.t > 1.2) { e.sk = null; e.skill = 2.8; } }
+      // quake: three falling rocks, each where you stand. blades: lines of fire over the whole hall with gaps to stand in, then the other way round
+      else if (k === 'quake') { sk.n = sk.n || 0; if (sk.n < (e.rage ? 4 : 3) && sk.t > .35 + sk.n * .55) { sk.n++; R.warns.push({ x: clamp(h.x + h.vx * .3, 24, RW - 24), life: .8, d: e.atk * 1.1, r: 24, rock: 1 }); } if (sk.t > 3) { e.sk = null; e.skill = e.rage ? 1.2 : 2; } }
+      else if (k === 'blades') { sk.n = sk.n || 0; if (sk.n < 2 && sk.t > .3 + sk.n * 1.25) { const o = sk.n * 60; for (let x = 40 + o; x < RW; x += 120) R.warns.push({ x, life: 1, d: e.atk * 1.1, r: 26 }); sk.n++; } if (sk.t > 3) { e.sk = null; e.skill = e.rage ? 1.2 : 2; } }
+      else if (k === 'call') { if (sk.t > .7 && !sk.done) { sk.done = 1; if (e.d.summon) num(e.d.summon.say, e.x, e.y - e.h - 12, '#7dffb0', 1); for (const s of [-1, 1]) { const m = mob(CALLS[e.k] || 'tengu', clamp(e.x + s * 70, 30, RW - 30), GY, 'melee', R.floor); m.hp = m.max = m.max * .6; R.mobs.push(m); fx('spawn/poof', m.x, GY, { life: 1 }); } } if (sk.t > 1.2) { e.sk = null; e.skill = 2.8; } }
     }
     move(e, dt);
-    if (!e.sk || (e.sk.k !== 'dash' && e.sk.k !== 'bonk')) if (Math.abs(dx) < e.w / 2 + 4 && h.y > e.y - e.h && h.y < e.y + 6) hurtHero(e.atk * .6, e.x);
+    if (!e.sk || (e.sk.k !== 'dash' && e.sk.k !== 'bonk')) if (Math.abs(dx) < e.w / 2 + 4 && h.y > e.y - e.h && h.y < e.y + 6) hurtHero(e.atk * C.touch, e.x, 1);
   }
   function shotsStep(dt) {
     const h = R.hero;
     for (const s of R.shots) { s.life -= dt; if (s.bomb) s.vy += G * .8 * dt; s.x += s.vx * dt; s.y += s.vy * dt;
-      if (s.me) { for (const e of R.mobs) if (e.hp > 0 && Math.abs(e.x - s.x) < e.w / 2 + 5 && s.y > e.y - e.h && s.y < e.y + 4) { const c = crit(); hurtMob(e, s.dmg * (c ? 1.6 : 1), s.big ? 150 : 50, c, s.big); h.mp = Math.min(100, h.mp + C.mpHit); s.life = 0; R.stop = .04; sfx('hit'); break; } }
+      if (s.me) { for (const e of R.mobs) if (e.hp > 0 && Math.abs(e.x - s.x) < e.w / 2 + 5 && s.y > e.y - e.h && s.y < e.y + 4) { const c = crit(); hurtMob(e, s.dmg * (c ? critX() : 1), s.big ? 150 : 50, c, s.big); mpUp(C.mpHit); s.life = 0; R.stop = .04; sfx('hit'); break; } }
       else if (s.bomb) { if (s.y >= GY || R.plats.some((p) => s.vy > 0 && Math.abs(s.y - p.y) < 6 && s.x > p.x && s.x < p.x + p.w)) { s.life = 0; fx('explosions/small-explosion', s.x, Math.min(GY, s.y), { life: .8 }); if (Math.hypot(h.x - s.x, h.y - 24 - s.y) < 40) hurtHero(s.dmg, s.x); R.shake = Math.max(R.shake, .15); sfx('boom'); } }
       else if (Math.abs(h.x - s.x) < 11 && s.y > h.y - h.hh && s.y < h.y + 2) { hurtHero(s.dmg, s.x); s.life = 0; }
       if (s.x < -20 || s.x > RW + 20 || s.y > VH + 20) s.life = 0; }
     R.shots = R.shots.filter((s) => s.life > 0);
     for (const w of R.waves) { w.life -= dt; w.x += w.dir * 200 * dt; if (!w.hit && Math.abs(h.x - w.x) < 13 && h.y > GY - 16) { w.hit = 1; hurtHero(w.dmg, w.x - w.dir * 20); } }
-    R.waves = R.waves.filter((w) => w.life > 0 && w.x > -20 && w.x < RW + 20); for (const w of R.warns) w.life -= dt; R.warns = R.warns.filter((w) => w.life > 0);
+    R.waves = R.waves.filter((w) => w.life > 0 && w.x > -20 && w.x < RW + 20); for (const w of R.warns) { w.life -= dt; if (w.life <= 0 && w.d) { fx(w.rock ? 'impacts/ground-slam' : 'fire/flame-pillar', w.x, GY, { life: 1 }); puff(w.x, GY, 6, 1.2); R.shake = Math.max(R.shake, .15); sfx('boom'); if (Math.abs(h.x - w.x) < w.r && h.y > GY - 60) hurtHero(w.d, w.x); } } R.warns = R.warns.filter((w) => w.life > 0);
+    for (const b of R.blasts) { b.t -= dt; if (b.t <= 0) { fx('explosions/small-explosion', b.x, b.y, { life: .8 }); R.shake = Math.max(R.shake, .2); sfx('boom'); if (Math.hypot(h.x - b.x, h.y - b.y) < 52) hurtHero(b.d, b.x); } } R.blasts = R.blasts.filter((b) => b.t > 0);
   }
 
   /* ---------- little things: dust, sparks, numbers ---------- */
@@ -409,23 +584,44 @@
   // a potion (look/potions.js): the keys 1, 2, 3 or a tap on the board. It heals at once; signed in, the server takes it and lets this climb count higher
   function drink(i) {
     const P = window.Potions, q = P && P.by(POTK[i]); if (!q || !R || R.paused || R.over || R.shown) return; const h = R.hero; if (h.dead) return;
-    const no = (t) => { num(t, h.x, h.y - h.hh - 12, '#ffb0b8', 1); sfx('no'); potHud(i, false); }; if (R.ev && R.ev.dry) return no('NO POTIONS HERE');
+    const no = (t) => { num(t, h.x, h.y - h.hh - 12, '#ffb0b8', 1); sfx('no'); potHud(i, false); };
+    if (R.used[q.k]) return no('ONE ' + q.n + ' EVERY ' + C.potFloors + ' FLOORS');
+    if (R.ev && R.ev.dry) return no('NO POTIONS HERE');
     if (P.count(q.k) < 1) return no('NO ' + q.n + ' LEFT');
     if (h.hp >= h.max) return no('HP IS FULL');
-    if (R.potT > 0) return no('WAIT');
-    const v = Math.min(h.max - h.hp, h.max * q.heal); h.hp = Math.min(h.max, h.hp + h.max * q.heal); R.potT = 1; hk = '';
+    if (R.potT > 0) return no('WAIT ' + Math.ceil(R.potT) + 'S');
+    const weak = Math.max(.2, Math.pow(C.potWeak, R.drunk++)), v = Math.min(h.max - h.hp, h.max * q.heal * weak); h.hp += v;   /* each potion of a climb heals 40% less than the one before */ R.potT = C.potGap; R.used[q.k] = 1; hk = ''; if (has('pot')) { R.brewT = 12; num('POWER UP!', h.x, h.y - h.hh - 22, '#ffd84a', 1); }
     num('+' + fmt(v), h.x, h.y - h.hh - 8, '#7dff8a', 1); sfx('heal'); fx('holy/heal', h.x, h.y, { life: 1.2 }); sparks(h.x, h.y - h.hh / 2, '#ff8aa0', 12);
-    const rr = R; P.use(q.k, R.run).then((r) => { if (r && r.top && rr === R) rr.top = r.top; potHud(); });
+    const rr = R; (R.telling || Promise.resolve()).then(() => P.use(q.k, rr.run)).then((r) => { if (r && r.top && rr === R) rr.top = r.top; potHud(); });
     potHud(i, true);
   }
+  // the board greys out and counts down until the next potion can be drunk
+  let pw = 0;
+  function potWait() { const n = Math.ceil((R && R.potT) || 0), b = $('twPot'); if (n === pw || !b) return; pw = n; b.classList.toggle('wait', n > 0); b.dataset.w = n || ''; }
   // the board: how many are left of each, and a flash on the one just pressed (used = true: drunk · false: it could not be)
   function potHud(flash, used) { const b = $('twPot'), P = window.Potions; if (!b || !P) return;
-    b.querySelectorAll('.twPs').forEach((s, i) => { const n = P.count(POTK[i]); s.querySelector('b').textContent = 'x' + n; s.classList.toggle('none', n < 1); });
+    b.querySelectorAll('.twPs').forEach((s, i) => { const n = P.count(POTK[i]); s.querySelector('b').textContent = 'x' + n; s.classList.toggle('none', n < 1 || !!(R && R.used[POTK[i]])); });
     if (flash !== undefined) { const s = b.children[flash]; s.classList.remove('use', 'bad'); void s.offsetWidth; s.classList.add(used ? 'use' : 'bad'); } }
+
+  /* ---------- blessings ---------- */
+  // three of different paths, the same ones for everybody on the same day; what is already at its top level is left out. n: which draw (a reroll is the next one)
+  function drawB(n) { const rng = RNG(R.floor * 6007 + 101 + R.day % 9973 * 7717 + n * 3571), L = BLESS.slice(), out = [], used = {}; for (let i = 0; i < 9; i++) rng(); for (let i = L.length - 1; i > 0; i--) { const j = (rng() * (i + 1)) | 0; [L[i], L[j]] = [L[j], L[i]]; }
+    for (const same of [0, 1]) for (const b of L) if (out.length < 3 && !out.includes(b) && has(b.k) < b.max && (same || !used[b.p || 'star'])) { used[b.p || 'star'] = 1; out.push(b); } return out; }
+  // the first blessing after a boss is worth two levels: floors 6, 10, 16, 20...
+  const afterBoss = () => R.floor > C.bossEvery - 1 && R.floor % C.bossEvery < C.blessEvery;
+  const gain = (b) => Math.min(b.max - has(b.k), afterBoss() ? 2 : 1);
+  function offer() { R.blessed = R.floor; R.drawN = 0; const L = drawB(0); if (!L.length) { R.fadeTo = 1; sfx('up'); return; } if (afterBoss()) R.rerolls++; R.blessing = L; R.paused = true; for (const k in keys) keys[k] = false; sfx('win'); modal('bless'); }
+  function reroll() { if (!R || !R.blessing || R.rerolls < 1) return sfx('no'); R.rerolls--; R.blessing = drawB(++R.drawN); sfx('star'); modal('bless'); }
+  function take(i) { const b = R && R.blessing && R.blessing[i]; if (!b) return; const h = R.hero, n = gain(b), was = b.p && awake(b.p); R.bless[b.k] = has(b.k) + n; R.blessing = null;
+    if (b.k === 'hp') { const v = SAME.hp * .06 * n; h.max += v; h.hp += v; hk = ''; }
+    if (b.p && !was && awake(b.p)) { toast(WAKE[b.p].n + ' AWAKENS: ' + WAKE[b.p].t); sfx('energy'); }
+    R.paused = false; modal(null); last = performance.now(); R.fadeTo = 1; sfx('up'); }
+  const pathRow = () => '<div class="twPa ol">' + Object.keys(PATH).map((p) => { const n = pathOf(p); return '<span style="--bc:' + PATH[p].c + '" class="' + (awake(p) ? 'on' : '') + '" title="' + WAKE[p].t + '"><b>' + (awake(p) ? WAKE[p].n : PATH[p].n) + '</b><i>' + Array.from({ length: WAKE.need }, (_, q) => '<u class="' + (q < n ? 'f' : '') + '"></u>').join('') + '</i></span>'; }).join('') + '</div>';
+  const blessRow = () => { const L = BLESS.filter((b) => has(b.k)); return L.length ? '<div class="twBs ol">' + L.map((b) => '<span title="' + b.t(has(b.k)) + '"><img src="sprites/ui/' + b.i + '.png" alt=""><i>' + b.n + '</i> ' + (has(b.k) >= b.max ? 'MAX' : has(b.k)) + '</span>').join('') + '</div>' : ''; };
 
   /* ---------- one frame ---------- */
   function step(dt) {
-    R.potT = Math.max(0, (R.potT || 0) - dt);
+    if (R.potT > 0) { R.potT = Math.max(0, R.potT - dt); potWait(); }
     R.t += dt; R.shake = Math.max(0, R.shake - dt); R.banner = Math.max(0, R.banner - dt); R.flash = Math.max(0, R.flash - dt); R.comboT = Math.max(0, R.comboT - dt); if (!R.comboT) R.combo = 0;
     for (const p of R.parts) { p.life -= dt; p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= p.dust ? .92 : 1; } R.parts = R.parts.filter((p) => p.life > 0); if (R.parts.length > 300) R.parts.splice(0, R.parts.length - 300);
     for (const r of R.rings) r.t += dt; R.rings = R.rings.filter((r) => r.t < .35);
@@ -436,10 +632,13 @@
       heroStep(dt); for (const e of R.mobs) mobStep(e, dt); shotsStep(dt); trapsStep(dt); }
     R.mobs = R.mobs.filter((e) => !(e.dead !== undefined && e.dead <= 0));
     if (R.ev && R.ev.step) R.ev.step(dt);
-    if (!R.portal && !R.mobs.some((e) => e.hp > 0) && !R.over && !(R.ev && R.ev.room)) { R.portal = { x: RW - 50, t: 0 }; R.clearT = .01; fx('spawn/spawn-portal', RW - 50, GY, { life: 3 }); sfx('win'); }
+    if (!R.portal && !R.mobs.some((e) => e.hp > 0) && !R.over && !(R.ev && R.ev.room)) { R.portal = { x: RW - 50, t: 0 }; R.clearT = .01; if (R.clean) { const h = R.hero; R.flawless++; mend(C.cleanHeal); num('FLAWLESS!', h.x, h.y - h.hh - 26, '#ffd84a', 2); sfx('star'); } fx('spawn/spawn-portal', RW - 50, GY, { life: 3 }); sfx('win'); }
+    if (R.banner <= 0 && !R.over && !R.ev) R.floorT += dt;
+    // too long on one floor: the monsters rage, harder and faster every few seconds
+    if (!R.clearT && !R.over && R.floorT > (R.boss ? C.rageBoss : C.rage) + (R.rage || 0) * 5) { if (!R.rage) { num('THE TOWER IS ANGRY!', R.hero.x, R.hero.y - R.hero.hh - 20, '#ff4a5c', 2); sfx('boss'); R.shake = .4; } R.rage = (R.rage || 0) + 1; for (const e of R.mobs) { e.atk *= 1.12; e.fast = Math.min(2.2, e.fast * 1.08); wake(e); } }
     if (R.clearT) R.clearT += dt;
-    if (R.portal) { R.portal.t += dt; if (!R.fadeTo && !R.over && Math.abs(R.hero.x - R.portal.x) < 20 && R.hero.y > GY - 30) { R.fadeTo = 1; sfx('up'); } }
-    if (R.over && R.endT > 0) { R.endT -= dt; if (R.endT <= 0) { R.shown = true; modal('over'); } }
+    if (R.portal) { R.portal.t += dt; if (!R.fadeTo && !R.over && Math.abs(R.hero.x - R.portal.x) < 20 && R.hero.y > GY - 30) { if (R.floor % C.blessEvery === 0 && R.blessed !== R.floor) offer(); else { R.fadeTo = 1; sfx('up'); } } }
+    if (R.over && R.endT > 0) { R.endT -= dt; if (R.endT <= 0) { R.shown = true; modal(R.ask ? 'revive' : 'over'); } }
     const h = R.hero, want = clamp(h.x - VW / 2 + h.face * 36, 0, RW - VW); R.cam += (want - R.cam) * Math.min(1, dt * 5);
     for (const f of FX.live) { f.update(dt); if (f.t > f.life) f.stop(); } FX.live = FX.live.filter((f) => !f.done());
   }
@@ -458,30 +657,36 @@
 
   /* ---------- drawing ---------- */
   let cv, g, VIG = null;
-  const word = (s, x, y, col, size = 8, al = 'center') => { if (look() && LOOK.word(g, s, x, y, col, size, al)) return; g.font = size + 'px "Press Start 2P", monospace'; g.textAlign = al; g.textBaseline = 'alphabetic'; g.lineJoin = 'round'; g.lineWidth = 3; g.strokeStyle = '#0e0716'; g.strokeText(s, x, y); g.fillStyle = col; g.fillText(s, x, y); };
+  const said = (s) => (window.PXLang && / |!$/.test(s) ? PXLang.t(s) : s);   // a word over the fight in the player's language; our own small letters have only English
+  const word = (s, x, y, col, size = 8, al = 'center') => { const own = typeof s === 'string' && s.length > 3 ? said(s) : s; if (own !== s) s = own; else if (look() && LOOK.word(g, s, x, y, col, size, al)) return; g.font = size + 'px "Press Start 2P", monospace'; g.textAlign = al; g.textBaseline = 'alphabetic'; g.lineJoin = 'round'; g.lineWidth = 3; g.strokeStyle = '#0e0716'; g.strokeText(s, x, y); g.fillStyle = col; g.fillText(s, x, y); };
   // numbers change all the time: drawn a letter at a time, so only a few dozen little pictures are made (a whole new picture for every new number was slow)
   const nword = (s, x, y, col, size = 8, al = 'center') => { s = String(s); if (!look()) return word(s, x, y, col, size, al); let x0 = al === 'left' ? x : al === 'right' ? x - s.length * size : x - s.length * size / 2;
     for (const ch of s) { if (ch !== ' ') word(ch, x0 + size / 2, y, col, size); x0 += size; } };
   const floorUnder = (b) => { let y = GY; for (const p of R.plats) if (p.y >= b.y - 1 && p.y < y && b.x > p.x - 4 && b.x < p.x + p.w + 4) y = p.y; return y; };
   function shadow(x, y, r, k = 1) { if (k <= 0) return; r = Math.max(4, Math.round(r * k)); g.globalAlpha = .42 * k; g.fillStyle = '#0e0512'; x = Math.round(x); y = Math.round(y); g.fillRect(x - r + 3, y - 2, r * 2 - 6, 1); g.fillRect(x - r + 1, y - 1, r * 2 - 2, 1); g.fillRect(x - r, y, r * 2, 2); g.fillRect(x - r + 1, y + 2, r * 2 - 2, 1); g.globalAlpha = 1; }
-  const MPOSE = (e) => { if (e.dead !== undefined || (e.sk && e.sk.k === 'bonk')) return 'recover'; if (e.st === 'wind' || (e.sk && e.sk.t < .75 && !e.sk.up)) return 'wind'; if (e.st === 'strike' || (e.sk && (e.sk.up || e.sk.go))) return 'strike'; if (e.st === 'rec') return 'recover';
+  const MPOSE = (e) => { if (e.k === 'buch' && e.sk && e.sk.k === 'call') return 'call' + (Math.floor(e.t * 6) % 2); if (e.dead !== undefined || (e.sk && e.sk.k === 'bonk')) return 'recover'; if (e.st === 'wind' || (e.sk && e.sk.t < .75 && !e.sk.up)) return 'wind'; if (e.st === 'strike' || (e.sk && (e.sk.up || e.sk.go))) return 'strike'; if (e.st === 'rec') return 'recover';
     if (Math.abs(e.vx) > 6 && e.ground) return 'walk' + (Math.floor(e.t * 9) % 4); return 'idle' + (Math.floor(e.t * 5) % 4); };
   function drawMob(e) {
     if (e.own && e.own.draw) return e.own.draw(e);
     let spr = sprite(e.d.look, MPOSE(e)); if (!spr) return; const x = Math.round(e.x - R.cam), dead = e.dead !== undefined, a = dead ? clamp(e.dead / .4, 0, 1) : 1;
-    if (dead) spr = e.dead > .45 ? whiteOf(spr) : tintOf(spr, 'ko'); else if (e.flash > 0) spr = whiteOf(spr); else if (e.stun > .25 || (e.sk && e.sk.k === 'bonk')) spr = tintOf(spr, 'stun'); else if (e.rage) spr = tintOf(spr, 'rage');
+    if (dead) spr = e.dead > .45 ? whiteOf(spr) : tintOf(spr, 'ko'); else if (e.flash > 0) spr = whiteOf(spr); else if (e.stun > .25 || (e.sk && e.sk.k === 'bonk')) spr = tintOf(spr, 'stun'); else if (e.rage || e.firm > 0) spr = tintOf(spr, 'rage');   // red: standing firm, light hits do not stop it
     const fy = floorUnder(e); shadow(e.x - R.cam, fy, 11 * e.sc, clamp(1 - (fy - e.y) / 120, .3, 1));
-    g.save(); g.globalAlpha = a; g.translate(x, Math.round(e.y)); if (e.face < 0) g.scale(-1, 1); g.drawImage(spr, -25 * e.sc, -43 * e.sc, 60 * e.sc, 48 * e.sc); g.restore();
+    g.save(); g.globalAlpha = a; g.translate(x, Math.round(e.y)); if (e.face < 0) g.scale(-1, 1); const B = e.z && spr.ax > 0, bx = B ? [-spr.ax * e.z, -spr.ay * e.z, spr.width * e.z, spr.height * e.z] : [-25 * e.sc, -43 * e.sc, 60 * e.sc, 48 * e.sc];   // B: a bigger sheet with its own feet (loadBig)
+    if (e.elite && !dead && typeof rarOutline === 'function') g.drawImage(rarOutline(spr, e.elite.c), ...bx); g.drawImage(spr, ...bx); g.restore();
+    if (e.elite && !dead) word(e.elite.n, x, Math.round(e.y - e.h - 20), e.elite.c, 8);
     if (!dead && e.kind !== 'boss' && e.hp < e.max) bar(e.x - R.cam, e.y - e.h - 8, Math.round(22 * Math.min(e.sc, 1.6)), e.hp / e.max, e);
     if (e.st === 'wind' && e.kind !== 'boss' && !dead) word('!', x, Math.round(e.y - e.h - 12), '#ffd84a', 8);
     if (!dead && (e.stun > .25 || (e.sk && e.sk.k === 'bonk'))) { const hy = Math.round(e.y - e.h - 4), r = 8 + e.sc * 3; for (let i = 0; i < 3; i++) { const a = R.t * 6 + i * 2.1, sx = Math.round(x + Math.cos(a) * r), sy = Math.round(hy + Math.sin(a) * r * .35);   // dizzy stars
         g.fillStyle = Math.sin(a) > 0 ? '#ffd84a' : '#b88a2a'; g.fillRect(sx - 1, sy, 3, 1); g.fillRect(sx, sy - 1, 1, 3); } }
   }
+  // the blessings of this climb, small under the hero's plate, with their level
+  function blessIcons() { let i = 0; for (const b of BLESS) { const l = has(b.k), im = IMG[b.i]; if (!l || !ok(im)) continue; const x = 6 + (i % 9) * 15, y = 78 + ((i / 9) | 0) * 17; i++; g.globalAlpha = .75; g.fillStyle = '#0e0716'; g.fillRect(x, y, 14, 14); g.fillStyle = b.c; g.fillRect(x, y + 13, 14, 1); g.globalAlpha = 1; g.drawImage(im, x + 1, y + 1, 11, 11); if (l > 1) nword(l, x + 13, y + 13, '#ffffff', 6, 'right'); } }
   function drawHero(h) {
     const k = h.k, i = heroFrame(h), c = frame(k, i); if (!c) return; const x = Math.round(h.x - R.cam), y = Math.round(h.y), fy = floorUnder(h);
     shadow(h.x - R.cam, fy, h.dead ? 22 : 15, clamp(1 - (fy - h.y) / 140, .25, 1));
     const tc = h.d.elem === 'fire' ? '#ff7a4a' : h.d.elem === 'water' ? '#4aa8ff' : h.d.elem === 'wind' ? '#5ae0a0' : h.d.elem === 'light' ? '#ffd84a' : '#a86aff';
     for (const t of h.trail) { g.globalAlpha = t.life / .24 * .32; put(flat(t.c, tc), t.x - R.cam, t.y, t.face); } g.globalAlpha = 1;   // afterimages in the colour of the hero's element
+    if (R.ward > 0 && !h.dead) { g.globalAlpha = .5 + .25 * Math.sin(R.t * 5); g.strokeStyle = '#c8a8ff'; g.lineWidth = 1; for (let i = 0; i < R.ward; i++) { g.beginPath(); g.ellipse(x, y - h.hh / 2, 22 + i * 4, h.hh / 2 + 4 + i * 4, 0, 0, Math.PI * 2); g.stroke(); } g.globalAlpha = 1; }
     if (h.act && h.act.k === 'skill' && h.act.t < h.act.T + .05) castRing(h, x, y);
     if (h.inv > 0 && !h.act && Math.floor(h.inv * 20) % 2 && !h.dead) return;
     if (h.dead) { put(tintOf(c, 'ko'), x, y, h.face); return; }
@@ -552,6 +757,8 @@
       if (t.k === 'spike' && ok(IMG['t-spike'])) { const f = st === 2 ? 2 + Math.floor(R.t * 6) % 2 : st; for (let i = 0; i < t.w; i += 16) g.drawImage(IMG['t-spike'], f * 16, 0, 16, 14, x - t.w / 2 + i, t.y - 12, 16, 14); }
       if (t.k === 'vent' && ok(IMG['t-vent'])) { g.drawImage(IMG['t-vent'], (st === 1 && Math.floor(R.t * 10) % 2 ? 1 : st === 2 ? 1 : 0) * 24, 0, 24, 8, x - 12, GY - 6, 24, 8);
         if (st === 2 && !t.fire) { g.fillStyle = '#ff8a2a'; g.fillRect(x - 6, GY - 66, 12, 62); g.fillStyle = '#ffe26b'; g.fillRect(x - 3, GY - 60, 6, 56); } } }   // the effect not loaded yet: a plain column
+    for (const b of R.blasts) { const k = Math.floor(b.t * 14) % 2; g.globalAlpha = .35 + k * .3; g.fillStyle = '#ff4a5c'; for (let i = 0; i < 26; i++) { const a = i / 26 * Math.PI * 2; g.fillRect(Math.round(b.x - cam + Math.cos(a) * 50), Math.round(b.y - 4 + Math.sin(a) * 12), 3, 2); } g.globalAlpha = 1; }
+    if (R.dodgeT > 0 || R.brewT > 0) { g.fillStyle = R.dodgeT > 0 ? '#8af0ff' : '#ffd84a'; for (let i = 0; i < 6; i++) { const q = (R.t * 1.8 + i * .17) % 1; g.globalAlpha = (1 - q) * .8; g.fillRect(Math.round(h.x - cam - 16 + i * 6), Math.round(h.y - q * 46), 1, 5); } g.globalAlpha = 1; }   // hits harder for a while
     fxLayer('back'); if (R.ev && R.ev.under) R.ev.under(cam);
     for (const e of R.mobs) drawMob(e);
     drawHero(h);
@@ -582,12 +789,12 @@
     if (R.combo >= 3) { const k = Math.min(1, R.comboT * 3), hx = h.x - cam; if (hx > 320) R.comboL = true; else if (hx < 180) R.comboL = false; const X = R.comboL ? 10 : VW - 10, al = R.comboL ? 'left' : 'right'; g.globalAlpha = k; nword(R.combo + ' HITS', X, 112, R.combo >= 20 ? '#ff9a3c' : '#ffd84a', 16, al); word('COMBO', X, 124, '#ffffff', 8, al); g.globalAlpha = 1; }
     if (R.banner > 0 && R.ev && R.ev.title) band(130, Math.min(1, R.banner * 4), ...R.ev.title);
     else if (R.banner > 0) { const t = 2.4 - R.banner, k = Math.min(1, t * 6, R.banner * 4), boss = !!R.boss; band(130, k, 'FLOOR ' + R.floor, boss ? 'BOSS: ' + R.boss.d.name : NEWTRAP[R.floor] || (R.floor % 5 === 1 && R.floor > 1 ? R.hall.n : 'DEFEAT EVERY MONSTER'), boss ? '#ff8a96' : '#ffe08a'); }
-    else if (R.clearT > 0 && R.clearT < 1.6 && !R.over) band(130, Math.min(1, R.clearT * 6, (1.6 - R.clearT) * 4), 'CLEAR!', 'THE WAY UP IS OPEN', '#7dff8a');
+    else if (R.clearT > 0 && R.clearT < 1.6 && !R.over) band(130, Math.min(1, R.clearT * 6, (1.6 - R.clearT) * 4), R.clean ? 'FLAWLESS!' : 'CLEAR!', R.clean ? 'NOT ONE HIT: +' + Math.round(C.cleanHeal * 100) + '% HP' : 'THE WAY UP IS OPEN', '#7dff8a');
     if (R.over && h.deadT > .4) band(130, Math.min(1, (h.deadT - .4) * 5), 'KNOCKED OUT', (R.ev && R.ev.koText) || 'FLOORS CLEARED: ' + (R.floor - 1), '#ff8a96');
     if (R.ev && R.ev.hud) R.ev.hud();
     if (R.flash > 0) { g.fillStyle = 'rgba(255,255,255,' + (R.flash / .14 * .5) + ')'; g.fillRect(0, 0, VW, VH); }
     if (R.fade > 0) { g.fillStyle = 'rgba(14,7,22,' + R.fade + ')'; g.fillRect(0, 0, VW, VH); }
-    hud();
+    blessIcons(); hud();
   }
 
   /* ---------- the HUD: the main game's own pieces ---------- */
@@ -595,15 +802,15 @@
   function hudFloor() { if (!$('twPlate')) return; if (R && R.ev && R.ev.plate) return R.ev.plate($('twPlate')); const f = R ? R.floor : 1, b = f % C.bossEvery || C.bossEvery; $('twPlate').querySelector('.t').textContent = 'FLOOR ' + f;
     $('twPlate').querySelector('.w').textContent = f % C.bossEvery === 0 ? 'BOSS FLOOR' : hallOf(f).n;
     $('twPlate').querySelector('.p').innerHTML = [1, 2, 3, 4, 5].map((i) => `<i class="pip${i === 5 ? ' boss' : ''}${i < b ? ' done' : i === b ? ' cur' : ''}"></i>`).join(''); }
-  function hudCard(k) { const c = $('twCard'), d = HEROES[k]; if (!d) return; c.className = 'card c-' + d.rar; const s = S.stars && S.stars[k];
-    c.innerHTML = `<canvas width="32" height="32"></canvas>${look() ? LOOK.el(d.elem) : ''}<div class="nm ol">${d.name}</div><div class="lv ol">LV ${S.owned[k]}${s ? ' ★' + s : ''}</div><div class="bar hp"><i></i><u></u><b class="ol"></b></div><div class="bar en"><i></i></div>`;
+  function hudCard(k) { const c = $('twCard'), d = HEROES[k]; if (!d) return; c.className = 'card c-' + d.rar;
+    c.innerHTML = `<canvas width="32" height="32"></canvas>${look() ? LOOK.el(d.elem) : ''}<div class="nm ol">${d.name}</div><div class="lv ol">ATK ${SAME.atk / 1000}K</div><div class="bar hp"><i></i><u></u><b class="ol"></b></div><div class="bar en"><i></i></div>`;
     if (look()) LOOK.portrait(k, c.querySelector('canvas')); c.onclick = () => { if (R && !R.over) tap.skill = true; }; hk = ''; }
   function hud() {
     const h = R.hero, c = $('twCard'), left = R.mobs.filter((e) => e.hp > 0).length, key = [Math.ceil(h.hp), Math.floor(h.mp), left, best, R.floor, h.dead, h.dashCd > 0, !!R.portal].join('|'); if (key === hk) return; hk = key;
     $('twCtl').querySelector('.sk').classList.toggle('on', h.mp >= 100 && !h.dead); $('twCtl').querySelector('.da').classList.toggle('off', h.dashCd > 0);
     if (look()) LOOK.cardHp(c, { hp: h.hp, maxhp: h.max, energy: h.mp }); else c.querySelector('.hp i').style.width = (h.hp / h.max * 100) + '%';
     c.querySelector('.hp b').textContent = kfmt(Math.ceil(h.hp)); c.classList.toggle('ready', h.mp >= 100 && !h.dead); c.classList.toggle('ko', h.dead);
-    $('twLeft').innerHTML = left ? `<i class="twI"></i><b>${left}</b> LEFT` : R.portal ? '<i class="twI go"></i><b style="color:#7dff8a">GO UP!</b>' : ''; $('twBest').innerHTML = `<i class="twI fl"></i>BEST <b>${R.ev ? R.ev.best : Math.max(best, R.floor - 1)}</b>`;
+    $('twLeft').innerHTML = left ? `<i class="twI"></i><b>${left}</b> LEFT` : R.portal ? '<i class="twI go"></i><b style="color:#7dff8a">GO UP!</b>' : ''; $('twBest').innerHTML = `<i class="twI fl"></i>MY BEST <b>${R.ev ? R.ev.best : Math.max(best, R.floor - 1)}</b>`;
   }
 
   /* ---------- the loop ---------- */
@@ -641,6 +848,17 @@
 .twPk{display:flex;gap:12px;text-align:left;margin:2px 0 10px;align-items:stretch}
 .twSel{position:relative;width:250px;flex:none;box-sizing:border-box;padding:6px 10px;text-align:center}
 .twSel canvas.big{display:block;width:150px;height:178px;margin:-8px auto -2px;image-rendering:pixelated}
+#twPot.wait .twPs{filter:grayscale(.9) brightness(.55)}#twPot.wait:after{content:attr(data-w);position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#ffe08a;font-size:26px;text-shadow:2px 2px 0 #0e0716,-2px 2px 0 #0e0716,2px -2px 0 #0e0716,-2px -2px 0 #0e0716;pointer-events:none}
+.twBl{display:flex;gap:12px;margin:10px 0 8px}.twBc{position:relative;flex:1;min-height:190px;padding:20px 12px 12px;display:flex;flex-direction:column;align-items:center;gap:9px;cursor:pointer;color:#fff;font:inherit;text-align:center;border:8px solid transparent;border-image:url(${TA}u-slot.png) 8 fill/16px;background:none}
+.twBc:hover,.twBc:focus-visible{border-image-source:url(${TA}u-sloton.png);box-shadow:0 0 14px #ffd84a90;outline:none}.twBc img{width:48px;height:48px;object-fit:contain;image-rendering:pixelated}.twBc b{color:var(--bc);font-weight:normal;font-size:17px;line-height:22px}.twBc small{color:#e4defa;font-size:14px;line-height:19px}.twBc em{color:#ffd84a;font-style:normal;font-size:12px;margin-top:auto}
+.twBc .hd{display:flex;align-items:center;justify-content:center;gap:8px;min-height:36px;padding-top:12px}.twBc .hd img{width:32px;height:32px}.twBc .hd b{font-size:15px;line-height:18px;color:#fff}
+.twBc .v{display:flex;align-items:center;justify-content:center;gap:8px;color:var(--bc);font-size:32px;line-height:40px;white-space:nowrap}.twBc .v s{text-decoration:none;color:#9a92c8;font-size:18px}.twBc .v q{quotes:none;color:#9a92c8;font-size:14px}.twBc>small{min-height:38px}
+.twBc .lv{position:absolute;right:4px;top:0;color:#ffe08a;font-style:normal;font-size:13px;line-height:18px}.twBc .lv.new{color:#7dff8a}
+.twBc .pt{align-self:stretch;margin-top:auto;padding:8px 4px 2px;box-shadow:0 -2px 0 #3b3080;display:flex;flex-direction:column;align-items:center;gap:5px;min-height:64px;box-sizing:border-box}.twBc .pt>span{display:flex;align-items:center;gap:4px}.twBc .pt b{font-size:13px;line-height:16px;margin-right:4px}.twBc .pt em{margin:0;color:#c8c0f0;font-size:12px;line-height:15px}.twBc .pt small{font-size:12px;line-height:15px}
+.twBc u{width:16px;height:8px;background:#241a44;box-shadow:0 0 0 1px #0e0716}.twBc u.f{background:var(--bc)}.twBc u.a{animation:twAdd .8s steps(2,jump-none) infinite}@keyframes twAdd{from{opacity:1}to{opacity:.35}}.twBc.get .pt em{color:#ffe08a}
+.twHave{display:flex;align-items:center;justify-content:center;gap:12px;margin:6px 0 2px;font-size:12px}.twHave>b{color:#9a92c8;font-weight:normal;white-space:nowrap}.twHave .twBs{margin:0;justify-content:flex-start}.twBs i{font-style:normal}.twHave.many .twBs i{display:none}.twHave.many .twBs{flex-wrap:nowrap;gap:4px 10px}#twRr[disabled]{cursor:default}
+.twPa{display:flex;gap:16px;justify-content:center;margin:4px 0 10px;font-size:12px;line-height:16px}.twPa span{display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--bc);opacity:.75}.twPa span.on{opacity:1;text-shadow:0 0 8px var(--bc)}.twPa b{font-weight:normal}.twPa i{display:flex;gap:3px}.twPa u{width:14px;height:6px;background:#241a44;box-shadow:0 0 0 1px #0e0716}.twPa u.f{background:var(--bc)}
+.twBc kbd{position:absolute;left:4px;top:0;color:#9a92c8;font:inherit;font-size:13px}#tw.touch .twBc kbd{display:none}.twBs{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:center;margin:6px 0;color:#c8c0f0;font-size:12px;line-height:18px}.twBs span{display:flex;align-items:center;gap:4px}.twBs img{width:16px;height:16px;object-fit:contain;image-rendering:pixelated}
 .twSel .n{color:#ffe08a;font-size:16px;line-height:20px}.twSel .r{font-size:12px;line-height:16px;margin-bottom:4px}
 .twSel .s{display:flex;justify-content:space-between;font-size:13px;line-height:18px;color:#c8c0f0}.twSel .s b{color:#fff;font-weight:normal}
 .twList{flex:1;display:grid;grid-template-columns:repeat(5,1fr);gap:8px;align-content:start;overflow:auto;padding:4px;max-height:318px}
@@ -648,6 +866,7 @@
 .twH canvas{display:block;width:64px;height:64px;margin:4px auto 2px;image-rendering:pixelated}.twH small{display:block;color:#c8c0f0;font-size:11px}
 .twH:hover{filter:brightness(1.15)}.twH.on{background:#3b2f86;box-shadow:0 0 0 2px #0e0716,inset 0 0 0 3px #ffd84a,0 0 0 4px #ffd84a}
 .twNote{color:#ffd84a;font-size:13px;line-height:18px;margin:0 0 6px}.twKeys{color:#9a92c8;font-size:12px;line-height:16px;margin-top:8px}
+.twRv{display:flex;align-items:center;gap:6px;margin:4px 0;color:#8ae6ff;font-size:14px}.twRv img{height:30px;image-rendering:pixelated}.twRv img.off{filter:grayscale(1) brightness(.4)}.twRv span{margin-left:6px}
 .twBig{color:#ffe08a;font-size:22px;line-height:30px;margin:4px 0}
 .twPrize{display:flex;gap:8px;padding:6px 8px;margin:0 0 6px}.twPrize>div{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center}
 .twPrize span{color:#9a92c8;font-size:11px}.twPrize b{color:#ffe08a;font-weight:normal;font-size:15px;line-height:20px;display:flex;align-items:center;gap:4px}.twPrize small{color:#c8c0f0;font-size:10px}
@@ -723,29 +942,53 @@ img.twIc{width:36px;height:36px;margin:2px;background:none}
     if (w === 'over' && R.ev && R.ev.end) { R.ev.end(B); if (look()) LOOK.alive(); return; }
     if (w === 'pick') {
       const P = prize(), bar = barred(), kept = P && TS.open && !TS.open.floor, go = !busy && !bar && (P ? kept || ecoBal() >= price() && TS.runs < TS.max : TEST);
-      const entry = () => P ? `<div class="twPrize ol">${price() ? `<div><img class="twIc" src="sprites/token/magicfire-icon.png" alt=""><p><span>ENTRY + ${PxGoods.SOLFEE.game} SOL</span><b>${fmt(TOWER.cost)}</b><small>YOU HAVE ${fmt(Math.floor(ecoBal()))}</small></p></div>` : '<div><img class="twIc" src="look/event-art/crown.png" alt=""><p><span>ENTRY</span><b>FREE</b><small>YOUR RICE CROWN PAYS</small></p></div>'}
-          <div><i class="twIc"></i><p><span>RUNS TODAY</span><b>${TS.max - TS.runs} OF ${TS.max} LEFT</b><small>${TS.runs >= TS.max ? 'NEW RUNS IN ' + left() : 'NEW DAY 00:00 UTC'}</small></p></div>
-          <div><img class="twIc" src="sprites/token/magicfire-icon.png" alt=""><p><span>PRIZE</span><b>700 × FLOOR</b><small>BOSS ×2 · ITEMS 0.3%</small></p></div>
-          <div><i class="twIc ch"></i><p><span>WON TODAY</span><b>${fmt(TS.paid)} / ${fmt(TS.cap)}</b><small>WITHDRAW AFTER 00:00 UTC</small></p></div></div>
-          <div class="twNote ol">${bar ? '🔒 ' + barTxt() : kept ? (price() ? 'You paid for this climb already and cleared no floor yet: climb now, it costs nothing more.' : 'This climb is open already and no floor is cleared yet: climb now.') : TS.runs >= TS.max ? 'No runs left today. Come back after 00:00 UTC.' : TS.paid >= TS.cap ? 'You won all of today\'s ' + fmt(TS.cap) + ' already: a climb pays no more MAGIC FIRE until 00:00 UTC.' : ecoBal() < price() ? 'You need ' + fmt(TOWER.cost) + ' MAGIC FIRE to climb.' : TS.live ? 'The server counts every floor you clear, as fast and as high as your hero can really go.' : 'DEVELOPER TEST: the prize tower is not open to players yet.'}${TS.best && !bar ? ' · YOUR BEST: FLOOR ' + TS.best : ''}</div>`
-        : `<div class="twNote ol">${!TEST ? (srv() ? (TS ? 'The tower opens soon.' : tsBusy ? 'Asking the server...' : 'The server did not answer. Close this window and try again in a moment.') : '🔒 Connect your wallet first. ' + barTxt()) : srv() ? (TS ? 'PRACTICE RUN: the prize tower opens soon. Nothing is taken and nothing is won.' : tsBusy ? 'Asking the server...' : 'PRACTICE RUN: the server did not answer, so nothing is taken and nothing is won.') : 'PRACTICE RUN: connect a wallet to climb for MAGIC FIRE. Nothing is taken and nothing is won.'}${best ? ' · YOUR BEST: FLOOR ' + best : ''}</div>`;
-      const own = Object.keys(S.owned).filter((k) => HEROES[k]).sort((a, b) => heroStats(b).atk - heroStats(a).atk); if (!pick || !S.owned[pick]) pick = own[0];
-      const d = HEROES[pick], st = heroStats(pick), r = RAR[d.rar];
+      const Q = P ? TS : TEST && !srv() ? { runs: 0, max: TOWER.runs, paid: 0, cap: TOWER.cap } : null;   // on this PC the row is shown too, with nothing taken
+      const row = () => !Q ? '' : `<div class="twPrize ol">${price() ? `<div><img class="twIc" src="sprites/token/magicfire-icon.png" alt=""><p><span>ENTRY + ${PxGoods.SOLFEE.game} SOL</span><b>${fmt(TOWER.cost)}</b><small>YOU HAVE ${fmt(Math.floor(ecoBal()))}</small></p></div>` : '<div><img class="twIc" src="look/event-art/crown.png" alt=""><p><span>ENTRY</span><b>FREE</b><small>YOUR RICE CROWN PAYS</small></p></div>'}
+          <div><i class="twIc"></i><p><span>RUNS TODAY</span><b>${Q.max - Q.runs} OF ${Q.max} LEFT</b><small>${Q.runs >= Q.max ? 'NEW RUNS IN ' + left() : 'NEW DAY 00:00 UTC'}</small></p></div>
+          <div><img class="twIc" src="sprites/token/magicfire-icon.png" alt=""><p><span>PRIZE</span><b>FLOOR 20: ${kfmt(won(20))}</b><small>10: ${kfmt(payOf(10))} · 15: ${kfmt(payOf(15))}</small></p></div>
+          <div><i class="twIc ch"></i><p><span>WON TODAY</span><b>${fmt(Q.paid + (Q.shared || 0))} / ${fmt(Q.cap)}</b><small>${Q.shared ? 'ALL ACCOUNTS ON THIS DEVICE' : 'WITHDRAW AFTER 00:00 UTC'}</small></p></div></div>`;
+      const entry = () => row() + (P ? `<div class="twNote ol">${bar ? '🔒 ' + barTxt() : kept ? (price() ? 'You paid for this climb already and cleared no floor yet: climb now, it costs nothing more.' : 'This climb is open already and no floor is cleared yet: climb now.') : TS.runs >= TS.max ? 'No runs left today. Come back after 00:00 UTC.' : ecoBal() < price() ? 'You need ' + fmt(TOWER.cost) + ' MAGIC FIRE to climb.' : TS.live ? 'The server counts every floor you clear, as fast and as high as your hero can really go.' : 'DEVELOPER TEST: the prize tower is not open to players yet.'}${TS.best && !bar ? ' · YOUR BEST: FLOOR ' + TS.best : ''}</div>`
+        : `<div class="twNote ol">${!TEST ? (srv() ? (TS ? 'The tower opens soon.' : tsBusy ? 'Asking the server...' : 'The server did not answer. Close this window and try again in a moment.') : '🔒 Connect your wallet first. ' + barTxt()) : srv() ? (TS ? 'PRACTICE RUN: the prize tower opens soon. Nothing is taken and nothing is won.' : tsBusy ? 'Asking the server...' : 'PRACTICE RUN: the server did not answer, so nothing is taken and nothing is won.') : 'PRACTICE RUN: connect a wallet to climb for MAGIC FIRE. Nothing is taken and nothing is won.'}${best ? ' · YOUR BEST: FLOOR ' + best : ''}</div>`);
+      const own = Object.keys(S.owned).filter((k) => HEROES[k]).sort((a, b) => 'RELM'.indexOf(HEROES[b].rar) - 'RELM'.indexOf(HEROES[a].rar)); if (!pick || !S.owned[pick]) pick = own[0];
+      const d = HEROES[pick], st = SAME, r = RAR[d.rar];
       B.innerHTML = `<div class="mt ol">ENDLESS TOWER</div>
         <div class="twPk"><div class="twSel"><div class="twShow">${live(pick, 84, 100, 40, 96, 'big')}</div><div class="n ol">${look() ? LOOK.el(d.elem) : ''} ${d.name}</div><div class="r ol" style="color:${r.c}">${r.n} · ${d.title}</div>
-          <div class="sg"><div class="s ol"><span>HP</span><b>${fmt(st.hp)}</b></div><div class="s ol"><span>ATK</span><b>${fmt(st.atk)}</b></div><div class="s w ol"><span>SKILL</span><b style="color:${d.skill.c || '#ffd84a'}">${d.skill.n.replace(/!$/, '')}</b></div><div class="s w ol"><span>${d.melee ? 'CLOSE RANGE' : 'LONG RANGE'}</span><b>LV ${S.owned[pick]}</b></div></div></div>
-        <div class="twList" id="twHs"></div></div>
+          <div class="sg"><div class="s ol"><span>HP</span><b>${fmt(st.hp)}</b></div><div class="s ol"><span>ATK</span><b>${fmt(st.atk)}</b></div><div class="s w ol"><span>SKILL</span><b style="color:${d.skill.c || '#ffd84a'}">${d.skill.n.replace(/!$/, '')}</b></div><div class="s w ol"><span>${d.melee ? 'CLOSE RANGE' : 'LONG RANGE'}</span><b>SAME STATS</b></div></div></div>
+        <div class="twList" id="twHs"></div></div><div class="twNote ol" style="color:#7dff8a">EVERY HERO HAS THE SAME HP AND ATTACK. LEVELS AND ITEMS DO NOT COUNT HERE.</div>
         ${entry()}
-        <button class="btn sbtn ol" id="twGo" style="background:${bar && srv() ? '#3d86e8' : '#3fbf5a'}"${go || bar && srv() ? '' : ' disabled'}>${bar && srv() ? 'DEPOSIT' : busy ? 'OPENING...' : prize() ? kept ? '▶ CLIMB · ' + (price() ? 'PAID' : 'FREE') : '▶ CLIMB · ' + (price() ? fmt(TOWER.cost) : 'FREE') : '▶ CLIMB'}</button><button class="btn sbtn ol" id="twLeave" style="background:#c2304e">LEAVE</button>
-        <div class="twKeys ol">LEFT CLICK: ATTACK (HOLD FOR THE COMBO) · RIGHT CLICK: DASH · S: SKILL · A D: WALK · SPACE: JUMP, AGAIN IN THE AIR · SHIFT: RUN · ↓ + SPACE: DROP · 1 2 3: POTIONS${window.Potions ? ' (YOU HAVE ' + POTK.map((k) => Potions.count(k)).join(' · ') + ')' : ''} · ESC: PAUSE</div>`;
-      const hs = $('twHs'); for (const k of own) { const s = heroStats(k), b = document.createElement('div'); b.className = 'twH ol' + (k === pick ? ' on' : ''); b.style.setProperty('--rc', RAR[HEROES[k].rar].c);
-        const c = document.createElement('canvas'); c.width = c.height = 32; if (look()) LOOK.portrait(k, c); b.append(c); b.insertAdjacentHTML('beforeend', `${HEROES[k].name}<small>LV ${S.owned[k]}</small><small>ATK ${kfmt(s.atk)}</small>`);
+        <button class="btn sbtn ol" id="twGo" style="background:${bar && srv() ? '#3d86e8' : '#3fbf5a'}"${go || bar && srv() ? '' : ' disabled'}>${bar && srv() ? 'DEPOSIT' : busy ? 'OPENING...' : prize() ? kept ? '▶ CLIMB · ' + (price() ? 'PAID' : 'FREE') : '▶ CLIMB · ' + (price() ? fmt(TOWER.cost) : 'FREE') : '▶ CLIMB'}</button>${window.TowerBoard ? TowerBoard.BTN : ''}<button class="btn sbtn ol" id="twLeave" style="background:#c2304e">LEAVE</button>
+        <div class="twKeys ol">LEFT CLICK: ATTACK (HOLD FOR THE COMBO) · RIGHT CLICK: DASH · S: SKILL · A D: WALK · SPACE: JUMP, AGAIN IN THE AIR · SHIFT: RUN · ↓ + SPACE: DROP · 1 2 3: POTIONS${window.Potions ? ' (YOU HAVE ' + POTK.map((k) => Potions.count(k)).join(' · ') + ')' : ''} · ESC: PAUSE<br><span style="color:#8ae6ff">KNOCKED OUT? 1 SHARD REVIVES YOU ON THE SAME FLOOR, UP TO ${C.revives} TIMES A CLIMB</span></div>`;
+      const hs = $('twHs'); for (const k of own) { const b = document.createElement('div'); b.className = 'twH ol' + (k === pick ? ' on' : ''); b.style.setProperty('--rc', RAR[HEROES[k].rar].c);
+        const c = document.createElement('canvas'); c.width = c.height = 32; if (look()) LOOK.portrait(k, c); b.append(c); b.insertAdjacentHTML('beforeend', `${HEROES[k].name}<small>${HEROES[k].melee ? 'CLOSE' : 'LONG'} RANGE</small>`);
         b.onclick = () => { pick = k; sfx('tap'); hudCard(k); modal('pick'); }; hs.append(b); }
-      $('twGo').onclick = () => { if (bar && srv()) { sfx('tap'); return toDeposit(); } if (!pick || !go) return; if (P) return climb(pick); sfx('up'); hudCard(pick); start(pick); }; $('twLeave').onclick = close;
+      $('twGo').onclick = () => { if (bar && srv()) { sfx('tap'); return toDeposit(); } if (!pick || !go) return; if (P) return climb(pick); sfx('up'); hudCard(pick); start(pick); }; $('twLeave').onclick = close; if ($('twRk')) { TowerBoard.build(); $('twRk').onclick = () => { sfx('tap'); TowerBoard.open(); }; }
+    } else if (w === 'bless') {
+      const boss = afterBoss();
+      // one card: what it is, the number it gives (and what you have now), and what is missing for the bonus of its path
+      const card = (b, i) => { const l = has(b.k), g = gain(b), n = l + g, [v, d] = SHORT[b.k], P = b.p && PATH[b.p], W = b.p && WAKE[b.p], was = b.p ? pathOf(b.p) : 0, now = Math.min(WAKE.need, was + g), more = WAKE.need - now, on = b.p && awake(b.p), get = b.p && !on && !more;
+        return `<button class="twBc ol${get ? ' get' : ''}" data-i="${i}" style="--bc:${b.c}"><kbd>${i + 1}</kbd><i class="lv${l ? '' : ' new'}">${n >= b.max && b.max > 1 ? 'MAX' : l ? 'LV ' + n : 'NEW'}</i>
+          <span class="hd"><img src="sprites/ui/${b.i}.png" alt=""><b>${b.n}</b></span><span class="v">${l ? '<s>' + v(l) + '</s><q>▸</q>' : ''}${v(n)}</span><small>${d}</small>
+          <span class="pt">${!b.p ? '<em>GOOD FOR EVERY HERO</em>' : `<span><b>${P.n}</b>${Array.from({ length: WAKE.need }, (_, q) => `<u class="${q < was ? 'f' : q < now ? 'f a' : ''}"></u>`).join('')}</span><em>${on ? 'BONUS IS ON' : get ? 'BONUS: ' + W.n + '!' : more + ' MORE FOR A BONUS'}</em>${get ? `<small>${W.t}</small>` : ''}`}</span></button>`; };
+      B.innerHTML = `<div class="mt ol">${boss ? 'BOSS BLESSING' : 'CHOOSE A BLESSING'}</div><div class="twLine ol" style="text-align:center">${boss ? 'PICK ONE · THE BOSS GIVES TWO LEVELS AT ONCE' : 'PICK ONE · YOU KEEP IT UNTIL THIS CLIMB ENDS'}</div>
+        <div class="twBl">${R.blessing.map(card).join('')}</div>
+        <button class="btn sbtn ol" id="twRr" style="width:auto;padding:0 18px;white-space:nowrap;background:${R.rerolls ? '#6a4ad0' : '#4a4460'}"${R.rerolls ? '' : ' disabled'}>${R.rerolls ? '↻ SHOW OTHERS · ' + R.rerolls + ' LEFT' : 'NO MORE SWAPS'}</button>
+        ${BLESS.some((b) => has(b.k)) ? '<div class="twHave ol' + (BLESS.filter((b) => has(b.k)).length > 5 ? ' many' : '') + '"><b>YOU HAVE</b>' + blessRow() + '</div>' : ''}
+        <div class="twLine ol" style="text-align:center;font-size:12px">${R.run ? 'WON SO FAR' : 'PRACTICE · A REAL CLIMB PAYS'} ${fmt(won(R.floor))} ⚡ · ${nextPay(R.floor)}</div>`;
+      $('twRr').onclick = reroll;
+      const t0 = performance.now(); B.querySelectorAll('.twBc').forEach((b) => { b.onclick = () => { if (performance.now() - t0 > 350) take(+b.dataset.i); }; });   // a click meant for the fight does not choose
+    } else if (w === 'revive') {
+      const n = C.revives - R.revived, got = R.floor - 1, free = freeRev(), wait = !!R.revBusy;
+      B.innerHTML = `<div class="mt ol">KNOCKED OUT</div><div class="twEnd">${live(R.hero.k, 84, 100, 40, 96)}<div class="twMed ol"><b>${R.floor}</b><small>FLOOR</small></div><div>
+        <div class="twBig ol" style="margin:0">STAND UP AGAIN?</div><div class="twRv">${Array.from({ length: C.revives }, (_, i) => `<img src="sprites/shard.png" alt="" class="${i < n ? '' : 'off'}">`).join('')}<span class="ol">${n} OF ${C.revives} LEFT</span></div>
+        <div class="twLine ol">SAME FLOOR · ${Math.round(C.revHp * 100)}% HP · BLESSINGS STAY</div><div class="twLine ol" style="color:#8ae6ff">${free ? 'PRACTICE: IT COSTS NOTHING' : 'YOU HAVE ' + S.shard + (S.shard === 1 ? ' SHARD' : ' SHARDS')}</div>
+        <div class="twLine ol" style="color:#ffd84a">${R.run ? 'WON SO FAR' : 'PRACTICE. A REAL CLIMB HAS WON'}: ${fmt(won(got))} ⚡</div></div></div>${blessRow()}
+        <button class="btn sbtn ol" id="twRev" style="background:#3d86e8;width:auto;padding:0 20px;white-space:nowrap"${wait ? ' disabled' : ''}>${wait ? 'ONE MOMENT...' : 'REVIVE' + (free ? '' : ' · 1 <img src="sprites/shard.png" alt="SHARD" style="height:26px;vertical-align:-6px;image-rendering:pixelated">')}</button><button class="btn sbtn ol" id="twStop" style="background:#c2304e;width:auto;padding:0 20px;white-space:nowrap"${wait ? ' disabled' : ''}>END THE CLIMB</button>`;
+      const t0 = performance.now(), safe = (fn) => () => { if (performance.now() - t0 > 500) fn(); };   // a click meant for the fight spends nothing
+      $('twRev').onclick = safe(revive); $('twStop').onclick = safe(() => { sfx('tap'); endClimb(); });
     } else if (w === 'menu') {
-      B.innerHTML = `<div class="mt ol">PAUSED</div>${R.ev ? '<div class="twLine ol" style="margin-top:10px">THE CLOCK KEEPS RUNNING</div>' : `<div class="twMed ol" style="margin:0 auto 4px"><b>${R.floor}</b><small>FLOOR</small></div><div class="twLine ol">${R.kills} MONSTERS · BEST FLOOR ${Math.max(best, R.floor - 1)}</div>`}<div style="height:12px"></div>
+      B.innerHTML = `<div class="mt ol">PAUSED</div>${R.ev ? '<div class="twLine ol" style="margin-top:10px">THE CLOCK KEEPS RUNNING</div>' : `<div class="twMed ol" style="margin:0 auto 4px"><b>${R.floor}</b><small>FLOOR</small></div><div class="twLine ol">${R.kills} MONSTERS · BEST FLOOR ${Math.max(best, R.floor - 1)}</div>${pathRow()}${blessRow()}`}<div style="height:12px"></div>
         <button class="btn sbtn ol" id="twRes" style="background:#3fbf5a">▶ GO ON</button><button class="btn sbtn ol" id="twQuit" style="background:#c2304e">GIVE UP</button>`;
-      $('twRes').onclick = () => { R.paused = false; modal(null); last = performance.now(); sfx('tap'); }; $('twQuit').onclick = () => { R.paused = false; modal(null); R.quit = true; R.hero.inv = 0; hurtHero(R.hero.hp + 1, R.hero.x + 1); };
+      $('twRes').onclick = () => { R.paused = false; modal(null); last = performance.now(); sfx('tap'); }; $('twQuit').onclick = () => { R.paused = false; modal(null); R.quit = true; R.hero.inv = 0; R.hero.dodge = 0; hurtHero(R.hero.hp * 9 + 1, R.hero.x + 1); };
     } else {
       const got = R.floor - 1, m = Math.floor(R.t / 60), s = Math.floor(R.t % 60), nb = got > R.best0 && got > 0, E = R.end;
       const won = () => { if (!R.run) return ''; if (!E || E.wait) return '<div class="twWon ol" style="padding:6px 10px"><div class="twLine">COUNTING YOUR PRIZE...</div></div>';
@@ -753,13 +996,13 @@ img.twIc{width:36px;height:36px;margin:2px;background:none}
         if (E.no) return '<div class="twWon ol" style="padding:6px 10px"><div class="twLine" style="color:#ffb0b8">This run was closed on the server (another run was opened).</div></div>';
         const it = (E.items || []).map((i) => { const d = window.ItemData && ItemData.BY[i.k]; return d ? d.n : 'an item'; });
         return `<div class="twWon ol">${E.pay > 0 ? '<i class="twHoard"></i>' : ''}<div><div class="twPay">+${fmt(E.pay)} ⚡ <small>MAGIC FIRE</small></div>
-          <div class="twLine">${E.pay > 0 ? 'WITHDRAWABLE AFTER 00:00 UTC · YOURS TO SPEND NOW' : E.floor > 0 ? 'THE DAILY PRIZE OF ' + fmt(TOWER.cap) + ' ⚡ IS REACHED' : 'CLEAR A FLOOR TO WIN MAGIC FIRE'}</div>
-          ${E.pay > 0 && E.pay < E.full ? '<div class="twLine" style="color:#ffd84a">THE DAILY PRIZE OF ' + fmt(TOWER.cap) + ' ⚡ IS REACHED</div>' : ''}
+          <div class="twLine">${E.pay > 0 ? 'WITHDRAWABLE AFTER 00:00 UTC · YOURS TO SPEND NOW' : E.floor > 0 ? 'YOUR LIMIT FOR TODAY IS REACHED' : 'CLEAR A FLOOR TO WIN MAGIC FIRE'}</div>
+          ${E.pay > 0 && E.pay < E.full ? '<div class="twLine" style="color:#ffd84a">YOUR LIMIT FOR TODAY IS REACHED' + '</div>' : ''}
           ${E.floor < got ? '<div class="twLine" style="color:#ffb0b8">THE SERVER COUNTED ' + E.floor + ' FLOORS</div>' : ''}
           ${it.length ? '<div class="twLine" style="color:#7dff8a">+ ' + it.join(', ') + ' (IN YOUR BAG)</div>' : ''}</div></div>`; };
       B.innerHTML = `<div class="mt ol">THE CLIMB IS OVER</div><div class="twEnd">${live(R.hero.k, 84, 100, 40, 96, '', nb ? Date.now() + 864e5 : 0)}<div class="twMed ol"><b style="${got > 99 ? 'font-size:22px' : ''}">${got}</b><small>FLOOR${got === 1 ? '' : 'S'} CLEARED</small></div><div>
-        <div class="twLine ol">${R.kills} MONSTERS · ${R.bosses} BOSS${R.bosses === 1 ? '' : 'ES'} · ${m}:${String(s).padStart(2, '0')}</div>
-        <div class="twLine ol" style="color:${nb ? '#7dff8a' : '#c8c0f0'}"><i class="twFl"></i>${nb ? 'A NEW BEST!' : 'YOUR BEST: FLOOR ' + best}</div>${won()}</div></div>
+        <div class="twLine ol">${R.kills} MONSTERS · ${R.bosses} BOSS${R.bosses === 1 ? '' : 'ES'} · ${R.flawless} FLAWLESS${R.revived ? ' · ' + R.revived + (R.revived > 1 ? ' REVIVES' : ' REVIVE') : ''} · ${m}:${String(s).padStart(2, '0')}</div>
+        <div class="twLine ol" style="color:${nb ? '#7dff8a' : '#c8c0f0'}"><i class="twFl"></i>${nb ? 'A NEW BEST!' : 'YOUR BEST: FLOOR ' + best}</div>${won()}</div></div>${blessRow()}
         <button class="btn sbtn ol" id="twAgain" style="background:#3fbf5a">↻ AGAIN</button><button class="btn sbtn ol" id="twOut" style="background:#c2304e">LEAVE</button>`;
       $('twAgain').onclick = () => { sfx('tap'); R = null; modal('pick'); if (srv()) tsLoad(); }; $('twOut').onclick = close;
     }
@@ -767,7 +1010,8 @@ img.twIc{width:36px;height:36px;margin:2px;background:none}
   }
   function open(win) {   // win: a window of an event instead of the tower's own
     // the torches are baked while the hero is chosen, not on the way up
-    build(); fxLoad().then(() => HALLS.forEach((h, i) => setTimeout(() => { if (on) torchStrip(h.torch); }, 150 + i * 120))); on = true; wasPaused = S.paused; S.paused = true; $('tw').classList.add('show'); R = null; hudFloor(); padPlace();
+    build(); if (typeof loadBig === 'function') loadBig(); if (!IMG['t-bg-rice']) for (const [n, f] of [['t-bg-rice', 'e-hall'], ['t-tile-rice', 'e-tile']]) IMG[n] = Object.assign(new Image(), { src: 'look/event-art/' + f + '.png' });   // the RICE HALL is the Emperor's own palace
+    fxLoad().then(() => HALLS.forEach((h, i) => setTimeout(() => { if (on) torchStrip(h.torch); }, 150 + i * 120))); on = true; wasPaused = S.paused; S.paused = true; $('tw').classList.add('show'); R = null; hudFloor(); padPlace();
     g.imageSmoothingEnabled = false; g.fillStyle = '#120a24'; g.fillRect(0, 0, VW, VH); if (ok(IMG['t-bg'])) g.drawImage(IMG['t-bg'], 0, 0);
     const own = Object.keys(S.owned).filter((k) => HEROES[k]); hudCard(pick && S.owned[pick] ? pick : own[0]);
     if (typeof win === 'function') modal(win); else { modal('pick'); tsLoad(); } cancelAnimationFrame(raf); raf = requestAnimationFrame((t) => { last = t; loop(t); });
@@ -797,10 +1041,10 @@ img.twIc{width:36px;height:36px;margin:2px;background:none}
       <div class="twAdR"><div class="twAdS">${live(k, 84, 100, 40, 96)}</div><div class="twAdT">
         <h3 class="ol">HOW HIGH CAN ${HEROES[k].name} CLIMB?</h3><p class="ol">You move the hero yourself: jump, dash, combo and skill. Every floor you clear pays MAGIC FIRE you can withdraw.</p>
         <div class="twAdG">
-          <div><img class="twIc" src="sprites/token/magicfire-icon.png" alt=""><p style="margin:0"><b>700 × FLOOR</b><small>WITHDRAWABLE MAGIC FIRE</small></p></div>
-          <div><i class="twIc ch"></i><p style="margin:0"><b>BOSS ×2</b><small>EVERY 5 FLOORS · ITEMS 0.3%</small></p></div>
+          <div><img class="twIc" src="sprites/token/magicfire-icon.png" alt=""><p style="margin:0"><b>UP TO ${kfmt(TOWER.cap)}</b><small>A DAY, WITHDRAWABLE</small></p></div>
+          <div><i class="twIc ch"></i><p style="margin:0"><b>BOSSES PAY MOST</b><small>EVERY 5 FLOORS · ITEMS 0.3%</small></p></div>
           <div><img class="twIc" src="sprites/token/magicfire-icon.png" alt=""><p style="margin:0"><b>${fmt(TOWER.cost)}</b><small>A CLIMB · 5 A DAY</small></p></div>
-          <div><i class="twIc"></i><p style="margin:0"><b>${fmt(TOWER.cap)}</b><small>A DAY AT MOST</small></p></div>
+          <div><i class="twIc"></i><p style="margin:0"><b>UP TO 3 REVIVES</b><small>A CLIMB · 1 SHARD EACH</small></p></div>
         </div></div></div>
       <div class="twAdH ol"><i class="twHoard"></i>NEEDS 100,000 $MAGIC DEPOSITED, OR A PASS OR PACK</div>
       <button class="btn sbtn ol" id="twAdGo" style="background:#3fbf5a">▶ CLIMB NOW</button><button class="btn sbtn ol" id="twAdNo" style="background:#c2304e">LATER</button>`;
@@ -811,20 +1055,21 @@ img.twIc{width:36px;height:36px;margin:2px;background:none}
 
   // keys: taken before the main game sees them while the tower is open
   const MAP = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'jump', KeyW: 'jump', Space: 'jump', ArrowDown: 'down', KeyS: 'skill', ShiftLeft: 'run', ShiftRight: 'run', KeyJ: 'attack', KeyZ: 'attack', KeyK: 'skill', KeyX: 'skill' };
-  addEventListener('keydown', (e) => { if (!on) return; e.stopImmediatePropagation(); if (e.code === 'Escape') { e.preventDefault(); if (R && !R.over) { if (R.paused) { R.paused = false; modal(null); last = performance.now(); } else { R.paused = true; modal('menu'); } } return; }
-    const pi = { Digit1: 0, Digit2: 1, Digit3: 2, Numpad1: 0, Numpad2: 1, Numpad3: 2 }[e.code]; if (pi !== undefined) { e.preventDefault(); if (!e.repeat && R && !R.paused) drink(pi); return; }
+  addEventListener('keydown', (e) => { if (!on) return; e.stopImmediatePropagation(); if (e.code === 'Escape') { e.preventDefault(); if (R && !R.over && !R.blessing) { if (R.paused) { R.paused = false; modal(null); last = performance.now(); } else { R.paused = true; modal('menu'); } } return; }
+    if (e.code === 'KeyR' && R && R.blessing) { e.preventDefault(); if (!e.repeat) reroll(); return; }
+    const pi = { Digit1: 0, Digit2: 1, Digit3: 2, Numpad1: 0, Numpad2: 1, Numpad3: 2 }[e.code]; if (pi !== undefined) { e.preventDefault(); if (!e.repeat && R) { if (R.blessing) take(pi); else if (!R.paused) drink(pi); } return; }
     const k = MAP[e.code]; if (!k || !R || R.paused) return; e.preventDefault(); if (!keys[k]) tap[k] = true; keys[k] = true; }, true);
   addEventListener('keyup', (e) => { if (!on) return; e.stopImmediatePropagation(); const k = MAP[e.code]; if (k) keys[k] = false; }, true);
   addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 
-  const kit = { VW, VH, RW, GY, FX, FXN, HALLS, IMG, img, ok, fx, num, puff, sparks, later, mob, move, floorUnder, shadow, bar, word, nword, flat, tintOf: (c, k) => tintOf(c, k), hurtHero, hurtMob, start, modal, hudCard, hudFloor, live, keys, get g() { return g; } };   // what an event builds with
+  const kit = { VW, VH, RW, GY, FX, FXN, HALLS, IMG, img, ok, fx, num, puff, sparks, later, mob, move, floorUnder, shadow, bar, word, nword, flat, tintOf: (c, k) => tintOf(c, k), hurtHero, hurtMob, start, modal, offer, hudCard, hudFloor, live, keys, get g() { return g; } };   // what an event builds with
   window.Tower = { kit, open, close, get run() { return R; }, get best() { return best; }, get on() { return on; }, ad };   // on: the main game stops drawing its battle under the tower (tick in index.html)
 })();
 // GAMES opens the tower (index.html keeps "COMING SOON" otherwise). On this PC always; on the website only for developer wallets,
 // The tower lives in the ARENA tile (since 2026-12-22; GAMES stays COMING SOON): a click there asks ARENA or ENDLESS TOWER.
-// Everyone gets the question, and both choices are open. The Arena choice shows the hero count while there are fewer than 4 (arena.js puts it on the tile)
+// Everyone gets the question. The Arena choice shows the hero count while there are fewer than 4 (arena.js puts it on the tile)
 // open to everyone since 2026-12-22 (private.tower_cfg.live = true); signed out it is a practice climb. TA and LA: this runs outside the tower's own closure
-(() => { if (!document.getElementById('arenaB')) return; const ok = true, TA = 'look/tower-art/', LA = 'look/art/';
+(() => { if (!document.getElementById('arenaB')) return; const TA = 'look/tower-art/', LA = 'look/art/';
   document.head.insertAdjacentHTML('beforeend', `<style>
 #twC .mbox{width:600px;min-height:0;padding:4px 16px 16px;border-image:url(${TA}u-panel.png) 14/28px round;background:linear-gradient(#0000 50%,#06030f99),#160e2c url(${TA}u-wall.png) 0 0/80px 80px border-box;image-rendering:pixelated}
 #twC .mt{height:60px;line-height:36px;padding:14px 10px 0;border-width:0 76px;border-image:url(${TA}u-title.png) 0 38 fill/0 76px round;margin:-2px auto 10px;width:fit-content}
@@ -833,19 +1078,30 @@ img.twIc{width:36px;height:36px;margin:2px;background:none}
 .twCh .a i{width:120px;height:110px;background:url(${LA}h-arena.png) 0 0/240px 110px}.twCh .t i{width:136px;height:110px;background:url(${TA}u-show.png) 0 0/136px 110px}
 .twCh b{display:block;color:#ffe08a;font-size:18px;line-height:26px;font-weight:normal}.twCh small{display:block;color:#c8c0f0;font-size:11px;line-height:16px}
 #twC .mbox{zoom:.85}.twCh em{display:none;font-style:normal;color:#ff8a9a;font-size:12px;line-height:18px;margin-top:4px}.twCh .lk em{display:block}
-.twCh .a.lk i{background-position:-120px 0}.twCh .t.lk i{filter:grayscale(.75) brightness(.7)}.twCh .lk b{color:#a9a0cc}
+.twCh .a.lk i{background-position:-120px 0}
+.twCh .lk b{color:#a9a0cc}.twCh p{margin:0}
+/* the tower in the middle, lit up, since the big update of 2027-01-01; THE EMPEROR'S TRIAL goes to its right, small and grey, once it is over (.rcE, rice-event.js) */
+#twC.twF .mbox{width:680px}#twC.twF.rc3 .mbox{width:950px}#twC.twF .twCh{align-items:center;gap:10px}#twC.twF .twCh>.a,#twC.twF .twCh>.rcE{order:1;box-sizing:border-box;height:232px;margin-top:6px}#twC.twF .twCh>.rcE{order:3}
+#twC.twF .twCh>.t.t{order:2;flex:0 0 360px;height:356px;margin:-26px -10px 12px;padding:0;border:0;border-image:none;box-sizing:border-box;position:relative;transition:none}
+#twC.twF .twCh>.t::before{content:'';position:absolute;left:26px;right:26px;top:50px;bottom:6px;box-shadow:0 0 34px 10px #a66bff,0 0 90px 26px #3d6cffb0;animation:twLit 1s ease-in-out infinite alternate;pointer-events:none}
+#twC.twF .twCh>.t i{position:absolute;left:0;top:0;width:360px;height:356px;margin:0;background:url(${TA}c-tower.png) 0 0/8640px 356px;animation:twCard 2s steps(24) infinite}
+#twC.twF .twCh>.t p{position:absolute;left:32px;right:32px;top:252px;height:90px;display:flex;flex-direction:column;justify-content:center}
+#twC.twF .t b{font-size:22px;line-height:28px;color:#ffe9a0;white-space:nowrap}#twC.twF .t small{color:#dccfff;font-size:12px;line-height:17px}
+#twC .twCh>.rcE{padding:0 6px 6px;display:flex;flex-direction:column;justify-content:center}.twCh .rcE i{width:168px;height:168px;margin:-10px auto 2px;background:url(${TA}c-ended.png) 0 0/168px 168px}.twCh .rcE b{color:#b3abcc;white-space:nowrap;line-height:22px}.twCh .rcE small{color:#9088b4}
+@keyframes twCard{to{background-position:-8640px 0}}@keyframes twLit{from{opacity:.45}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){#twC.twF .twCh>.t i,#twC.twF .twCh>.t::before{animation:none}}
 </style>`);
   const box = () => { let m = document.getElementById('twC'); if (m) return m;
-    document.body.querySelector('#mSum')?.insertAdjacentHTML('beforebegin', `<div class="modal" id="twC"><div class="mbox pnl"><button class="btn x ol" data-x>✕</button><div class="mt ol">CHOOSE A BATTLE</div>
+    document.body.querySelector('#mSum')?.insertAdjacentHTML('beforebegin', `<div class="modal twF" id="twC"><div class="mbox pnl"><button class="btn x ol" data-x>✕</button><div class="mt ol">CHOOSE A BATTLE</div>
       <div class="twCh"><div class="a ol" data-g="arena"><i></i><b>ARENA</b><small>4 HEROES · PLAYERS' TEAMS<br>MEDALS AND FARM TIME</small><em></em></div>
-      <div class="t ol" data-g="tower"><i></i><b>ENDLESS TOWER</b><small>1 HERO · A BOSS EVERY 5 FLOORS<br>WITHDRAWABLE MAGIC FIRE</small><em>🔒 COMING SOON</em></div></div></div></div>`);
+      <div class="t ol" data-g="tower"><i></i><p><b>ENDLESS TOWER</b><small>1 HERO · A BOSS EVERY 5 FLOORS<br>WITHDRAWABLE MAGIC FIRE</small></p></div></div></div></div>`);
     m = document.getElementById('twC'); const shut = () => m.classList.remove('show');
     m.querySelector('[data-x]').onclick = () => { sfx('tap'); shut(); }; m.onclick = (e) => { if (e.target === m) shut(); };
     m.querySelector('[data-g=arena]').onclick = () => { shut(); LOOK.arena(); };
-    m.querySelector('[data-g=tower]').onclick = () => { if (!ok) { sfx('no'); toast('🔒 ENDLESS TOWER: COMING SOON'); return; } shut(); sfx('tap'); Tower.open(); };
+    m.querySelector('[data-g=tower]').onclick = () => { shut(); sfx('tap'); Tower.open(); };
     return m; };
   const ask = () => { sfx('tap'); const m = box(), a = m.querySelector('.a'), n = +($('arenaB').dataset.heroes ?? 4);
-    a.classList.toggle('lk', n < 4); a.querySelector('em').textContent = '🔒 YOU HAVE ' + n + '/4 HEROES'; m.querySelector('.t').classList.toggle('lk', !ok); m.classList.add('show'); };
+    a.classList.toggle('lk', n < 4); a.querySelector('em').textContent = '🔒 YOU HAVE ' + n + '/4 HEROES'; m.classList.add('show'); window.TowerUp?.card(m); };
   // caught on the way down from the page, before the tile's own handler (the tile may be rebuilt, so it is found by its id each time)
   const mine = (e) => e.target.closest && e.target.closest('#arenaB') && !e.target.closest('.fmI');
   document.addEventListener('click', (e) => { if (!mine(e)) return; e.stopPropagation(); e.preventDefault(); ask(); }, true);

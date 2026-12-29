@@ -1979,7 +1979,7 @@ $('rankB').onclick=openRanks;
    moment (never in an Arena match, a summon, a chest opening, a Pioneer payment, a cloud save or the Endless Tower; a window or the Arena
    screen holds it back for 3 minutes at most), counts down 10 seconds, saves to the cloud and loads the new game.
    On localhost nothing happens unless ?updTest=1, which pretends a new version is out after 5 seconds. */
-const GAME_VER='5409964f4ffd';
+const GAME_VER='aaf3c36c3b2e';
 const RELOAD_ALL=1;   // raise this and publish to send every open game the newest page, even with nothing else changed
 const UPD={next:null,since:0,left:0,el:null,tries:+(sessionStorage.getItem('pixeloria.updTries')||0)};
 function updHard(){return !!(window.Tower?.on||(window.ArenaDraft?.A?.on&&ArenaDraft.A.M)||(typeof SUMC!=='undefined'&&SUMC.on)||$('itGot')||window.Pioneer?.coming||window.Packs?.coming||window.Entry?.busy||CLOUD.busy);}
@@ -2743,7 +2743,7 @@ function premPromo(){let tries=0;if(window.UPD_RELOAD)return;
   const go=()=>{if(S.noSave)return;
   if(document.querySelector('.modal.show')||SUMC.on||TV.on||window.Tower?.on){if(++tries<300)setTimeout(go,1000);return;}
   const next=()=>{if(!premOn())openPrem(true);}; // the Endless Tower ad first (look/tower.js), then the Premium Pass ad; no Hero Pack ad (user, 2026-12-22)
-  const tower=()=>{if(window.Tower&&Tower.ad)Tower.ad(next);else next();};const event=()=>{if(window.RiceTrial)RiceTrial.ad(tower);else tower();};if(window.BigUpdate)BigUpdate.ad(event);else event();};setTimeout(go,1800);} // the BIG UPDATE first (look/big-update.js), then THE EMPEROR'S TRIAL, while it is on (look/rice-event.js)
+  const tower=()=>{if(window.Tower&&Tower.ad&&!window.TowerNews)Tower.ad(next);else next();};const event=()=>{if(window.RiceTrial)RiceTrial.ad(tower);else tower();};const big=()=>{if(window.BigUpdate)BigUpdate.ad(event);else event();};if(window.TowerNews)TowerNews.ad(big);else big();};setTimeout(go,1800);} // after the tower's update its news first (look/tower-news.js), then the BIG UPDATE (look/big-update.js), then THE EMPEROR'S TRIAL, while it is on (look/rice-event.js)
 
 
 // heroes: grid of all 12 + a detail panel for the selected one
@@ -3731,15 +3731,14 @@ POOL ${fmtT(e.T.bal)}`;}
 <script src="look/arena.js?v=b6794686"></script>
 <script src="look/arena-shop.js?v=368d487e"></script>
 <script src="look/farm-time.js?v=39fe27c1"></script>
-<script src="look/item-data.js?v=d4d4f940"></script>
+<script src="look/item-data.js?v=922e9a97"></script>
 <script src="look/item-win.js?v=1ddb4180"></script>
 <script src="look/goods.js?v=3d70bc2c"></script>
-<script src="look/items.js?v=15e5e21a"></script>
-<script src="look/forge.js?v=759900f1"></script>
+<script src="look/items.js?v=fff89797"></script>
+<script src="look/forge.js?v=03add558"></script>
 <script src="look/market-stats.js?v=03d764bd"></script>
-<script src="look/tower.js?v=bbf7cb7d"></script>
-<script src="look/rice-event.js?v=3058355a"></script>
-<script src="look/potions.js?v=34570dbb"></script>
+<script src="look/tower-up.js?v=197b750f"></script>
+<script src="look/rice-event.js?v=4ef72aad"></script>
 <script src="look/sol-pay.js?v=3b5f1271"></script>
 <script src="look/entry.js?v=548df7f3"></script>
 <script src="look/pioneer.js?v=d603ca74"></script>

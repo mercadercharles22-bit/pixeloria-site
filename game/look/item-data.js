@@ -55,11 +55,11 @@ const UP = { max: 15, fee: 20000, need: 3, step: .1, glow: [5, 10, 15],
   epic: 6 }; // from the try for this level on, the 3 items must be EPIC or better. Before that RARE is fine too
 // what the upgrades of a +n item cost on average (3 items at their fair price, the fee, and the failed tries): only for the suggested market price
 const SPENT = [0, 5e4, 1e5, 1.5e5, 2e5, 2.5e5, 4.6e5, 6.8e5, 9.2e5, 1.17e6, 1.43e6, 2.33e6, 3.9e6, 6.8e6, 1.27e7, 2.58e7], LUCKY = [1.43, 2.2, 3.66, 6.66, 13.3];
-const lvl = (it) => it?.u || 0, boost = (u = 0) => 1 + UP.step * u, chance = (to) => UP.ok[to - 1] ?? 0, risky = (to) => to >= UP.breaks;
-const fuel = (it, to) => !BY[it.k].one && !lvl(it) && !it.h && !it.p && !it.w && (BY[it.k].rar !== 'R' || to < UP.epic), dear = (it) => 'LMC'.includes(BY[it.k].rar); // can this one be burned for a try for +to · dear: LEGEND or better, burned only when the player picks it
+const lvl = (it) => it?.u || 0, boost = (u = 0) => 1 + UP.step * u, chance = (to) => UP.ok[to - 1] ?? 0, risky = (to) => to >= UP.breaks, only = (it) => !!BY[it?.k]?.only; // only: one of a few in the whole game. It never comes out of a chest, and it can not be burned or thrown away. The FORGE can break it like every other item
+const fuel = (it, to) => !BY[it.k].one && !only(it) && !lvl(it) && !it.h && !it.p && !it.w && (BY[it.k].rar !== 'R' || to < UP.epic), dear = (it) => 'LMC'.includes(BY[it.k].rar); // can this one be burned for a try for +to · dear: LEGEND or better, burned only when the player picks it
 const fair = (it) => RAR[BY[it.k].rar].fair * (LUCKY[lvl(it) - 11] || 1) + SPENT[lvl(it)], most = (it) => RAR[BY[it.k].rar].hi + 3 * SPENT[lvl(it)];
 // one try. Gives 'up', 'fail' or 'break'
-const forge = (it, safe = false, r = Math.random) => { const to = lvl(it) + 1; return r() * 100 < chance(to) ? 'up' : risky(to) && !safe ? 'break' : 'fail'; };
+const forge = (it, safe = false, r = Math.random) => { const to = lvl(it) + 1; return r() * 100 < chance(to) ? 'up' : risky(to, it) && !safe ? 'break' : 'fail'; };
 
 const LIST = [
   // rings
@@ -118,7 +118,8 @@ const LIST = [
   ['c-sun', 'SUN CROWN', 'crown', 'C', 'atk', 'Who wears it does not lose easily.'],
   ['c-moon', 'MOON CROWN', 'crown', 'C', 'skill', 'Every spell bows to it.'],
   ['c-dragon', 'DRAGON CROWN', 'crown', 'C', 'token', 'A whole dragon hoard, melted into one crown.'],
-].map(([k, n, slot, rar, stat, d]) => ({ k, n, slot, rar, stat, d }));
+  ['c-beanie', 'NEON BEANIE', 'crown', 'C', 'mana', 'Knitted at night. Only three were ever made.', 3], // the prize for the top 3 of the ENDLESS TOWER, see look/tower-board.js
+].map(([k, n, slot, rar, stat, d, only = 0]) => ({ k, n, slot, rar, stat, d, only }));
 const BY = {}; LIST.forEach((q, i) => { q.i = i; BY[q.k] = q; });
 // THE RICE CROWN: there is only one, the first prize of THE RICE EMPEROR'S TRIAL. It is not in LIST, so no chest can open it and no page counts it.
 // v 6 = ATTACK +3%, no trait (tv 0), and 5 free climbs of the ENDLESS TOWER a day while the player has it, worn or not (supabase/rice-prizes.sql)
@@ -130,7 +131,7 @@ const roll = ([a, b], r) => a + Math.floor(r() * (b - a + 1));
 // one item out of a chest: { k, v: main bonus, t: trait, tv: trait bonus }
 function open(r = Math.random) {
   let x = r() * 1000, rar = 'R'; for (const q of ['C', 'M', 'L', 'E', 'R']) { if (x < RAR[q].chance) { rar = q; break; } x -= RAR[q].chance; }
-  const pool = LIST.filter((q) => q.rar === rar), q = pool[Math.floor(r() * pool.length)], T = traitsOf(rar), t = T[Math.floor(r() * T.length)];
+  const pool = LIST.filter((q) => q.rar === rar && !q.only), q = pool[Math.floor(r() * pool.length)], T = traitsOf(rar), t = T[Math.floor(r() * T.length)];
   return { k: q.k, v: roll(mainRange(q), r), t, tv: roll(traitRange(rar, t), r) };
 }
 // how good a copy is for its rarity: 50 the lowest rolls, 100 the highest
@@ -143,5 +144,5 @@ function bonuses(items, el) {
 }
 // S, A, B or C: how good a copy is, in one letter
 const grade = (it) => { const q = quality(it); return q > 95 ? 'S' : q >= 85 ? 'A' : q >= 72 ? 'B' : 'C'; };
-globalThis.ItemData = { UP, lvl, boost, chance, risky, fuel, dear, fair, most, forge, grade, POWER, pct, traitsOf, SLOTS, RAR, STATS, TRAITS, CAP, CHEST, CHEST_T, BAG, BAG_UP, TRASH, FEE, LIST, BY, mainRange, traitRange, open, quality, bonuses };
+globalThis.ItemData = { UP, lvl, boost, chance, risky, only, fuel, dear, fair, most, forge, grade, POWER, pct, traitsOf, SLOTS, RAR, STATS, TRAITS, CAP, CHEST, CHEST_T, BAG, BAG_UP, TRASH, FEE, LIST, BY, mainRange, traitRange, open, quality, bonuses };
 })();

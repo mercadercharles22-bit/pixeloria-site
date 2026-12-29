@@ -9,12 +9,12 @@
   const RULE = { free: 3, cost: 10000, crown: { climbs: 5, atk: 3 }, medals: { guard: 1000, rest: 400 }, same: { hp: 40000, atk: 2500 }, hp: 750000, turns: [.6, .42, .25] };
 
   let SV = null; const HOME = ['localhost', '127.0.0.1'].includes(location.hostname);
-  const mode = () => ((CLOUD.on || SV) && !S.noSave && !DEMO ? 'server' : HOME && !DEMO ? 'local' : 'out');
+  const mode = () => ((CLOUD.on || SV) && !S.noSave && !DEMO ? 'server' : HOME && (!DEMO || GAME_VER === 'dev') ? 'local' : 'out');
   let svAt = 0, svBusy = false, busy = false;
   async function call(fn, args) { const sb = await PXCloud.ready(); const { data, error } = await sb.rpc(fn, args || {}); if (error) throw error; return data; }
   const take = (s) => { if (s) { SV = s; svAt = Date.now(); } };
   const clock = () => SV.now + (Date.now() - svAt) / 1000;
-  const when = () => { const m = mode(); return m === 'local' ? 'open' : m === 'out' || !SV || !SV.show ? '' : clock() < SV.opens ? 'soon' : clock() < SV.closes ? 'open' : 'over'; };
+  const when = () => { const m = mode(); return m === 'local' ? (window.TowerUp?.loaded || sessionStorage.getItem('pixeloria.riceEnd') ? 'over' : 'open') : m === 'out' || !SV || !SV.show ? '' : clock() < SV.opens ? 'soon' : clock() < SV.closes ? 'open' : 'over'; };
   const dev = () => mode() === 'server' && !!SV && SV.dev;
   async function load() { if (mode() !== 'server' || svBusy) return; svBusy = true; try { take(await call('rice_state')); } catch (e) { console.warn('event', e); } svBusy = false; fresh(); }
   const span = (s) => { s = Math.max(0, Math.ceil(s)); const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60); const z = (n) => String(n).padStart(2, '0'); return d ? d + 'D ' + h + 'H' : h ? h + 'H ' + z(m) + 'M ' + z(s % 60) + 'S' : m ? m + 'M ' + z(s % 60) + 'S' : s % 60 + 'S'; };
@@ -164,6 +164,8 @@
 .twCh>.r p{position:absolute;left:32px;right:32px;top:252px;height:90px;margin:0;display:flex;flex-direction:column;justify-content:center}
 .twCh .r b{font-size:20px;line-height:26px;color:#ffe9a0;white-space:nowrap}.twCh .r small{color:#ffd9c0;font-size:12px;line-height:17px}.twCh .r em{margin:0;font-size:10px;line-height:14px;color:#ff9a9a}
 @keyframes rcCard{to{background-position:-8640px 0}}@keyframes rcLit{from{opacity:.45}to{opacity:1}}
+.twCh>.r.rcO i{background:url(${EA}c-over.png) 0 0/360px 356px;animation:none}.twCh>.r.rcO::before{animation:none;opacity:.35;box-shadow:0 0 26px 6px #6a5a8a}.twCh .r.rcO b{color:#e8dff5}.twCh .r.rcO small{color:#bdb2d2}
+.rcWi{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 2px 6px}.rcWi div{display:flex;align-items:center;gap:8px;height:60px;padding:0 10px;background:#4a1c34;box-shadow:0 0 0 2px #0e0716,inset 0 0 0 2px #c9566a;text-align:left;min-width:0}.rcWi div:first-child{background:#7a4a10;box-shadow:0 0 0 2px #0e0716,inset 0 0 0 2px #ffd24a,0 0 14px 2px #ffb42e80}.rcWi canvas{flex:none;width:44px;height:44px;image-rendering:pixelated}.rcWi p{margin:0;min-width:0;flex:1}.rcWi small{display:block;color:#ffd84a;font-size:11px;line-height:15px}.rcWi b{display:block;color:#fff;font-size:14px;line-height:19px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.rcWi em{font-style:normal;font-size:15px;color:#ffe9a0}
 @media (prefers-reduced-motion:reduce){.twCh>.r i,.twCh>.r::before{animation:none}}
 </style>`);
   const TAG = () => (mode() === 'local' ? '<div class="rcTag ol">PREVIEW ON THIS PC</div>' : dev() ? '<div class="rcTag ol">DEVELOPER · NOT RANKED</div>' : ''), SCENE = (w, h) => `<div class="rcTop">${TAG()}<canvas class="rcScene" width="${w}" height="${h}"></canvas></div>`, title = (t) => `<div class="mt ol">${t}</div>`, FIRE = '<img src="sprites/token/magicfire-icon.png" alt="MAGIC FIRE">';
@@ -188,21 +190,21 @@
   const mine = () => { if (mode() !== 'server') { const b = bestTry(); return b && { ...b, rank: myRank() }; } const m = SV && SV.me; return m ? { win: m.w, t: m.t, hurt: m.p, h: m.h, rank: m.rank || 0 } : null; };
   const list = () => (mode() === 'server' ? (SV ? SV.top : []).map((r) => ({ name: r.n, h: r.h, win: r.w, t: r.t, hurt: r.p, me: r.me })) : ranking().slice(0, 20));
   const face = (k) => { const c = document.createElement('canvas'); c.width = c.height = 32; if (typeof LOOK !== 'undefined') LOOK.portrait(k, c); return c; };
-  function board(box) { const all = list(); if (!all.length) { box.innerHTML = `<div class="rcNone"><b>${when() === 'soon' ? 'THE GATES ARE STILL CLOSED' : 'NO TIMES YET'}</b>${when() === 'soon' ? 'THE FIRST FIGHTS START IN ' + TIMER() : 'BE THE FIRST TO FACE HIM'}</div>`; return; }
+  function board(box) { const all = list(); if (!all.length) { box.innerHTML = `<div class="rcNone"><b>${when() === 'soon' ? 'THE GATES ARE STILL CLOSED' : 'NO TIMES YET'}</b>${when() === 'soon' ? 'THE FIRST FIGHTS START IN ' + TIMER() : when() === 'over' ? 'NOBODY FACED HIM' : 'BE THE FIRST TO FACE HIM'}</div>`; return; }
     all.forEach((r, i) => { const d = document.createElement('div'), n = i + 1; d.className = 'rcRow' + (n < 4 ? ' r' + n : '') + (r.me ? ' me' : ''); d.innerHTML = `<i class="${n === 1 ? 'cw' : n < 4 ? 'ic' : ''}">${n < 4 ? '<s></s>' : n}</i><span translate="no"></span><b class="${r.win ? '' : 'hp'}">${score(r)}</b>`; d.querySelector('span').textContent = r.name; d.insertBefore(face(r.h), d.querySelector('span')); box.append(d); }); }
 
   let pick = null;
   function lobby(B) {
-    const bt = mine(), n = freeLeft(), w = when(), d = dev(), wait = mode() === 'server' && !SV, held = !wait && SV && SV.paid && mode() === 'server', shut = !d && (w === 'soon' || (w === 'over' && !held) || !w), rich = ecoBal() >= RULE.cost;
+    const bt = mine(), n = freeLeft(), w = when(), d = dev(), wait = mode() === 'server' && !SV, held = !wait && SV && SV.paid && mode() === 'server', shut = !d && (w === 'soon' || (w === 'over' && !held) || !w), fin = w === 'over' && shut, win = fin && list()[0], rich = ecoBal() >= RULE.cost;
     const own = Object.keys(HEROES).sort((a, b) => !!S.owned[b] - !!S.owned[a]); if (!pick) pick = own[0];
     const say = busy ? 'WAIT A MOMENT' : wait ? 'LOADING' : shut ? (w === 'soon' ? 'OPENS IN ' + TIMER() : 'THE EVENT IS OVER') : '▶ FACE HIM · ' + (n || d ? 'FREE' : held ? 'PAID' : fmtT(RULE.cost) + ' ' + FIRE), off = busy || wait || shut || !(n || d || held || rich);
-    const rule = `${RULE.free} free tries a day, then ${fmtT(RULE.cost)} MAGIC FIRE and ${PxGoods.SOLFEE.game} SOL each.`, note = d ? 'Developer test: free, and never in the ranking.' : w === 'over' ? 'Thank you for playing!' : w === 'soon' || n ? rule : held ? 'Your paid try is waiting.' : rich ? 'No free tries left today. New ones at 00:00 UTC. ' + PxGoods.FEE + '.' : `You need ${fmtT(RULE.cost)} MAGIC FIRE. New free tries at 00:00 UTC.`;
-    B.innerHTML = `<div class="rcWin ol">${title("THE RICE EMPEROR'S TRIAL")}<div class="rcMain"><div class="rcL">${SCENE(150, 112)}<div class="rcPz" id="rcPz"><canvas class="rcMini" width="48" height="48"></canvas><div><b>WIN THE RICE CROWN</b>${RULE.crown.climbs} FREE TOWER CLIMBS A DAY<br>ATTACK +${RULE.crown.atk}%</div></div></div>
-        <div class="rcR"><div class="rcH"><b>LEADERBOARD</b><span>THE FASTEST TIME WINS</span><em>${mode() === 'local' ? 'EXAMPLE PLAYERS' : w === 'open' ? 'ENDS IN ' + TIMER() : ''}</em></div><div class="rcLb"></div>
-          <div class="rcMe"><p>MY RANK<b>${bt && bt.rank ? bt.rank : '-'}</b></p><p>MY BEST<b>${bt ? score(bt) : 'NOT YET'}</b></p><p>FREE TRIES TODAY<b>${n} OF ${RULE.free}</b></p><p>MY MAGIC FIRE<b>${fmtT(ecoBal())}</b></p></div></div></div>
-      <div class="rcHs"></div><div class="rcBt"><button class="btn sbtn ol go" id="rcGo" style="background:#3fbf5a"${off ? ' disabled' : ''}>${say}</button><button class="btn sbtn ol" id="rcPb" style="background:#4a3fa6">PRIZES</button><button class="btn sbtn ol" id="rcOut" style="background:#c2304e">LEAVE</button></div>
-      <div class="rcNo"><span>${note}</span> <span>All heroes are equally strong here.</span>${mode() === 'local' && ST.tries.length ? '<u id="rcNew">RESET (PREVIEW)</u>' : ''}</div></div>`;
-    board(B.querySelector('.rcLb')); const hs = B.querySelector('.rcHs');
+    const rule = `${RULE.free} free tries a day, then ${fmtT(RULE.cost)} MAGIC FIRE and ${PxGoods.SOLFEE.game} SOL each.`, note = d ? 'Developer test: free, and never in the ranking.' : w === 'over' ? 'The event has ended. Thank you for playing!' : w === 'soon' || n ? rule : held ? 'Your paid try is waiting.' : rich ? 'No free tries left today. New ones at 00:00 UTC. ' + PxGoods.FEE + '.' : `You need ${fmtT(RULE.cost)} MAGIC FIRE. New free tries at 00:00 UTC.`;
+    B.innerHTML = `<div class="rcWin ol${fin ? ' fin' : ''}">${title("THE RICE EMPEROR'S TRIAL")}<div class="rcMain"><div class="rcL">${SCENE(150, 112)}<div class="rcPz" id="rcPz"><canvas class="rcMini" width="48" height="48"></canvas><div>${win && win.win ? '<b>THE CHAMPION</b><span id="rcCh" translate="no"></span><br>WINS THE RICE CROWN' : `<b>${fin ? 'THE RICE CROWN' : 'WIN THE RICE CROWN'}</b>${RULE.crown.climbs} FREE TOWER CLIMBS A DAY<br>ATTACK +${RULE.crown.atk}%`}</div></div></div>
+        <div class="rcR"><div class="rcH"><b>${fin ? 'FINAL RANKING' : 'LEADERBOARD'}</b><span>${fin ? 'THE EVENT HAS ENDED' : 'THE FASTEST TIME WINS'}</span><em>${mode() === 'local' ? 'EXAMPLE PLAYERS' : w === 'open' ? 'ENDS IN ' + TIMER() : ''}</em></div><div class="rcLb"></div>
+          <div class="rcMe"><p>MY RANK<b>${bt && bt.rank ? bt.rank : '-'}</b></p><p>MY BEST<b>${bt ? score(bt) : 'NOT YET'}</b></p>${fin ? '' : `<p>FREE TRIES TODAY<b>${n} OF ${RULE.free}</b></p><p>MY MAGIC FIRE<b>${fmtT(ecoBal())}</b></p>`}</div></div></div>
+      <div class="rcHs"${fin ? ' hidden style="display:none"' : ''}></div><div class="rcBt"><button class="btn sbtn ol go" id="rcGo" style="background:#3fbf5a${fin ? ';display:none' : ''}"${off ? ' disabled' : ''}>${say}</button><button class="btn sbtn ol" id="rcPb" style="background:#4a3fa6">PRIZES</button><button class="btn sbtn ol" id="rcOut" style="background:#c2304e">LEAVE</button></div>
+      <div class="rcNo"><span>${note}</span> ${fin ? '' : '<span>All heroes are equally strong here.</span>'}${mode() === 'local' && ST.tries.length ? '<u id="rcNew">RESET (PREVIEW)</u>' : ''}</div></div>`;
+    board(B.querySelector('.rcLb')); if ($('rcCh')) $('rcCh').textContent = win.name; if (fin) { const W = document.createElement('div'); W.className = 'rcWi'; list().slice(0, 3).forEach((r, i) => { const d = document.createElement('div'); d.innerHTML = '<p><small>' + ['CHAMPION', '2ND PLACE', '3RD PLACE'][i] + '</small><b translate="no"></b></p><em>' + score(r) + '</em>'; d.querySelector('b').textContent = r.name; d.prepend(face(r.h)); W.append(d); }); if (W.children.length) B.querySelector('.rcHs').before(W); } const hs = B.querySelector('.rcHs');
     for (const k of own) { const d = HEROES[k], b = document.createElement('div'); b.className = 'twH ol' + (k === pick ? ' on' : ''); b.style.setProperty('--rc', RAR[d.rar].c); b.append(face(k)); b.insertAdjacentHTML('beforeend', d.name); b.onclick = () => { pick = k; sfx('tap'); lend(k, () => T.hudCard(k)); hs.querySelectorAll('.on').forEach((x) => x.classList.remove('on')); b.classList.add('on'); }; hs.append(b); }
     $('rcGo').onclick = () => enter(pick); $('rcPb').onclick = $('rcPz').onclick = () => { if (busy) return; sfx('tap'); modal(prizes); }; $('rcOut').onclick = () => { if (!busy) Tower.close(); }; if ($('rcNew')) $('rcNew').onclick = () => { ST.tries = []; save(); sfx('tap'); modal(lobby); };
     scene(B.querySelector('.rcScene')); mini(B.querySelector('.rcMini'));
@@ -310,16 +312,17 @@
   }, 2000);
   const open = () => { art(); ST = read(); Tower.open(lobby); if (Date.now() - svAt > 15000) load(); };
   const inLobby = () => Tower.on && !run() && $('twM').classList.contains('show') && !!document.querySelector('#twM .rcLb');
-  const CARD = { soon: () => 'WIN THE RICE CROWN<br>OPENS IN ' + TIMER(), open: () => 'WIN THE RICE CROWN<br>' + (mode() === 'local' ? '7 DAYS ONLY' : 'ENDS IN ' + TIMER()), over: () => 'THE EVENT IS OVER<br>SEE THE LEADERBOARD' };
-  const card = () => { const m = $('twC'), row = m && m.querySelector('.twCh'); if (!row) return; const w = when(); let c = row.querySelector('.r'); m.classList.toggle('rc3', !!w); if (!w) { c?.remove(); return; }
+  const CARD = { soon: () => 'WIN THE RICE CROWN<br>OPENS IN ' + TIMER(), open: () => 'WIN THE RICE CROWN<br>' + (mode() === 'local' ? '7 DAYS ONLY' : 'ENDS IN ' + TIMER()), over: () => 'SEE THE FINAL RANKING<br>AND THE WINNERS' };
+  const card = () => { const m = $('twC'), row = m && m.querySelector('.twCh'); if (!row) return; const w = when(); let c = row.querySelector('.r,.rcE'); m.classList.toggle('rc3', !!w); const big = !!window.TowerUp?.loaded, end = big && w === 'over'; if (big) m.classList.toggle('twF', !w || end);   // after the tower's big update the middle is the tower's, once this event is over
+    if (!w) { c?.remove(); return; }
     if (!c) { row.querySelector('.t').insertAdjacentHTML('beforebegin', '<div class="r ol"><i></i><p></p></div>'); c = row.querySelector('.r'); c.onclick = () => { m.classList.remove('show'); sfx('tap'); open(); }; }
-    const k = w + dev() + mode(); if (c.dataset.k === k) return; c.dataset.k = k; c.querySelector('p').innerHTML = `<b>THE EMPEROR'S TRIAL</b><small>${CARD[w]()}</small>` + (dev() && w === 'soon' ? '<em style="display:block">DEVELOPERS CAN TEST IT NOW</em>' : ''); };
+    const k = w + dev() + mode() + end; if (c.dataset.k === k) return; c.dataset.k = k; c.classList.toggle('r', !end); c.classList.toggle('rcE', end); c.classList.toggle('rcO', !end && w === 'over'); c.querySelector('p').innerHTML = end ? "<b>THE EMPEROR'S TRIAL</b><small>SEE THE LEADERBOARD</small>" : `<b>THE EMPEROR'S TRIAL</b><small>${CARD[w]()}</small>` + (dev() && w === 'soon' ? '<em style="display:block">DEVELOPERS CAN TEST IT NOW</em>' : ''); };
   function fresh() { card(); if (inLobby() && !busy) modal(lobby); }
   addEventListener('click', () => setTimeout(() => { card(); if ($('twC')?.classList.contains('show') && Date.now() - svAt > 60000) load(); }), true);
   let was = null, ask = 0, askP = 0; setInterval(() => {
     if (mode() === 'server' && !SV && Date.now() > ask) { ask = Date.now() + 60000; load(); }
     const w = when(); if (w) art(); if (w === 'over' && was === 'open') askP = Date.now() + rnd(1000, 40000);
-    if (w === 'over' && !SV.prize && SV.me && SV.me.rank <= 40 && clock() < SV.closes + 3600 && Date.now() > askP) { askP = Date.now() + rnd(60000, 100000); load(); }
+    if (w === 'over' && SV && !SV.prize && SV.me && SV.me.rank <= 40 && clock() < SV.closes + 3600 && Date.now() > askP) { askP = Date.now() + rnd(60000, 100000); load(); }
     if (w !== was) { if (was === 'soon' && w === 'open') { toast("👑 THE EMPEROR'S TRIAL IS OPEN! Tap BATTLE"); sfx('star'); setTimeout(load, rnd(1000, 20000)); } was = w; fresh(); }
     if (typeof LOOK !== 'undefined') LOOK.tag('arenaB', w === 'open' ? 'EVENT' : w === 'soon' ? 'SOON' : '');
     for (const e of document.querySelectorAll('[data-rct]')) e.textContent = left(); }, 1000);

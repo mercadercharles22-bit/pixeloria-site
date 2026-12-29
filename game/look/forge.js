@@ -9,7 +9,7 @@ const { X, SF, el, at, art, icon, iconOf, sg, pic, button, plus, price, num, nm,
 const SZ = { fire: [92, 84, 8], hammer: [104, 104, 5], slot: [48, 48, 3], crack: [44, 44, 4], word: [172, 38, 4], sign: [13, 13, 1] };
 const fg = (n, f = 0, css = '', z = 2) => { const [w, h, c] = SZ[n]; return `<i class="pic" style="width:${w * z}px;height:${h * z}px;background:url(${FG}f-${n}.png) -${f * w * z}px 0/${c * w * z}px ${h * z}px no-repeat;${css}"></i>`; };
 for (const n of ['bg', 'up', ...Object.keys(SZ)]) new Image().src = FG + 'f-' + n + '.png';
-const sprites = new Image(); sprites.src = 'look/item-art/i-items.png';
+const sprites = new Image(); sprites.src = 'look/item-art/i-items.png?51';
 const calm = matchMedia('(prefers-reduced-motion: reduce)'), rnd = (a, b) => a + Math.random() * (b - a), any = (L) => L[Math.floor(Math.random() * L.length)];
 
 if (typeof SFX === 'object') Object.assign(SFX, {
@@ -47,7 +47,7 @@ const strong = (a, b) => full(a) - full(b) || !!b.h - !!a.h || RK.indexOf(BY[b.k
 const plain = () => fuels().filter((i) => !X.dear(i)), dear = () => F.mats.map(find).filter((i) => i && X.dear(i)); // LEGEND or better is never put in by itself
 const fill = () => { const L = plain().filter((i) => !F.mats.includes(i.id)); while (F.mats.length < U.need && L.length) F.mats.push(L.shift().id); };
 function tidy() { if (!it() || !usable(it())) { F.id = 0; F.mats = []; } const ok = new Set(fuels().map((i) => i.id)); F.mats = F.mats.filter((id) => ok.has(id)); if (F.auto) fill(); }
-const shielded = () => F.safe && !!it() && X.risky(to()), bare = () => X.risky(to()) && !F.safe; // PROTECTION is on for this try · this try can break the item
+const shielded = () => F.safe && !!it() && X.risky(to(), it()), bare = () => X.risky(to(), it()) && !F.safe; // PROTECTION is on for this try · this try can break the item
 const choose = (id) => { F.id = id; F.mats = []; F.sure = F.safe = false; F.top = 0; F.fresh = false; };
 const tap = (f) => () => { if (playing) return; F.sure = false; F.fresh = false; f(); sfx('tap'); draw(); };
 
@@ -59,7 +59,7 @@ function draw(box) {
 const mid = (into, x, w, y, t, c = '#fff', k = '') => { const e = el(`<div class="mid ${k}" style="left:${x}px;width:${w}px;top:${y}px;color:${c}">${t}</div>`); into.append(e); return e; };
 function head() {
   const T = S0.querySelector('#fgT'); T.innerHTML = ''; T.append(el(pic('head', 0, 'position:absolute;left:0;top:0').replace('"pic', '"wd pic')), el('<div class="at p16" style="left:16px;top:10px;color:#ffd84a">THE FORGE</div>'));
-  if (C.mode() === 'local' && !(typeof DEMO !== 'undefined' && DEMO)) { const b = button(190, 0, 250, 42, 'TEST: 30 ITEMS + 5M', 'violet', () => { if (playing) return; for (let n = 0; n < 30 && C.loc.items.length < X.BAG; n++) { let i = X.open(); for (let k = 0; k < 40 && BY[i.k].rar !== (n % 2 ? 'E' : 'R'); k++) i = X.open(); C.loc.items.unshift({ id: C.loc.id++, ...i }); } S.eco.game += 5e6; sfx('coin'); C.take(); saveGame(); draw(); }, T); b.id = 'fgTest'; }
+  if (C.mode() === 'local' && (!(typeof DEMO !== 'undefined' && DEMO) || GAME_VER === 'dev')) { const b = button(190, 0, 250, 42, 'TEST: 30 ITEMS + 5M', 'violet', () => { if (playing) return; for (let n = 0; n < 30 && C.loc.items.length < X.BAG; n++) { let i = X.open(); for (let k = 0; k < 40 && BY[i.k].rar !== (n % 2 ? 'E' : 'R'); k++) i = X.open(); C.loc.items.unshift({ id: C.loc.id++, ...i }); } S.eco.game += 5e6; sfx('coin'); C.take(); saveGame(); draw(); }, T); b.id = 'fgTest'; }
   T.append(el(`<div style="${at(714, 1)}width:176px;height:40px">${art('purse', 0, at(0, 0))}${art('sign', 5, at(10, 7))}<div class="at p16" style="right:14px;top:10px;color:#ffd84a">${price(ecoBal())}</div></div>`));
   button(900, 0, 54, 42, D_x, 'grey', () => C.close(), T).id = 'itX';
 }
@@ -96,7 +96,7 @@ function right() {
     const row = (y, a, b, c) => P.append(el(`<div class="fgRow" style="top:${y}px"><span>${a}</span><span style="color:${c}">${b}</span></div>`)); let y = 192; row(y, 'UPGRADE', 'CHANCE', '#8f88c0'); y += 22; row(y, '+1 TO +5', '100%', paint(100)); for (let n = 6; n <= U.max; n++) row(y += 20, '+' + n, (X.risky(n) ? '<span style="color:#ff9aa8">CAN BREAK</span> ' : '') + X.chance(n) + '%', paint(X.chance(n)));
     mid(P, 704, 240, 446, 'FROM +11 ON A FAILED TRY BREAKS THE ITEM. ADD 1 SHARD AND IT CAN NOT BREAK!', '#ff9aa8', 'wrap'); return;
   }
-  const q = BY[i.k], R = IR[q.rar], u = X.lvl(i), n = u + 1, max = full(i), p = X.chance(n), risk = X.risky(n), safe = risk && F.safe, dry = safe && S.shard < U.shield;
+  const q = BY[i.k], R = IR[q.rar], u = X.lvl(i), n = u + 1, max = full(i), p = X.chance(n), risk = X.risky(n, i), safe = risk && F.safe, dry = safe && S.shard < U.shield;
   mid(P, 700, 248, 62, q.n, R.c); mid(P, 700, 248, 82, (q.rar === 'C' ? 'RAREST' : R.n) + ' · ' + SLOTS[q.slot] + (i.h ? ' · ' + HEROES[i.h].name : ''), '#b8b0dc');
   mid(P, 700, 248, 108, max ? '+' + u : `<span style="color:#cfe4ff">+${u}</span><span style="font-size:16px;color:#8f88c0;vertical-align:8px"> ▶ </span><span style="color:#ffd84a">+${n}</span>`, '#ffd84a', 'big' + (n > 9 && !max ? ' far' : '') + (F.fresh ? ' new' : ''));
   [[q.stat, i.v], [i.t, i.tv]].forEach(([s, v], k) => { const y = 152 + k * 44, off = i.h && !fits(s, i.h); P.append(el(`<div class="fgRow" style="top:${y}px;color:${off ? '#8f88b4' : '#fff'}"><span>${sg(s)}${STATS[s].n}</span></div>`), el(`<div class="fgRow" style="top:${y + 20}px;justify-content:center;gap:8px"><span style="color:#cfe4ff">+${X.pct(v, u)}%</span>${max ? '' : `<span style="color:#8f88c0">▶</span><span style="color:#7dff8a">+${X.pct(v, n)}%</span>`}</div>`)); });
