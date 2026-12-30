@@ -1175,5 +1175,10 @@
  "A day, withdrawable": "1日・出金可能",
  "Up to {0} revives": "復活{0}回まで",
  "You have no 🔷 Shard": "🔷 シャードがありません",
- "This climb is closed already": "この挑戦はすでに終了しています"
+ "This climb is closed already": "この挑戦はすでに終了しています",
+ "Playing in another tab": "別のタブでプレイ中",
+ "The game is open in another tab": "ゲームは別のタブで開いています",
+ "Your progress is safe there": "進行状況はそちらで保存されています",
+ "Play here": "ここでプレイ",
+ "Already added to your MAGIC FIRE": "MAGIC FIREに追加済み"
 }

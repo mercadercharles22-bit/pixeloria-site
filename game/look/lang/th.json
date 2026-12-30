@@ -1175,5 +1175,10 @@
  "A day, withdrawable": "ต่อวัน ถอนได้",
  "Up to {0} revives": "ชุบชีวิตได้ {0} ครั้ง",
  "You have no 🔷 Shard": "คุณไม่มี 🔷 ชาร์ด",
- "This climb is closed already": "รอบนี้ปิดไปแล้ว"
+ "This climb is closed already": "รอบนี้ปิดไปแล้ว",
+ "Playing in another tab": "กำลังเล่นในแท็บอื่น",
+ "The game is open in another tab": "เกมเปิดอยู่ในแท็บอื่น",
+ "Your progress is safe there": "ความคืบหน้าของคุณปลอดภัยอยู่ที่นั่น",
+ "Play here": "เล่นที่นี่",
+ "Already added to your MAGIC FIRE": "เพิ่มเข้า MAGIC FIRE ของคุณแล้ว"
 }

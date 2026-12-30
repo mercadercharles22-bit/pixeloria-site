@@ -619,7 +619,7 @@ b{font-weight:700}
   <div id="mIdle" class="modal"><div class="mbox pnl" style="width:560px;min-height:0">
     <div class="mt ol" id="idleH">WELCOME BACK!</div>
     <div id="idleT" class="ol"></div>
-    <button class="btn sbtn ol" id="idleOk" style="background:#3fbf5a">CLAIM</button>
+    <button class="btn sbtn ol" id="idleOk" style="background:#3fbf5a">OK</button>
   </div></div>
 
   <div id="tv">
@@ -1042,9 +1042,18 @@ const SAVE_FIELDS=['wave','best','gold','gems','shard','lvl','xp','xpNeed','spee
 // hunt = { w: the wave being fought, n: small monsters paid in it, b: its boss was paid }. Reloading the page starts the wave again, but what was paid is not paid twice (2026-12-24)
 const DRY={n:0,b:0}; // how many of them come back unpaid after a reload
 let lastAt=0; // when the player was last here (for the OFFLINE FARM report)
+let idleDue=false; // a save was loaded and its time away is not paid yet: nothing is saved until it is, so "was here" and the pay always go into the same save
 let ranAt=Date.now(); // when the game last really ran: it keeps fighting in the background, so this only stops when the game is closed or the device sleeps
+/* ONE TAB: two tabs of the game share one save, and each wrote over what the other one earned (2026-12-31). The tab opened last plays,
+   the others stop and save nothing more. A tab writes its number here when it opens; no number (storage was cleared) means nobody else is there */
+const TAB={id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),key:SAVE_KEY+'.tab',lost:false};
+try{localStorage.setItem(TAB.key,TAB.id);}catch(e){}
+function tabMine(){if(TAB.lost)return false;let v=null;try{v=localStorage.getItem(TAB.key);}catch(e){}
+  if(!v||v===TAB.id)return true;
+  TAB.lost=true;CLOUD.on=false;S.noSave=true;S.paused=true;takenBox('mTab','PLAYING IN ANOTHER TAB','The game is open in another tab.<br>Your progress is safe there.','PLAY HERE');return false;}
+addEventListener('storage',e=>{if(e.key===TAB.key)tabMine();});
 function saveGame(){
-  if(S.noSave||$('mWait'))return; // test runs, or the cloud save is not here yet
+  if(S.noSave||idleDue||$('mWait')||!tabMine())return; // test runs, or the cloud save is not here yet
   try{if(WALLET&&localStorage.getItem('pixeloria.saveOwner')!==WALLET)return;}catch(e){} // another wallet signed in from another tab: this save is not theirs
   try{const data={v:2,cap:7,season:SEASON,at:ranAt}; // cap: what this version can take from the server (1 = the beta starter, 2 = the Pioneer Pack, 3 = the Starter and Warrior Packs, 4 = withdrawals, 5 = deposits, 6 = passes given by a developer, 7 = farm time without a limit)
     for(const k of SAVE_FIELDS)data[k]=S[k];
@@ -1071,9 +1080,10 @@ function loadGame(){
     if(!S.team.length)S.team=Object.keys(S.owned).slice(0,4);
     S.wave=Math.max(1,S.wave|0);S.best=Math.max(S.best|0,S.wave);
     if(d.v===1||d.tut===undefined)S.tut=true; // existing players skip the tutorial
+    idleDue=true;
     return true;}catch(e){console.warn('save unreadable, starting fresh',e);return false;}}
 function resetGame(){S.noSave=true;localStorage.removeItem(SAVE_KEY);try{localStorage.setItem('pixeloria.cloudFresh','1');}catch(e){}location.reload();} // the fresh game replaces the cloud save too
-addEventListener('beforeunload',()=>{if($('mIdle').classList.contains('show'))$('idleOk').onclick?.();saveGame();}); // a farm report nobody claimed yet is paid before leaving
+addEventListener('beforeunload',()=>saveGame());
 /* =================== CLOUD SAVE ===================
    A player who signed in with their wallet on the website keeps their progress on Supabase (cloud.js).
    Every wallet has its own save in this browser: signing in with another wallet puts the old one aside.
@@ -1097,7 +1107,7 @@ var CLOUD={on:false,last:0,busy:false,again:false,base:null,ats:[],told:false}; 
 const saveRank=d=>d?[d.best||1,d.at||0]:[0,0];
 function aheadOf(a,b){const x=saveRank(a),y=saveRank(b);for(let i=0;i<2;i++)if(x[i]!==y[i])return x[i]>y[i];return false;}
 async function cloudPush(force){
-  if(!CLOUD.on||S.noSave)return;
+  if(!CLOUD.on||S.noSave||!tabMine())return;
   const now=Date.now();if(!force&&now-CLOUD.last<30000)return;
   if(CLOUD.busy){CLOUD.again=true;return;}
   CLOUD.busy=true;CLOUD.last=now;
@@ -1117,10 +1127,11 @@ async function cloudPush(force){
   CLOUD.busy=false;if(CLOUD.again){CLOUD.again=false;setTimeout(()=>cloudPush(true),1500);}}
 async function cloudSettle(){while(CLOUD.busy)await new Promise(r=>setTimeout(r,60));await cloudPush(true);} // the newest save is on the server when this returns
 // this wallet played somewhere else since: stop here and continue from that save
-function cloudTaken(row){CLOUD.on=false;S.noSave=true;S.paused=true;
+function cloudTaken(row){if(!tabMine())return;CLOUD.on=false;S.noSave=true;S.paused=true;
   try{localStorage.setItem(SAVE_KEY,JSON.stringify(row.data));}catch(e){}
-  const m=document.createElement('div');m.className='modal show';m.id='mTaken';m.style.zIndex=20;
-  m.innerHTML='<div class="mbox pnl" style="width:560px;min-height:0"><div class="mt ol">PLAYING SOMEWHERE ELSE</div><div class="ol" style="line-height:22px;margin-bottom:14px">This wallet is open on another device or tab.<br>Continue here with the newest progress?</div><button class="btn sbtn ol" style="background:#3fbf5a">CONTINUE HERE</button></div>';
+  takenBox('mTaken','PLAYING SOMEWHERE ELSE','This wallet is open on another device or tab.<br>Continue here with the newest progress?','CONTINUE HERE');}
+function takenBox(id,title,text,ok){const m=document.createElement('div');m.className='modal show';m.id=id;m.style.zIndex=61;
+  m.innerHTML='<div class="mbox pnl" style="width:560px;min-height:0"><div class="mt ol">'+title+'</div><div class="ol" style="line-height:22px;margin-bottom:14px">'+text+'</div><button class="btn sbtn ol" style="background:#3fbf5a">'+ok+'</button></div>';
   m.querySelector('button').onclick=()=>location.reload();game.appendChild(m);}
 // nothing saved in this browser yet: wait for the cloud save (or for the gate of new players, look/entry.js) before showing a new game.
 // The returned function takes the cover away; called with a text it stays and says why
@@ -1156,7 +1167,7 @@ async function cloudSync(tries=0){
   if(!PXCloud.hasSession())return out();
   try{
     if(!await PXCloud.user()){shown();return out();}
-    const row=await PXCloud.load();if(row&&row.data&&(row.data.season||0)<SEASON)row.data=null; // of an older season: never loaded
+    const row=await PXCloud.load();if(!tabMine())return;if(row&&row.data&&(row.data.season||0)<SEASON)row.data=null; // of an older season: never loaded
     const fresh=localStorage.getItem('pixeloria.cloudFresh');
     // the team reset this wallet on the server (its cloud save says reset: n): every browser of it starts a new game once, and keeps n in its saves
     const rz=row&&row.data&&row.data.reset,rk='pixeloria.resetTo.'+WALLET;
@@ -1979,7 +1990,7 @@ $('rankB').onclick=openRanks;
    moment (never in an Arena match, a summon, a chest opening, a Pioneer payment, a cloud save or the Endless Tower; a window or the Arena
    screen holds it back for 3 minutes at most), counts down 10 seconds, saves to the cloud and loads the new game.
    On localhost nothing happens unless ?updTest=1, which pretends a new version is out after 5 seconds. */
-const GAME_VER='aaf3c36c3b2e';
+const GAME_VER='3d4610d3b320';
 const RELOAD_ALL=1;   // raise this and publish to send every open game the newest page, even with nothing else changed
 const UPD={next:null,since:0,left:0,el:null,tries:+(sessionStorage.getItem('pixeloria.updTries')||0)};
 function updHard(){return !!(window.Tower?.on||(window.ArenaDraft?.A?.on&&ArenaDraft.A.M)||(typeof SUMC!=='undefined'&&SUMC.on)||$('itGot')||window.Pioneer?.coming||window.Packs?.coming||window.Entry?.busy||CLOUD.busy);}
@@ -1994,7 +2005,7 @@ async function updGo(){const v=UPD.next;UPD.el?.remove();UPD.el=null;
   try{saveGame();if(CLOUD.on)await Promise.race([cloudPush(true),new Promise(r=>setTimeout(r,6000))]);}catch(e){}
   S.noSave=true;if(UPD.test){UPD.done=true;return;}
   const u=new URL(location.href);u.searchParams.set('u',v);location.replace(u.toString());}   // ?u= skips any cached copy of the old page
-setInterval(()=>{if(!UPD.next||UPD.done)return;
+setInterval(()=>{if(!UPD.next||UPD.done||TAB.lost)return; // a stopped tab must not take the game back by reloading
   const waited=Date.now()-UPD.since>180000;
   if(updHard()||(updSoft()&&!waited&&!document.hidden)){if(UPD.el)UPD.el.textContent='⬆ NEW UPDATE · RELOADS WHEN YOU ARE DONE';else if(!document.hidden){UPD.el=document.createElement('div');UPD.el.className='bcT upd';UPD.el.textContent='⬆ NEW UPDATE · RELOADS WHEN YOU ARE DONE';$('waveP')?.appendChild(UPD.el);}UPD.left=10;return;}
   if(document.hidden){updGo();return;}
@@ -2894,22 +2905,24 @@ function offRun(fs,from=Date.now()){
     if(f.r>0){g+=k*clearPay(w);if(w%5===0)stages++;if(w%50===0)clr=Math.max(clr,worldOf(w));w=waveAfter(w);best=Math.max(best,w);}
     else if(f.r===0){falls++;w=lossWave(w);}}
   g=Math.round(g);return{g,odds,wave:w,best,clr,stages,falls,est:Math.max(0,Math.min(g*ECO_CFG.drop*ecoScale()*(1+streakBonus()+premTok()+teamGear('token')),S.eco.T.bal))};}
-function idleRewards(quiet){if(!lastAt)return;const now=Date.now(),away=(now-lastAt)/1000;if(away<60)return;
+// The pay is added and saved right here; the report only shows it. Until 2026-12-31 it waited for a CLAIM button, but the time away was used up at once: a phone that closed the game first lost it all
+function idleRewards(quiet){idleDue=false;if(!lastAt)return;const now=Date.now(),away=(now-lastAt)/1000;if(away<60)return;
   const fs=Math.max(0,Math.min(now,S.eco.farmUntil||0)-lastAt)/1000,farm=fs>=60;if(quiet&&!farm)return;
   const was=S.wave,best0=S.best,r=farm?offRun(fs,lastAt):null,stN=w=>worldOf(w)+'-'+((stageOf(w)-1)%10+1);
   let sh=0;if(farm){for(const p of r.odds)if(Math.random()<Math.min(1,p*ecoMul()))sh++;
-    S.wave=r.wave;S.best=r.best;S.eco.clr=r.clr;S.projs=[];LATER.length=0;S.heroes.forEach(h=>{h.ko=false;h.hp=h.maxhp;});spawnWave();}
+    S.wave=r.wave;S.best=r.best;S.eco.clr=r.clr;S.projs=[];LATER.length=0;S.heroes.forEach(h=>{h.ko=false;h.hp=h.maxhp;});spawnWave();
+    r.est=ecoEarn(r.g);S.shard+=sh;ranAt=now;saveGame();cloudPush(true);} // the cloud gets it now too; before the cloud save is on, cloudSync sends it
   const row=(l,v,c='')=>`<div class="fr"><span>${l}</span><b class="${c}">${v}</b></div>`;
   $('idleH').innerHTML=ic(farm?'⏳ OFFLINE FARM REPORT':'WELCOME BACK!');
   let h=`<div class="frep${farm?' on':''}"><div class="fart"></div><div class="frows">`+row('AWAY',awayStr(away))+
     (farm?row('⏳ FARMED',awayStr(fs),'g')+(away-fs>=60?row('🌙 NOT FARMED',awayStr(away-fs)+' · nothing','r'):'')+row('⚡ MAGIC FIRE','+'+fmtS(r.est))+
       row('⚔ STAGES',stN(was)+' ▶ '+stN(r.wave)+(r.best>best0&&stageOf(r.best)>stageOf(best0)?' · BEST '+stN(r.best):''),'g')+row('✔ STAGES CLEARED',fmtT(r.stages))+(r.falls?row('💀 DEFEATS',fmtT(r.falls),'r'):'')+row('🔷 SHARDS','+'+sh,'s'):row('⚡ MAGIC FIRE','+0','r')+row('🌙 HEROES','NO OFFLINE FARM','r'))+'</div></div>';
-  if(farm)h+=`<div class="fleft">${farmOn()?'⏳ OFFLINE FARM: '+leftStr(S.eco.farmUntil-now)+' left':'⏳ OFFLINE FARM ended · get more in the shop'}</div>`;
+  if(farm)h+=`<div class="fleft" style="color:#8cf07a">✔ ALREADY ADDED TO YOUR MAGIC FIRE</div><div class="fleft">${farmOn()?'⏳ OFFLINE FARM: '+leftStr(S.eco.farmUntil-now)+' left':'⏳ OFFLINE FARM ended · get more in the shop'}</div>`;
   else{const w=offRun(Math.min(away,30*864e2)),wb=w.odds.length;h+=`<div class="fup">Offline earning needs ⏳ OFFLINE FARM. With it you would have earned <b>⚡+${fmtS(w.est)}</b>${wb?' and had <b>'+wb+'</b> chance'+(wb>1?'s':'')+' for 🔷 Shards':''}!<button class="btn ol" id="idleFarm">⏳ GET OFFLINE FARM</button></div>`;}
   $('idleT').innerHTML=ic(h);
-  $('idleOk').textContent=farm?'CLAIM':'OK';
-  const claim=()=>{if(farm)ecoEarn(r.g);if(sh){S.shard+=sh;toast('🔷 +'+sh+' SHARD'+(sh>1?'S':'')+' found while farming!');}$('mIdle').classList.remove('show');sfx('coin');saveGame();};
-  $('idleOk').onclick=claim;if($('idleFarm'))$('idleFarm').onclick=()=>{claim();openShop('BOOSTS');};
+  $('idleOk').textContent='OK';
+  const shut=()=>{$('mIdle').classList.remove('show');sfx('coin');};
+  $('idleOk').onclick=shut;if($('idleFarm'))$('idleFarm').onclick=()=>{shut();openShop('BOOSTS');};
   $('mIdle').classList.add('show');}
 /* =================== MAGIC FIRE TOKEN ECONOMY — logic (demo) =================== */
 const fmtT=n=>{n=Math.floor(n);return Math.abs(n)>=1e6?(n/1e6).toFixed(2)+'M':n.toLocaleString();};
@@ -3606,9 +3619,8 @@ requestAnimationFrame(loop);
 /* IN THE BACKGROUND (another tab or window in front, minimized): browsers stop drawing frames there, but the battle goes on.
    A worker's timer is not slowed down, so it keeps the same fight going, without drawing. A closed game has no worker,
    and a sleeping device stops it: then awayCheck sees the gap and only OFFLINE FARM pays for it. */
-function awayCheck(){const t=ranAt,now=Date.now();ranAt=now;
+function awayCheck(){if(idleDue)return;const t=ranAt,now=Date.now();ranAt=now;
   if(now-t<60e3||Math.min(now,S.eco.farmUntil||0)-t<60e3)return;
-  if($('mIdle').classList.contains('show'))$('idleOk').onclick?.(); // the report before this one is still open: pay it first
   lastAt=t;idleRewards(true);}
 function bgStep(){const now=performance.now(),gap=now-last;if(gap<(document.hidden?90:400))return; // frames are coming: nothing to do
   last=now;awayCheck();if(S.paused)return;
