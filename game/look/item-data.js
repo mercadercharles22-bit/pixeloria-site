@@ -35,13 +35,14 @@ const STATS = {
 const TRAITS = ['atk', 'hp', 'speed', 'mana', 'heal', 'token', 'shard', 'fire', 'water', 'wind', 'light', 'dark'];
 const traitsOf = (rar) => (rar === 'R' || rar === 'E' ? TRAITS.filter((t) => t !== 'token') : TRAITS); // RARE and EPIC never have MAGIC FIRE (since 2026-12-18)
 // every item counts for half of the number it rolled (since 2026-12-18): v 6 = +3%. supabase/items.sql (item_luck, item_might) does the same
-const POWER = .5, pct = (v, u = 0) => Math.round(v * POWER * (1 + UP.step * u) * 10) / 10; // u = how often it was upgraded
-const CAP = 15; // MAGIC FIRE and Shard luck of the whole team together, in %
+const POWER = .5, WEAK = { shard: .4 }; // SHARD LUCK is 60% weaker since 2027-01-01, its cap too. supabase/shard-nerf.sql does the same
+const powerOf = (s) => POWER * (WEAK[s] || 1), pct = (v, u = 0, s = '') => { const r = WEAK[s] ? 100 : 10; return Math.round(v * powerOf(s) * (1 + UP.step * u) * r) / r; }; // u = how often it was upgraded
+const CAP = 15, capOf = (s) => CAP * (WEAK[s] || 1); // MAGIC FIRE and Shard luck of the whole team together, in %
 const CHEST = 100; // Medals for one Arena Chest,
 const CHEST_T = 25000; // or this much MAGIC FIRE. 1, 5 or 10 at once
 const BAG = 300; // the most items a player can hold when opening chests,
 const BAG_UP = { step: 50, cost: [1e5, 2e5, 3e5, 4e5, 5e5] }; // and 50 more for every upgrade of the BACKPACK, paid once with MAGIC FIRE (supabase/backpack.sql has the same numbers)
-const TRASH = .0075; // the chance that an item thrown away leaves 1 or 2 Shards
+const TRASH = .003; // the chance that an item thrown away leaves 1 or 2 Shards
 const FEE = .10; // the market keeps 10%, like the Marketplace
 
 // k: the order here is the order of the pictures in look/item-art/i-items.png
@@ -139,10 +140,10 @@ function quality(it) { const q = BY[it.k]; if (q.one) return 100; const a = main
 // the bonuses a hero gets from the items it wears, in %. el = the hero's element
 function bonuses(items, el) {
   const o = { atk: 0, hp: 0, speed: 0, mana: 0, heal: 0, token: 0, shard: 0, skill: 0 };
-  for (const it of items) for (const [s, v] of [[BY[it.k]?.stat, it.v], [it.t, it.tv]]) { const w = v * POWER * boost(it.u); if (s in o) o[s] += w; else if (s === el) o.skill += w; }
+  for (const it of items) for (const [s, v] of [[BY[it.k]?.stat, it.v], [it.t, it.tv]]) { const w = v * powerOf(s) * boost(it.u); if (s in o) o[s] += w; else if (s === el) o.skill += w; }
   return o;
 }
 // S, A, B or C: how good a copy is, in one letter
 const grade = (it) => { const q = quality(it); return q > 95 ? 'S' : q >= 85 ? 'A' : q >= 72 ? 'B' : 'C'; };
-globalThis.ItemData = { UP, lvl, boost, chance, risky, only, fuel, dear, fair, most, forge, grade, POWER, pct, traitsOf, SLOTS, RAR, STATS, TRAITS, CAP, CHEST, CHEST_T, BAG, BAG_UP, TRASH, FEE, LIST, BY, mainRange, traitRange, open, quality, bonuses };
+globalThis.ItemData = { UP, lvl, boost, chance, risky, only, fuel, dear, fair, most, forge, grade, POWER, pct, capOf, traitsOf, SLOTS, RAR, STATS, TRAITS, CAP, CHEST, CHEST_T, BAG, BAG_UP, TRASH, FEE, LIST, BY, mainRange, traitRange, open, quality, bonuses };
 })();
