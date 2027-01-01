@@ -14,7 +14,7 @@ const { load, el, pic, mi, button, label, say, portrait, txt, root, IMG, ORDER, 
 const PAY = { win: 5, loss: 1, first: 10, matches: 20 }; // Medals for a win · a lost match played to the end · the first win of the day · paid matches a day (halved 2026-12-26, were 10 / 3 / 20; EASY is gone)
 const ITEMS = [ // n = the short name on the card · f = the full name · p = price in Medals · lim = how many a week (frames, titles and skins are bought once)
   { id: 'speed', g: 'SUPPLIES', n: 'x2 SPEED', f: 'x2 SPEED FOR 1 HOUR', p: 100, lim: 2, d: 'Battles run twice as fast. Hours add up.' },
-  { id: 'shard', g: 'SUPPLIES', n: '1 SHARD', f: '1 SHARD', p: 200, lim: 3, d: 'For ascending a hero at the shrine.' },
+  { id: 'shard', g: 'SUPPLIES', n: '1 SHARD', f: '1 SHARD', p: 200, lim: 1, d: 'For ascending a hero at the shrine.' },
   { id: 'summon', g: 'SUPPLIES', n: 'SUMMON', f: '1 FREE SUMMON', p: 400, lim: 1, d: 'Normal chances. It counts for your pity.' },
   { id: 'laurel', g: 'FRAMES', kind: 'frame', n: 'LAUREL', f: 'GOLD LAUREL', p: 400, d: 'Golden leaves for those who win.' },
   { id: 'wildfire', g: 'FRAMES', kind: 'frame', n: 'WILDFIRE', f: 'WILDFIRE', p: 400, d: 'Dark iron with flames that never go out.' },
