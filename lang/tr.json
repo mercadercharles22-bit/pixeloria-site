@@ -72,5 +72,10 @@
   "inv.wait": "Şimdi paylaşabilirsin. Arkadaşın, çıkıştan sonraki ilk oyunuyla sayılır.",
   "inv.load": "Bağlantın alınıyor…",
   "inv.err": "Bağlantın alınamadı. Birazdan tekrar dene.",
-  "inv.msg": "PIXELORIA’da bana katıl, piksel otomatik savaş oyunu! Kahraman çağır, canavarları yen. @pixeloriasol"
+  "inv.msg": "PIXELORIA’da bana katıl, piksel otomatik savaş oyunu! Kahraman çağır, canavarları yen. @pixeloriasol",
+  "s1.p": "Cüzdanın girişindir. Giriş yapmak ücretsizdir.",
+  "s2.h": "100,000 $MAGIC yatır",
+  "s2.p": "Yalnızca bir kez. Oyunun parası olan MAGIC FIRE'a dönüşür.",
+  "s3.h": "Kahramanların savaşır",
+  "s3.p": "Rastgele bir RARE kahramanla başlarsın. Kazan ve takımını güçlendir."
 }

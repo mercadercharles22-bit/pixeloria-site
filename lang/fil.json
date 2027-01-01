@@ -72,5 +72,10 @@
   "inv.wait": "Puwede mo na itong i-share ngayon. Mabibilang ang kaibigan mo sa unang laro niya pagkatapos ng launch.",
   "inv.load": "Kinukuha ang link mo…",
   "inv.err": "Hindi makuha ang link mo. Subukan ulit mamaya.",
-  "inv.msg": "Laro tayo ng PIXELORIA, isang pixel auto-battler! Mag-summon ng heroes, talunin ang mga monster. @pixeloriasol"
+  "inv.msg": "Laro tayo ng PIXELORIA, isang pixel auto-battler! Mag-summon ng heroes, talunin ang mga monster. @pixeloriasol",
+  "s1.p": "Ito ang login mo. Walang bayad ang pag-sign in.",
+  "s2.h": "Mag-deposit ng 100,000 $MAGIC",
+  "s2.p": "Isang beses lang. Magiging MAGIC FIRE ito, ang pera sa laro.",
+  "s3.h": "Lalaban ang mga hero mo",
+  "s3.p": "May isang random na RARE hero ka sa simula. Manalo at palakasin ang team mo."
 }

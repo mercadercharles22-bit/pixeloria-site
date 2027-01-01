@@ -72,5 +72,10 @@
   "inv.wait": "Ya puedes compartirlo. Un amigo cuenta desde su primera partida después del lanzamiento.",
   "inv.load": "Buscando tu enlace…",
   "inv.err": "No se pudo obtener tu enlace. Inténtalo en un momento.",
-  "inv.msg": "¡Juega conmigo a PIXELORIA, un auto-battler de píxeles! Invoca héroes, vence monstruos y sube de mundo. @pixeloriasol"
+  "inv.msg": "¡Juega conmigo a PIXELORIA, un auto-battler de píxeles! Invoca héroes, vence monstruos y sube de mundo. @pixeloriasol",
+  "s1.p": "Es tu inicio de sesión. Entrar no cuesta nada.",
+  "s2.h": "Deposita 100,000 $MAGIC",
+  "s2.p": "Solo una vez. Se convierte en MAGIC FIRE, el dinero del juego.",
+  "s3.h": "Tus héroes luchan",
+  "s3.p": "Empiezas con un héroe RARE al azar. Gana y haz más fuerte a tu equipo."
 }

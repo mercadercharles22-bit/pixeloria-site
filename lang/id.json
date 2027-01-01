@@ -72,5 +72,10 @@
   "inv.wait": "Sudah bisa dibagikan sekarang. Teman dihitung sejak game pertamanya setelah peluncuran.",
   "inv.load": "Mengambil link kamu…",
   "inv.err": "Link tidak bisa diambil. Coba lagi sebentar.",
-  "inv.msg": "Ayo main PIXELORIA, auto-battler piksel! Panggil hero, kalahkan monster, dan taklukkan dunia. @pixeloriasol"
+  "inv.msg": "Ayo main PIXELORIA, auto-battler piksel! Panggil hero, kalahkan monster, dan taklukkan dunia. @pixeloriasol",
+  "s1.p": "Ini login kamu. Masuk tidak dipungut biaya.",
+  "s2.h": "Setor 100,000 $MAGIC",
+  "s2.p": "Hanya sekali. Berubah menjadi MAGIC FIRE, uang di dalam game.",
+  "s3.h": "Hero kamu bertarung",
+  "s3.p": "Kamu mulai dengan satu hero RARE acak. Menang dan perkuat timmu."
 }
