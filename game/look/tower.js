@@ -559,7 +559,7 @@
       // quake: three falling rocks, each where you stand. blades: lines of fire over the whole hall with gaps to stand in, then the other way round
       else if (k === 'quake') { sk.n = sk.n || 0; if (sk.n < (e.rage ? 4 : 3) && sk.t > .35 + sk.n * .55) { sk.n++; R.warns.push({ x: clamp(h.x + h.vx * .3, 24, RW - 24), life: .8, d: e.atk * 1.1, r: 24, rock: 1 }); } if (sk.t > 3) { e.sk = null; e.skill = e.rage ? 1.2 : 2; } }
       else if (k === 'blades') { sk.n = sk.n || 0; if (sk.n < 2 && sk.t > .3 + sk.n * 1.25) { const o = sk.n * 60; for (let x = 40 + o; x < RW; x += 120) R.warns.push({ x, life: 1, d: e.atk * 1.1, r: 26 }); sk.n++; } if (sk.t > 3) { e.sk = null; e.skill = e.rage ? 1.2 : 2; } }
-      else if (k === 'call') { if (sk.t > .7 && !sk.done) { sk.done = 1; if (e.d.summon) num(e.d.summon.say, e.x, e.y - e.h - 12, '#7dffb0', 1); for (const s of [-1, 1]) { const m = mob(CALLS[e.k] || 'tengu', clamp(e.x + s * 70, 30, RW - 30), GY, 'melee', R.floor); m.hp = m.max = m.max * .6; R.mobs.push(m); fx('spawn/poof', m.x, GY, { life: 1 }); } } if (sk.t > 1.2) { e.sk = null; e.skill = 2.8; } }
+      else if (k === 'call') { if (sk.t > .7 && !sk.done) { sk.done = 1; if (e.d.summon) num(e.d.summon.say || 'SUMMON!', e.x, e.y - e.h - 12, '#7dffb0', 1); for (const s of [-1, 1]) { const m = mob(CALLS[e.k] || 'tengu', clamp(e.x + s * 70, 30, RW - 30), GY, 'melee', R.floor); m.hp = m.max = m.max * .6; R.mobs.push(m); fx('spawn/poof', m.x, GY, { life: 1 }); } } if (sk.t > 1.2) { e.sk = null; e.skill = 2.8; } }
     }
     move(e, dt);
     if (!e.sk || (e.sk.k !== 'dash' && e.sk.k !== 'bonk')) if (Math.abs(dx) < e.w / 2 + 4 && h.y > e.y - e.h && h.y < e.y + 6) hurtHero(e.atk * C.touch, e.x, 1);
@@ -580,7 +580,7 @@
   /* ---------- little things: dust, sparks, numbers ---------- */
   function puff(x, y, n, k = 1, dir = 0) { for (let i = 0; i < n; i++) R.parts.push({ dust: 1, x: x + rnd(-4, 4), y: y - rnd(0, 3), vx: (dir || (Math.random() < .5 ? -1 : 1)) * rnd(14, 46) * k, vy: -rnd(8, 34) * k, life: rnd(.25, .45), max: .45, sz: Math.random() < .4 ? 3 : 2, g: -20 }); }
   function sparks(x, y, col, n) { for (let i = 0; i < n; i++) { const a = rnd(0, Math.PI * 2), v = rnd(60, 170); R.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 40, life: rnd(.18, .38), max: .38, col: Math.random() < .35 ? '#ffffff' : col, sz: 2, g: 420 }); } }
-  function num(s, x, y, col, big = 0) { R.nums.push({ s, x, y, col, big, life: big ? 1.3 : .85, vy: big ? -22 : -46 }); }
+  function num(s, x, y, col, big = 0) { s = String(s ?? ''); R.nums.push({ s, x, y, col, big, life: big ? 1.3 : .85, vy: big ? -22 : -46 }); }
   // a potion (look/potions.js): the keys 1, 2, 3 or a tap on the board. It heals at once; signed in, the server takes it and lets this climb count higher
   function drink(i) {
     const P = window.Potions, q = P && P.by(POTK[i]); if (!q || !R || R.paused || R.over || R.shown) return; const h = R.hero; if (h.dead) return;
@@ -815,7 +815,11 @@
 
   /* ---------- the loop ---------- */
   function loop0() { cancelAnimationFrame(raf); last = performance.now(); raf = requestAnimationFrame(loop); }
-  function loop(now) { if (!on) return; let dt = Math.min(.05, (now - last) / 1000); last = now; if (R && !R.paused) { if (R.slow > 0) { R.slow -= dt; dt *= .35; } step(dt); for (const k in tap) tap[k] = false; } if (R && !(R.still && (R.paused || R.shown))) draw(); if (R) R.still = R.paused || R.shown; raf = requestAnimationFrame(loop); }
+  // the next frame is asked for first, and an error costs one frame: before, one error stopped the climb for good
+  let errs = 0; const oops = (e) => { if (errs++ < 5) console.error('tower', e); };
+  function loop(now) { if (!on) return; raf = requestAnimationFrame(loop); let dt = Math.min(.05, (now - last) / 1000); last = now;
+    if (R && !R.paused) { if (R.slow > 0) { R.slow -= dt; dt *= .35; } try { step(dt); } catch (e) { oops(e); } for (const k in tap) tap[k] = false; }
+    if (R && !(R.still && (R.paused || R.shown))) try { draw(); } catch (e) { oops(e); g.globalAlpha = 1; } if (R) R.still = R.paused || R.shown; }
 
   /* ---------- the window: pick a hero, pause, the end ---------- */
   const css = `

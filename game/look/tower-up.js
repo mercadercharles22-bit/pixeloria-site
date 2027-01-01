@@ -5,7 +5,7 @@
 //   On this PC (GAME_VER 'dev') the BATTLE window has a TEST line that jumps between the days: event open, event ended, after the update.
 (() => {
   const DEV = typeof GAME_VER !== 'undefined' && GAME_VER === 'dev', KEY = 'pixeloria.upAt', CK = 'pixeloria.clock', NAME = 'tower-update';
-  const OLD = ['tower-v1.js?v=b4e24a88', 'potions.js?v=2c8049eb'], NEW = ['tower.js?v=a7164ce6', 'tower-board.js?v=963ad74a', 'potions.js?v=2c8049eb', 'tower-news.js?v=61b40f43'];
+  const OLD = ['tower-v1.js?v=b4e24a88', 'potions.js?v=2c8049eb'], NEW = ['tower.js?v=b7d759b8', 'tower-board.js?v=963ad74a', 'potions.js?v=2c8049eb', 'tower-news.js?v=61b40f43'];
   const AT = (DEV && +sessionStorage.getItem(KEY)) || Date.UTC(2027, 0, 1);
   let off = 0; try { off = +localStorage.getItem(CK) || 0; } catch {}
   const now = () => Date.now() + off, on = () => now() >= AT, loaded = on();   // loaded: which of the two this page has
