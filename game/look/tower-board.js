@@ -34,7 +34,7 @@
 .tbH,.tbW{display:grid;grid-template-columns:28px 32px 1fr 48px 56px 58px;align-items:center;gap:0 6px}.tbH{height:20px;padding:0 22px 0 8px;font-size:12px;color:#9a92c8}.tbH span:nth-child(1){grid-column:1/4}.tbH span:nth-child(n+2),.tbW b,.tbW em{text-align:right}
 .tbL{flex:1;min-height:0;overflow-y:auto;background:#0e0a20;box-shadow:0 0 0 2px #0e0716,0 0 0 4px #3a2c68;margin:4px 4px 10px;scrollbar-width:thin;scrollbar-color:#5a4a96 #160e30}
 .tbW{height:36px;padding:0 8px 0 4px;font-size:14px;color:#fff}.tbW:nth-child(odd){background:#1a1238}.tbW i{font-style:normal;color:#9a92c8;text-align:center}.tbW canvas{width:32px;height:32px;image-rendering:pixelated}.tbW span{overflow:hidden;white-space:nowrap}.tbW b{font-weight:normal;color:#ffe08a;white-space:nowrap}.tbW em{font-style:normal;color:#bfb6ee}
-.tbW.me{background:#2f5a3a}.tbW.me span,.tbMe b{color:#7dff8a}.tbW.on{background:#ffffff10}.tbW.no{height:32px}.tbW.no span:nth-child(3),.tbW.no b,.tbW.no em{color:#9a92c8}
+.tbW.me{background:#2f5a3a}.tbW.me span,.tbMe b{color:#7dff8a}.tbW.on{background:#ffffff10}
 .tbMe{display:flex;align-items:center;gap:10px;height:56px;box-sizing:border-box;border:8px solid transparent;border-image:url(${TA}u-tab.png) 8/16px;background:linear-gradient(#231948,#1a1136) border-box;font-size:12px;line-height:18px;color:#c8c0f0;white-space:nowrap}.tbMe b{display:block;font-weight:normal;font-size:16px;line-height:20px}.tbMe p{margin:0;flex:1;min-width:0}
 .tbMe .btn{position:relative;flex:none;width:132px;height:44px;background:#3fbf5a}
 #twRk{width:auto;padding:0 18px 0 12px;white-space:nowrap}#twRk i{display:inline-block;width:40px;height:40px;margin:-6px 6px -6px 0;vertical-align:middle;background:url(${TA}l-cup.png) 0 0/40px 40px;image-rendering:pixelated}
@@ -76,8 +76,6 @@
         <div class="tbMe ol"><p>${mine(data, me)}</p><button class="btn ol" data-go>▶ CLIMB</button></div></div></div>`;
     B.querySelectorAll('.tbN span').forEach((s, i) => { s.textContent = top[i].n; });
     const L = B.querySelector('.tbL'); for (const r of rest) { const d = document.createElement('div'), c = document.createElement('canvas'); c.width = c.height = 32; if (typeof LOOK !== 'undefined') LOOK.portrait(r.h, c); d.className = 'tbW' + (r.me ? ' me' : ''); d.innerHTML = `<i>${r.pos}</i><span translate="no"></span><span class="tbG">${r.pos <= LAST ? `<img src="sprites/shard.png" alt="SHARDS">x${SH}` : ''}</span><b>${+r.f}</b><em>${mmss(r.t)}</em>`; const s = d.querySelector('span'); s.textContent = r.n; d.insertBefore(c, s); L.append(d); }
-    // the places nobody has yet, each with its prize: an empty list looked broken
-    if (top.length && !data.over) for (let p = Math.max(4, data.rows.length + 1); p <= LAST; p++) L.insertAdjacentHTML('beforeend', `<div class="tbW no"><i>${p}</i><span></span><span>OPEN SPOT</span><span class="tbG"><img src="sprites/shard.png" alt="SHARDS">x${SH}</span><b>-</b><em>-</em></div>`);
     const shut = () => { M.classList.remove('show'); sfx('tap'); }; B.querySelector('[data-x]').onclick = shut; B.querySelector('[data-go]').onclick = shut;   // the window behind it is the one to climb from
     M.classList.add('show'); B.querySelectorAll('.tbN span').forEach((s) => { for (let k = 1; k < 5 && s.offsetWidth > 102; k++) s.style.letterSpacing = -k + 'px'; }); if (typeof LOOK !== 'undefined') LOOK.alive();
   }
