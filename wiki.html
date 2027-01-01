@@ -279,7 +279,7 @@ html:not(.js) .book{display:block}html:not(.js) :is(.side,.find){display:none}ht
   <ul>
     <li><b>Bosses</b> drop them, with a small chance that grows with the stage.</li>
     <li><b>Other players</b> sell them in the <a href="#market">MARKET</a>. The players decide the price; the shop does not sell Shards.</li>
-    <li><b>The Arena Shop</b> sells them for 200 Medals, 3 a week.</li>
+    <li><b>The Arena Shop</b> sells them for 200 Medals, 1 a week.</li>
     <li><b>Old items</b> you throw away leave one sometimes.</li>
   </ul>
   <div class="ex"><b>Example</b>The boss of stage 1-10 drops a Shard 0.13% of the time. That is about <strong>1 in 784 bosses</strong>. One hero needs 15 Shards for all five ascends.</div>
@@ -551,7 +551,7 @@ html:not(.js) .book{display:block}html:not(.js) :is(.side,.find){display:none}ht
   <div class="ex"><b>Example</b>You win 10 matches today: 50 Medals, and 10 more for the first win. That is <strong>60 Medals</strong>. An Arena Chest costs 100.</div>
   <figure class="pic"><img src="wiki/arena-shop.png" width="960" height="540" loading="lazy" alt="The Arena Shop"></figure>
   <details class="num"><summary>Everything in the Arena Shop</summary><div class="tbl"><table><tr><th>Thing</th><th class="n">Medals</th><th>How many</th></tr>
-    <tr><td>Arena Chest: one random item</td><td class="n">100</td><td>No limit (or 25,000 MAGIC FIRE)</td></tr><tr><td>x2 SPEED for 1 hour</td><td class="n">100</td><td>2 a week</td></tr><tr><td>1 Shard</td><td class="n">200</td><td>3 a week</td></tr><tr><td>1 summon, with the normal chances</td><td class="n">400</td><td>1 a week</td></tr><tr><td>Frames: GOLD LAUREL, WILDFIRE, DEEP FROST</td><td class="n">400</td><td>Once, yours forever</td></tr><tr><td>Titles: ARENA CHAMPION, DRAGON HEART, NIGHT HUNTER</td><td class="n">600</td><td>Once, yours forever</td></tr><tr><td>Hero skins: CRIMSON REN, PALE KURO, ABYSS RYU</td><td class="n">1,500</td><td>Once, you need the hero</td></tr></table>
+    <tr><td>Arena Chest: one random item</td><td class="n">100</td><td>No limit (or 25,000 MAGIC FIRE)</td></tr><tr><td>x2 SPEED for 1 hour</td><td class="n">100</td><td>2 a week</td></tr><tr><td>1 Shard</td><td class="n">200</td><td>1 a week</td></tr><tr><td>1 summon, with the normal chances</td><td class="n">400</td><td>1 a week</td></tr><tr><td>Frames: GOLD LAUREL, WILDFIRE, DEEP FROST</td><td class="n">400</td><td>Once, yours forever</td></tr><tr><td>Titles: ARENA CHAMPION, DRAGON HEART, NIGHT HUNTER</td><td class="n">600</td><td>Once, yours forever</td></tr><tr><td>Hero skins: CRIMSON REN, PALE KURO, ABYSS RYU</td><td class="n">1,500</td><td>Once, you need the hero</td></tr></table>
     <p style="padding:12px 0">Frames, titles and skins only change how you look. The day turns at 00:00 UTC, the week on Monday.</p></div></details>
 </article>
 
@@ -667,7 +667,7 @@ html:not(.js) .book{display:block}html:not(.js) :is(.side,.find){display:none}ht
   <details class="num"><summary>Exact numbers</summary><div>
     <h3>What a stage pays</h3><div class="tbl"><table id="dropT"></table></div>
     <p style="margin-top:12px">A drop is the monster’s reward x 0.2 x drop growth. Drop growth starts at 0.3 and grows 3% with every wave; in World 2 and 3 it is cut in half. In World 4 it is 5.5 and in World 5 6.4, and grows 0.4% with every wave. Premium adds 10%. At double speed each kill pays 80%.</p>
-    <h3>The token</h3><div class="tbl"><table><tr><td>Total supply</td><td>1,000,000,000</td></tr><tr><td>Reward Pool</td><td>300,000,000, held by the team for the players</td></tr><tr><td>For all players in a day</td><td>30,000,000</td></tr><tr><td>Withdrawing</td><td>Half of what you earn each day can be withdrawn that day, up to 5,000,000 a day. The other half opens after 00:00 UTC and can be spent in the game right away. One withdrawal every 24 hours, fee 0.015 SOL (no % fee)</td></tr><tr><td>Money from market sales</td><td>Stays in the game (GAME-ONLY)</td></tr></table></div></div></details>
+    <h3>The token</h3><div class="tbl"><table><tr><td>Total supply</td><td>1,000,000,000</td></tr><tr><td>Reward Pool</td><td>300,000,000, held by the team for the players</td></tr><tr><td>For all players in a day</td><td>30,000,000</td></tr><tr><td>Withdrawing</td><td>Half of what you earn each day can be withdrawn that day, up to 5,000,000 a day. The other half opens after 00:00 UTC and can be spent in the game right away. One withdrawal every 24 hours, fee 0.015 SOL (no % fee)</td></tr><tr><td>Money from market sales</td><td>Can be withdrawn, with the same limits: up to 5,000,000 a day, one withdrawal every 24 hours</td></tr></table></div></div></details>
 </article>
 
 <article class="topic paper" id="wallet" data-g="Shop and MAGIC FIRE" data-n="Wallet">
@@ -696,6 +696,8 @@ html:not(.js) .book{display:block}html:not(.js) :is(.side,.find){display:none}ht
   <div class="log">
     <h3><span class="d">--</span> NEXT</h3>
     <ul><li>The <a href="#tower">Endless Tower</a> is cheaper: a climb costs 50,000 MAGIC FIRE (it was 100,000), potions cost 10,000, 15,000 and 20,000, and all climbs of a day pay at most 105,000 (it was 210,000). Floors pay new amounts, and one potion of each size can be drunk every 3 floors.</li><li class="twN"><a href="#tower">Endless Tower</a> balance: monsters now jump up and drop down between ledges to reach you. HIKARI's skill hits the monsters around her and heals 2.5%, once on each floor (it was 30% every time). The skills of TARO, KAI, MIKA, YUKI and AKA are stronger in the tower. The skill bar does not fill on a cleared floor.</li><li class="twN">New in the <a href="#tower">Endless Tower</a>: blessings to choose from, elite monsters, the perfect dodge, and own moves for the monsters and bosses.</li><li class="twN">The tower is a real contest now: every hero has the same stats, there is a blessing after every 2 floors, strikes hurt more, a potion can be drunk every 12 seconds, and everybody gets the same tower each day.</li></ul>
+    <h3><span class="d">1</span> January</h3>
+    <ul><li>The <a href="#arena">Arena Shop</a> sells 1 Shard a week now (it was 3). The price stays 200 Medals.</li></ul>
     <h3><span class="d">29</span> December</h3>
     <ul><li>From 00:00 UTC the <a href="#shop">shop</a> no longer sells boosts for MAGIC FIRE: x2 SPEED, AUTO SKILL, SHRINE BLESSING and OFFLINE FARM come with the <b>PREMIUM PASS</b>, 0.25 SOL for 7 days. Boosts you already bought keep running until their time is up. The pass helps pay for the server, the tools and marketing.</li></ul>
     <h3><span class="d">28</span> December</h3>
