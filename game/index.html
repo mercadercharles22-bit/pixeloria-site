@@ -973,8 +973,8 @@ bg=makeBg(0);
 // Three upgrades: tokens LEVEL a hero (1-100, capped at 20 + 20 per ASCEND), duplicates STAR it UP (0-5), Shards ASCEND it (0-5, +10% stats each). Shards are rare: only bosses
 // drop them (a small chance). The SHOP sold them for 100,000 until 2026-12-26; now players buy them from each other in the MARKET, so they decide the price.
 const SHARD_CFG={asc:[1,2,3,4,5], // shards for ASCEND 1, 2, 3, 4, 5 (15 in all)
-  bossChance:.02,bossGrow:.0025,bossMax:.10,dropMul:.075, // dropMul: every shard chance is cut by 92.5% (x0.075; it was x0.15 until 2026-12-24, x0.3 until 2026-12-17), so 0.15% on 1-1 up to 0.69% on 3-10. Also in hour_rate() of supabase/anticheat.sql. Before that: a boss drops 1 shard: 2% on stage 1-1, +0.25% per stage (stronger bosses), up to 10% (Blessing: x1.25)
-  high:[.0098,.0111],highIdle:[.0065,.0071], // World 4 and 5, the finished chance: of a boss in the open game, and of every 15 minutes of OFFLINE FARM. Fights there are longer, so fewer bosses fall in an hour: with these an hour gives 10% and 20% more Shards than the round 2-1 .. 3-10 (measured 2026-12-26)
+  bossChance:.02,bossGrow:.0025,bossMax:.10,dropMul:.03, // dropMul: every shard chance is cut by 97% (x0.03; it was x0.075 until 2027-01-01, x0.15 until 2026-12-24, x0.3 until 2026-12-17), so 0.06% on 1-1 up to 0.28% on 3-10. Also in hour_rate(), see supabase/shard-nerf.sql. Before that: a boss drops 1 shard: 2% on stage 1-1, +0.25% per stage (stronger bosses), up to 10% (Blessing: x1.25)
+  high:[.00392,.00444],highIdle:[.0026,.00284], // World 4 and 5, the finished chance: of a boss in the open game, and of every 15 minutes of OFFLINE FARM. Fights there are longer, so fewer bosses fall in an hour: with these an hour gives 10% and 20% more Shards than the round 2-1 .. 3-10 (measured 2026-12-26)
 };
 
 /* =================== MAGIC FIRE TOKEN ECONOMY — config (demo: no real blockchain) =================== */
@@ -3743,11 +3743,11 @@ POOL ${fmtT(e.T.bal)}`;}
 <script src="look/arena.js?v=b6794686"></script>
 <script src="look/arena-shop.js?v=368d487e"></script>
 <script src="look/farm-time.js?v=39fe27c1"></script>
-<script src="look/item-data.js?v=922e9a97"></script>
+<script src="look/item-data.js?v=f2c28088"></script>
 <script src="look/item-win.js?v=1ddb4180"></script>
 <script src="look/goods.js?v=3d70bc2c"></script>
-<script src="look/items.js?v=fff89797"></script>
-<script src="look/forge.js?v=03add558"></script>
+<script src="look/items.js?v=639c9803"></script>
+<script src="look/forge.js?v=fe344976"></script>
 <script src="look/market-stats.js?v=03d764bd"></script>
 <script src="look/tower-up.js?v=197b750f"></script>
 <script src="look/rice-event.js?v=4ef72aad"></script>
