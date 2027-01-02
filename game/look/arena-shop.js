@@ -25,9 +25,8 @@ const ITEMS = [ // n = the short name on the card · f = the full name · p = pr
   { id: 'ren', g: 'HERO SKINS', kind: 'skin', n: 'RED REN', f: 'CRIMSON REN', p: 1500, d: 'A skin for REN. Looks only, same stats.' },
   { id: 'kuro', g: 'HERO SKINS', kind: 'skin', n: 'PALE KURO', f: 'PALE KURO', p: 1500, d: 'A skin for KURO. Looks only, same stats.' },
   { id: 'ryu', g: 'HERO SKINS', kind: 'skin', n: 'ABYSS RYU', f: 'ABYSS RYU', p: 1500, d: 'A skin for RYU. Looks only, same stats.' },
-  { id: 'aka', g: 'WON FROM ROKAXI', kind: 'skin', raid: 1, n: 'ROKAXI AKA', f: 'ROKAXI AKA', p: 0, d: 'A skin for AKA. Looks only, same stats.' }, // not for sale: the prize for 10 wins in the World of Rokaxi (rokaxi-online/supabase/raid.sql)
 ];
-const by = (id) => ITEMS.find((q) => q.id === id), at = (id) => ITEMS.findIndex((q) => q.id === id), FR = ['laurel', 'wildfire', 'frost'], TI = ['champion', 'dragon', 'night'], SK = ['ren', 'kuro', 'ryu', 'aka'];
+const by = (id) => ITEMS.find((q) => q.id === id), at = (id) => ITEMS.findIndex((q) => q.id === id), FR = ['laurel', 'wildfire', 'frost'], TI = ['champion', 'dragon', 'night'], SK = ['ren', 'kuro', 'ryu'];
 
 /* ---------- what the player has ---------- */
 const mode = () => (CLOUD.on ? 'server' : ON_SITE ? 'out' : 'local');
@@ -72,7 +71,7 @@ function count(M, win) { return inLine(async () => { const t = await M.ticket; i
   const r = await tries(() => PXCloud.arenaFinish(t.id, win), 4); take(r.state); return r.no ? { sum: 0, why: 'net' } : r; }).catch((e) => (console.warn('arena', e), { sum: 0, why: 'net', again: true })); }
 
 /* ---------- pictures ---------- */
-const SH = { medal: [36, 46, 10], 'medal-m': [20, 24, 10], mini: [13, 13, 4], frame: [92, 104, 12], 'frame-s': [44, 44, 12], title: [120, 22, 3], 'title-l': [160, 22, 3], faces: [32, 32, 4], heads: [24, 24, 4], item: [44, 44, 13], reward: [120, 40, 1], purse: [76, 20, 1], rays: [240, 240, 4], words: [256, 44, 1] };
+const SH = { medal: [36, 46, 10], 'medal-m': [20, 24, 10], mini: [13, 13, 4], frame: [92, 104, 12], 'frame-s': [44, 44, 12], title: [120, 22, 3], 'title-l': [160, 22, 3], faces: [32, 32, 3], heads: [24, 24, 3], item: [44, 44, 12], reward: [120, 40, 1], purse: [76, 20, 1], rays: [240, 240, 4], words: [256, 44, 1] };
 const PIC = {}; for (const n of [...Object.keys(SH).map((n) => 's-' + n), ...SK.map((k) => 'a-' + k)]) { const i = PIC[n] = new Image(); i.src = DIR + n + '.png'; }
 // a picture from a sheet, z times its size. run = [frames, seconds]: plays that many frames from f on
 // the first three goods look like the same things elsewhere in the game: x2 SPEED of the BOOSTS, the Shard, the SUMMON moon. [file, w, h, size in the shop, size in a big window]
@@ -96,7 +95,7 @@ document.head.append(css);
 let box = null, ask = null; // box: the moment after buying, over everything · ask: a dear thing needs a second tap
 const front = () => A.team.find((k) => k && S.owned[k]) || S.team[0] || 'ren', me = () => S.uname || 'YOU';
 const need = (q) => (q.kind === 'skin' && !S.owned[q.id] ? 'YOU NEED ' + HEROES[q.id].name : null);
-const GLOW = { SUPPLIES: '#4c9cf0', FRAMES: '#e8a23c', TITLES: '#e0506a', 'HERO SKINS': '#9a5cf0', 'WON FROM ROKAXI': '#e0506a' };
+const GLOW = { SUPPLIES: '#4c9cf0', FRAMES: '#e8a23c', TITLES: '#e0506a', 'HERO SKINS': '#9a5cf0' };
 const badge = () => `<span class="inset shMed">${sm('medal')}<b class="px">${mode() === 'server' && !known ? '...' : num(st.medals)}</b></span>`;
 // all = the SHOP shows everything: only the chest and a way here
 function shelf(g, all) {
@@ -105,17 +104,14 @@ function shelf(g, all) {
   if (!all && local && !DEMO) { h.querySelector('#arTest').onclick = () => { st.medals += 500; keep(); sfx('coin'); redraw(); }; h.querySelector('#arReset').onclick = () => { if (ask !== 'reset') { ask = 'reset'; return redraw(); } st = NEW(); ask = null; keep(); say('The test shop starts again. Your heroes and Shards stay'); redraw(); }; } // on this PC only, for trying things
   if (window.PxItems) g.append(PxItems.banner());
   if (all) { const b = el('<button class="btn ol" id="arAll" style="grid-column:1/-1;height:44px;background:#7d4fe6">SEE EVERYTHING IN THE ARENA SHOP</button>'); b.onclick = () => { shopCat = 'ARENA'; sfx('up'); renderShop(); $('shGrid').scrollTop = 0; }; g.append(b); return; }
-  const SMALL = { SUPPLIES: 'new in ' + short(weekLeft()), FRAMES: 'round your face in the Arena', TITLES: 'under your name in the Arena', 'HERO SKINS': 'looks only, the same stats', 'WON FROM ROKAXI': 'it can not be bought' };
+  const SMALL = { SUPPLIES: 'new in ' + short(weekLeft()), FRAMES: 'round your face in the Arena', TITLES: 'under your name in the Arena', 'HERO SKINS': 'looks only, the same stats' };
   ITEMS.forEach((q, i) => {
-    if (q.raid && !st.own[q.id] && !(window.RokaxiWorld && RokaxiWorld.isOpen)) return; // his world is not open yet
     if (i % 3 === 0) head(q.g, SMALL[q.g]);
-    const n = left(q), own = !!st.own[q.id], on = worn(q), no = need(q), out = !own && !n, win = q.raid && !own, poor = st.medals < q.p, c = el(`<div class="pc rare cARENA${on ? ' own' : ''}${out ? ' out' : ''}" data-i="${q.id}"><div class="art" style="background:radial-gradient(circle at 50% 46%,${SAMEGLOW[i] || GLOW[q.g]}66,#160c30 72%)">${art('item', i)}</div><div class="nm ol">${q.f}</div><div class="ds ol">${q.lim ? `<span style="color:${n ? '#7dff8a' : '#ff9aa8'}">${n} OF ${q.lim} LEFT</span><br>` : own ? `<span style="color:#7dff8a">${on ? 'IN USE' : 'YOURS'}</span><br>` : win ? '<span style="color:#ffd84a">NOT FOR SALE</span><br>' : ''}${q.d}</div></div>`);
+    const n = left(q), own = !!st.own[q.id], on = worn(q), no = need(q), out = !own && !n, poor = st.medals < q.p, c = el(`<div class="pc rare cARENA${on ? ' own' : ''}${out ? ' out' : ''}" data-i="${q.id}"><div class="art" style="background:radial-gradient(circle at 50% 46%,${SAMEGLOW[i] || GLOW[q.g]}66,#160c30 72%)">${art('item', i)}</div><div class="nm ol">${q.f}</div><div class="ds ol">${q.lim ? `<span style="color:${n ? '#7dff8a' : '#ff9aa8'}">${n} OF ${q.lim} LEFT</span><br>` : own ? `<span style="color:#7dff8a">${on ? 'IN USE' : 'YOURS'}</span><br>` : ''}${q.d}</div></div>`);
     const b = (t, col, fn, dis) => { const z = el(`<button class="btn buy ol" style="${col ? 'background:' + col : ''}" data-buy="${q.id}">${t}</button>`); if (dis) z.disabled = true; z.onclick = fn; c.append(z); };
     if (busy) b('ONE MOMENT...', '', null, 1);
     else if (mode() === 'out') b(WALLET ? 'NOT CONNECTED' : 'SIGN IN FIRST', '', null, 1);
     else if (mode() === 'server' && !known) b('LOADING...', '', null, 1);
-    else if (q.raid && own && no && !on) b(no, '', null, 1);
-    else if (win) { const [w, all] = RokaxiWorld.progress; b(w + ' / ' + all + ' WINS', '', null, 1); if (mode() === 'local' && !ON_SITE) b('TRY IT (PREVIEW)', '#7a48d8', () => { won(q.id); sfx('star'); }); }
     else if (own) b(on ? 'TAKE IT OFF' : sm('check') + 'WEAR IT', on ? '#6a5cc8' : '', () => wear(q));
     else if (out) b('SOLD OUT', '', null, 1);
     else if (no) b(no, '', null, 1);
@@ -127,9 +123,6 @@ function shelf(g, all) {
 }
 const purse = (css) => `<div class="purse" style="position:absolute;width:152px;height:40px;${css}">${art('purse', 0, 'position:absolute;left:0;top:0')}${art('mini', 0, 'position:absolute;left:12px;top:7px')}<div class="at p16 ol" style="right:14px;top:10px;color:#ffd84a">${mode() === 'server' && !known ? '...' : st.medals > 99999 ? '99K+' : num(st.medals)}</div></div>`;
 function wear(q) { const on = worn(q); ask = null; if (q.kind === 'skin') st.skin[q.id] = !on; else st[q.kind] = on ? null : q.id; keep(); sfx(on ? 'tap' : 'star'); redraw(); }
-
-// a skin that was won, not bought: the server has written it down already. It is put on right away
-function won(k) { const w = S.eco.wear || {}; if (mode() === 'local') { st.own[k] = 1; st.skin[k] = true; keep(); } else if (mode() === 'server') { S.eco.wear = { ...w, skin: { ...(w.skin || {}), [k]: true } }; saveGame(); refresh(true); } redraw(); }
 
 /* ---------- buying ---------- */
 let busy = false;
@@ -204,5 +197,5 @@ const skin = (k) => { const i = SK.includes(k) && st.skin[k] && PIC['a-' + k]; r
 const foeSkin = (k, w) => { const i = w?.[k] && SK.includes(k) && PIC['a-' + k]; return i && i.naturalWidth ? i : null; }; // the same for an opponent
 const face = (n, k, css, w) => ((w || st.skin)[k] && SK.includes(k) ? art(n, SK.indexOf(k), css) : null);
 if (!ON_SITE) { const way = el(ic('<button class="btn ol" id="devShop" style="display:block;margin:6px 10px 0;height:34px;background:#7a48d8">🏪 ARENA SHOP (TEST)</button>')); way.onclick = () => { $('devP').classList.remove('show'); openShop('ARENA'); }; $('devBody').before(way); }
-window.ArenaShop = { art, won, purse, badge, shelf, redraw, spend: (n) => { st.medals -= n; keep(); }, get known() { return mode() !== 'server' || known; }, begin, mode, refresh, take, open: () => openShop('ARENA'), skin, foeSkin, face, team, vs, result, pay, ITEMS, PAY, get st() { return st; } };
+window.ArenaShop = { art, purse, badge, shelf, redraw, spend: (n) => { st.medals -= n; keep(); }, get known() { return mode() !== 'server' || known; }, begin, mode, refresh, take, open: () => openShop('ARENA'), skin, foeSkin, face, team, vs, result, pay, ITEMS, PAY, get st() { return st; } };
 })();

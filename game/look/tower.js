@@ -639,7 +639,7 @@
     if (R.clearT) R.clearT += dt;
     if (R.portal) { R.portal.t += dt; if (!R.fadeTo && !R.over && Math.abs(R.hero.x - R.portal.x) < 20 && R.hero.y > GY - 30) { if (R.floor % C.blessEvery === 0 && R.blessed !== R.floor) offer(); else { R.fadeTo = 1; sfx('up'); } } }
     if (R.over && R.endT > 0) { R.endT -= dt; if (R.endT <= 0) { R.shown = true; modal(R.ask ? 'revive' : 'over'); } }
-    const h = R.hero, see = R.ev && R.ev.see ? R.ev.see() : null, want = clamp(see === null ? h.x - VW / 2 + h.face * 36 : see - VW / 2, 0, RW - VW); R.cam += (want - R.cam) * Math.min(1, dt * 5);
+    const h = R.hero, want = clamp(h.x - VW / 2 + h.face * 36, 0, RW - VW); R.cam += (want - R.cam) * Math.min(1, dt * 5);
     for (const f of FX.live) { f.update(dt); if (f.t > f.life) f.stop(); } FX.live = FX.live.filter((f) => !f.done());
   }
 
@@ -744,14 +744,13 @@
     const h = R.hero, sx = R.shake > 0 ? Math.round(rnd(-2, 2)) : 0, sy = R.shake > 0 ? Math.round(rnd(-2, 2)) : 0, cam = R.cam;
     g.setTransform(1, 0, 0, 1, sx, sy); g.imageSmoothingEnabled = false; g.fillStyle = '#120a24'; g.fillRect(-4, -4, VW + 8, VH + 8);
     const hk2 = R.hall.k, BG = art('t-bg', hk2), TI = art('t-tile', hk2);
-    const own = !!(R.ev && R.ev.scene && R.ev.scene(cam));   // an event with a world of its own draws it all: sky, walls, floor and ledges
-    if (!own && ok(BG)) { const bx = -Math.round(cam * .5); g.drawImage(BG, bx, 0); if (bx + 600 < VW) g.drawImage(BG, bx + 600, 0); }
+    if (ok(BG)) { const bx = -Math.round(cam * .5); g.drawImage(BG, bx, 0); if (bx + 600 < VW) g.drawImage(BG, bx + 600, 0); }
     // chains with lanterns hang between the wall and the room, so they move at their own speed
     if (ok(IMG['t-chain']) && !(R.ev && R.ev.room)) for (const x0 of [90, 330, 570, 810]) { const x = Math.round(x0 - cam * .75); if (x > -14 && x < VW + 2) g.drawImage(IMG['t-chain'], x, -4 + (x0 % 3) * 6); }
-    const ts = torchStrip(R.hall.torch); if (ts && !own) for (const t of R.torches) { const x = Math.round(t.x - cam) - ts.ox; if (x > -ts.W && x < VW) g.drawImage(ts.c, ((Math.floor(R.t * ts.fps) + t.x) % ts.N) * ts.W, 0, ts.W, ts.H, x, 116 - ts.oy, ts.W, ts.H); }
+    const ts = torchStrip(R.hall.torch); if (ts) for (const t of R.torches) { const x = Math.round(t.x - cam) - ts.ox; if (x > -ts.W && x < VW) g.drawImage(ts.c, ((Math.floor(R.t * ts.fps) + t.x) % ts.N) * ts.W, 0, ts.W, ts.H, x, 116 - ts.oy, ts.W, ts.H); }
     // the floor and the ledges
-    if (!own && ok(TI)) for (let x = -(Math.round(cam) % 16) - 16; x < VW + 16; x += 16) { g.drawImage(TI, 0, 0, 16, 16, x, GY, 16, 16); g.drawImage(TI, 16, 0, 16, 16, x, GY + 16, 16, 16); g.drawImage(TI, 16, 0, 16, 16, x, GY + 32, 16, 16); }
-    if (!own && ok(IMG['t-plat'])) for (const p of R.plats) for (let i = 0; i < p.w; i += 16) g.drawImage(IMG['t-plat'], (i === 0 ? 0 : i + 16 >= p.w ? 2 : 1) * 16, 0, 16, 10, Math.round(p.x + i - cam), p.y, 16, 10);
+    if (ok(TI)) for (let x = -(Math.round(cam) % 16) - 16; x < VW + 16; x += 16) { g.drawImage(TI, 0, 0, 16, 16, x, GY, 16, 16); g.drawImage(TI, 16, 0, 16, 16, x, GY + 16, 16, 16); g.drawImage(TI, 16, 0, 16, 16, x, GY + 32, 16, 16); }
+    if (ok(IMG['t-plat'])) for (const p of R.plats) for (let i = 0; i < p.w; i += 16) g.drawImage(IMG['t-plat'], (i === 0 ? 0 : i + 16 >= p.w ? 2 : 1) * 16, 0, 16, 10, Math.round(p.x + i - cam), p.y, 16, 10);
     if (R.portal && ok(IMG['t-door'])) { const k = Math.min(1, R.portal.t * 2); g.globalAlpha = k; g.drawImage(IMG['t-door'], (Math.floor(R.t * 10) % 4) * 40, 0, 40, 56, Math.round(R.portal.x - 20 - cam), GY - 56 + Math.round((1 - k) * 20), 40, 56); g.globalAlpha = 1; }
     for (const w of R.warns) if (ok(IMG['t-warn'])) g.drawImage(IMG['t-warn'], (Math.floor(R.t * 8) % 2) * 40, 0, 40, 8, Math.round(w.x - 20 - cam), GY - 4, 40, 8);
     for (const t of R.traps) { const st = trapState(t), x = Math.round(t.x - cam);
@@ -791,7 +790,7 @@
     if (R.banner > 0 && R.ev && R.ev.title) band(130, Math.min(1, R.banner * 4), ...R.ev.title);
     else if (R.banner > 0) { const t = 2.4 - R.banner, k = Math.min(1, t * 6, R.banner * 4), boss = !!R.boss; band(130, k, 'FLOOR ' + R.floor, boss ? 'BOSS: ' + R.boss.d.name : NEWTRAP[R.floor] || (R.floor % 5 === 1 && R.floor > 1 ? R.hall.n : 'DEFEAT EVERY MONSTER'), boss ? '#ff8a96' : '#ffe08a'); }
     else if (R.clearT > 0 && R.clearT < 1.6 && !R.over) band(130, Math.min(1, R.clearT * 6, (1.6 - R.clearT) * 4), R.clean ? 'FLAWLESS!' : 'CLEAR!', R.clean ? 'NOT ONE HIT: +' + Math.round(C.cleanHeal * 100) + '% HP' : 'THE WAY UP IS OPEN', '#7dff8a');
-    if (R.over && h.deadT > .4 && !(R.ev && R.ev.oneLife)) band(130, Math.min(1, (h.deadT - .4) * 5), 'KNOCKED OUT', (R.ev && R.ev.koText) || 'FLOORS CLEARED: ' + (R.floor - 1), '#ff8a96');
+    if (R.over && h.deadT > .4) band(130, Math.min(1, (h.deadT - .4) * 5), 'KNOCKED OUT', (R.ev && R.ev.koText) || 'FLOORS CLEARED: ' + (R.floor - 1), '#ff8a96');
     if (R.ev && R.ev.hud) R.ev.hud();
     if (R.flash > 0) { g.fillStyle = 'rgba(255,255,255,' + (R.flash / .14 * .5) + ')'; g.fillRect(0, 0, VW, VH); }
     if (R.fade > 0) { g.fillStyle = 'rgba(14,7,22,' + R.fade + ')'; g.fillRect(0, 0, VW, VH); }
@@ -937,8 +936,7 @@ img.twIc{width:36px;height:36px;margin:2px;background:none}
     root.addEventListener('contextmenu', (e) => e.preventDefault());
   }
   // on a tall phone the buttons go down into the free space under the game, so they cover less of the floor
-  function padPlace() { const p = $('twPad'), gm = $('game'); if (!p || !gm) return; const r = gm.getBoundingClientRect(), turn = r.height > r.width, k = (turn ? r.height : r.width) / 960 || 1, free = (turn ? r.left : innerHeight - r.bottom) / k;   // a phone held upright: the game lies on its side, so below it is the left edge
-    p.style.transform = 'translateY(' + Math.round(clamp(free - 16, 0, 200)) + 'px)'; }
+  function padPlace() { const p = $('twPad'), gm = $('game'); if (!p || !gm) return; const r = gm.getBoundingClientRect(), k = r.width / 960 || 1, free = (innerHeight - r.bottom) / k; p.style.transform = 'translateY(' + Math.round(clamp(free - 16, 0, 200)) + 'px)'; }
   let pick = null;
   // a hero that keeps breathing (the main game's live canvases); a set "w" time shows the win pose until then
   const live = (k, w, hh, x, y, cls = '', win = 0) => { if (!look()) return ''; let s = LOOK.live(k, w, hh, x, y); if (cls) s = s.replace('class="lkLive"', 'class="lkLive ' + cls + '"'); if (win) s = s.replace('<canvas ', '<canvas data-w="' + win + '" '); return s; };
@@ -994,7 +992,7 @@ img.twIc{width:36px;height:36px;margin:2px;background:none}
     } else if (w === 'menu') {
       B.innerHTML = `<div class="mt ol">PAUSED</div>${R.ev ? '<div class="twLine ol" style="margin-top:10px">THE CLOCK KEEPS RUNNING</div>' : `<div class="twMed ol" style="margin:0 auto 4px"><b>${R.floor}</b><small>FLOOR</small></div><div class="twLine ol">${R.kills} MONSTERS · BEST FLOOR ${Math.max(best, R.floor - 1)}</div>${pathRow()}${blessRow()}`}<div style="height:12px"></div>
         <button class="btn sbtn ol" id="twRes" style="background:#3fbf5a">▶ GO ON</button><button class="btn sbtn ol" id="twQuit" style="background:#c2304e">GIVE UP</button>`;
-      $('twRes').onclick = () => { R.paused = false; modal(null); last = performance.now(); sfx('tap'); }; $('twQuit').onclick = () => { R.paused = false; modal(null); R.quit = true; if (R.hero.dead && R.ev) return R.ev.ko(); R.hero.inv = 0; R.hero.dodge = 0; hurtHero(R.hero.hp * 9 + 1, R.hero.x + 1); };
+      $('twRes').onclick = () => { R.paused = false; modal(null); last = performance.now(); sfx('tap'); }; $('twQuit').onclick = () => { R.paused = false; modal(null); R.quit = true; R.hero.inv = 0; R.hero.dodge = 0; hurtHero(R.hero.hp * 9 + 1, R.hero.x + 1); };
     } else {
       const got = R.floor - 1, m = Math.floor(R.t / 60), s = Math.floor(R.t % 60), nb = got > R.best0 && got > 0, E = R.end;
       const won = () => { if (!R.run) return ''; if (!E || E.wait) return '<div class="twWon ol" style="padding:6px 10px"><div class="twLine">COUNTING YOUR PRIZE...</div></div>';
