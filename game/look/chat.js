@@ -111,7 +111,7 @@ function row(m, prev) {
   const cont = prev && prev.name === m.name && !prev.dev === !m.dev && Date.parse(m.at) - Date.parse(prev.at) < 180000;
   const mod = C.me?.dev && !m.mine ? `<span class="cwMod"><button class="btn ol" data-hide="${m.id}">HIDE</button><button class="btn ol" data-mute="${m.id}">MUTE 24H</button></span>` : '';
   return `<div class="cwM${m.mine ? ' mine' : ''}${m.dev ? ' dev' : ''}${cont ? ' cont' : ''}" data-id="${m.id}"><div class="cwF">${face(m.hero)}</div><div class="cwB">`
-    + (cont ? '' : `<div class="cwH"><b>${esc(m.name)}</b>${window.RiceTrial?.badge(m.b) || ''}${m.dev ? '<em>DEV</em>' : ''}<time data-at="${esc(m.at)}">${ago(m.at)}</time>${mod}</div>`)
+    + (cont ? '' : `<div class="cwH"><b>${esc(m.name)}</b>${window.RiceTrial?.badge(m.b) || ''}${window.RokaxiWorld?.badge(m.rk || (m.mine && RokaxiWorld.beaten)) || ''}${m.dev ? '<em>DEV</em>' : ''}<time data-at="${esc(m.at)}">${ago(m.at)}</time>${mod}</div>`)
     + `<p class="cwP">${esc(m.body)}</p></div></div>`;
 }
 const nearEnd = () => L.scrollHeight - L.scrollTop - L.clientHeight < 60;
