@@ -100,6 +100,12 @@ td.det{white-space:normal;text-align:left;background:var(--panel);padding:14px 1
       <div class="bar" style="margin-top:12px"><button id="rceG" hidden>Give the prizes</button></div>
       <h3>Ranking and spending</h3><p class="lead">"Not counted" are tries the server did not believe. Look at them before you give the prizes. Tap a player to see their tries.</p>
       <div class="tw"><table><thead><tr><th>Player</th><th>Best result</th><th>Hero</th><th>Tries</th><th>Paid tries</th><th>Not counted</th><th>Last try</th><th>MAGIC FIRE spent</th></tr></thead><tbody id="rceP"></tbody></table></div></section>
+    <section id="rok"><h2>The World of Rokaxi</h2><p class="lead" id="rokS">Loading...</p>
+      <h3>Today, since 00:00 UTC</h3><div class="nums" id="rokD"></div><h3>Since it opened</h3><div class="nums" id="rokA"></div>
+      <h3>Who won what</h3><p class="lead">The prize is MAGIC FIRE for the game only. It can not be withdrawn. Tap a player to see each of their fights.</p>
+      <div class="tw"><table><thead><tr><th>Player</th><th>Fights</th><th>Wins</th><th>MAGIC FIRE won</th><th>Today</th><th>Badge</th><th>Skin</th><th>Last fight</th></tr></thead><tbody id="rokP"></tbody></table></div>
+      <div class="bar" style="margin-top:12px"><button id="rokM" hidden>Show all</button></div>
+      <h3>Last fights</h3><div class="tw"><table><thead><tr><th>When</th><th>Result</th><th>Time</th><th>Paid</th><th>Players, by damage</th></tr></thead><tbody id="rokF"></tbody></table></div></section>
     <section id="pio"><h2>Hero Packs</h2><div class="bar" id="pioT" role="group" aria-label="Which pack"></div><div class="nums" id="pioN"></div>
       <div class="tw"><table><thead><tr><th>Pack</th><th>Username</th><th>Wallet</th><th>Paid</th><th>When</th><th>Delivered</th><th>Payment</th></tr></thead><tbody id="pioR"></tbody></table></div>
       <div class="bar" style="margin-top:12px"><button id="pioC">Download buyers CSV</button></div></section>
@@ -490,8 +496,10 @@ const SAY={
   deposit:()=>['📥','put $MAGIC into the game'],withdraw:e=>['📤','sent $MAGIC to their wallet',e.info.status==='sent'?'':'status: '+e.info.status],pack:e=>['💜','bought '+(GIFTN[e.info.pack]||e.info.pack)+' with SOL'],
   gift:e=>['💝','got '+(GIFTN[e.info.gift]||e.info.gift)+(e.info.days?' for '+many(e.info.days,'day'):'')+' from PIXELORIA',e.info.came?'':'not picked up yet'],invite:()=>['💌','took their invite reward'],
   arena:e=>['⚔️','fought '+many(e.n,'Arena match').replace('matchs','matches'),nf(e.info.won||0)+' won'],daily:e=>['📅','took '+many(e.n,'DAILY reward')],
+  raid:e=>['⏳',(e.info.win?'BEAT ROKAXI':'fought ROKAXI')+' with '+heroN(e.info.hero)+', place '+e.info.place,[RAIDWHY[e.info.why]||'',e.info.skin?'won the ROKAXI AKA skin':'',-e.magic>0?'game only':''].filter(Boolean).join(' · ')],
   join:()=>['🌱','started playing'],ban:e=>['⛔','was banned',e.info.why]};
-const CATS=[[null,'Everything'],['shop','🛒 Shop'],['hero','🎴 Heroes'],['tower','🗼 Endless Tower'],['event','👑 Emperor event'],['market','🏪 Market'],['wallet','👛 Wallet'],['fee','🪙 SOL fees'],['gift','🎁 Rewards'],['player','🌱 Players and anti-cheat']];
+const RAIDWHY={left:'left the fight, no prize',few:'too little damage, no prize',day:'had all prizes of the day already',bank:'the prizes of the day were used up',new:'played less than 1 hour, no prize',hidden:'hidden player, no prize',dev:'developer, no prize',fast:'NOT COUNTED: too fast',off:'switched off, no prize'};
+const CATS=[[null,'Everything'],['shop','🛒 Shop'],['hero','🎴 Heroes'],['tower','🗼 Endless Tower'],['event','👑 Emperor event'],['raid','⏳ World of Rokaxi'],['market','🏪 Market'],['wallet','👛 Wallet'],['fee','🪙 SOL fees'],['gift','🎁 Rewards'],['player','🌱 Players and anti-cheat']];
 let actCat=null,actWho='',actRows=[],actMore=false,actN=0;
 async function rpc(name,args){const {data,error}=await (await PXCloud.ready()).rpc(name,args||{});if(error)throw error;return data;}
 async function activity(older){const me=++actN;try{const last=older&&actRows.length?actRows[actRows.length-1].at:null;
@@ -568,9 +576,22 @@ async function rice(){ricePrizes();let R;try{R=await rpc('rice_admin');}catch(e)
   const T=x=>[['Players',nf(x.players)],['Tries',nf(x.tries)],['Free tries',nf(x.free)],['Paid tries',nf(x.paid)],['MAGIC FIRE spent',nf(x.spent)],['Wins',nf(x.wins)],['Not counted',nf(x.odd)]];tiles('rceD',T(R.day));tiles('rceA',T(R.all));
   $('rceP').replaceChildren(...(R.players.length?R.players.map((p,i)=>{const r=el('tr',undefined,'r');r.tabIndex=0;r.append(el('td',(p.hurt!=null||p.win?'#'+(i+1)+' ':'')+p.name),el('td',p.win?'WON in '+mmss(p.secs):p.hurt!=null?p.hurt+'% of his HP':'-',p.win?'fine':''),el('td',p.hero?heroN(p.hero):'-'),el('td',nf(p.tries)),el('td',nf(p.paid)),el('td',nf(p.odd),p.odd?'flag':''),el('td',twAgo(p.last)),el('td',nf(p.spent)));
     r.onclick=()=>{onlyPlayer(p.name);actCat='event';actReset();};r.onkeydown=e=>{if(e.key==='Enter')r.onclick();};return r;}):[oneRow('Nobody has fought yet.',8)]));}
+// THE WORLD OF ROKAXI (raid.sql: raid_list)
+let RL=null,rlAll=false;
+async function raid(){try{RL=await rpc('raid_list');}catch(e){if(!RL)$('rokS').textContent='Could not load Rokaxi: '+(e.message||e);return;}rlDraw();}
+function rlDraw(){const T=x=>[['Fights',nf(x.fights)],['He fell',nf(x.wins)],['MAGIC FIRE won',nf(x.paid)],['Not counted',nf(x.odd)]];
+  $('rokS').textContent=(!RL.server?'NOT SET UP YET':RL.live?'OPEN to everyone':'SHUT (developers only, no prizes)')+' · first place '+nf(RL.prizes[0])+', last '+nf(RL.prizes[RL.prizes.length-1])+' MAGIC FIRE, '+Math.round(RL.lost*100)+'% of it when he still stands, '+RL.day_fights+' prizes a day for each player, at most '+nf(RL.day_bank)+' a day for all.';
+  tiles('rokD',[...T(RL.today),["Left of today's prizes",nf(RL.bank)]]);tiles('rokA',[...T(RL.all),['Players with the badge',nf(RL.badges)],['Players with the skin',nf(RL.skins)]]);
+  const P=RL.players;$('rokM').hidden=P.length<=20;$('rokM').textContent=rlAll?'Show top 20':'Show all '+P.length;
+  $('rokP').replaceChildren(...(P.length?P.slice(0,rlAll?P.length:20).map((p,i)=>{const r=el('tr',undefined,'r'),n=el('td','#'+(i+1)+' '+p.name);if(p.dev)n.append(el('span','DEV','tag'));r.tabIndex=0;
+    r.append(n,el('td',nf(p.fights)),el('td',nf(p.wins)),el('td',nf(p.pay)),el('td',nf(p.today)),el('td',p.wins?'yes':'-',p.wins?'fine':''),el('td',p.skin?'yes':p.wins+' / '+RL.skin_wins,p.skin?'fine':''),el('td',twAgo(p.last)));
+    r.onclick=()=>{onlyPlayer(p.name);actCat='raid';actReset();};r.onkeydown=e=>{if(e.key==='Enter')r.onclick();};return r;}):[oneRow('Nobody has fought him yet.',8)]));
+  $('rokF').replaceChildren(...(RL.fights.length?RL.fights.map(f=>{const r=el('tr'),c=el('td',f.rows.map(x=>x.place+'. '+x.name+' '+(x.pay?'+'+nf(x.pay):'('+(RAIDWHY[x.why]||'no prize').replace(/, no prize$/,'')+')')+(x.skin?' + SKIN':'')).join(' · '));c.style.whiteSpace='normal';
+    r.append(el('td',twAgo(f.at)),el('td',f.odd?'NOT COUNTED: '+f.odd:f.win?'HE FELL':Math.ceil(f.hp*100)+'% left',f.odd?'flag':f.win?'fine':''),el('td',mmss(f.secs)),el('td',nf(f.paid)),c);return r;}):[oneRow('No fights yet.',5)]));}
+$('rokM').onclick=()=>{rlAll=!rlAll;rlDraw();};
 // the tabs. Only the open one asks the server, every 30 s, and only while the page is on screen
 const people=async()=>{D=await PXCloud.testers();draw();};
-const TABS=[['act','📜 Activity',['act'],()=>activity()],['spn','💰 Spending',['spn'],()=>{if(!SP)spDraw();return spending();}],['wal','👛 Deposits and withdrawals',['wal'],()=>{if(!WA)waDraw();return wallets();}],['twr','🗼 Endless Tower',['twr'],()=>tower()],['rce','👑 Emperor event',['rce'],rice],['ply','👥 Players',['ply','arn'],people],
+const TABS=[['act','📜 Activity',['act'],()=>activity()],['spn','💰 Spending',['spn'],()=>{if(!SP)spDraw();return spending();}],['wal','👛 Deposits and withdrawals',['wal'],()=>{if(!WA)waDraw();return wallets();}],['twr','🗼 Endless Tower',['twr'],()=>tower()],['rce','👑 Emperor event',['rce'],rice],['rok','⏳ World of Rokaxi',['rok'],raid],['ply','👥 Players',['ply','arn'],people],
   ['mkt','📈 Economy and market',['eco','mkt'],()=>econ()],['giv','💝 Give',['magic','shard','chest','summon','pass','gift'],()=>Promise.all([gifts(),magics(),shards(),chests(),summons()])],['pio','💜 Packs sold',['pio'],()=>packs()],['inv','💌 Invites',['inv'],()=>invites()]];
 let tabNow=TABS.some(t=>'#'+t[0]===location.hash)?location.hash.slice(1):'act';
 for(const [k,,ids] of TABS)for(const id of ids)$(id).dataset.tab=k;
