@@ -159,6 +159,11 @@
   const packGiftUndo = id => call('pack_gift_undo', { p_id: id });                                  // true = taken back (only before it arrived)
   const packGifts = () => call('pack_gifts_list');                                                  // { packs: [{ kind, name, stock, kept, sold, given }], gifts: [...] }
 
+  // THE WORLD OF ROKAXI (rokaxi-online/supabase/raid.sql): the lobby · a ticket for the raid's server · developers: every fight and who won what
+  const raidState = () => call('raid_state');      // { open, prizes, lost, left, fights, bank, day_bank, wins, skin, skin_wins, skin_own, day_left }
+  const raidTicket = () => call('raid_ticket');    // { ok, ticket, server, state } · { no: 'closed' | 'hidden' | 'wait', state }
+  const raidList = () => call('raid_list');
+
   // usernames (supabase/usernames.sql): the player's own or null · pick one: { ok: name } or { no: 'why' }
   const username = () => call('my_username');
   const setUsername = name => call('set_username', { p_name: name });
@@ -193,5 +198,5 @@
     return data === true;
   }
 
-  window.PXCloud = { solNode, entryState, poolLive, ready, hasSession, econStats, inviteList, towerAdmin, chatList, chatSend, chatPeek, chatHide, chatMute, betaClose, playerProfile, user, standardWallet, signIn, signOut, load, save, summon, arenaState, arenaStart, arenaFinish, arenaRivals, arenaBuy, dailyState, dailyClaim, marketStats, itemsState, itemChest, bagUpgrade, itemForge, gameFeeUse, itemTrash, itemWear, itemSell, itemMarket, itemBuy, goodsState, goodsMarket, goodsSell, goodsBack, goodsBuy, marketFee, marketFeeCheck, pioneerState, pioneerOrder, pioneerCheck, pioneerList, packState, packOrder, packCheck, packList, packGift, passGift, magicGift, magicGifts, shardGift, shardGifts, packGiftUndo, packGifts, username, setUsername, resetUsername, leaderboard, referralInfo, useReferral, claimReferral, testers, topPlayers, review, playerCount, isDev, withdrawState, withdraw, withdrawFee, depositOrder, depositCheck };
+  window.PXCloud = { raidState, raidTicket, raidList, solNode, entryState, poolLive, ready, hasSession, econStats, inviteList, towerAdmin, chatList, chatSend, chatPeek, chatHide, chatMute, betaClose, playerProfile, user, standardWallet, signIn, signOut, load, save, summon, arenaState, arenaStart, arenaFinish, arenaRivals, arenaBuy, dailyState, dailyClaim, marketStats, itemsState, itemChest, bagUpgrade, itemForge, gameFeeUse, itemTrash, itemWear, itemSell, itemMarket, itemBuy, goodsState, goodsMarket, goodsSell, goodsBack, goodsBuy, marketFee, marketFeeCheck, pioneerState, pioneerOrder, pioneerCheck, pioneerList, packState, packOrder, packCheck, packList, packGift, passGift, magicGift, magicGifts, shardGift, shardGifts, packGiftUndo, packGifts, username, setUsername, resetUsername, leaderboard, referralInfo, useReferral, claimReferral, testers, topPlayers, review, playerCount, isDev, withdrawState, withdraw, withdrawFee, depositOrder, depositCheck };
 })();
